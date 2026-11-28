@@ -44,7 +44,7 @@ h3{font-size:13px;color:var(--muted);margin:16px 2px 8px;font-weight:700}
 header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-items:center;gap:6px;min-width:0}.hctl .sync{white-space:nowrap}
 .tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 612px)/2)) 0;background:var(--bg)}.tabs button{flex:1;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted)}.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
 .lk{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);color:var(--fg);text-decoration:none}.lk:first-of-type{border-top:0}.lk .t{flex:1;min-width:0}.lk .t b{color:var(--fg);display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk .t small{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk em{font-style:normal;font-size:10.5px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto}.lk em.claude{color:#c9a7ff}.lk em.sheet{color:#7fd38a}.lk .cp{font:inherit;font-size:12px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}
-.lbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.lbar button{font:inherit;font-size:13px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 10px}.lbar button.del{border-color:#e5483a;color:#e5483a}.lbar .n{font-size:13px;font-weight:700;margin-right:auto}.lk input[type=checkbox]{width:22px;height:22px;flex:0 0 auto;accent-color:var(--accent)}.lk .vis{font:inherit;font-size:11.5px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}.lk .vis.own{border-color:var(--accent);color:var(--accent)}.lk .lock{font-size:11px;color:var(--accent);flex:0 0 auto}
+.lbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.lbar button{font:inherit;font-size:13px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 10px}.lbar button.del{border-color:#e5483a;color:#e5483a}.lbar .n{font-size:13px;font-weight:700;margin-right:auto}.lk input[type=checkbox]{width:22px;height:22px;flex:0 0 auto;accent-color:var(--accent)}.lk .vis{font:inherit;font-size:11.5px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}.lk .vis.own{border-color:var(--accent);color:var(--accent)}.lk .lock{font-size:11px;color:var(--accent);flex:0 0 auto}.lk .ed{font:inherit;font-size:11.5px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}#lDlg{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);width:min(92vw,420px);padding:14px}#lDlg::backdrop{background:#0008}#lDlg label{display:block;font-size:12px;color:var(--muted);margin:8px 0 0}#lDlg input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:15px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;margin-top:3px}#lDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#lDlg .row button{font:inherit;font-size:14px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 14px}#lDlg .row .go{background:var(--accent);border-color:var(--accent);color:#fff}
 .search{width:100%;font:inherit;font-size:16px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 12px;margin-bottom:6px}
 .fold{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:6px;width:58px;height:58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}.fold img,.fold span{width:100%;height:100%;border-radius:4px;object-fit:cover;background:var(--line)}
 #fsheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px}#fsheet[hidden]{display:none}#fsheet .box{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(360px,100%)}#fsheet h4{margin:0 0 12px;font-size:15px}
@@ -71,13 +71,21 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-
  </div>
  <div id="vLinks" hidden>
   <div class="lbar" id="lbar" hidden></div>
+  <dialog id="lDlg"><form method="dialog" id="lForm"><b id="lDlgT">リンクを直す</b>
+    <label>グループ（区分）<input name="g" list="lGroups" required></label><datalist id="lGroups"></datalist>
+    <label>名前<input name="name" required></label>
+    <label id="lDescL">説明<input name="desc"></label>
+    <label id="lMemL" hidden>会員番号<input name="member"></label>
+    <label id="lPerL" hidden>担当者<input name="person"></label>
+    <label>URL<input name="url" inputmode="url"></label>
+    <div class="row"><button type="button" id="lCancel">やめる</button><button class="go" value="ok">保存</button></div></form></dialog>
   <input class="search" id="lq" type="search" placeholder="リンクを探す（例：送り状、オークネット）" autocomplete="off">
   <div id="links"><span class="ok">読み込み中…</span></div>
  </div>
 </main>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-11-27-11";
+const APP_VERSION = "2026-11-28-1";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -291,13 +299,15 @@ function renderLinks(){
   const q = ($("#lq").value||"").trim().toLowerCase(), hit = s => !q || s.toLowerCase().includes(q);
   const own = isOwner(); if(!own) lEdit = false; renderLbar();
   let h = LINKS.groups.map((g,gi)=>{ const ls = g.links.map((l,li)=>[l,gi+"-"+li]).filter(([l])=>(own || !l.owner) && hit(l.name+" "+(l.desc||""))); return ls.length ? `<section class="todo"><h2>${esc(g.name)}</h2>${ls.map(([l,k])=> lEdit
-      ? `<label class="lk"><input type="checkbox" data-lsel="${k}" ${lSel.has(k)?"checked":""}><span class="t"><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</span><button type="button" class="vis${l.owner?" own":""}" data-lvis="${k}">${l.owner?"代表だけ":"全員"}</button></label>`
+      ? `<label class="lk"><input type="checkbox" data-lsel="${k}" ${lSel.has(k)?"checked":""}><span class="t"><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</span><button type="button" class="ed" data-led="${k}">直す</button><button type="button" class="vis${l.owner?" own":""}" data-lvis="${k}">${l.owner?"代表だけ":"全員"}</button></label>`
       : `<a class="lk" href="${esc(l.url)}"${/^https?:/.test(l.url)?' target="_blank" rel="noopener"':''}><span class="t"><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</span>${l.owner?'<span class="lock">代表だけ</span>':""}<em class="${esc(l.kind)}">${KIND[l.kind]||""}</em></a>`).join("")}</section>` : ""; }).join("");
-  if(isOwner() && !lEdit){
+  if(isOwner()){
     let p = ""; try{ p = localStorage.getItem("rekil-account-pass")||""; }catch(_){}
     const by = {}; ACC.filter(i=>hit([i.cat,i.name,i.member,i.person,i.memo].join(" "))).forEach(i=>{ (by[i.cat||"その他"] = by[i.cat||"その他"]||[]).push(i); });
     h += `<h3>アカウント一覧（代表専用） <a href="../account/" style="color:var(--accent);font-weight:400">編集はこちら ›</a></h3>` + (!p ? `<section class="todo"><button type="button" class="sync" id="accPass" style="border:1px solid var(--line);border-radius:8px;padding:6px 10px">アカウント一覧の暗証番号を入れる</button></section>` :
-      Object.keys(by).map(c=>`<section class="todo"><h2>${esc(c)}</h2>${by[c].map(i=>`<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(i.url||"../account/")}" target="_blank" rel="noopener"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</a>${i.member?`<button class="cp" type="button" data-cpv="${esc(i.member)}">番号コピー</button>`:""}</div>`).join("")}</section>`).join("") || '<p class="hint">見つかりませんでした</p>');
+      Object.keys(by).map(c=>`<section class="todo"><h2>${esc(c)}</h2>${by[c].map(i=> lEdit
+      ? `<label class="lk"><input type="checkbox" data-lsel="a:${esc(i.id)}" ${lSel.has("a:"+i.id)?"checked":""}><span class="t"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</span><button type="button" class="ed" data-led="a:${esc(i.id)}">直す</button><span class="lock">代表だけ</span></label>`
+      : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(i.url||"../account/")}" target="_blank" rel="noopener"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</a>${i.member?`<button class="cp" type="button" data-cpv="${esc(i.member)}">番号コピー</button>`:""}</div>`).join("")}</section>`).join("") || '<p class="hint">見つかりませんでした</p>');
   }
   $("#links").innerHTML = h || '<p class="hint">見つかりませんでした</p>';
 }
@@ -338,13 +348,41 @@ $("#lbar").addEventListener("click", e=>{ const id = e.target.id;
   if(id==="lEditOff"){ lEdit = false; lSel.clear(); renderLinks(); return; }
   if(id==="lAll"){ if(lSel.size) lSel.clear(); else document.querySelectorAll("[data-lsel]").forEach(c=>lSel.add(c.dataset.lsel)); renderLinks(); return; }
   if(!lSel.size && /^(lOwn|lPub|lDel)$/.test(id)){ alert("先にリンクを選んでください"); return; }
-  if(id==="lOwn"){ lSetOwner([...lSel], true); lSel.clear(); return; }
-  if(id==="lPub"){ lSetOwner([...lSel], false); lSel.clear(); return; }
-  if(id==="lDel"){ if(!confirm(lSel.size + "件のリンクを削除します。よろしいですか？")) return; const before = lClone(), n = lSel.size;
-    LINKS.groups.forEach((g,gi)=>{ g.links = g.links.filter((_,li)=>!lSel.has(gi+"-"+li)); }); LINKS.groups = LINKS.groups.filter(g=>g.links.length); lSel.clear(); saveLinks(before, "削除 " + n + "件"); }
+  const lk = [...lSel].filter(k=>!k.startsWith("a:")), ak = [...lSel].filter(k=>k.startsWith("a:")).map(k=>k.slice(2));
+  if(id==="lOwn" || id==="lPub"){ if(ak.length) alert("アカウント一覧（" + ak.length + "件）は、もともと代表だけに表示されます。"); if(lk.length) lSetOwner(lk, id==="lOwn"); lSel.clear(); renderLinks(); return; }
+  if(id==="lDel"){ if(!confirm(lSel.size + "件を削除します。よろしいですか？")) return;
+    if(lk.length){ const before = lClone(), del = new Set(lk); LINKS.groups.forEach((g,gi)=>{ g.links = g.links.filter((_,li)=>!del.has(gi+"-"+li)); }); LINKS.groups = LINKS.groups.filter(g=>g.links.length); saveLinks(before, "削除 " + lk.length + "件"); }
+    if(ak.length) accRemove(ak);
+    lSel.clear(); renderLinks(); }
 });
 $("#links").addEventListener("change", e=>{ const c = e.target.closest("[data-lsel]"); if(!c) return; if(c.checked) lSel.add(c.dataset.lsel); else lSel.delete(c.dataset.lsel); renderLbar(); });
 $("#links").addEventListener("click", e=>{ const v = e.target.closest("[data-lvis]"); if(!v) return; e.preventDefault(); const l = lFind(v.dataset.lvis); if(l) lSetOwner([v.dataset.lvis], !l.owner); });
+/* 1件ずつ直す（名前・説明・URL・グループ）。リンク集は links.json、アカウント一覧（備品など）はアカウント一覧のシートに保存 */
+async function accCall(body){ let p = ""; try{ p = localStorage.getItem("rekil-account-pass")||""; }catch(_){}
+  const r = await fetch(ACC_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({...body, pass:p})}); const j = await r.json();
+  if(!j.ok) throw new Error(j.error||"ng"); ACC = j.items||ACC; try{ localStorage.setItem("rekil-account-cache", JSON.stringify(ACC)); }catch(_){} return j; }
+async function accRemove(ids){ const before = ACC.slice(); ACC = ACC.filter(i=>!ids.includes(i.id)); renderLinks();
+  try{ for(const id of ids) await accCall({action:"remove", id}); renderLinks(); }catch(e){ ACC = before; renderLinks(); alert("アカウント一覧を削除できませんでした（" + (e.message==="passcode"?"暗証番号":"通信") + "）。元に戻しました。"); } }
+let lCur = null;
+function lOpen(k){ const f = $("#lForm"), isA = k.startsWith("a:"), it = isA ? ACC.find(i=>i.id===k.slice(2)) : lFind(k); if(!it) return; lCur = k;
+  const gs = isA ? [...new Set(ACC.map(i=>i.cat||"その他"))] : LINKS.groups.map(g=>g.name);
+  $("#lGroups").innerHTML = gs.map(g=>`<option value="${esc(g)}">`).join("");
+  $("#lDlgT").textContent = isA ? "アカウント一覧を直す" : "リンクを直す";
+  $("#lDescL").hidden = isA; $("#lMemL").hidden = !isA; $("#lPerL").hidden = !isA;
+  f.elements.g.value = isA ? (it.cat||"その他") : LINKS.groups[+k.split("-")[0]].name;
+  ["name","desc","member","person","url"].forEach(n=>f.elements[n].value = it[n]||"");
+  $("#lDlg").showModal(); }
+$("#lCancel").onclick = () => { lCur = null; $("#lDlg").close(); };
+$("#lForm").addEventListener("submit", async e=>{ const k = lCur; lCur = null; if(!k) return; const f = e.target, v = n => f.elements[n].value.trim(), g = v("g")||"その他";
+  if(k.startsWith("a:")){ const it = ACC.find(i=>i.id===k.slice(2)); if(!it) return; const before = ACC.slice(), item = {...it, cat:g, name:v("name"), member:v("member"), person:v("person"), url:v("url")};
+    ACC = ACC.map(i=>i.id===item.id?item:i); renderLinks();
+    try{ await accCall({action:"save", item}); renderLinks(); }catch(err){ ACC = before; renderLinks(); alert("アカウント一覧を保存できませんでした（" + (err.message==="passcode"?"暗証番号":"通信") + "）。元に戻しました。"); } return; }
+  const before = lClone(), [gi,li] = k.split("-").map(Number), src = LINKS.groups[gi]; if(!src || !src.links[li]) return;
+  const l = {...src.links[li], name:v("name"), desc:v("desc"), url:v("url")||src.links[li].url}; if(!l.desc) delete l.desc;
+  if(src.name === g) src.links[li] = l;
+  else { src.links.splice(li,1); let dst = LINKS.groups.find(x=>x.name===g); if(!dst){ dst = {name:g, links:[]}; LINKS.groups.push(dst); } dst.links.push(l); LINKS.groups = LINKS.groups.filter(x=>x.links.length); }
+  lSel.clear(); saveLinks(before, "修正 " + l.name); });
+$("#links").addEventListener("click", e=>{ const b = e.target.closest("[data-led]"); if(!b) return; e.preventDefault(); lOpen(b.dataset.led); });
 /* 連絡アプリの作業依頼も「今日やること」に出す（自分宛て・誰でも／期限が今日まで、または期限なし） */
 const REN_API = "https://script.google.com/macros/s/AKfycbxGqX3SpjyG9EOeR-JoCY5vGO3zIRFtJe1PUDgZB956ux8e3UlxX4cesXzXdWY7qahBpw/exec";
 let REN = []; try{ REN = JSON.parse(localStorage.getItem("renraku-tasks")||"[]"); }catch(_){}
