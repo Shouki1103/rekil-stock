@@ -65,10 +65,10 @@ a{color:var(--accent)}
    <p style="margin:2px 0 0"><button class="btn" type="button" id="addRow" style="width:100%">＋ 行を追加</button></p>
   </div>
   <datalist id="places"></datalist>
-  <label class="f">行った人</label><div class="chips" id="mem"></div>
+  <div id="memWrap"><label class="f">行った人</label><div class="chips" id="mem"></div></div>
   <label class="f">目的</label><input name="purpose" value="仕入">
   <p style="margin:12px 0 0"><button class="btn p" type="submit" id="submitBtn" style="width:100%">登録する</button></p>
-  <p class="muted">日当は1人1日4,000円（島田市外の出張だけ）。出張旅費規程のとおりです。「まとめて」は、行った人・目的が全部の出張に共通で付きます。</p>
+  <p class="muted">日当は1人1日4,000円（島田市外の出張だけ）。出張旅費規程のとおりです。「まとめて」は目的が全部の出張に共通で付き、行った人は出張ごとに選べます。</p>
  </form>
 </section>
 <section data-view="list" hidden>
@@ -80,7 +80,7 @@ a{color:var(--accent)}
 
 </main>
 <script>
-const APP_VERSION = "2026-11-30-1";
+const APP_VERSION = "2026-11-30-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -109,27 +109,36 @@ document.addEventListener("click", e=>{
   const d = e.target.closest("[data-del]"); if(d && confirm("削除しますか？")){ T = T.filter(t=>t.id!==d.dataset.del); ls.set("nittou", T); render(); }
 });
 $("#f").elements.d1.onchange = e => { if(!$("#f").elements.d2.value || $("#f").elements.d2.value < e.target.value) $("#f").elements.d2.value = e.target.value; };
-function newRow(d1, d2){ d1 = d1 || today(); d2 = d2 || d1;
+const rowChips = cur => MEM.map(m=>`<button type="button" class="rp${cur.includes(m)?" on":""}" data-rp="${m}">${m}</button>`).join("") + `<button type="button" class="rp" data-rp="*">全員</button>`;
+function newRow(d1, d2, people){ d1 = d1 || today(); d2 = d2 || d1; people = people || sel.slice();
   const el = document.createElement("div"); el.className = "brow"; el.style.cssText = "border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px";
-  el.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><input type="date" class="bd1" value="${d1}"><input type="date" class="bd2" value="${d2}"></div><div style="display:flex;gap:6px;margin-top:6px"><input class="bpl" list="places" placeholder="出張先" style="flex:1"><button type="button" class="btn bx" style="min-height:42px;padding:0 14px;flex:0 0 auto">×</button></div>`;
+  el.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><input type="date" class="bd1" value="${d1}"><input type="date" class="bd2" value="${d2}"></div>
+    <div style="display:flex;gap:6px;margin-top:6px"><input class="bpl" list="places" placeholder="出張先" style="flex:1"><button type="button" class="btn bx" style="min-height:42px;padding:0 14px;flex:0 0 auto">×</button></div>
+    <div class="chips bmem" style="margin:8px 0 0">${rowChips(people)}</div>`;
   el.querySelector(".bd1").onchange = ev => { const d2i = el.querySelector(".bd2"); if(!d2i.value || d2i.value < ev.target.value) d2i.value = ev.target.value; };
   el.querySelector(".bx").onclick = () => { el.remove(); if(!$("#brows").children.length) $("#brows").appendChild(newRow()); };
+  el.querySelector(".bmem").onclick = ev => { const b = ev.target.closest("[data-rp]"); if(!b) return;
+    if(b.dataset.rp === "*") el.querySelectorAll(".bmem [data-rp]").forEach(x=>{ if(x.dataset.rp!=="*") x.classList.add("on"); });
+    else b.classList.toggle("on"); };
   return el;
 }
+function rowPeople(el){ return [...el.querySelectorAll(".bmem [data-rp].on")].map(x=>x.dataset.rp); }
 function fillRows(n){ const b = $("#brows"); b.innerHTML = ""; for(let i=0;i<n;i++) b.appendChild(newRow()); }
 function setMode(m){ mode = m; $$("#mode button").forEach(b=>b.classList.toggle("on", b.dataset.m===m));
-  $("#one").hidden = m!=="one"; $("#bulk").hidden = m!=="bulk"; $("#submitBtn").textContent = m==="bulk" ? "まとめて登録する" : "登録する";
+  $("#one").hidden = m!=="one"; $("#bulk").hidden = m!=="bulk"; $("#memWrap").hidden = m==="bulk"; $("#submitBtn").textContent = m==="bulk" ? "まとめて登録する" : "登録する";
   if(m==="bulk" && !$("#brows").children.length) fillRows(3); }
 $("#mode").onclick = e => { const b = e.target.closest("[data-m]"); if(b) setMode(b.dataset.m); };
 $("#addRow").onclick = () => $("#brows").appendChild(newRow());
-$("#f").onsubmit = e => { e.preventDefault(); const f = e.target.elements; if(!sel.length){ toast("行った人を選んでください"); return; }
+$("#f").onsubmit = e => { e.preventDefault(); const f = e.target.elements;
   const purpose = f.purpose.value.trim() || "仕入";
   if(mode === "bulk"){
-    const rows = [...$("#brows").querySelectorAll(".brow")].map(r=>({d1:r.querySelector(".bd1").value, d2:r.querySelector(".bd2").value, place:r.querySelector(".bpl").value.trim()})).filter(r=>r.d1 && r.place);
+    const rows = [...$("#brows").querySelectorAll(".brow")].map(r=>({d1:r.querySelector(".bd1").value, d2:r.querySelector(".bd2").value, place:r.querySelector(".bpl").value.trim(), people:rowPeople(r)})).filter(r=>r.d1 && r.place);
     if(!rows.length){ toast("日付と出張先を入れてください"); return; }
-    rows.forEach((r,ix)=>T.push({id:Date.now().toString(36)+ix, d1:r.d1, d2:r.d2||r.d1, place:r.place, people:[...sel], purpose})); ls.set("nittou", T); ls.set("nittou-last", sel);
+    if(rows.some(r=>!r.people.length)){ toast("各出張の行った人を選んでください"); return; }
+    rows.forEach((r,ix)=>T.push({id:Date.now().toString(36)+ix, d1:r.d1, d2:r.d2||r.d1, place:r.place, people:r.people, purpose})); ls.set("nittou", T); ls.set("nittou-last", rows[rows.length-1].people);
     toast(`${rows.length}件登録しました`); fillRows(3); render(); return;
   }
+  if(!sel.length){ toast("行った人を選んでください"); return; }
   if(!f.d1.value || !f.place.value.trim()){ toast("日付と出張先を入れてください"); return; }
   T.push({id:Date.now().toString(36), d1:f.d1.value, d2:f.d2.value||f.d1.value, place:f.place.value.trim(), people:[...sel], purpose}); ls.set("nittou", T); ls.set("nittou-last", sel);
   toast("登録しました"); f.place.value = ""; render(); };
