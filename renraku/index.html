@@ -92,7 +92,9 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <button class="fab" id="add" type="button">＋ 作業を依頼する</button>
 <div class="sheet" id="sheet" hidden><form id="form" autocomplete="off">
   <h3 id="fTitle" style="color:var(--fg);font-size:16px;margin:0">作業を依頼する</h3>
-  <label>やること<input name="title" required placeholder="例：eBay再出品（5件）"></label>
+  <div class="chips" id="fmode"><button type="button" data-m="one" class="on">1件ずつ</button><button type="button" data-m="bulk">まとめて</button></div>
+  <label id="lTitle">やること<input name="title" placeholder="例：eBay再出品（5件）"></label>
+  <label id="lBulk" hidden>やること（1行に1件）<textarea name="bulk" rows="6" placeholder="1行につき1つの作業を書いてください&#10;例：&#10;eBay再出品（5件）&#10;採寸 B213〜B220&#10;発送 ヤマト集荷"></textarea><span class="hint">改行で区切ると、それぞれ別の作業として依頼します。担当・期限・メモは全部に共通で付きます。</span></label>
   <label>担当<select name="assignee"></select></label>
   <label>期限<input name="due" type="date"></label>
   <label>メモ<textarea name="memo" rows="3" placeholder="手順や注意点"></textarea></label>
@@ -103,7 +105,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（apps-script.gs を参照） */
 const API_URL = "https://script.google.com/macros/s/AKfycbxGqX3SpjyG9EOeR-JoCY5vGO3zIRFtJe1PUDgZB956ux8e3UlxX4cesXzXdWY7qahBpw/exec";
-const APP_VERSION = "2026-11-27-11";
+const APP_VERSION = "2026-11-30-1";
 const MEMBERS = ["祥貴","俊輔","真由美"];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -174,24 +176,40 @@ $("#tasks").addEventListener("click", e => { const b = e.target.closest("[data-e
 $("#notes").addEventListener("click", e => { const b = e.target.closest("[data-rmn]"); if(!b) return;
   if(!b.classList.contains("arm")){ b.classList.add("arm"); b.textContent = "もう一度"; return; }
   notes = notes.filter(n=>n.id!==b.dataset.rmn); ls.set("renraku-notes", notes); render(); send("removeNote", {id:b.dataset.rmn}); });
-let editing = null;
+let editing = null, bulkMode = false;
+function applyMode(){
+  document.querySelectorAll("#fmode button").forEach(b=>b.classList.toggle("on", (b.dataset.m==="bulk")===bulkMode));
+  $("#lTitle").hidden = bulkMode; $("#lBulk").hidden = !bulkMode;
+}
 function openForm(t){
   editing = t || null; const f = $("#form"); f.reset();
   f.elements.assignee.innerHTML = `<option value="">誰でも</option>` + MEMBERS.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join("");
   $("#fTitle").textContent = t ? "依頼を編集" : "作業を依頼する";
+  $("#fmode").hidden = !!t;            // 編集中はまとめてモードを使わない
+  bulkMode = false; applyMode();
   if(t){ f.elements.title.value = t.title; f.elements.assignee.value = t.assignee||""; f.elements.due.value = t.due||""; f.elements.memo.value = t.memo||""; }
   $("#cancel").textContent = t ? "削除" : "閉じる"; delete $("#cancel").dataset.arm;
   $("#sheet").hidden = false;
 }
+$("#fmode").onclick = e => { const b = e.target.closest("[data-m]"); if(!b) return; bulkMode = b.dataset.m==="bulk"; applyMode(); };
 $("#add").onclick = () => { if(!me){ toast("右上で自分の名前を選んでください"); return; } openForm(null); };
 $("#sheet").onclick = e => { if(e.target.id==="sheet") $("#sheet").hidden = true; };
 $("#cancel").onclick = () => { const b = $("#cancel"); if(!editing){ $("#sheet").hidden = true; return; }
   if(!b.dataset.arm){ b.dataset.arm = "1"; b.textContent = "もう一度押すと削除"; return; }
   const id = editing.id; tasks = tasks.filter(t=>t.id!==id); ls.set("renraku-tasks", tasks); $("#sheet").hidden = true; render(); toast("削除しました"); send("removeTask", {id}); };
 $("#form").onsubmit = e => { e.preventDefault(); const f = e.target;
+  const assignee = f.elements.assignee.value, due = f.elements.due.value, memo = f.elements.memo.value.trim();
+  if(bulkMode && !editing){
+    const titles = f.elements.bulk.value.split("\n").map(s=>s.trim()).filter(Boolean);
+    if(!titles.length){ toast("やることを入力してください"); return; }
+    const items = titles.map((title,ix)=>({ id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5)+ix, title, assignee, due, memo, done:"", doneAt:"", createdBy:me, createdAt:new Date().toISOString() }));
+    items.forEach(item=>tasks.push(item)); ls.set("renraku-tasks", tasks); $("#sheet").hidden = true; render();
+    toast(lineOn ? `${items.length}件を依頼しました（LINEに通知）` : `${items.length}件を依頼しました`);
+    items.forEach(item=>send("saveTask", {item})); return;
+  }
   const item = Object.assign({}, editing || {id:"t"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), createdBy:me, createdAt:new Date().toISOString(), done:"", doneAt:""},
-    {title:f.elements.title.value.trim(), assignee:f.elements.assignee.value, due:f.elements.due.value, memo:f.elements.memo.value.trim()});
-  if(!item.title) return;
+    {title:f.elements.title.value.trim(), assignee, due, memo});
+  if(!item.title){ toast("やることを入力してください"); return; }
   const k = tasks.findIndex(t=>t.id===item.id); if(k>=0) tasks[k] = item; else tasks.push(item);
   ls.set("renraku-tasks", tasks); $("#sheet").hidden = true; render(); toast(editing ? "保存しました" : (lineOn ? "依頼しました（LINEに通知）" : "依頼しました"));
   send("saveTask", {item}); };
