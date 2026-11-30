@@ -30,6 +30,15 @@ function doPost(e){
       const i = ids(ts).indexOf(row[0]);
       if(i >= 0){ ts.getRange(i+2,1,1,T_COLS.length).setValues([row]); }
       else { ts.appendRow(row); line(`【作業依頼】${r.assignee ? r.assignee+"さんへ" : "全員へ"}\n${r.title}${r.due ? "\n期限："+r.due : ""}${r.memo ? "\n"+r.memo : ""}\n（依頼：${r.createdBy||""}）`); }
+    }else if(p.action === "saveTasks"){
+      const items = p.items || []; const existing = ids(ts);
+      items.forEach(r=>{ const row = T_COLS.map(k => String(r[k] ?? "")); const i = existing.indexOf(row[0]);
+        if(i >= 0){ ts.getRange(i+2,1,1,T_COLS.length).setValues([row]); } else { ts.appendRow(row); existing.push(row[0]); } });
+      if(items.length){ const r0 = items[0];
+        const head = `【作業依頼 ${items.length}件】${r0.assignee ? r0.assignee+"さんへ" : "全員へ"}`;
+        const body = items.map((r,ix)=>`${ix+1}. ${r.title}${r.due ? "（期限 "+r.due+"）" : ""}`).join("\n");
+        line(`${head}\n${body}${r0.memo ? "\n"+r0.memo : ""}\n（依頼：${r0.createdBy||""}）`); }
+      result = {saved: items.length};
     }else if(p.action === "doneTask"){
       const i = ids(ts).indexOf(String(p.id)); if(i >= 0){ ts.getRange(i+2,6,1,2).setValues([[p.done?"1":"", p.done?new Date().toISOString():""]]);
         if(p.done){ const r = ts.getRange(i+2,1,1,T_COLS.length).getValues()[0]; line(`【完了】${r[1]}（${p.by||r[2]||""}）`); } }
