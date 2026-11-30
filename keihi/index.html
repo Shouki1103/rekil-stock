@@ -53,6 +53,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <main>
 
 <section data-view="add">
+  <div class="chips" id="mode"><button type="button" data-m="one" class="on">1件ずつ</button><button type="button" data-m="bulk">まとめて</button></div>
+  <div id="one">
   <div class="card">
     <label class="btn p" style="display:flex;align-items:center;justify-content:center;gap:6px">📷 レシートを撮る・選ぶ<input id="ph" type="file" accept="image/*" hidden></label>
     <img id="prev" alt="" style="display:none;width:100%;max-height:260px;object-fit:contain;margin-top:8px;border-radius:8px">
@@ -69,6 +71,16 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
       <label class="f">メモ（データには入りません）</label><input name="memo" placeholder="例：私物は除外済み">
       <p style="display:flex;gap:8px;margin:12px 0 0"><button class="btn p" type="submit" style="flex:1">追加する</button><button class="btn" type="button" id="clr">クリア</button></p>
     </form>
+  </div>
+  </div>
+  <div id="bulk" hidden>
+    <div class="card">
+      <label class="f">費目（借方科目）　この科目でまとめて追加します</label><select id="bk"></select>
+      <label class="btn p" style="display:flex;align-items:center;justify-content:center;gap:6px;margin-top:8px">📷 レシートをまとめて撮る・選ぶ<input id="bph" type="file" accept="image/*" multiple hidden></label>
+      <p class="muted" id="bst">同じ費目のレシートを何枚でも選べます。写真から日付・店名・金額を自動で読み取ります。</p>
+    </div>
+    <div id="bitems"></div>
+    <p id="baddwrap" hidden><button class="btn p" id="baddAll" type="button" style="width:100%">追加する</button></p>
   </div>
 </section>
 <section data-view="list" hidden>
@@ -88,7 +100,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script src="../lib/minixlsx.js"></script>
 <script src="../lib/ocr.js"></script>
 <script>
-const APP_VERSION = "2026-11-27-11";
+const APP_VERSION = "2026-11-30-1";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -112,7 +124,7 @@ const DEF_T = [["あじまき","000308"],["パーキング泉町","000309"],["�
 let K = ls.get("keihi-k", DEF_K), T = ls.get("keihi-t", DEF_T), R = ls.get("keihi-rows", []), thumb = "";
 const ym = d => String(d||"").slice(0,7);
 const tcodeOf = s => { const u = String(s).toUpperCase(); const h = T.find(([n])=>u.includes(n.toUpperCase())); return h ? h[1] : ""; };
-function fillK(){ $("#f").elements.kamoku.innerHTML = K.map(k=>`<option value="${esc(k.c)}">${esc(k.c)} ${esc(k.n)}</option>`).join(""); const last = ls.get("keihi-lastk", ""); if(last) $("#f").elements.kamoku.value = last; }
+function fillK(){ const opts = K.map(k=>`<option value="${esc(k.c)}">${esc(k.c)} ${esc(k.n)}</option>`).join(""); $("#f").elements.kamoku.innerHTML = opts; const bk = $("#bk"); if(bk) bk.innerHTML = opts; const last = ls.get("keihi-lastk", ""); if(last){ $("#f").elements.kamoku.value = last; if(bk) bk.value = last; } }
 $("#ph").onchange = async e => {
   const file = e.target.files[0]; if(!file) return; e.target.value = "";
   const c = await RekilOCR.shrink(file, 360); thumb = c.toDataURL("image/jpeg", .6); $("#prev").src = thumb; $("#prev").style.display = "block";
@@ -128,6 +140,37 @@ $("#f").onsubmit = e => { e.preventDefault(); const f = e.target.elements;
   R.push({id:Date.now().toString(36), date:f.date.value, store:f.store.value.trim(), amt:+f.amt.value, rate:+f.rate.value, tcode:f.tcode.value.trim(), k:f.kamoku.value, memo:f.memo.value.trim(), img:thumb});
   ls.set("keihi-rows", R); ls.set("keihi-lastk", f.kamoku.value); toast("追加しました"); const k = f.kamoku.value, dt = f.date.value; e.target.reset(); f.kamoku.value = k; f.date.value = dt; thumb = ""; $("#prev").style.display = "none"; $("#ocrSt").textContent = ""; render(); };
 $("#clr").onclick = () => { $("#f").reset(); fillK(); thumb = ""; $("#prev").style.display = "none"; $("#ocrSt").textContent = ""; };
+/* まとめて（勘定科目ごとに写真を複数まとめて追加） */
+let mode = "one", bThumbs = {};
+$("#mode").onclick = e => { const b = e.target.closest("[data-m]"); if(!b) return; mode = b.dataset.m; $$("#mode button").forEach(x=>x.classList.toggle("on", x.dataset.m===mode)); $("#one").hidden = mode!=="one"; $("#bulk").hidden = mode!=="bulk"; };
+function updateAddBtn(){ const n = $("#bitems").children.length; $("#baddAll").textContent = n ? `この費目で${n}件を追加する` : "追加する"; }
+function addBItem(id, thumb, d){
+  const el = document.createElement("div"); el.className = "card bitem"; el.dataset.id = id; el.style.cssText = "display:flex;gap:10px";
+  el.innerHTML = `<img src="${thumb}" alt="" style="width:46px;height:60px;object-fit:cover;border-radius:6px;flex:0 0 auto">
+    <div style="flex:1;min-width:0"><input class="bd" type="date" value="${d.date||today()}" style="min-height:38px">
+      <input class="bs" placeholder="店名" value="${esc(d.store||"")}" style="min-height:38px;margin-top:6px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px"><input class="ba" type="number" inputmode="numeric" placeholder="金額" value="${d.amt||""}" style="min-height:38px"><select class="br" style="min-height:38px"><option value="10"${d.rate==10?" selected":""}>10%</option><option value="8"${d.rate==8?" selected":""}>8%軽減</option><option value="0"${d.rate==0?" selected":""}>非課税</option></select></div></div>
+    <button type="button" class="btn bx" style="min-height:38px;padding:0 10px;flex:0 0 auto">×</button>`;
+  el.querySelector(".bx").onclick = () => { delete bThumbs[id]; el.remove(); $("#baddwrap").hidden = !$("#bitems").children.length; updateAddBtn(); };
+  $("#bitems").appendChild(el);
+}
+$("#bph").onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ""; if(!files.length) return;
+  for(let i=0;i<files.length;i++){ const file = files[i], id = "k"+Date.now().toString(36)+i;
+    $("#bst").textContent = `読み取り中… ${i+1}/${files.length}枚`;
+    let th = ""; try{ const c = await RekilOCR.shrink(file, 360); th = c.toDataURL("image/jpeg", .6); }catch(_){}
+    const d = {date:today(), store:"", amt:"", rate:10};
+    try{ const t = await RekilOCR.read(file); const r = RekilOCR.receipt(t); if(r.date) d.date = r.date; if(r.store) d.store = r.store; if(r.total) d.amt = r.total; d.rate = r.rate; }catch(_){}
+    bThumbs[id] = th; addBItem(id, th, d);
+  }
+  $("#baddwrap").hidden = !$("#bitems").children.length; updateAddBtn();
+  $("#bst").textContent = `${$("#bitems").children.length}枚を読み取りました。内容を確認して「追加する」を押してください。`;
+};
+$("#baddAll").onclick = () => { const k = $("#bk").value;
+  const rows = [...$("#bitems").querySelectorAll(".bitem")].map(el=>({id:el.dataset.id, date:el.querySelector(".bd").value, store:el.querySelector(".bs").value.trim(), amt:+el.querySelector(".ba").value, rate:+el.querySelector(".br").value, img:bThumbs[el.dataset.id]||""})).filter(r=>r.date && r.amt);
+  if(!rows.length){ toast("日付と金額が入った行がありません"); return; }
+  rows.forEach(r=>R.push({id:r.id, date:r.date, store:r.store, amt:r.amt, rate:r.rate, tcode:tcodeOf(r.store), k, memo:"", img:r.img})); ls.set("keihi-rows", R); ls.set("keihi-lastk", k);
+  toast(`${rows.length}件追加しました`); $("#bitems").innerHTML = ""; bThumbs = {}; $("#baddwrap").hidden = true; render(); };
 function render(){
   const ms = [...new Set([ym(today()), ...R.map(r=>ym(r.date))])].sort().reverse(), cur = $("#mon").value || ms[0];
   $("#mon").innerHTML = ms.map(m=>`<option value="${m}" ${m===cur?"selected":""}>${m.replace("-","年")}月分（${R.filter(r=>ym(r.date)===m).length}件）</option>`).join("");
