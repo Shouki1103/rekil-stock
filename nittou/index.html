@@ -53,13 +53,22 @@ a{color:var(--accent)}
 <main>
 
 <section data-view="add">
+ <div class="chips" id="mode"><button type="button" data-m="one" class="on">1件ずつ</button><button type="button" data-m="bulk">まとめて</button></div>
  <form class="card" id="f">
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f">出発日</label><input name="d1" type="date" required></div><div><label class="f">帰着日</label><input name="d2" type="date" required></div></div>
-  <label class="f">出張先</label><input name="place" list="places" required placeholder="例：愛知県"><datalist id="places"></datalist>
+  <div id="one">
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f">出発日</label><input name="d1" type="date"></div><div><label class="f">帰着日</label><input name="d2" type="date"></div></div>
+   <label class="f">出張先</label><input name="place" list="places" placeholder="例：愛知県">
+  </div>
+  <div id="bulk" hidden>
+   <label class="f">出張（日付と出張先を入れてください。何件でも足せます）</label>
+   <div id="brows"></div>
+   <p style="margin:2px 0 0"><button class="btn" type="button" id="addRow" style="width:100%">＋ 行を追加</button></p>
+  </div>
+  <datalist id="places"></datalist>
   <label class="f">行った人</label><div class="chips" id="mem"></div>
   <label class="f">目的</label><input name="purpose" value="仕入">
-  <p style="margin:12px 0 0"><button class="btn p" type="submit" style="width:100%">登録する</button></p>
-  <p class="muted">日当は1人1日4,000円（島田市外の出張だけ）。出張旅費規程のとおりです。</p>
+  <p style="margin:12px 0 0"><button class="btn p" type="submit" id="submitBtn" style="width:100%">登録する</button></p>
+  <p class="muted">日当は1人1日4,000円（島田市外の出張だけ）。出張旅費規程のとおりです。「まとめて」は、行った人・目的が全部の出張に共通で付きます。</p>
  </form>
 </section>
 <section data-view="list" hidden>
@@ -71,7 +80,7 @@ a{color:var(--accent)}
 
 </main>
 <script>
-const APP_VERSION = "2026-11-27-11";
+const APP_VERSION = "2026-11-30-1";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -91,7 +100,7 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
 
 
 const MEM = ["俊輔","祥貴","賢汰","真由美"], RATE = 4000;
-let T = ls.get("nittou", []), sel = ls.get("nittou-last", ["俊輔"]);
+let T = ls.get("nittou", []), sel = ls.get("nittou-last", ["俊輔"]), mode = "one";
 const days = (a,b) => Math.round((Date.parse(b)-Date.parse(a))/864e5)+1;
 const ym = d => d.slice(0,7);
 function memChips(){ $("#mem").innerHTML = [...MEM.map(m=>`<button type="button" data-p="${m}" class="${sel.includes(m)?"on":""}">${m}</button>`), `<button type="button" data-p="*">全員</button>`].join(""); }
@@ -100,8 +109,29 @@ document.addEventListener("click", e=>{
   const d = e.target.closest("[data-del]"); if(d && confirm("削除しますか？")){ T = T.filter(t=>t.id!==d.dataset.del); ls.set("nittou", T); render(); }
 });
 $("#f").elements.d1.onchange = e => { if(!$("#f").elements.d2.value || $("#f").elements.d2.value < e.target.value) $("#f").elements.d2.value = e.target.value; };
+function newRow(d1, d2){ d1 = d1 || today(); d2 = d2 || d1;
+  const el = document.createElement("div"); el.className = "brow"; el.style.cssText = "border:1px solid var(--line);border-radius:10px;padding:8px;margin-bottom:8px";
+  el.innerHTML = `<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px"><input type="date" class="bd1" value="${d1}"><input type="date" class="bd2" value="${d2}"></div><div style="display:flex;gap:6px;margin-top:6px"><input class="bpl" list="places" placeholder="出張先" style="flex:1"><button type="button" class="btn bx" style="min-height:42px;padding:0 14px;flex:0 0 auto">×</button></div>`;
+  el.querySelector(".bd1").onchange = ev => { const d2i = el.querySelector(".bd2"); if(!d2i.value || d2i.value < ev.target.value) d2i.value = ev.target.value; };
+  el.querySelector(".bx").onclick = () => { el.remove(); if(!$("#brows").children.length) $("#brows").appendChild(newRow()); };
+  return el;
+}
+function fillRows(n){ const b = $("#brows"); b.innerHTML = ""; for(let i=0;i<n;i++) b.appendChild(newRow()); }
+function setMode(m){ mode = m; $$("#mode button").forEach(b=>b.classList.toggle("on", b.dataset.m===m));
+  $("#one").hidden = m!=="one"; $("#bulk").hidden = m!=="bulk"; $("#submitBtn").textContent = m==="bulk" ? "まとめて登録する" : "登録する";
+  if(m==="bulk" && !$("#brows").children.length) fillRows(3); }
+$("#mode").onclick = e => { const b = e.target.closest("[data-m]"); if(b) setMode(b.dataset.m); };
+$("#addRow").onclick = () => $("#brows").appendChild(newRow());
 $("#f").onsubmit = e => { e.preventDefault(); const f = e.target.elements; if(!sel.length){ toast("行った人を選んでください"); return; }
-  T.push({id:Date.now().toString(36), d1:f.d1.value, d2:f.d2.value, place:f.place.value.trim(), people:[...sel], purpose:f.purpose.value.trim()||"仕入"}); ls.set("nittou", T); ls.set("nittou-last", sel);
+  const purpose = f.purpose.value.trim() || "仕入";
+  if(mode === "bulk"){
+    const rows = [...$("#brows").querySelectorAll(".brow")].map(r=>({d1:r.querySelector(".bd1").value, d2:r.querySelector(".bd2").value, place:r.querySelector(".bpl").value.trim()})).filter(r=>r.d1 && r.place);
+    if(!rows.length){ toast("日付と出張先を入れてください"); return; }
+    rows.forEach((r,ix)=>T.push({id:Date.now().toString(36)+ix, d1:r.d1, d2:r.d2||r.d1, place:r.place, people:[...sel], purpose})); ls.set("nittou", T); ls.set("nittou-last", sel);
+    toast(`${rows.length}件登録しました`); fillRows(3); render(); return;
+  }
+  if(!f.d1.value || !f.place.value.trim()){ toast("日付と出張先を入れてください"); return; }
+  T.push({id:Date.now().toString(36), d1:f.d1.value, d2:f.d2.value||f.d1.value, place:f.place.value.trim(), people:[...sel], purpose}); ls.set("nittou", T); ls.set("nittou-last", sel);
   toast("登録しました"); f.place.value = ""; render(); };
 function render(){
   $("#places").innerHTML = [...new Set(T.map(t=>t.place))].map(p=>`<option value="${esc(p)}">`).join("");
