@@ -100,7 +100,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script src="../lib/minixlsx.js"></script>
 <script src="../lib/ocr.js"></script>
 <script>
-const APP_VERSION = "2026-11-30-2";
+const APP_VERSION = "2026-11-30-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -119,9 +119,12 @@ async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+D
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); }
 
 
-const DEF_K = [{c:"6217", n:"事務用消耗品費"}];
+/* 費目＝TKCの販売費及び一般管理費の勘定科目（Excel→ソフト記入例.xlsx「勘定科目」より） */
+const DEF_K = [["6217","事務用消耗品費"],["6225","備品消耗品費"],["6115","発送配達費"],["6114","容器包装費"],["6112","販売員旅費"],["6218","通信交通費"],["6223","接待交際費"],["6229","会議費"],["6228","支払手数料"],["6221","租税公課"],["6216","修繕費"],["6113","広告宣伝費"],["6117","その他の販売費"],["6219","水道光熱費"],["6215","地代家賃"],["6234","リース料"],["6224","保険料"],["6226","厚生費"],["6227","管理諸費"],["6222","寄付金"],["6231","雑費"]].map(([c,n])=>({c,n}));
 const DEF_T = [["あじまき","000308"],["パーキング泉町","000309"],["山形屋","000310"],["GOOD TIMING TEA","000311"],["ウエルシア","000053"],["welcia","000053"],["杏林堂","000064"],["ジョイプラザ","000076"],["LILA","000103"],["ABC運転代行","000224"],["鷹匠ガレージ","000276"],["日本郵便","000038"],["郵便局","000038"]];
-let K = ls.get("keihi-k", DEF_K), T = ls.get("keihi-t", DEF_T), R = ls.get("keihi-rows", []), thumb = "";
+let K = ls.get("keihi-k", DEF_K);
+if(ls.get("keihi-k-v", 0) < 2){ DEF_K.forEach(d=>{ if(!K.some(k=>k.c===d.c)) K.push(d); }); ls.set("keihi-k", K); ls.set("keihi-k-v", 2); }
+let T = ls.get("keihi-t", DEF_T), R = ls.get("keihi-rows", []), thumb = "";
 const ym = d => String(d||"").slice(0,7);
 const tcodeOf = s => { const u = String(s).toUpperCase(); const h = T.find(([n])=>u.includes(n.toUpperCase())); return h ? h[1] : ""; };
 function fillK(){ const opts = K.map(k=>`<option value="${esc(k.c)}">${esc(k.c)} ${esc(k.n)}</option>`).join(""); $("#f").elements.kamoku.innerHTML = opts; const bk = $("#bk"); if(bk) bk.innerHTML = opts; const last = ls.get("keihi-lastk", ""); if(last){ $("#f").elements.kamoku.value = last; if(bk) bk.value = last; } }
