@@ -47,6 +47,12 @@
      "icon": "https://shouki1103.github.io/rekil-rieki/icon180.png"
     },
     {
+     "id": "psa",
+     "name": "トレカ計算",
+     "url": "https://shouki1103.github.io/rekil-rieki/psa.html",
+     "icon": "https://shouki1103.github.io/rekil-rieki/icon180.png"
+    },
+    {
      "id": "haiki",
      "name": "廃棄記録",
      "url": "../haiki/",
