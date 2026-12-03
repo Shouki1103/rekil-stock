@@ -189,7 +189,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec";
-const APP_VERSION = "2026-12-03-2";
+const APP_VERSION = "2026-12-03-3";
 const CACHE = "uriage-data";
 const ST = {todo:"俊輔の入力待ち", ask:"祥貴の確認待ち", done:"済み"};
 let tasks = [];
@@ -282,8 +282,8 @@ const WD = "日月火水木金土";
 const md = d => d ? `${+d.slice(5,7)}/${+d.slice(8,10)}(${WD[new Date(d+"T12:00:00Z").getUTCDay()]})` : "";
 const ago = d => Math.round((Date.parse(today()+"T00:00:00Z") - Date.parse(d+"T00:00:00Z"))/864e5);
 const MONTHLY = "月次";
-/* メルカリ・ヤフオクの1か月分は照合しなくても済みにできる（2026/12/03） */
-const noChk = t => t.kind===MONTHLY && (t.site==="メルカリ"||t.site==="ヤフオク");
+/* メルカリ・ヤフオク・eBayの1か月分は照合しなくても済みにできる（2026/12/03） */
+const noChk = t => t.kind===MONTHLY;
 const title = t => t.kind===MONTHLY ? `${+t.date.slice(5,7)}月分 ${t.site}（1か月分）` : `${md(t.date)} ${t.site} 開催分`;
 const yen = n => (n<0?"-":"")+"¥"+Math.abs(Number(n)||0).toLocaleString("ja-JP");
 const num = v => { const s=String(v??"").replace(/[^\d-]/g,""); return s===""||s==="-" ? "" : Number(s); };
@@ -422,7 +422,7 @@ function openTask(t, lastCheck){
       ${t.doneAt?`<dt>済み</dt><dd>${esc(when(t.doneAt))}${t.by?"（"+esc(t.by)+"）":""}</dd>`:""}</dl>
     ${t.kind===MONTHLY?"":lstHtml(t)}
     ${chkBox(lastCheck)}
-    ${isDone?"":`<div class="field"><label>売上伝票の点数と金額（落札分の合計・税込。管理シートの「売上」と同じ基準で）${noChk(t)?"　※メルカリ・ヤフオクは入れなくても済みにできます":""}</label>
+    ${isDone?"":`<div class="field"><label>売上伝票の点数と金額（落札分の合計・税込。管理シートの「売上」と同じ基準で）${noChk(t)?"　※メルカリ・ヤフオク・eBayは入れなくても済みにできます":""}</label>
       <div class="two"><input id="sc" inputmode="numeric" placeholder="点数" value="${esc(t.slipCount??"")}"><input id="sa" inputmode="numeric" placeholder="金額（円）" value="${t.slipAmount!==""&&t.slipAmount!=null?esc(Number(t.slipAmount).toLocaleString("ja-JP")):""}"></div></div>`}
     ${isTodo&&t.reply?`<div class="field"><label style="display:flex;justify-content:space-between;align-items:center">祥貴の備考（どの商品か）<button class="btn sm" id="repCopy" type="button">コピー</button></label><div class="memo" style="border-left-color:var(--ok)">${esc(t.reply)}</div></div>`:""}
     <div class="field"><label for="unk">分からない商品の備考（商品名・番号・金額など）</label>
@@ -451,7 +451,7 @@ function openTask(t, lastCheck){
     if(to==="back" && !reply){ toast("どの商品か、祥貴の備考に書いてください"); $("#rep").focus(); return; }
     const slipCount = $("#sc") ? num($("#sc").value) : "", slipAmount = $("#sa") ? num($("#sa").value) : "";
     const keepT = Object.assign({}, t, {unknown, reply, slipCount, slipAmount});
-    const skip = to==="done" && noChk(t);   // メルカリ・ヤフオクは照合なしで済み
+    const skip = to==="done" && noChk(t);   // メルカリ・ヤフオク・eBayは照合なしで済み
     if((to==="check"||(to==="done"&&!skip)) && (slipCount===""||slipAmount==="")){ toast("売上伝票の点数と金額を入れてください"); $(slipCount===""?"#sc":"#sa").focus(); return; }
     const status = to==="memo"||to==="check" ? t.status : to==="back" ? ST.todo : ST[to];
     const btns=[...document.querySelectorAll(".btns .btn")]; btns.forEach(b=>b.disabled=true); e.target.textContent= to==="check"||(to==="done"&&!skip) ? "照合中…" : "保存中…";
