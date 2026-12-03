@@ -39,7 +39,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .bar{display:flex;gap:8px;align-items:center;margin:12px 0}
 input,select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%;min-width:0}
 input[type=search]{font-size:16px}
-textarea{resize:vertical;font-size:16px}
+textarea{resize:vertical;font-size:16px;overflow:hidden;min-height:76px}
 input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .btn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-weight:700;border-radius:8px;padding:9px 14px;cursor:pointer;white-space:nowrap}
 .btn.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
@@ -189,7 +189,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec";
-const APP_VERSION = "2026-11-27-9";
+const APP_VERSION = "2026-12-03-1";
 const CACHE = "uriage-data";
 const ST = {todo:"俊輔の入力待ち", ask:"祥貴の確認待ち", done:"済み"};
 let tasks = [];
@@ -398,6 +398,7 @@ $("#f-site").onchange=e=>{ fSite=e.target.value; draw(); };
 document.querySelectorAll(".views .chip").forEach(b=>b.onclick=()=>{ view=b.dataset.view; try{ localStorage.setItem("uriage-view", view); }catch(_){} draw(); });
 $("#agg").addEventListener("click", e=>{ const r=e.target.closest("tr[data-g]"); if(!r) return; const el=document.getElementById("g-"+r.dataset.g); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); });
 
+function grow(ta){ const y=$(".sheet")?$(".sheet").scrollTop:0; ta.style.height="auto"; ta.style.height=(ta.scrollHeight+2)+"px"; if($(".sheet")) $(".sheet").scrollTop=y; }
 function closeSheet(){ $("#sheet-root").innerHTML=""; lstTask = null; }
 function chkBox(r){
   if(!r) return "";
@@ -421,7 +422,7 @@ function openTask(t, lastCheck){
     ${chkBox(lastCheck)}
     ${isDone?"":`<div class="field"><label>売上伝票の点数と金額（落札分の合計・税込。管理シートの「売上」と同じ基準で）</label>
       <div class="two"><input id="sc" inputmode="numeric" placeholder="点数" value="${esc(t.slipCount??"")}"><input id="sa" inputmode="numeric" placeholder="金額（円）" value="${t.slipAmount!==""&&t.slipAmount!=null?esc(Number(t.slipAmount).toLocaleString("ja-JP")):""}"></div></div>`}
-    ${isTodo&&t.reply?`<div class="field"><label>祥貴の備考（どの商品か）</label><div class="memo" style="border-left-color:var(--ok)">${esc(t.reply)}</div></div>`:""}
+    ${isTodo&&t.reply?`<div class="field"><label style="display:flex;justify-content:space-between;align-items:center">祥貴の備考（どの商品か）<button class="btn sm" id="repCopy" type="button">コピー</button></label><div class="memo" style="border-left-color:var(--ok)">${esc(t.reply)}</div></div>`:""}
     <div class="field"><label for="unk">分からない商品の備考（商品名・番号・金額など）</label>
       <textarea id="unk" rows="5" placeholder="例：No.12 黒のバッグ 15,000円（管理番号の記載なし）">${esc(t.unknown||"")}</textarea></div>`;
   if(!isTodo) html += `<div class="field"><label for="rep">祥貴の備考（どの商品か。俊輔が入力できるように）</label><textarea id="rep" rows="3" placeholder="例：No.12 は管理番号3695のPRADA ショルダー">${esc(t.reply||"")}</textarea></div>`;
@@ -433,6 +434,9 @@ function openTask(t, lastCheck){
   if(isAsk) html += `<p class="hint">「俊輔に戻す」と、rekil.usedclothing@gmail.com と俊輔（saku02233）にメールでお知らせが届き、俊輔の入力待ちに戻ります。</p>`;
   $("#sheet-root").innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
   $("#close").onclick=closeSheet;
+  // 備考欄は貼り付け・入力に合わせて高さを自動で広げ、全文が見えるようにする
+  document.querySelectorAll(".sheet textarea").forEach(ta=>{ grow(ta); ta.addEventListener("input", ()=>grow(ta)); ta.addEventListener("paste", ()=>setTimeout(()=>{ grow(ta); ta.scrollIntoView({block:"nearest"}); },0)); });
+  if($("#repCopy")) $("#repCopy").onclick = async ()=>{ try{ await navigator.clipboard.writeText(t.reply||""); toast("祥貴の備考をコピーしました"); }catch(_){ const r=document.createRange(); r.selectNodeContents($(".memo[style]")); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); toast("選択しました。コピーしてください"); } };
   lstTask = t; drawLst(); loadLists();
   if($("#lstAdd")) $("#lstAdd").onclick = ()=>$("#lstIn").click();
   if($("#lstIn")) $("#lstIn").onchange = e=>{ const f=[...e.target.files]; e.target.value=""; addLst(f); };
