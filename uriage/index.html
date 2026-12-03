@@ -189,7 +189,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec";
-const APP_VERSION = "2026-12-03-3";
+const APP_VERSION = "2026-12-03-4";
 const CACHE = "uriage-data";
 const ST = {todo:"俊輔の入力待ち", ask:"祥貴の確認待ち", done:"済み"};
 let tasks = [];
@@ -423,6 +423,7 @@ function openTask(t, lastCheck){
     ${t.kind===MONTHLY?"":lstHtml(t)}
     ${chkBox(lastCheck)}
     ${isDone?"":`<div class="field"><label>売上伝票の点数と金額（落札分の合計・税込。管理シートの「売上」と同じ基準で）${noChk(t)?"　※メルカリ・ヤフオク・eBayは入れなくても済みにできます":""}</label>
+      ${t.kind!==MONTHLY && String(t.site).includes("JDS") && t.date>="2027-01-01" ? `<p class="hint" style="margin:4px 0 8px;color:var(--ng,#e5484d)">⚠ JDSは2027年1月から落札額が税別です。管理シートの「売上」は <b>落札額×1.1（税込）</b> で入れてください（例：落札10万円 → 110,000円）。手数料は自動で入ります。</p>` : ""}
       <div class="two"><input id="sc" inputmode="numeric" placeholder="点数" value="${esc(t.slipCount??"")}"><input id="sa" inputmode="numeric" placeholder="金額（円）" value="${t.slipAmount!==""&&t.slipAmount!=null?esc(Number(t.slipAmount).toLocaleString("ja-JP")):""}"></div></div>`}
     ${isTodo&&t.reply?`<div class="field"><label style="display:flex;justify-content:space-between;align-items:center">祥貴の備考（どの商品か）<button class="btn sm" id="repCopy" type="button">コピー</button></label><div class="memo" style="border-left-color:var(--ok)">${esc(t.reply)}</div></div>`:""}
     <div class="field"><label for="unk">分からない商品の備考（商品名・番号・金額など）</label>
