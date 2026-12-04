@@ -251,12 +251,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbw7kz9QQt6CMQvwIC4IhtSekntc4xGCUAWuop6U7LO_3U6FMRo--X6wKI0F6hSx3n3Vng/exec";
-const APP_VERSION = "2026-11-27-14";
+const APP_VERSION = "2026-12-04-1";
 let selMode=false,selected=new Set(),shownIds=[];
 const DEF_AUC=["オークネット","エコオク","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const DEF_STAFF=["俊輔","祥貴"],DEF_WHO="俊輔";
 /* ▼ 大会（同じオークションでもジャンル・会場ごとに分ける）。保存は「オークション｜大会」 */
-const TAIKAI={"オークネット":["リアルタイム","バリュープライス"],"エコオク":["ブランド市"],"エコトレ[関東]":["道具市"],"エコトレ[関西]":["道具市"],
+const TAIKAI={"オークネット":["リアルタイム","バリュープライス"],"エコオク":["ブランド市","タイムリミット"],"エコトレ[関東]":["道具市"],"エコトレ[関西]":["道具市"],
  "JDS":["東京","大阪","道具市（埼玉）","道具市（門真）"],"JBA":["ライブ バッグ","ライブ 宝石","ライブ 時計","東京","金沢 宝石","金沢 時計","金沢 バッグ"],
  "コメ兵":["Online（時計・バッグ）","宝石","アパレル"],"モノバンク":["ブランド","宝石","時計","ブランドジュエリー","カメラ&楽器&道具","Art&Antique","プロツール"],
  "プライム":["ジュエリー","ブランド","時計"],"大吉":["新宿 時計・ジュエリー・ブランド","新横浜 ブランド・時計","新横浜 アパレル","カメラ（WEB）"],
