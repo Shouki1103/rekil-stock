@@ -490,7 +490,27 @@ $("makePdf").onclick = async ()=>{
 
 // ===== 共通：印刷（PCで開いたHTMLは印刷画面、claude.ai上はPDF保存） =====
 const IN_ARTIFACT = !!(window.claude && window.claude.use);
+const CAN_SHARE_FILES = (()=>{ try{ const f=new File([new Blob(["x"],{type:"application/pdf"})],"t.pdf",{type:"application/pdf"}); return !!(navigator.canShare && navigator.canShare({files:[f]})); }catch(e){ return false; } })();
+const USE_SHARE = CAN_SHARE_FILES && (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1));
+function pdfFrom(canvases,wmm,hmm){
+  const o=wmm>=hmm?"landscape":"portrait";
+  const pdf = new jspdf.jsPDF({unit:"mm",format:[wmm,hmm],orientation:o,compress:true});
+  canvases.forEach((c,i)=>{ if(i>0) pdf.addPage([wmm,hmm],o); pdf.addImage(c.toDataURL("image/png"),"PNG",0,0,wmm,hmm,undefined,"FAST"); });
+  return pdf;
+}
 async function output(canvases, wmm, hmm, filename, statusFn){
+  // スマホ（アプリ内ブラウザ含む）は印刷画面が開かないことがあるので、共有メニュー（プリント／ブラザーのアプリ）で渡す
+  if(!IN_ARTIFACT && USE_SHARE && window.jspdf){
+    try{
+      const blob=pdfFrom(canvases,wmm,hmm).output("blob");
+      await navigator.share({files:[new File([blob],filename,{type:"application/pdf"})]});
+      statusFn("共有メニューから「プリント」かブラザーのアプリで印刷してください","ok");
+      return true;
+    }catch(e){
+      if(e && e.name==="AbortError"){ statusFn("キャンセルしました"); return false; }
+      statusFn("共有できなかったので印刷画面を開きます","err");
+    }
+  }
   if(!IN_ARTIFACT){
     $("pageSize").textContent = `@page{size:${wmm}mm ${hmm}mm;margin:0}#printArea img{width:${wmm}mm;height:${hmm}mm}`;
     const area=$("printArea"); area.innerHTML="";
@@ -548,8 +568,9 @@ async function issue(item,qty){
   try{ await document.fonts.load('900 20px "Noto Sans JP"'); await document.fonts.load('700 20px "Noto Sans JP"'); }catch(e){}
   const {w,h}=lsize(); const cs=[];
   for(let i=0;i<qty;i++){ const c=document.createElement("canvas"); renderLabel(c,item,11.811,false); cs.push(c); }
+  const ok = await output(cs,w,h,`${item.num}_${qty}枚.pdf`,oStatus);
+  if(ok===false) return false;
   addHist(item,qty);
-  await output(cs,w,h,`${item.num}_${qty}枚.pdf`,oStatus);
   return true;
 }
 $("oIssue").onclick=async()=>{
@@ -578,6 +599,7 @@ function saveO(){ store("one",{lsize:$("lsize").value,lcw:$("lcw").value,lch:$("
 (function(){ const o=load("one"); if(!o) return; $("lsize").value=o.lsize||0; $("lcw").value=o.lcw||62; $("lch").value=o.lch||29; $("oNum").value=o.num||"A-001"; $("oText").value=o.text||""; $("oNext").checked=!!o.nextOn; $("oKeepText").checked=!!o.keep; })();
 $("oModeHint").innerHTML = IN_ARTIFACT
   ? "<b>スマホ（Claudeアプリ）</b>：「発行する」→ 保存の確認で「保存」→ 出てきた共有メニューで<b>「プリント」</b>→ プリンターにラベルプリンター（QL-820NWBなど）を選んで印刷。<br><b>PC</b>：ラベルサイズのPDFが保存されるので、開いて印刷してください（HTML版なら印刷画面がそのまま開きます）。"
+  : USE_SHARE ? "「発行する」を押すと共有メニューが開きます。<b>「プリント」</b>→ プリンターにラベルプリンター（QL-820NWBなど・同じWi-Fi）を選んで印刷。ブラザーのアプリ（iPrint&Label）を選んでもOKです。"
   : "「発行する」を押すと印刷画面が開きます。プリンターにラベルプリンター（QL-820NWBなど）を選んで印刷してください。iPhoneはAirPrintで、同じWi-Fiにつながっていれば選べます。印刷画面が出ないときは「共有で印刷」からブラザーのアプリ（iPrint&Label）やプリントを選んでください。";
 
 // タブ
@@ -597,9 +619,7 @@ async function makePdfBlob(item,qty){
   for(let i=0;i<qty;i++){ const c=document.createElement("canvas"); renderLabel(c,item,11.811,false); if(i>0) pdf.addPage([w,h],o); pdf.addImage(c.toDataURL("image/png"),"PNG",0,0,w,h,undefined,"FAST"); }
   return pdf.output("blob");
 }
-(function(){
-  try{ const f=new File([new Blob(["x"],{type:"application/pdf"})],"t.pdf",{type:"application/pdf"}); if(navigator.canShare && navigator.canShare({files:[f]})) $("oShare").classList.remove("hide"); }catch(e){}
-})();
+if(CAN_SHARE_FILES) $("oShare").classList.remove("hide");
 $("oShare").onclick=async()=>{
   const it=oItem(), q=Math.max(1,Math.min(100,parseInt($("oQty").value)||1));
   if(!it.num){ oStatus("管理番号を入れてください","err"); return; }
@@ -615,7 +635,7 @@ $("oShare").onclick=async()=>{
 };
 
 // 新しい版があれば自動で読み直す
-const SEAL_VERSION = "2026-11-27-9";
+const SEAL_VERSION = "2026-12-05-1";
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const SEAL_VERSION = "([^"]+)"/); if(m && m[1]!==SEAL_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); }
 
