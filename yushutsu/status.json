@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04",
+ "updated": "2026-12-05",
  "rows": [
   {
    "month": "26年10月分",
@@ -53,7 +53,7 @@
    "reqAt": "",
    "got": false,
    "gotAt": "",
-   "memo": ""
+   "memo": "11月はEconomyの発送なし（申請不要）"
   },
   {
    "month": "26年11月分",
@@ -62,25 +62,25 @@
    "reqAt": "",
    "got": false,
    "gotAt": "",
-   "memo": ""
+   "memo": "11月はFedExの発送なし（申請不要）"
   },
   {
    "month": "26年11月分",
    "carrier": "DHL",
-   "req": false,
-   "reqAt": "",
+   "req": true,
+   "reqAt": "2026/12/05",
    "got": false,
    "gotAt": "",
-   "memo": ""
+   "memo": "DHL輸出許可書7件を輸出許可書/2611/DHLに保存（12/5）。11/29作成の1049643136（MY宛）はまだ証明書が出ておらず未保存→後日DL"
   },
   {
    "month": "26年11月分",
    "carrier": "eBay【真贋商品】",
-   "req": false,
-   "reqAt": "",
+   "req": true,
+   "reqAt": "2026/12/05",
    "got": false,
    "gotAt": "",
-   "memo": ""
+   "memo": "eBayポータルから11/1〜11/30分のDHL追跡番号一覧を問い合わせ送信（12/5 2:23頃）。回答待ち"
   },
   {
    "month": "26年11月分",
