@@ -156,7 +156,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
-const APP_VERSION = "2026-11-27-11";
+const APP_VERSION = "2026-12-06-1";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -212,7 +212,15 @@ let filter = "対応中", online = false, busy = 0;
 
 class ApiError extends Error{ constructor(c){ super(c); this.code = c; } }
 let writes = 0;   // 送信中の保存・削除の数（すべて終わるまで画面の表示を優先する）
+/* 保存・削除が混み合いなどで失敗したら、少し待って最大3回まで送り直す（同じ内容の上書きなので二重にはならない） */
 async function api(action, params={}){
+  for(let i=0;;i++){
+    try{ return await api1(action, params); }
+    catch(err){ if(!(action==="save"||action==="remove") || i>=2 || err.code==="network" || err.code==="passcode" || err.code==="no_api") throw err;
+      await new Promise(r=>setTimeout(r,1500*(i+1))); }
+  }
+}
+async function api1(action, params={}){
   if(!API_URL) throw new ApiError("no_api");
   const isWrite = action==="save" || action==="remove";
   if(isWrite) writes++;

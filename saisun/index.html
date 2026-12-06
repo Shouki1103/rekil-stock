@@ -158,7 +158,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbymxFtpBAd8KiZMjoAyHEl8Tz8GQRjaVLlpAZfm3KGTeOa4Ifz4IHGjO_PZpiTJfx31/exec";
-const APP_VERSION = "2026-12-06-2";
+const APP_VERSION = "2026-12-06-3";
 const CACHE = "saisun-data";
 let items = [], tpls = [], query = "";
 let pass = ""; try{ pass = localStorage.getItem("rekil-saisun-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
@@ -178,27 +178,14 @@ async function api(action, params={}){
     let j; try{ j = await res.json(); }catch(_){ throw new ApiError("bad_response"); }
     if(!j.ok){ if(j.error==="passcode") showLock(); throw new ApiError(j.error||"error"); }
     if(j.data && writes === (isWrite?1:0)){ items = j.data.items||[]; tpls = j.data.templates||[]; keep(); drawItems(); drawTpls(); }
-    if(action==="list" && j.data) setTimeout(syncDrafts, 500);
     if(j.purged) toast(`下書き済みから30日たった${j.purged}件を削除しました`);
     online = true; return j.result;
   }finally{ if(isWrite) writes--; busy--; sync(); }
 }
-/* 保存済みの下書き本文を、今のテンプレートの形に合わせて裏で更新する（ページを開くたび、差がある分だけ） */
-/* 自分の保存（写真つき）を優先：保存中は裏の更新を止め、裏の更新が1件送信中なら終わるのを待ってから送る */
-let draftSyncing=false, userSaving=0, syncReq=null;
+/* 出品文は表示・コピーのたびにその場で作るので、テンプレートや作り方を変えても裏でまとめて書き直すことはしない
+   （まとめて書き直すと保存とぶつかってエラーになるため）。保存してある下書き本文は、その商品を保存したときに更新される */
+let userSaving=0, syncReq=null;
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
-async function syncDrafts(){
-  if(draftSyncing) return; draftSyncing=true;
-  try{
-    const ids = items.filter(it=>tplById(it.templateId) && it.draft!==render(tplById(it.templateId), it)).map(it=>it.id);
-    for(const id of ids){
-      while(userSaving || $("#sheet-root")?.innerHTML) await sleep(800);
-      const it = items.find(x=>x.id===id); if(!it) continue;
-      const draft = render(tplById(it.templateId), it); if(it.draft===draft) continue;
-      syncReq = api("saveItem", {item:{...it, draft}}).catch(()=>{});
-      await syncReq; syncReq=null; }
-  }catch(_){}finally{ draftSyncing=false; syncReq=null; }
-}
 /* 混み合い等で失敗したら少し待って最大3回まで送り直す（電波・暗証番号のエラーはすぐ止める） */
 async function apiRetry(action, params){
   for(let i=0;;i++){
