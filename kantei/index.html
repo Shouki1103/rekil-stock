@@ -43,6 +43,13 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
 .sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
 .toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
 a{color:var(--accent)}
+.cchips{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}.cchips button{flex:0 0 auto;font:inherit;font-size:13px;min-height:34px;border-radius:17px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.cchips button.on{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+.ctag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 7px;margin:0 4px 0 0;border:1px solid var(--line);color:var(--muted)}
+.ctag.c0{color:#14181d;background:#8fb8ff;border-color:#8fb8ff}
+.sec{margin-top:10px;border-left:3px solid var(--line);padding-left:10px}.sec.c0{border-color:#8fb8ff}
+.sec h4{margin:0 0 4px;font-size:13px}.sec ul{margin:0;padding-left:1.2em}.sec li{margin:2px 0}
+#brand summary{list-style:none}#brand summary::-webkit-details-marker{display:none}
+.bsum{display:flex;justify-content:space-between;align-items:center;gap:8px}.bsum small{color:var(--muted);font-size:12px}
 </style>
 </head>
 <body>
@@ -51,7 +58,8 @@ a{color:var(--accent)}
 <nav class="tabs"><button type="button" data-tab="brand">ブランド別</button><button type="button" data-tab="rank">ランク基準</button><button type="button" data-tab="ng">NG例</button></nav>
 <main>
 
-<input id="q" type="search" placeholder="ブランド名・言葉で探す" style="margin-bottom:8px">
+<input id="q" type="search" placeholder="ブランド名・言葉で探す（例：シリアル、ロレックス）" style="margin-bottom:8px">
+<div class="cchips" id="cchips"></div>
 <section data-view="brand"><div id="brand"></div></section>
 <section data-view="rank" hidden><div class="card" id="rank"></div></section>
 <section data-view="ng" hidden><div id="ng"></div></section>
@@ -59,7 +67,7 @@ a{color:var(--accent)}
 
 </main>
 <script>
-const APP_VERSION = "2026-11-27-9";
+const APP_VERSION = "2026-12-07-1";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -80,13 +88,29 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
 
 let D = ls.get("kantei", null), memo = ls.get("kantei-memo", {});
 const hit = o => { const q = $("#q").value.trim().toLowerCase(); return !q || JSON.stringify(o).toLowerCase().includes(q); };
+let cat = ls.get("kantei-cat", "");
+const ICON = {"共通":"🔷","バッグ":"👜","財布・小物":"👛","時計":"⌚","アクセサリー":"💍","靴":"👞","衣類":"👕"};
+const lbl = c => c==="共通" ? "全カテゴリ共通" : c;
+const secHtml = (c, list) => `<div class="sec ${c==="共通"?"c0":""}"><h4>${ICON[c]||""} ${esc(lbl(c))}${c==="共通"?"":"の真贋"}</h4><ul>${list.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`;
 function render(){ if(!D) return;
-  $("#brand").innerHTML = D.brands.filter(b=>hit(b)||hit(memo[b.b]||"")).map(b=>`<details class="card"><summary style="cursor:pointer"><b>${esc(b.b)}</b></summary><h3>見るところ</h3><ul style="margin:0;padding-left:1.2em">${b.p.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><h3 style="color:var(--danger)">あやしい例</h3><ul style="margin:0;padding-left:1.2em">${b.ng.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>
-    <label class="f">社内メモ（この端末）</label><textarea data-memo="${esc(b.b)}" placeholder="気づいたこと・実例">${esc(memo[b.b]||"")}</textarea></details>`).join("") || '<div class="empty">見つかりませんでした</div>';
+  const cats = D.cats || ["共通"];
+  $("#cchips").innerHTML = `<button type="button" data-cat="" class="${cat?"":"on"}">すべて</button>` + cats.filter(c=>c!=="共通").map(c=>`<button type="button" data-cat="${esc(c)}" class="${cat===c?"on":""}">${ICON[c]||""} ${esc(c)}</button>`).join("");
+  const show = c => !cat || c==="共通" || c===cat;   // カテゴリを選んでも「全カテゴリ共通」は一緒に出す
+  // 全ブランド共通のチェック
+  const com = D.common ? Object.entries(D.common).filter(([c])=>show(c)) : [];
+  const comHtml = com.length && (hit(D.common)) ? `<details class="card" ${cat?"open":""}><summary style="cursor:pointer"><div class="bsum"><b>📋 全ブランド共通のチェック</b><small>${cat?esc(cat)+"＋共通":"カテゴリ別"}</small></div></summary>${com.map(([c,l])=>secHtml(c,l)).join("")}</details>` : "";
+  const list = D.brands.filter(b=>{ const cs = b.cats ? Object.keys(b.cats) : ["共通"]; return (!cat || cs.includes(cat)) && (hit(b)||hit(memo[b.b]||"")); });
+  $("#brand").innerHTML = comHtml + (list.map(b=>{ const cs = b.cats ? Object.entries(b.cats) : [["共通", b.p||[]]];
+    const tags = cs.map(([c])=>`<span class="ctag ${c==="共通"?"c0":""}">${esc(c==="共通"?"共通":c)}</span>`).join("");
+    return `<details class="card"><summary style="cursor:pointer"><div class="bsum"><b>${esc(b.b)}${b.jp?` <small>${esc(b.jp)}</small>`:""}</b></div><div style="margin-top:4px">${tags}</div></summary>
+    ${cs.filter(([c])=>show(c)).map(([c,l])=>secHtml(c,l)).join("")}
+    ${(b.ng||[]).length?`<div class="sec" style="border-color:var(--danger)"><h4 style="color:var(--danger)">⚠ あやしい例</h4><ul>${b.ng.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+    <label class="f">社内メモ（この端末）</label><textarea data-memo="${esc(b.b)}" placeholder="気づいたこと・実例">${esc(memo[b.b]||"")}</textarea></details>`; }).join("") || '<div class="empty">見つかりませんでした</div>');
   $("#rank").innerHTML = `<h2>ランクの基準（社内の目安）</h2>` + D.rank.filter(hit).map(r=>`<div class="row"><span class="tag a" style="min-width:34px;text-align:center">${esc(r[0])}</span><span class="t"><b>${esc(r[1])}</b><small>${esc(r[2])}</small></span></div>`).join("");
   $("#ng").innerHTML = D.ng.filter(hit).map(n=>`<div class="card"><b>${esc(n[0])}</b><div class="muted" style="margin-top:4px">${esc(n[1])}</div></div>`).join("");
   $("#note").textContent = D.note; }
 $("#q").oninput = render;
+$("#cchips").onclick = e => { const b = e.target.closest("[data-cat]"); if(!b) return; cat = b.dataset.cat; ls.set("kantei-cat", cat); render(); };
 document.addEventListener("input", e=>{ const t = e.target.closest("[data-memo]"); if(t){ memo[t.dataset.memo] = t.value; ls.set("kantei-memo", memo); } });
 tabs("kantei-tab", "brand"); render(); getJSON("data.json").then(j=>{ if(j && j.brands){ D = j; ls.set("kantei", j); render(); } }).catch(()=>{});
 
