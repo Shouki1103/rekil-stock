@@ -63,6 +63,9 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 
 <section data-view="loan">
  <div id="loans"></div>
+ <details class="card" id="impBox"><summary style="cursor:pointer"><b>📥 Claudeから届いたコードで取り込む</b></summary>
+  <p class="muted" style="margin:6px 0">チャットでClaudeが送ったコード（またはリンク）をそのまま貼り付けて「取り込む」を押してください。同じ名前の借入は上書きされます。</p>
+  <textarea id="impTx" rows="3" placeholder="ここに貼り付け"></textarea><p><button class="btn p" id="impGo" type="button">取り込む</button></p></details>
  <details class="card" id="lfBox"><summary style="cursor:pointer"><b id="lfTitle">＋ 借入を追加</b></summary>
   <form id="lf"><input type="hidden" name="idx" value="">
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f">種類</label><select name="kind"><option>運転融資</option><option>設備融資</option><option>その他</option></select></div><div><label class="f">名前（借入先など）</label><input name="name" placeholder="例：運転融資①"></div></div>
@@ -82,7 +85,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 
 </main>
 <script>
-const APP_VERSION = "2026-12-07-1";
+const APP_VERSION = "2026-12-07-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -168,6 +171,10 @@ $("#lfCancel").onclick = ()=>{ lfReset(); $("#lfBox").open=false; };
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-ed]"); if(!b) return; const i=+b.dataset.ed, l=L[i], f=$("#lf").elements;
   ["kind","name","amt","pr","start","end","pay","memo"].forEach(k=>f[k].value = l[k]??""); f.idx.value=i;
   $("#lfTitle").textContent="借入を直す"; $("#lfGo").textContent="保存する"; $("#lfCancel").hidden=false; $("#lfBox").open=true; $("#lfBox").scrollIntoView({behavior:"smooth"}); });
+function importCode(raw){ const m = String(raw).trim().match(/(?:#import=)?([A-Za-z0-9_\-]{20,})\s*$/); if(!m) return -1;
+  const b = m[1].replace(/-/g,"+").replace(/_/g,"/"); const txt = decodeURIComponent(escape(atob(b + "===".slice((b.length+3)%4)))); const arr = JSON.parse(txt);
+  if(!Array.isArray(arr)) return -1; arr.forEach(r=>{ const k = L.findIndex(x=>x.end && x.name===r.name); if(k>=0) L[k]=r; else L.push(r); }); ls.set("yushi-loans", L); return arr.length; }
+$("#impGo").onclick = () => { let n=-1; try{ n = importCode($("#impTx").value); }catch(_){} if(n<0){ toast("コードを読み取れませんでした。全部コピーできているか確認してください"); return; } $("#impTx").value=""; $("#impBox").open=false; render(); toast(n+"件の借入を取り込みました"); };
 /* チャットから送ったリンク（#import=…）で借入をまとめて取り込む。データはこの端末にだけ保存（リンクの#以降はサーバーに送られない） */
 (function(){ const m = location.hash.match(/^#import=(.+)$/); if(!m) return;
   try{ const b = m[1].replace(/-/g,"+").replace(/_/g,"/"); const txt = decodeURIComponent(escape(atob(b))); const arr = JSON.parse(txt);
