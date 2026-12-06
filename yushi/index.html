@@ -44,6 +44,15 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
 .toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
 a{color:var(--accent)}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+.lsum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+.lsum .c{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.lsum .c span{display:block;font-size:12px;color:var(--muted)}.lsum .c b{display:block;font-size:19px;font-variant-numeric:tabular-nums;margin-top:2px}.lsum .c small{font-size:12px;color:var(--muted)}
+.loan .hd{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.loan .hd b{font-size:15px}.loan .bal{font-size:19px;font-weight:800;font-variant-numeric:tabular-nums}
+.loan .kv{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:8px;font-size:13px}.loan .kv span{color:var(--muted);font-size:11.5px;display:block}.loan .kv b{font-variant-numeric:tabular-nums;font-weight:700}
+.pbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:10px}.pbar i{display:block;height:100%;background:var(--accent)}
+.loan .ft{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted);margin-top:4px}
+.kindh{display:flex;justify-content:space-between;align-items:baseline;font-size:13px;color:var(--muted);margin:16px 2px 8px;font-weight:700}
+.ltbl{width:100%;font-size:12px;border-collapse:collapse}.ltbl th{color:var(--muted);font-weight:600;text-align:right;padding:4px}.ltbl th:first-child{text-align:left}.ltbl td{padding:4px;text-align:right;font-variant-numeric:tabular-nums;border-top:1px solid var(--line)}.ltbl td:first-child{text-align:left}
 </style>
 </head>
 <body>
@@ -54,13 +63,13 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 
 <section data-view="loan">
  <div id="loans"></div>
- <details class="card"><summary style="cursor:pointer"><b>＋ 借入を追加</b></summary>
-  <form id="lf"><label class="f">借入先・名前</label><input name="name" required placeholder="例：静岡信金 運転資金">
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f">借入額（円）</label><input name="amt" type="number" inputmode="numeric" required></div><div><label class="f">年利（%）</label><input name="rate" type="number" step="0.001" inputmode="decimal" required></div>
-  <div><label class="f">初回返済月</label><input name="start" type="month" required></div><div><label class="f">返済回数（月）</label><input name="n" type="number" inputmode="numeric" required></div>
-  <div><label class="f">据置（月）</label><input name="grace" type="number" inputmode="numeric" value="0"></div><div><label class="f">返済方式</label><select name="way"><option value="gankin">元金均等</option><option value="ganri">元利均等</option></select></div></div>
-  <label class="f">返済日・口座など</label><input name="memo" placeholder="例：毎月25日 スルガ銀行">
-  <p><button class="btn p" type="submit">追加する</button></p></form></details>
+ <details class="card" id="lfBox"><summary style="cursor:pointer"><b id="lfTitle">＋ 借入を追加</b></summary>
+  <form id="lf"><input type="hidden" name="idx" value="">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f">種類</label><select name="kind"><option>運転融資</option><option>設備融資</option><option>その他</option></select></div><div><label class="f">名前（借入先など）</label><input name="name" placeholder="例：運転融資①"></div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f">借入額（円）</label><input name="amt" type="number" inputmode="numeric" required></div><div><label class="f">毎月の返済元金（円）</label><input name="pr" type="number" inputmode="numeric" required></div>
+  <div><label class="f">返済開始日（初回）</label><input name="start" type="date" required></div><div><label class="f">完済日（最終回）</label><input name="end" type="date" required></div>
+  <div><label class="f">利息込みの返済額（約・円）</label><input name="pay" type="number" inputmode="numeric"></div><div><label class="f">メモ（銀行・口座など）</label><input name="memo"></div></div>
+  <p style="display:flex;gap:8px"><button class="btn p" type="submit" id="lfGo">追加する</button><button class="btn" type="button" id="lfCancel" hidden>やめる</button></p></form></details>
 </section>
 <section data-view="hojo" hidden>
  <div id="hojo"></div>
@@ -73,7 +82,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 
 </main>
 <script>
-const APP_VERSION = "2026-11-27-11";
+const APP_VERSION = "2026-12-07-1";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -99,19 +108,71 @@ function sched(l){ const r = l.rate/100/12, out = []; let bal = +l.amt; const [y
   for(let i=0;i<N;i++){ const d = new Date(Date.UTC(y, m-1+i, 1)).toISOString().slice(0,7), int = Math.round(bal*r);
     let pr = i<G ? 0 : l.way==="gankin" ? Math.round(+l.amt/(N-G)) : Math.round(pay-int); if(i===N-1) pr = bal; bal = Math.max(0, bal-pr); out.push({d, pr, int, bal}); }
   return out; }
+/* 和暦の表示 */
+const wa = d => { const y=+d.slice(0,4), m=+d.slice(5,7), dd=+d.slice(8,10); return `${y>=2019?"R"+(y-2018):y}年${m}/${dd}`; };
+const ymOf = d => d.slice(0,7), mAdd = (ym,n) => new Date(Date.UTC(+ym.slice(0,4), +ym.slice(5,7)-1+n, 1)).toISOString().slice(0,7);
+const mDiff = (a,b) => (+b.slice(0,4)-+a.slice(0,4))*12 + (+b.slice(5,7)-+a.slice(5,7));
+/* 元金固定の返済表（毎月同じ元金、最終回で残りを返す）。今月の分まで返済済みとして数える */
+function plan(l){
+  const n = mDiff(ymOf(l.start), ymOf(l.end))+1, cm = today().slice(0,7), day = +l.start.slice(8,10);
+  const rows = []; let bal = +l.amt;
+  for(let i=0;i<n;i++){ const ym = mAdd(ymOf(l.start), i); let pr = i===n-1 ? bal : Math.min(+l.pr, bal); bal -= pr; rows.push({ym, pr, bal}); }
+  const td = today(), paid = rows.filter(r=> r.ym < cm || (r.ym===cm && +td.slice(8,10) >= day)).length;
+  const bal0 = paid ? rows[paid-1].bal : +l.amt, next = rows[paid];
+  return {n, rows, paid, left:n-paid, bal:bal0, next, started: ymOf(l.start) <= cm};
+}
+function loanCard(l, i){
+  const p = plan(l), pct = Math.round((+l.amt - p.bal) / +l.amt * 100), int = l.pay ? +l.pay - +l.pr : 0;
+  return `<details class="card loan"><summary style="cursor:pointer;list-style:none">
+    <div class="hd"><b>${esc(l.name||l.kind)}</b><span class="bal">${yen(p.bal)}</span></div>
+    <div class="muted">借入 ${yen(l.amt)}・残り${p.left}回${p.started?"":"（返済前）"}${l.memo?"・"+esc(l.memo):""}</div>
+    <div class="kv"><div><span>毎月の返済元金</span><b>${yen(l.pr)}</b></div><div><span>利息込みの返済額</span><b>${l.pay?"約"+yen(l.pay):"—"}</b>${int>0?`<small class="muted" style="display:block">（うち利息 約${yen(int)}）</small>`:""}</div>
+      <div><span>返済開始</span><b>${wa(l.start)}</b></div><div><span>完済予定</span><b>${wa(l.end)}</b></div>
+      <div><span>次の返済</span><b>${p.next?`${+p.next.ym.slice(5)}月${+l.start.slice(8,10)}日 ${yen(p.next.pr)}`:"完済"}</b></div><div><span>返済済み</span><b>${p.paid}/${p.n}回</b></div></div>
+    <div class="pbar"><i style="width:${pct}%"></i></div><div class="ft"><span>返済済み ${pct}%（${yen(+l.amt-p.bal)}）</span><span>完済まで ${Math.floor(p.left/12)}年${p.left%12}か月</span></div>
+  </summary>
+  <div style="max-height:260px;overflow:auto;margin-top:10px"><table class="ltbl"><tr><th>返済月</th><th>元金</th><th>残高</th></tr>${p.rows.map((r,k)=>`<tr style="${k===p.paid?"color:var(--accent);font-weight:700":k<p.paid?"opacity:.45":""}"><td>${r.ym.replace("-","/")}</td><td>${r.pr.toLocaleString()}</td><td>${r.bal.toLocaleString()}</td></tr>`).join("")}</table></div>
+  <p style="display:flex;gap:8px"><button class="btn" data-ed="${i}" type="button">直す</button><button class="btn" data-dl="${i}" type="button">削除</button></p></details>`;
+}
+/* 以前の形（年利・回数で登録した借入） */
+function sched(l){ const r = l.rate/100/12, out = []; let bal = +l.amt; const [y,m] = l.start.split("-").map(Number), N = +l.n, G = +l.grace||0;
+  const pay = l.way==="ganri" ? (r ? bal*r/(1-Math.pow(1+r,-(N-G))) : bal/(N-G)) : 0;
+  for(let i=0;i<N;i++){ const d = new Date(Date.UTC(y, m-1+i, 1)).toISOString().slice(0,7), int = Math.round(bal*r);
+    let pr = i<G ? 0 : l.way==="gankin" ? Math.round(+l.amt/(N-G)) : Math.round(pay-int); if(i===N-1) pr = bal; bal = Math.max(0, bal-pr); out.push({d, pr, int, bal}); }
+  return out; }
+function oldCard(l,i){ const cm = today().slice(0,7), s = sched(l), done = s.filter(x=>x.d<cm), bal = done.length ? done[done.length-1].bal : +l.amt;
+  return `<div class="card"><div class="hd" style="display:flex;justify-content:space-between"><b>${esc(l.name)}</b><b class="num">${yen(bal)}</b></div><small class="muted">年${l.rate}%・残り${s.filter(x=>x.d>=cm).length}回</small><p><button class="btn" data-dl="${i}" type="button">削除</button></p></div>`; }
 function render(){
-  const cm = today().slice(0,7);
-  $("#loans").innerHTML = L.length ? (()=>{ let tot = 0, mon = 0; const cards = L.map((l,i)=>{ const s = sched(l), now = s.find(x=>x.d===cm), done = s.filter(x=>x.d<cm), left = s.filter(x=>x.d>=cm).length; const bal = done.length ? done[done.length-1].bal : +l.amt; tot += bal; if(now) mon += now.pr+now.int;
-     return `<details class="card"><summary style="cursor:pointer;list-style:none"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(l.name)}</b><b class="num">${yen(bal)}</b></div><small class="muted">年${l.rate}%・${l.way==="gankin"?"元金均等":"元利均等"}・残り${left}回${now?`・今月 ${yen(now.pr+now.int)}（元金${yen(now.pr)}＋利息${yen(now.int)}）`:""}${l.memo?"・"+esc(l.memo):""}</small></summary>
-     <div style="max-height:260px;overflow:auto;margin-top:8px"><table style="width:100%;font-size:12px;border-collapse:collapse">${s.map(x=>`<tr style="${x.d===cm?"color:var(--accent);font-weight:700":x.d<cm?"opacity:.5":""}"><td>${x.d}</td><td class="num" style="text-align:right">${x.pr.toLocaleString()}</td><td class="num" style="text-align:right">${x.int.toLocaleString()}</td><td class="num" style="text-align:right">${x.bal.toLocaleString()}</td></tr>`).join("")}</table></div>
-     <p><button class="btn" data-dl="${i}" type="button">削除</button></p></details>`; }).join("");
-     return `<div class="card"><div class="row"><span class="t"><b>借入残高の合計</b></span><b class="num">${yen(tot)}</b></div><div class="row"><span class="t"><b>今月の返済合計</b></span><b class="num">${yen(mon)}</b></div></div>` + cards; })() : '<div class="empty">借入はまだ登録されていません</div>';
+  const isNew = l => !!l.end;
+  const nl = L.map((l,i)=>[l,i]).filter(([l])=>isNew(l));
+  let tot = 0, totAmt = 0, mPr = 0, mPay = 0;
+  nl.forEach(([l])=>{ const p = plan(l); tot += p.bal; totAmt += +l.amt; if(p.left>0 && p.started){ mPr += +l.pr; mPay += +(l.pay||l.pr); } });
+  const kinds = [...new Set(nl.map(([l])=>l.kind||"その他"))].sort((a,b)=>["運転融資","設備融資","その他"].indexOf(a)-["運転融資","設備融資","その他"].indexOf(b));
+  $("#loans").innerHTML = !L.length ? '<div class="empty">借入はまだ登録されていません</div>' :
+    `<div class="lsum"><div class="c"><span>借入残高の合計</span><b>${yen(tot)}</b><small>借入額 ${yen(totAmt)}</small></div><div class="c"><span>毎月の返済（${nl.filter(([l])=>plan(l).started&&plan(l).left>0).length}件）</span><b>約${yen(mPay)}</b><small>うち元金 ${yen(mPr)}</small></div></div>`
+    + kinds.map(k=>{ const g = nl.filter(([l])=>(l.kind||"その他")===k); const gb = g.reduce((s,[l])=>s+plan(l).bal,0);
+        return `<div class="kindh"><span>${esc(k)}（${g.length}件）</span><span class="num">残高 ${yen(gb)}</span></div>` + g.map(([l,i])=>loanCard(l,i)).join(""); }).join("")
+    + L.map((l,i)=>[l,i]).filter(([l])=>!isNew(l)).map(([l,i])=>oldCard(l,i)).join("");
   const t = today();
   $("#hojo").innerHTML = H.slice().sort((a,b)=>(a.due||"9").localeCompare(b.due||"9")).map(h=>{ const i = H.indexOf(h), left = h.due ? Math.round((Date.parse(h.due)-Date.parse(t))/864e5) : null;
     return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b>${h.url?`<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.name)}</a>`:esc(h.name)}</b><select data-hs="${i}" style="width:auto;min-height:32px;font-size:13px">${["検討中","申請準備中","申請済み","採択","不採択","見送り"].map(s=>`<option ${s===h.st?"selected":""}>${s}</option>`).join("")}</select></div>
     <small class="muted">${h.due?`締切 ${md(h.due)}${left!=null&&left>=0&&!/済|採択|見送/.test(h.st)?`（あと${left}日）`:""}`:"締切なし"}${h.memo?"・"+esc(h.memo):""}</small><p style="margin:6px 0 0"><button class="btn" data-dh="${i}" type="button">削除</button></p></div>`; }).join("") || '<div class="empty">まだ登録されていません</div>';
 }
-$("#lf").onsubmit = e => { e.preventDefault(); const f = e.target.elements; L.push({name:f.name.value, amt:+f.amt.value, rate:+f.rate.value, start:f.start.value, n:+f.n.value, grace:+f.grace.value||0, way:f.way.value, memo:f.memo.value}); ls.set("yushi-loans", L); e.target.reset(); render(); toast("追加しました"); };
+function lfReset(){ const f=$("#lf"); f.reset(); f.elements.idx.value=""; $("#lfTitle").textContent="＋ 借入を追加"; $("#lfGo").textContent="追加する"; $("#lfCancel").hidden=true; }
+$("#lf").onsubmit = e => { e.preventDefault(); const f = e.target.elements;
+  if(f.end.value < f.start.value){ toast("完済日が返済開始日より前になっています"); return; }
+  const rec = {kind:f.kind.value, name:f.name.value.trim(), amt:+f.amt.value, pr:+f.pr.value, start:f.start.value, end:f.end.value, pay:+f.pay.value||0, memo:f.memo.value.trim()};
+  const idx = f.idx.value; if(idx!=="") L[+idx] = rec; else L.push(rec);
+  ls.set("yushi-loans", L); toast(idx!==""?"直しました":"追加しました"); lfReset(); $("#lfBox").open=false; render(); };
+$("#lfCancel").onclick = ()=>{ lfReset(); $("#lfBox").open=false; };
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-ed]"); if(!b) return; const i=+b.dataset.ed, l=L[i], f=$("#lf").elements;
+  ["kind","name","amt","pr","start","end","pay","memo"].forEach(k=>f[k].value = l[k]??""); f.idx.value=i;
+  $("#lfTitle").textContent="借入を直す"; $("#lfGo").textContent="保存する"; $("#lfCancel").hidden=false; $("#lfBox").open=true; $("#lfBox").scrollIntoView({behavior:"smooth"}); });
+/* チャットから送ったリンク（#import=…）で借入をまとめて取り込む。データはこの端末にだけ保存（リンクの#以降はサーバーに送られない） */
+(function(){ const m = location.hash.match(/^#import=(.+)$/); if(!m) return;
+  try{ const b = m[1].replace(/-/g,"+").replace(/_/g,"/"); const txt = decodeURIComponent(escape(atob(b))); const arr = JSON.parse(txt);
+    if(Array.isArray(arr)){ arr.forEach(r=>{ const k = L.findIndex(x=>x.end && x.name===r.name); if(k>=0) L[k]=r; else L.push(r); }); ls.set("yushi-loans", L); setTimeout(()=>toast(arr.length+"件の借入を取り込みました"),300); } }catch(_){ setTimeout(()=>toast("取り込めませんでした"),300); }
+  history.replaceState(null, "", location.pathname); })();
 $("#hf").onsubmit = e => { e.preventDefault(); const f = e.target.elements; H.push({name:f.name.value, due:f.due.value, st:f.st.value, memo:f.memo.value, url:f.url.value}); ls.set("yushi-hojo", H); e.target.reset(); render(); toast("追加しました"); };
 document.addEventListener("click", e=>{ const a = e.target.closest("[data-dl]"); if(a && confirm("削除しますか？")){ L.splice(+a.dataset.dl,1); ls.set("yushi-loans", L); render(); } const b = e.target.closest("[data-dh]"); if(b && confirm("削除しますか？")){ H.splice(+b.dataset.dh,1); ls.set("yushi-hojo", H); render(); } });
 document.addEventListener("change", e=>{ const s = e.target.closest("[data-hs]"); if(s){ H[+s.dataset.hs].st = s.value; ls.set("yushi-hojo", H); render(); } });
