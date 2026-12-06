@@ -229,6 +229,27 @@
      "name": "締めチェック",
      "url": "../shime/",
      "icon": "../shime/icon-180.png"
+    },
+    {
+     "id": "kotei",
+     "name": "固定費・変動費",
+     "url": "../kotei/",
+     "icon": "../kotei/icon-180.png",
+     "owner": true
+    },
+    {
+     "id": "shokuhi",
+     "name": "食費",
+     "url": "../shokuhi/",
+     "icon": "../shokuhi/icon-180.png",
+     "owner": true
+    },
+    {
+     "id": "furusato",
+     "name": "ふるさと納税",
+     "url": "../furusato/",
+     "icon": "../furusato/icon-180.png",
+     "owner": true
     }
    ]
   },

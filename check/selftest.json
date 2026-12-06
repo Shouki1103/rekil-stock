@@ -1,6 +1,6 @@
 {
- "at": "2026-12-07 02:11",
- "total": 44,
+ "at": "2026-12-07 02:17",
+ "total": 47,
  "ng": 0,
  "apps": [
   {
@@ -58,6 +58,12 @@
    "errors": []
   },
   {
+   "app": "furusato",
+   "title": "ふるさと納税",
+   "ok": true,
+   "errors": []
+  },
+  {
    "app": "haiki",
    "title": "ReKiL 廃棄記録",
    "ok": true,
@@ -102,6 +108,12 @@
   {
    "app": "kitei",
    "title": "社内規程",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "kotei",
+   "title": "固定費・変動費",
    "ok": true,
    "errors": []
   },
@@ -210,6 +222,12 @@
   {
    "app": "shohizei",
    "title": "消費税の見込み",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "shokuhi",
+   "title": "食費",
    "ok": true,
    "errors": []
   },

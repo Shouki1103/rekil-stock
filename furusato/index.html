@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ふるさと納税">
+<meta name="theme-color" content="#0d1014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>ふるさと納税</title>
+<style>:root{--bg:#14181d;--surface:#1d232a;--line:#2f3740;--fg:#e8ebee;--muted:#9aa4af;--accent:#f2a541;--steel:#0d1014;--danger:#ff5d4d;--ok:#5fcf7a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{flex:0 0 auto;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;white-space:nowrap}
+.brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
+.hb{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 640px)/2)) 0;overflow-x:auto}
+.tabs button{flex:1 0 auto;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}
+.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 640px)/2)) calc(90px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card h2{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:700}
+h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14px;font-weight:600}.row .t small{display:block;color:var(--muted);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto;white-space:nowrap}
+.tag.a{color:#14181d;background:var(--accent);border-color:var(--accent)}.tag.r{color:#fff;background:var(--danger);border-color:var(--danger)}.tag.g{color:#14181d;background:var(--ok);border-color:var(--ok)}
+.btn{font:inherit;font-size:14px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 14px;cursor:pointer}
+.btn.p{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
+textarea{min-height:90px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
+a{color:var(--accent)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+
+.res{background:linear-gradient(135deg,#3a2a10,#1d232a);border:1px solid var(--accent);border-radius:14px;padding:14px;margin-bottom:8px}
+.res span{display:block;font-size:12.5px;color:var(--muted)}.res b.big{display:block;font-size:30px;font-weight:900;color:var(--accent);font-variant-numeric:tabular-nums;margin:2px 0}
+.res .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.res .two b{font-size:17px;font-variant-numeric:tabular-nums}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end}
+.calc{width:100%;font-size:13px;border-collapse:collapse}.calc td{padding:5px 2px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.calc td:last-child{text-align:right;white-space:nowrap}.calc tr.t td{font-weight:700}
+.seg{display:flex;gap:6px;margin:0 0 8px}.seg button{flex:1;font:inherit;font-size:13px;min-height:36px;border-radius:18px;border:1px solid var(--line);background:var(--surface);color:var(--muted)}.seg button.on{background:var(--fg);color:#14181d;border-color:var(--fg);font-weight:700}
+.warn{border-left:3px solid var(--accent);padding:6px 10px;font-size:13px;margin:8px 0;background:#2a2316;border-radius:0 8px 8px 0}
+.don{display:flex;gap:8px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.don:first-child{border-top:0}.don .t{flex:1;min-width:0}.don .t b{display:block;font-size:14px}.don .t small{color:var(--muted);font-size:12px}
+
+</style>
+</head>
+<body>
+<script>/* rekil-common */</script>
+<header><div class="brand"><i></i>ふるさと納税</div><div></div></header>
+<nav class="tabs"><button type="button" data-tab="sim">上限の目安</button><button type="button" data-tab="don">寄付の記録</button></nav>
+<main>
+<section data-view="sim">
+ <div class="res"><span id="rYear"></span><b class="big" id="rMax">—</b><span>自己負担2,000円で寄付できる上限の目安</span>
+  <div class="two"><div><span>今年の寄付済み</span><b id="rDone">0円</b></div><div><span id="rLeftL">あと寄付できる目安</span><b id="rLeft">—</b></div></div></div>
+ <div id="warns"></div>
+ <div class="seg"><button type="button" data-mode="easy">年収から計算（かんたん）</button><button type="button" data-mode="exact">住民税の通知書から（正確）</button></div>
+ <form id="f" class="card">
+  <div data-m="easy">
+   <label class="f">対象の年</label><select name="year"></select>
+   <div class="g2"><div><label class="f">給与の年収（1社目・額面）</label><input name="sal1" type="number" inputmode="numeric" placeholder="例：4800000"></div><div><label class="f">給与の年収（2社目以降の合計）</label><input name="sal2" type="number" inputmode="numeric" placeholder="なければ空欄"></div></div>
+   <label class="f">社会保険料（年間）<small class="muted">　空欄なら年収×15%で概算</small></label><input name="shaho" type="number" inputmode="numeric" placeholder="源泉徴収票の「社会保険料等の金額」">
+   <div class="g2"><div><label class="f">小規模企業共済・iDeCoの掛金（年間）</label><input name="kyosai" type="number" inputmode="numeric"></div><div><label class="f">生命保険料控除など（所得税の控除額）</label><input name="hoken" type="number" inputmode="numeric" placeholder="最大12万"></div></div>
+   <div class="g2"><div><label class="f">配偶者</label><select name="spouse"><option value="0">いない／控除なし</option><option value="1">配偶者控除あり（配偶者の年収 約123万以下）</option></select></div><div><label class="f">扶養する親族</label><input name="fuyo" type="number" inputmode="numeric" placeholder="16歳以上の人数" min="0"></div></div>
+   <div class="g2"><div><label class="f">うち特定扶養（19〜22歳）</label><input name="tokutei" type="number" inputmode="numeric" min="0"></div><div><label class="f">住宅ローン控除（所得税分・年）</label><input name="jutaku" type="number" inputmode="numeric" placeholder="なければ空欄"></div></div>
+   <label class="f">そのほかの所得（事業・不動産など、利益の額）</label><input name="other" type="number" inputmode="numeric" placeholder="なければ空欄">
+  </div>
+  <div data-m="exact" hidden>
+   <p class="muted" style="margin:4px 0 8px">毎年6月ごろに届く「住民税決定通知書」（会社経由）の数字を入れると、いちばん正確です。ただし通知書は前年の収入の分なので、今年の収入が大きく変わる人は「年収から計算」と見比べてください。</p>
+   <div class="g2"><div><label class="f">住民税の所得割額（市町村民税＋県民税）</label><input name="shotokuwari" type="number" inputmode="numeric"></div><div><label class="f">所得税の税率</label><select name="rate"><option value="5">5%（課税所得195万以下）</option><option value="10" selected>10%（〜330万）</option><option value="20">20%（〜695万）</option><option value="23">23%（〜900万）</option><option value="33">33%（〜1,800万）</option><option value="40">40%（〜4,000万）</option><option value="45">45%（4,000万超）</option></select></div></div>
+  </div>
+ </form>
+ <div class="card" id="detail"></div>
+ <p class="muted">※目安です。所得税・住民税の細かい控除（医療費控除、調整控除の細かい計算など）は簡略化しています。上限ぎりぎりは避け、少し余裕をもって寄付してください。令和7・8年分の基礎控除・給与所得控除（令和7年度税制改正）で計算しています。</p>
+</section>
+<section data-view="don" hidden>
+ <div class="card" id="dl"></div>
+ <details class="card" id="dBox"><summary style="cursor:pointer"><b>＋ 寄付を記録</b></summary><form id="df">
+  <div class="g2"><div><label class="f">寄付した日</label><input name="date" type="date" required></div><div><label class="f">金額（円）</label><input name="amt" type="number" inputmode="numeric" required></div>
+  <div><label class="f">自治体</label><input name="city" required placeholder="例：北海道 紋別市"></div><div><label class="f">サイト</label><input name="site" placeholder="例：楽天ふるさと納税"></div></div>
+  <label class="f">返礼品</label><input name="gift">
+  <div class="g2"><div><label class="f">ワンストップ特例の申請</label><select name="os"><option>未提出</option><option>提出済み</option><option>確定申告で申告</option></select></div><div><label class="f">受領証明書</label><select name="cert"><option>未着</option><option>受け取り済み</option></select></div></div>
+  <p><button class="btn p" type="submit">記録する</button></p></form></details>
+</section>
+</main>
+<script>
+const APP_VERSION = "2026-12-07-1";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(_){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} } };
+const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const W = "日月火水木金土";
+const md = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCMonth()+1}/${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
+const yen = n => (Math.round(+n||0)).toLocaleString("ja-JP") + "円";
+function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; document.body.appendChild(el); } el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
+const getPass = (...keys) => { try{ for(const k of [...keys,"rekil-pass"]){ const v = localStorage.getItem(k); if(v) return v; } }catch(_){} return ""; };
+async function gas(url, body){ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
+function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
+  document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); }
+
+
+
+
+/* 令和7・8年分の税制（令和7年度税制改正後） */
+const kyuyoKojo = s => s<=1900000 ? Math.min(s,650000) : s<=3600000 ? s*0.3+80000 : s<=6600000 ? s*0.2+440000 : s<=8500000 ? s*0.1+1100000 : 1950000;
+const kisoShotoku = g => g<=1320000?950000 : g<=3360000?880000 : g<=4890000?680000 : g<=6550000?630000 : g<=23500000?580000 : g<=24000000?480000 : g<=24500000?320000 : g<=25000000?160000 : 0;
+const kisoJumin = g => g<=24000000?430000 : g<=24500000?290000 : g<=25000000?150000 : 0;
+const rateOf = k => k<=1950000?5 : k<=3300000?10 : k<=6950000?20 : k<=9000000?23 : k<=18000000?33 : k<=40000000?40 : 45;
+const shotokuzei = k => { const t=[[1950000,.05,0],[3300000,.1,97500],[6950000,.2,427500],[9000000,.23,636000],[18000000,.33,1536000],[40000000,.4,2796000],[Infinity,.45,4796000]].find(x=>k<=x[0]); return Math.max(0, k*t[1]-t[2]); };
+const floor1000 = n => Math.max(0, Math.floor(n/1000)*1000);
+let S = ls.get("furusato-in", {}), mode = ls.get("furusato-mode", "easy"), Dn = ls.get("furusato-don", []);
+const yearNow = +today().slice(0,4);
+$("#f").elements.year.innerHTML = [yearNow-1, yearNow, yearNow+1].map(y=>`<option value="${y}">${y}年（${y>=2019?"令和"+(y-2018):y}年）分</option>`).join("");
+Object.entries(S).forEach(([k,v])=>{ const el=$("#f").elements[k]; if(el) el.value=v; }); if(!S.year) $("#f").elements.year.value = yearNow;
+const v = k => +($("#f").elements[k].value||0);
+function calc(){
+  const year = +$("#f").elements.year.value || yearNow;
+  if(mode==="exact"){ const w = v("shotokuwari"), r = v("rate")||10; if(!w) return null; const max = w*0.2/(0.9 - r/100*1.021) + 2000; return {year, max, rate:r, shotokuwari:w, exact:true}; }
+  const sal = v("sal1")+v("sal2"); if(!sal && !v("other")) return null;
+  const kyuyoShotoku = Math.max(0, sal - kyuyoKojo(sal)), gokei = kyuyoShotoku + v("other");
+  const shaho = $("#f").elements.shaho.value==="" ? Math.round(sal*0.15) : v("shaho");
+  const kyo = v("kyosai"), hoken = Math.min(120000, v("hoken")), hokenJ = Math.min(70000, Math.round(hoken*0.7));
+  const sp = +$("#f").elements.spouse.value, fuyo = v("fuyo"), tok = Math.min(v("tokutei"), fuyo), ippan = fuyo - tok;
+  const spouseS = sp ? (gokei<=9000000?380000:gokei<=9500000?260000:gokei<=10000000?130000:0) : 0, spouseJ = sp ? (gokei<=9000000?330000:gokei<=9500000?220000:gokei<=10000000?110000:0) : 0;
+  const kojoS = shaho + kyo + hoken + kisoShotoku(gokei) + spouseS + ippan*380000 + tok*630000;
+  const kojoJ = shaho + kyo + hokenJ + kisoJumin(gokei) + spouseJ + ippan*330000 + tok*450000;
+  const kazeiS = floor1000(gokei - kojoS), kazeiJ = floor1000(gokei - kojoJ);
+  const rate = rateOf(kazeiS);
+  const jinteki = 50000 + (sp?50000:0) + ippan*50000 + tok*180000;   // 人的控除の差（簡易）
+  const chosei = kazeiJ<=2000000 ? Math.max(2500, Math.min(jinteki, kazeiJ)*0.05) : Math.max(2500, (jinteki-(kazeiJ-2000000))*0.05);
+  const shotokuwari = Math.max(0, Math.round(kazeiJ*0.1 - chosei));
+  const itax = Math.max(0, shotokuzei(kazeiS) - v("jutaku"));
+  const max = shotokuwari*0.2/(0.9 - rate/100*1.021) + 2000;
+  return {year, sal, kyuyoShotoku, gokei, shaho, kojoS, kojoJ, kazeiS, kazeiJ, rate, shotokuwari, itax, max, jutaku:v("jutaku")};
+}
+function render(){
+  $$("[data-mode]").forEach(b=>b.classList.toggle("on", b.dataset.mode===mode)); $$("[data-m]").forEach(el=>el.hidden = el.dataset.m!==mode);
+  const r = calc(), year = r ? r.year : (+$("#f").elements.year.value||yearNow);
+  const done = Dn.filter(d=>d.date.startsWith(String(year))).reduce((s,d)=>s+(+d.amt||0),0);
+  $("#rYear").textContent = `${year}年分`;
+  $("#rMax").textContent = r ? "約"+yen(Math.floor(r.max/1000)*1000) : "—";
+  $("#rDone").textContent = yen(done);
+  const left = r ? Math.floor(r.max/1000)*1000 - done : null;
+  $("#rLeftL").textContent = left!=null && left<0 ? "上限を超えている目安" : "あと寄付できる目安";
+  $("#rLeft").textContent = left==null ? "—" : yen(Math.abs(left));
+  $("#rLeft").style.color = left!=null && left<0 ? "var(--danger)" : "";
+  const W = [];
+  if(v("sal2")>200000 && mode==="easy") W.push("給与を2か所以上から受けていて、2社目以降の給与が20万円を超える場合は確定申告が必要です。確定申告をするとワンストップ特例は使えないので、寄付も確定申告で申告してください。");
+  if(Dn.filter(d=>d.date.startsWith(String(year))).map(d=>d.city).filter((c,i,a)=>a.indexOf(c)===i).length>5) W.push("寄付先の自治体が6つ以上あると、ワンストップ特例は使えません（確定申告が必要）。");
+  if(r && r.jutaku) W.push("住宅ローン控除がある場合、所得税から引ききれなかった分が住民税から引かれるため、上限が少し下がることがあります。");
+  $("#warns").innerHTML = W.map(w=>`<div class="warn">⚠ ${esc(w)}</div>`).join("");
+  if(!r){ $("#detail").innerHTML = '<div class="empty" style="padding:10px 0">年収（または通知書の所得割額）を入れると計算します</div>'; return; }
+  const rows = r.exact ? [["住民税の所得割額",yen(r.shotokuwari)],["所得税の税率",r.rate+"%"],["上限 ＝ 所得割×20% ÷（90% − 税率×1.021）＋2,000円",yen(r.max)]] :
+    [["給与の年収（合計）",yen(r.sal)],["給与所得（給与所得控除のあと）",yen(r.kyuyoShotoku)],["合計所得",yen(r.gokei)],["社会保険料（"+($("#f").elements.shaho.value===""?"概算":"入力")+"）",yen(r.shaho)],["所得税の課税所得",yen(r.kazeiS)],["所得税の税率",r.rate+"%"],["所得税（住宅ローン控除後・目安）",yen(r.itax)],["住民税の課税所得",yen(r.kazeiJ)],["住民税の所得割額（目安）",yen(r.shotokuwari)]];
+  $("#detail").innerHTML = `<h2>計算の中身</h2><table class="calc">${rows.map(x=>`<tr><td>${esc(x[0])}</td><td>${x[1]}</td></tr>`).join("")}<tr class="t"><td>上限の目安</td><td>${yen(Math.floor(r.max/1000)*1000)}</td></tr></table>`;
+  /* 寄付の記録 */
+  const ys = [...new Set(Dn.map(d=>d.date.slice(0,4)))].sort().reverse();
+  $("#dl").innerHTML = Dn.length ? ys.map(y=>{ const l = Dn.map((d,i)=>[d,i]).filter(([d])=>d.date.startsWith(y)).sort((a,b)=>b[0].date.localeCompare(a[0].date)); const tot = l.reduce((s,[d])=>s+(+d.amt||0),0), cities = new Set(l.map(([d])=>d.city)).size;
+    return `<h2>${y}年（${l.length}件・${cities}自治体・合計 ${yen(tot)}）</h2>` + l.map(([d,i])=>`<div class="don"><span class="t"><b>${esc(d.city)}　${yen(d.amt)}</b><small>${md(d.date)}${d.gift?"・"+esc(d.gift):""}${d.site?"・"+esc(d.site):""}</small></span>
+      <select data-os="${i}" style="width:auto;min-height:32px;font-size:12px">${["未提出","提出済み","確定申告で申告"].map(o=>`<option${o===d.os?" selected":""}>${o}</option>`).join("")}</select><button class="btn" data-dd="${i}" type="button" style="min-height:32px;padding:0 10px">×</button></div>`).join(""); }).join("")
+    : '<div class="empty">まだ記録がありません</div>';
+}
+$("#f").addEventListener("input", ()=>{ const o={}; [...$("#f").elements].forEach(el=>{ if(el.name) o[el.name]=el.value; }); S=o; ls.set("furusato-in", S); render(); });
+$("#f").addEventListener("change", ()=>$("#f").dispatchEvent(new Event("input")));
+document.addEventListener("click", e=>{ const m = e.target.closest("[data-mode]"); if(m){ mode = m.dataset.mode; ls.set("furusato-mode", mode); render(); return; }
+  const d = e.target.closest("[data-dd]"); if(d && confirm("削除しますか？")){ Dn.splice(+d.dataset.dd,1); ls.set("furusato-don", Dn); render(); } });
+document.addEventListener("change", e=>{ const s = e.target.closest("[data-os]"); if(s){ Dn[+s.dataset.os].os = s.value; ls.set("furusato-don", Dn); toast("保存しました"); } });
+$("#df").elements.date.value = today();
+$("#df").onsubmit = e => { e.preventDefault(); const f = e.target.elements; Dn.push({date:f.date.value, amt:+f.amt.value, city:f.city.value.trim(), site:f.site.value.trim(), gift:f.gift.value.trim(), os:f.os.value, cert:f.cert.value}); ls.set("furusato-don", Dn); f.amt.value=""; f.city.value=""; f.gift.value=""; render(); toast("記録しました"); };
+tabs("furusato-tab","sim"); render();
+
+</script>
+<script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
+<script src="../lib/voice.js"></script>
+</body>
+</html>
