@@ -158,7 +158,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbymxFtpBAd8KiZMjoAyHEl8Tz8GQRjaVLlpAZfm3KGTeOa4Ifz4IHGjO_PZpiTJfx31/exec";
-const APP_VERSION = "2026-11-27-9";
+const APP_VERSION = "2026-12-06-1";
 const CACHE = "saisun-data";
 let items = [], tpls = [], query = "";
 let pass = ""; try{ pass = localStorage.getItem("rekil-saisun-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
@@ -259,7 +259,18 @@ function render(tpl, it){
   const tight1 = mkeys.length ? lines.map(l=>l.replace(new RegExp("[ \\t　]+(?=『?約?\\{(?:"+mkeys.join("|")+")\\})","g"),"")) : lines;
   const spacedRe = new RegExp("\\{(?:"+SPACED.join("|")+")\\}");
   const tight = tight1.map(l=> spacedRe.test(l) ? l.replace(/[ \t　]+/g," ").replace(/ +$/,"") : l);
-  return tight.join("\n").replace(/\{([^{}]+)\}/g,(m,k)=> k in map ? map[k] : m);
+  const out = tight.join("\n").replace(/\{([^{}]+)\}/g,(m,k)=> k in map ? map[k] : m);
+  return out.split("\n").map(fixUpDown).join("\n");
+}
+/* 仕上げ：「上部」「下部」の数値が入った行は、全角スペース・タブ・特殊な空白をすべて半角スペース1つにそろえ、
+   「上部」「下部」と数値のあいだは詰める（例：横　上部　33cm　下部 30cm → 横 上部33cm 下部30cm）。
+   項目名が「横上部」「横(上部)」など何であっても、出来上がった文に対してかけるので必ず直る */
+const WS = /[\s　  -​  ﻿]+/g;
+function fixUpDown(l){
+  if(!/(上部|下部)[\s　  -​  ﻿：:]*[『「]?約?[0-9０-９]/.test(l)) return l;
+  return l.replace(WS," ")
+    .replace(/(上部|下部) ?([：:]?) ?([『「]?約?[0-9０-９])/g,"$1$2$3")
+    .trim();
 }
 const tplById = id => tpls.find(t=>t.id===id);
 const sortedTpls = () => tpls.slice().sort((a,b)=>(a.order??0)-(b.order??0)||(a.createdAt||0)-(b.createdAt||0));
