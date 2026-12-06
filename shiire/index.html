@@ -51,7 +51,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:0 0 auto;min-height:34px;padding:4px 12px;font-size:13px;font-weight:500;border-radius:999px;background:var(--bg)}
 .chips button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 .past{font-size:12px;color:var(--warn);font-weight:700}
 details summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:700}
 .sum{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
@@ -186,7 +186,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbwMrGyfC24OulRxZ5xkpKnA0rPlK1Fi0wWacCv17PgV7FsUF7CPBVEKj9O5TVpwHW6y/exec";
-const APP_VERSION = "2026-11-27-11";
+const APP_VERSION = "2026-12-07-3";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

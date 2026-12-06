@@ -55,7 +55,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <div id="lock" class="card"><h2>台帳の合言葉</h2><p class="muted">金額が入っているので、合言葉で守っています（代表に聞いてください）。</p><input id="pw" type="password" inputmode="numeric" autocomplete="off"><p><button class="btn p" id="go" type="button">開く</button></p></div>
 <div id="main" hidden>
   <div class="card">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end">
       <div><label class="f">日付（から）</label><input id="d1" type="date"></div><div><label class="f">日付（まで）</label><input id="d2" type="date"></div>
       <div><label class="f">金額（から）</label><input id="a1" type="number" inputmode="numeric"></div><div><label class="f">金額（まで）</label><input id="a2" type="number" inputmode="numeric"></div>
     </div>
@@ -67,7 +67,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 
 </main>
 <script>
-const APP_VERSION = "2026-11-27-11";
+const APP_VERSION = "2026-12-07-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

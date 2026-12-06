@@ -68,8 +68,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <textarea id="impTx" rows="3" placeholder="ここに貼り付け"></textarea><p><button class="btn p" id="impGo" type="button">取り込む</button></p></details>
  <details class="card" id="lfBox"><summary style="cursor:pointer"><b id="lfTitle">＋ 借入を追加</b></summary>
   <form id="lf"><input type="hidden" name="idx" value="">
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f">種類</label><select name="kind"><option>運転融資</option><option>設備融資</option><option>その他</option></select></div><div><label class="f">名前（借入先など）</label><input name="name" placeholder="例：運転融資①"></div></div>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f">借入額（円）</label><input name="amt" type="number" inputmode="numeric" required></div><div><label class="f">毎月の返済元金（円）</label><input name="pr" type="number" inputmode="numeric" required></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end"><div><label class="f">種類</label><select name="kind"><option>運転融資</option><option>設備融資</option><option>その他</option></select></div><div><label class="f">名前（借入先など）</label><input name="name" placeholder="例：運転融資①"></div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end"><div><label class="f">借入額（円）</label><input name="amt" type="number" inputmode="numeric" required></div><div><label class="f">毎月の返済元金（円）</label><input name="pr" type="number" inputmode="numeric" required></div>
   <div><label class="f">返済開始日（初回）</label><input name="start" type="date" required></div><div><label class="f">完済日（最終回）</label><input name="end" type="date" required></div>
   <div><label class="f">利息込みの返済額（約・円）</label><input name="pay" type="number" inputmode="numeric"></div><div><label class="f">メモ（銀行・口座など）</label><input name="memo"></div></div>
   <p style="display:flex;gap:8px"><button class="btn p" type="submit" id="lfGo">追加する</button><button class="btn" type="button" id="lfCancel" hidden>やめる</button></p></form></details>
@@ -78,7 +78,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
  <div id="hojo"></div>
  <details class="card"><summary style="cursor:pointer"><b>＋ 補助金・助成金を追加</b></summary>
   <form id="hf"><label class="f">名前</label><input name="name" required placeholder="例：小規模事業者持続化補助金">
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f">締切</label><input name="due" type="date"></div><div><label class="f">状況</label><select name="st"><option>検討中</option><option>申請準備中</option><option>申請済み</option><option>採択</option><option>不採択</option><option>見送り</option></select></div></div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end"><div><label class="f">締切</label><input name="due" type="date"></div><div><label class="f">状況</label><select name="st"><option>検討中</option><option>申請準備中</option><option>申請済み</option><option>採択</option><option>不採択</option><option>見送り</option></select></div></div>
   <label class="f">金額・メモ</label><input name="memo"><label class="f">URL</label><input name="url" type="url">
   <p><button class="btn p" type="submit">追加する</button></p></form></details>
 </section>

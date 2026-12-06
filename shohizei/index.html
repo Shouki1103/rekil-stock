@@ -54,7 +54,7 @@ a{color:var(--accent)}
 <div class="card">
   <h2>対象の期間</h2>
   <select id="fy"></select>
-  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end">
     <div><label class="f">計算のしかた</label><select id="way"><option value="gen">原則課税</option><option value="kan2">簡易課税（第2種・80%）</option><option value="kan1">簡易課税（第1種・90%）</option></select></div>
     <div><label class="f">輸出とみなす販路の言葉</label><input id="ex" value="eBay,Catawiki"></div>
   </div>
@@ -66,7 +66,7 @@ a{color:var(--accent)}
 
 </main>
 <script>
-const APP_VERSION = "2026-11-27-9";
+const APP_VERSION = "2026-12-07-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

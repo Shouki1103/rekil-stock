@@ -72,7 +72,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
  <div id="items"></div>
  <p id="goWrap" hidden><button class="btn p" id="go" type="button" style="width:100%">追加する</button></p>
  <details class="card"><summary style="cursor:pointer"><b>＋ 写真なしで手入力</b></summary>
-  <form id="mf"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f">日付</label><input name="date" type="date" required></div><div><label class="f">金額（円）</label><input name="amt" type="number" inputmode="numeric" required></div>
+  <form id="mf"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end"><div><label class="f">日付</label><input name="date" type="date" required></div><div><label class="f">金額（円）</label><input name="amt" type="number" inputmode="numeric" required></div>
   <div><label class="f">お店</label><input name="store"></div><div><label class="f">分類</label><select name="cat"></select></div></div><p><button class="btn p" type="submit">追加する</button></p></form></details>
  <h3>最近の記録</h3><div class="card" id="recent"></div>
 </section>
@@ -89,12 +89,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </section>
 <div class="sheet" id="io" hidden><div class="box"><h3 style="margin-top:0">バックアップ・引っ越し</h3>
 <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ex" type="button">ファイルに保存</button><button class="btn" id="csv" type="button">Excel用（CSV）</button><button class="btn" id="imB" type="button">ファイルから読み込む</button><button class="btn" id="ioX" type="button">閉じる</button></p><input type="file" id="imF" accept=".json,application/json" hidden></div></div>
-<div class="sheet" id="ed" hidden><div class="box"><h3 style="margin-top:0">記録を直す</h3><form id="ef"><input type="hidden" name="id"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><div><label class="f">日付</label><input name="date" type="date"></div><div><label class="f">金額（円）</label><input name="amt" type="number" inputmode="numeric"></div><div><label class="f">お店</label><input name="store"></div><div><label class="f">分類</label><select name="cat"></select></div></div>
+<div class="sheet" id="ed" hidden><div class="box"><h3 style="margin-top:0">記録を直す</h3><form id="ef"><input type="hidden" name="id"><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end"><div><label class="f">日付</label><input name="date" type="date"></div><div><label class="f">金額（円）</label><input name="amt" type="number" inputmode="numeric"></div><div><label class="f">お店</label><input name="store"></div><div><label class="f">分類</label><select name="cat"></select></div></div>
 <p style="display:flex;gap:8px"><button class="btn p" type="submit">保存</button><button class="btn" type="button" id="eDel">削除</button><button class="btn" type="button" id="eX">閉じる</button></p></form></div></div>
 </main>
 <script src="../lib/ocr.js"></script>
 <script>
-const APP_VERSION = "2026-12-07-1";
+const APP_VERSION = "2026-12-07-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

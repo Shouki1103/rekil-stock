@@ -70,7 +70,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <section data-view="up" hidden><div id="up"></div></section>
 <details class="card" id="fBox"><summary style="cursor:pointer"><b id="fTitle">＋ 支払いを追加</b></summary>
 <form id="f"><input type="hidden" name="idx">
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:end">
 <div><label class="f">個人／会社</label><select name="scope"><option value="me">個人</option><option value="co">会社</option></select></div>
 <div><label class="f">固定費／変動費</label><select name="type"><option>固定費</option><option>変動費</option></select></div>
 <div><label class="f">分類</label><select name="cat"></select></div>
@@ -94,7 +94,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="ex" type="button">ファイルに保存</button><button class="btn" id="imB" type="button">ファイルから読み込む</button><button class="btn" id="ioX" type="button">閉じる</button></p><input type="file" id="imF" accept=".json,application/json" hidden></div></div>
 </main>
 <script>
-const APP_VERSION = "2026-12-07-1";
+const APP_VERSION = "2026-12-07-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

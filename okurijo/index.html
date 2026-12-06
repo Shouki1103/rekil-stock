@@ -108,7 +108,7 @@ button.photo{min-height:64px;font-size:16px;width:100%;border-style:dashed}
 .warn{font-size:13px;color:var(--accent);margin:0;font-weight:700}
 pre{white-space:pre-wrap;font-size:12px;color:var(--muted);background:var(--bg);border-radius:8px;padding:10px;margin:8px 0 0;max-height:200px;overflow:auto}
 details summary{cursor:pointer;color:var(--muted);font-size:13px;font-weight:700}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 #lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
 #lock form{width:100%;max-width:360px;display:flex;flex-direction:column;gap:12px}
 #lock h2{margin:0;font-size:20px}
@@ -214,7 +214,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbwa-V3TqAAmz3S1-zreAI3Jkp0d4f0aGikswIQnTdmxsgFpggUxE0bjl1-sR0DZumSwsQ/exec";
-const APP_VERSION = "2026-11-27-11";
+const APP_VERSION = "2026-12-07-3";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
