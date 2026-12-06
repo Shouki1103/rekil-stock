@@ -43,6 +43,8 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
 .sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
 .toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
 a{color:var(--accent)}
+.cchips{display:flex;gap:6px;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}.cchips button{flex:0 0 auto;font:inherit;font-size:13px;min-height:34px;border-radius:17px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.cchips button.on{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+.ctg{display:inline-block;font-size:11px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-right:6px;color:var(--muted);vertical-align:2px}
 </style>
 </head>
 <body>
@@ -51,7 +53,8 @@ a{color:var(--accent)}
 <nav class="tabs"><button type="button" data-tab="steps">作業手順</button><button type="button" data-tab="mat">素材辞典</button><button type="button" data-tab="guide">リペア資料</button></nav>
 <main>
 
-<input id="q" type="search" placeholder="作業名・素材・道具で探す" autocomplete="off" style="margin-bottom:8px">
+<input id="q" type="search" placeholder="作業名・素材・道具で探す（例：風防、レンズ、コバ）" autocomplete="off" style="margin-bottom:8px">
+<div class="cchips" id="cchips"></div>
 <section data-view="steps"><div id="steps"></div></section>
 <section data-view="mat" hidden><div id="mat"></div></section>
 <section data-view="guide" hidden><p class="muted">説明書の「資料」と同じPDFです。</p><div id="guide"></div></section>
@@ -59,7 +62,7 @@ a{color:var(--accent)}
 
 </main>
 <script>
-const APP_VERSION = "2026-11-27-9";
+const APP_VERSION = "2026-12-07-1";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -79,18 +82,23 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
 
 
 let D = ls.get("care", {steps:[], materials:[]}), G = ls.get("care-guides", []);
-const hit = o => { const q = $("#q").value.trim().toLowerCase(); return !q || JSON.stringify(o).toLowerCase().includes(q); };
+let ccat = ls.get("care-cat", "");
+const ICON = {"バッグ・革小物":"👜","時計":"⌚","カメラ":"📷","アクセサリー":"💍"};
+const hit = o => { const q = $("#q").value.trim().toLowerCase(); if(ccat && (o.steps||o.ok) && (o.cat||"バッグ・革小物")!==ccat) return false; return !q || JSON.stringify(o).toLowerCase().includes(q); };
 const ul = (a, c) => a && a.length ? `<ul style="margin:4px 0 0;padding-left:1.3em;${c||""}">${a.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>` : "";
 function render(){
+  const cats = D.cats || ["バッグ・革小物"];
+  $("#cchips").innerHTML = `<button type="button" data-cc="" class="${ccat?"":"on"}">すべて</button>` + cats.map(c=>`<button type="button" data-cc="${esc(c)}" class="${ccat===c?"on":""}">${ICON[c]||""} ${esc(c)}</button>`).join("");
   $("#steps").innerHTML = D.steps.filter(hit).map(s=>{ const g = G.find(x=>x.id===s.guide);
-    return `<details class="card"><summary style="cursor:pointer;list-style:none"><b>${esc(s.name)}</b><small class="muted" style="display:block">${esc(s.for)}・目安 ${esc(s.time)}</small></summary>
+    return `<details class="card"><summary style="cursor:pointer;list-style:none"><b>${ccat?"":`<span class="ctg">${esc(s.cat||"バッグ・革小物")}</span>`}${esc(s.name)}</b><small class="muted" style="display:block">${esc(s.for)}・目安 ${esc(s.time)}</small></summary>
     <h3>道具・薬剤</h3>${ul(s.tools)}<h3>手順</h3><ol style="margin:4px 0 0;padding-left:1.3em">${s.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
     <h3 style="color:var(--danger)">やってはいけないこと</h3>${ul(s.ng)}${g?`<p><a href="../manual/${esc(g.pdf)}">資料：${esc(g.name)}（PDF）›</a></p>`:""}</details>`; }).join("") || '<div class="empty">見つかりませんでした</div>';
-  $("#mat").innerHTML = D.materials.filter(hit).map(m=>`<div class="card"><b>${esc(m.name)}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><div><span class="tag g">OK</span>${ul(m.ok,"font-size:13px")}</div><div><span class="tag r">NG</span>${ul(m.ng,"font-size:13px")}</div></div>${m.memo?`<p class="muted" style="margin:6px 0 0">${esc(m.memo)}</p>`:""}</div>`).join("") || '<div class="empty">見つかりませんでした</div>';
+  $("#mat").innerHTML = D.materials.filter(hit).map(m=>`<div class="card"><b>${ccat?"":`<span class="ctg">${esc(m.cat||"バッグ・革小物")}</span>`}${esc(m.name)}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><div><span class="tag g">OK</span>${ul(m.ok,"font-size:13px")}</div><div><span class="tag r">NG</span>${ul(m.ng,"font-size:13px")}</div></div>${m.memo?`<p class="muted" style="margin:6px 0 0">${esc(m.memo)}</p>`:""}</div>`).join("") || '<div class="empty">見つかりませんでした</div>';
   $("#guide").innerHTML = G.filter(g=>g.category==="リペア" || g.category==="クリーニング").filter(hit).map(g=>`<a class="card" style="display:block;text-decoration:none;color:inherit" href="../manual/${esc(g.pdf)}"><b>${esc(g.name)}</b><small class="muted" style="display:block">${esc(g.what||"")}</small></a>`).join("") || '<div class="empty">資料はまだありません</div>';
   $("#note").textContent = D.note || "";
 }
 $("#q").oninput = render;
+$("#cchips").onclick = e => { const b = e.target.closest("[data-cc]"); if(!b) return; ccat = b.dataset.cc; ls.set("care-cat", ccat); render(); };
 tabs("care-tab", "steps"); render();
 getJSON("data.json").then(j=>{ if(j && j.steps){ D = j; ls.set("care", j); render(); } }).catch(()=>{});
 getJSON("../manual/manuals.json").then(j=>{ if(j && j.guides){ G = j.guides; ls.set("care-guides", G); render(); } }).catch(()=>{});
