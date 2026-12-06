@@ -53,6 +53,7 @@ textarea{min-height:64px;resize:vertical}
 .btn:disabled{opacity:.5;cursor:default}
 .bar{position:sticky;bottom:0;background:var(--bg);padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .msg{font-size:13px;min-height:1.4em}
+.miss{outline:2px solid var(--danger);outline-offset:3px;border-radius:8px}
 .msg.err{color:var(--danger)} .msg.ok{color:var(--ok)}
 .item{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:6px}
 .list{display:grid;gap:10px}
@@ -123,7 +124,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
   <!-- 入力 -->
   <div id="v-form">
-    <form id="f" autocomplete="off">
+    <form id="f" autocomplete="off" novalidate>
       <section class="card preset">
         <h2>登録商品から選択</h2>
         <div class="strip" id="presetStrip"></div>
@@ -253,9 +254,16 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-11-27-9";
+const APP_VERSION = "2026-12-07-1";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
+/* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
+const OPTIONAL=new Set(["model","mpn","serial","features","note"]);
+function fieldWrap(k){const e=$(k);return e.closest(".accw")||e.closest("label");}
+function fieldName(k){const w=fieldWrap(k);if(!w)return k;const l=w.querySelector(".acclbl");
+  const t=l?l.textContent:[...w.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("");
+  return t.replace(/（複数選べます）/,"").replace(/（.*?）$/,"").trim()||k;}
+function clearMiss(){document.querySelectorAll(".miss").forEach(x=>x.classList.remove("miss"));}
 const MODEL_SKIP=new Set(["code","serial","rank","note","acc"]);
 const $=id=>document.getElementById(id);
 window.addEventListener("DOMContentLoaded",()=>{});
@@ -356,14 +364,25 @@ $("presetSel").addEventListener("change",e=>applyPreset(e.target.value));
 
 /* ---------- 下書き（この端末だけ） ---------- */
 try{const d=JSON.parse(localStorage.getItem("irai-draft")||"null");if(d)fill(d);}catch(e){}
+$("f").addEventListener("input",e=>{const w=e.target.closest&&e.target.closest(".miss");if(w)w.classList.remove("miss");});
+$("f").addEventListener("change",e=>{const w=e.target.closest&&e.target.closest(".miss");if(w)w.classList.remove("miss");});
 $("f").addEventListener("input",()=>{try{localStorage.setItem("irai-draft",JSON.stringify(readForm()));}catch(e){}});
 
 /* ---------- 依頼を保存 ---------- */
 $("f").addEventListener("submit",async e=>{
   e.preventDefault();
   const o=readForm();
-  if(!o.code){msg("管理番号を入力してください。","err");$("code").focus();return;}
-  const id=safeId(o.code),prev=requests.find(r=>r.id===id),drafted=prev&&(prev.data.status==="done"||prev.data.status==="revise");
+  clearMiss();
+  const id=safeId(o.code),prev=o.code?requests.find(r=>r.id===id):null,drafted=prev&&(prev.data.status==="done"||prev.data.status==="revise");
+  const miss=FIELDS.filter(k=>!OPTIONAL.has(k)&&!o[k]);
+  const noPhoto=!$("photo").files[0]&&!(prev&&prev.data.photo);
+  if(miss.length||noPhoto){
+    const names=miss.map(fieldName);if(noPhoto)names.push("1枚目の写真");
+    miss.forEach(k=>{const w=fieldWrap(k);if(w)w.classList.add("miss");});if(noPhoto)fieldWrap("photo").classList.add("miss");
+    msg("保存できません。次の"+names.length+"項目が入力・選択されていません："+names.join("、"),"err");
+    const first=miss.length?fieldWrap(miss[0]):fieldWrap("photo");if(first){first.scrollIntoView({behavior:"smooth",block:"center"});}
+    toast("未入力が"+names.length+"項目あります（赤枠）");return;
+  }
   $("saveReq").disabled=true;msg("保存中…");
   try{
     const f=$("photo").files[0];const photoData=f?await toDataUrl(f):undefined;
