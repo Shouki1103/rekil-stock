@@ -90,6 +90,10 @@ input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--li
 .rack .n{font-size:12px;color:var(--muted);font-weight:500}
 .rack .cnt{font-variant-numeric:tabular-nums;font-size:13px}
 .rack[aria-pressed="true"]{border:2px solid var(--accent)}
+.rackgrid.delmode .rack[aria-pressed="true"]{border:2px solid var(--danger);background:color-mix(in srgb,var(--danger) 10%,var(--surface))}
+.rackgrid.delmode .rack:disabled{opacity:.4}
+.delbar{display:flex;flex-direction:column;gap:8px;border-color:var(--danger)}
+.delbar .chips{display:flex;gap:6px;flex-wrap:wrap}
 .labels{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
 .qrlabel{background:#fff;color:#111;border:1px dashed #9aa4af;border-radius:6px;padding:10px;display:flex;flex-direction:column;align-items:center;gap:4px}
 .qrlabel img{width:100%;max-width:150px;image-rendering:pixelated}
@@ -321,6 +325,13 @@ input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--li
         <p class="note" style="margin:0">全ラックの在庫を1つのCSVファイルにまとめて保存します。Excelやスプレッドシートでそのまま開けます。</p>
         <button type="button" class="dark" id="exportAll">全ラックの在庫をCSVで出力</button>
         <p class="note" id="exportNote" style="margin:0" aria-live="polite"></p>
+      </div>
+      <div style="display:flex;justify-content:flex-end"><button type="button" class="small danger" id="delModeBtn">ラックを選んで削除</button></div>
+      <div class="panel delbar" id="delBar" hidden>
+        <span class="label">削除するラックを選ぶ</span>
+        <p class="note" style="margin:0">ラックをタップして選びます（もう一度タップで外す）。商品が入っているラックは選べません。</p>
+        <div class="chips" id="delChips"></div>
+        <div class="confirm" id="delConfirm"></div>
       </div>
       <div class="rackgrid" id="rackGrid"></div>
       <div id="rackDetail"></div>
@@ -568,6 +579,7 @@ let curRack = "", pickPfx = "", platePfx = "", plateSynced = "";
 let scanPurpose = "store";
 let selectedLabels = new Set();
 let detailRack = "";
+let delMode = false, delPick = new Set(), delAsk = false, delRunning = false;
 let sold = new Set();       // checked item ids
 let editingId = null, editDraft = {no:"",name:""};
 let lastRemoved = null, undoTimer = null;
@@ -810,7 +822,9 @@ function renderSelBar(){
 function renderRackGrid(){
   const g = $("#rackGrid");
   if(!racks.size){ g.innerHTML = `<div class="empty" style="grid-column:1/-1">ラックがまだありません。下の「ラックを追加する」から登録してください。</div>`; $("#addRackBox").open = true; return; }
-  g.innerHTML = sortedRacks().map(r=>`<button class="rack" type="button" data-rack="${esc(r.code)}" aria-pressed="${r.code===detailRack}">
+  g.classList.toggle("delmode", delMode);
+  if(delMode){ for(const c of [...delPick]) if(!racks.has(c) || itemsIn(c).length) delPick.delete(c); renderDelBar(); }
+  g.innerHTML = sortedRacks().map(r=>`<button class="rack" type="button" data-rack="${esc(r.code)}" ${delMode && itemsIn(r.code).length? "disabled":""} aria-pressed="${delMode? delPick.has(r.code) : r.code===detailRack}">
     <span class="c">${esc(r.code)}</span>${r.name?`<span class="n">${esc(r.name)}</span>`:""}<span class="cnt">${countLines(r.code)}</span></button>`).join("");
 }
 function renderDetail(){
@@ -1056,6 +1070,7 @@ document.addEventListener("click", async e=>{
 });
 $("#rackGrid").addEventListener("click", e=>{
   const b = e.target.closest("[data-rack]"); if(!b) return;
+  if(delMode){ if(delRunning || b.disabled) return; const c=b.dataset.rack; delPick.has(c)? delPick.delete(c) : delPick.add(c); delAsk=false; renderRackGrid(); return; }
   detailRack = detailRack===b.dataset.rack ? "" : b.dataset.rack; renderRackGrid(); renderDetail();
 });
 $("#q").addEventListener("input", renderSearch);
@@ -1110,6 +1125,71 @@ $("#soldGo").onclick=async ()=>{
   enqueue("restoreItems", {items: back.map(([id,v])=>({id, ...v}))});
   toast(`${back.length}点をラックに戻しました`);
 };
+
+/* ---------- ラックの複数選択・一括削除 ---------- */
+function emptyRacks(pfx){ return sortedRacks().filter(r=>(!pfx || rackPfx(r.code)===pfx) && !itemsIn(r.code).length).map(r=>r.code); }
+function renderDelBar(){
+  $("#delBar").hidden = !delMode;
+  $("#delModeBtn").textContent = delMode ? "選んで削除をやめる" : "ラックを選んで削除";
+  if(!delMode) return;
+  const all = emptyRacks();
+  const pfxs = [...rackGroups().keys()].filter(p=>emptyRacks(p).length);
+  $("#delChips").innerHTML = `<button type="button" class="small" data-del="all" ${all.length&&!delRunning?"":"disabled"}>空のラックをすべて選ぶ（${all.length}台）</button>`
+    + (pfxs.length>1 ? pfxs.map(p=>`<button type="button" class="small" data-del="pfx" data-pfx="${esc(p)}" ${delRunning?"disabled":""}>${esc(p)} をすべて</button>`).join("") : "")
+    + `<button type="button" class="small" data-del="none" ${delPick.size&&!delRunning?"":"disabled"}>選択を解除</button>`;
+  const n = delPick.size, list = sortedRacks().map(r=>r.code).filter(c=>delPick.has(c));
+  $("#delConfirm").innerHTML = delRunning ? `<span class="warn" id="delProg">削除中…</span>`
+    : !n ? `<span class="note">まだ選ばれていません</span>`
+    : delAsk ? `<span class="warn">${n}台（${esc(list.slice(0,8).join("、"))}${n>8?" ほか":""}）を削除します。よろしいですか？</span>
+        <button type="button" class="small danger" data-del="go">削除する</button><button type="button" class="small" data-del="back">やめる</button>`
+    : `<button type="button" class="small danger" data-del="ask">選択した${n}台を削除</button>`;
+}
+$("#delModeBtn").onclick = ()=>{
+  if(delRunning) return;
+  delMode = !delMode; delPick.clear(); delAsk = false;
+  if(delMode){ detailRack = ""; renderDetail(); }
+  renderRackGrid(); renderDelBar();
+};
+$("#delBar").addEventListener("click", async e=>{
+  const b = e.target.closest("[data-del]"); if(!b || delRunning) return;
+  const k = b.dataset.del;
+  if(k==="all") emptyRacks().forEach(c=>delPick.add(c));
+  if(k==="pfx") emptyRacks(b.dataset.pfx).forEach(c=>delPick.add(c));
+  if(k==="none") delPick.clear();
+  if(k==="ask"){ if(!online){ toast("通信できませんでした。電波の良い場所でもう一度お試しください"); return; } delAsk = true; renderDelBar(); return; }
+  if(k==="back"){ delAsk = false; renderDelBar(); return; }
+  if(k==="go"){ await deleteRacksPicked(); return; }
+  delAsk = false; renderRackGrid();
+});
+/* 1台ずつ順番に削除。混み合いで失敗したら少し待って最大3回まで送り直す（電波なし・暗証番号は止めて知らせる） */
+async function deleteRacksPicked(){
+  const list = sortedRacks().map(r=>r.code).filter(c=>delPick.has(c));
+  if(!list.length) return;
+  delRunning = true; delAsk = false; renderDelBar();
+  let done = 0, skipped = 0, stopErr = null;
+  setBusy(1);
+  try{
+    for(const c of list){
+      const p = $("#delProg"); if(p) p.textContent = `削除中… ${done+skipped+1}/${list.length}`;
+      let tries = 0;
+      while(true){
+        try{ await api("deleteRack", {code:c}); done++; delPick.delete(c); if(curRack===c) curRack=""; break; }
+        catch(err){
+          const code = err && err.code || "";
+          if(code==="network" || code==="passcode" || code==="passcode_not_set"){ stopErr = err; break; }
+          if(code==="rack_not_empty" || code==="rack_not_found"){ skipped++; delPick.delete(c); break; }
+          if(++tries>=3){ skipped++; break; }
+          await new Promise(r=>setTimeout(r, 800*tries));
+        }
+      }
+      if(stopErr) break;
+    }
+  } finally { setBusy(-1); delRunning = false; }
+  if(stopErr){ handleWriteErr(stopErr); toast(`${done}台を削除したところで止まりました。電波の良い場所でもう一度お試しください`); }
+  else toast(skipped ? `${done}台を削除しました（${skipped}台は削除できませんでした）` : `${done}台のラックを削除しました`);
+  if(!delPick.size && !stopErr){ delMode = false; }
+  renderRackGrid(); renderDelBar(); renderRackSelect(); renderLabels();
+}
 
 function rackRange(){
   const p = $("#pfx").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
