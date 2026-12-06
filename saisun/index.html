@@ -158,7 +158,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbymxFtpBAd8KiZMjoAyHEl8Tz8GQRjaVLlpAZfm3KGTeOa4Ifz4IHGjO_PZpiTJfx31/exec";
-const APP_VERSION = "2026-12-06-1";
+const APP_VERSION = "2026-12-06-2";
 const CACHE = "saisun-data";
 let items = [], tpls = [], query = "";
 let pass = ""; try{ pass = localStorage.getItem("rekil-saisun-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
@@ -184,15 +184,27 @@ async function api(action, params={}){
   }finally{ if(isWrite) writes--; busy--; sync(); }
 }
 /* 保存済みの下書き本文を、今のテンプレートの形に合わせて裏で更新する（ページを開くたび、差がある分だけ） */
-let draftSyncing=false;
+/* 自分の保存（写真つき）を優先：保存中は裏の更新を止め、裏の更新が1件送信中なら終わるのを待ってから送る */
+let draftSyncing=false, userSaving=0, syncReq=null;
+const sleep = ms => new Promise(r=>setTimeout(r,ms));
 async function syncDrafts(){
   if(draftSyncing) return; draftSyncing=true;
   try{
     const ids = items.filter(it=>tplById(it.templateId) && it.draft!==render(tplById(it.templateId), it)).map(it=>it.id);
-    for(const id of ids){ const it = items.find(x=>x.id===id); if(!it) continue;
+    for(const id of ids){
+      while(userSaving || $("#sheet-root")?.innerHTML) await sleep(800);
+      const it = items.find(x=>x.id===id); if(!it) continue;
       const draft = render(tplById(it.templateId), it); if(it.draft===draft) continue;
-      await api("saveItem", {item:{...it, draft}}); }
-  }catch(_){}finally{ draftSyncing=false; }
+      syncReq = api("saveItem", {item:{...it, draft}}).catch(()=>{});
+      await syncReq; syncReq=null; }
+  }catch(_){}finally{ draftSyncing=false; syncReq=null; }
+}
+/* 混み合い等で失敗したら少し待って最大3回まで送り直す（電波・暗証番号のエラーはすぐ止める） */
+async function apiRetry(action, params){
+  for(let i=0;;i++){
+    try{ return await api(action, params); }
+    catch(err){ if(i>=2 || err.code==="network" || err.code==="passcode") throw err; await sleep(1500*(i+1)); }
+  }
 }
 const newId = () => new Date(Date.now()+9*3600e3).toISOString().replace(/\D/g,"").slice(0,14)+"-"+Math.random().toString(36).slice(2,6);
 /* 画面を先に書き換えてから裏で保存し、失敗したら元に戻す */
@@ -507,8 +519,10 @@ function openItem(it){
   $("#save").onclick = async ()=>{
     if(!API_URL){ toast("データ側がまだ設定されていません"); return; }
     const btn=$("#save"); btn.disabled=true; btn.textContent="保存中…";
+    userSaving++;
     try{
-      if(pendingPhoto){ btn.textContent="写真を送信中…"; const r = await api("photo", {image: pendingPhoto.dataUrl.split(",")[1]}); d.photoId = r.id; d.photoUrl = ""; }
+      if(syncReq) await syncReq;
+      if(pendingPhoto){ btn.textContent="写真を送信中…"; const r = await apiRetry("photo", {image: pendingPhoto.dataUrl.split(",")[1]}); d.photoId = r.id; d.photoUrl = ""; pendingPhoto = null; }
       const doneEl = $("#f-done");
       const done = doneEl ? doneEl.checked : false;
       const body = { name:d.name.trim(), memo:d.memo, kanri:(d.kanri||"").trim(), condition:d.condition, gimmick:d.gimmick||"", accessories:d.accessories||"", material:d.material||"", color:d.color||"", templateId:d.templateId||"", measures:d.measures.filter(r=>r.label||String(r.value).trim()!==""),
@@ -516,7 +530,8 @@ function openItem(it){
         done, doneAt: done ? (it?.doneAt || Date.now()) : null, createdAt: it?.createdAt || Date.now(), updatedAt: Date.now() };
       body.id = isNew ? newId() : it.id;
       closeSheet(); saveFast("item", body, isNew?"登録しました":"保存しました", false, (it?.photoId && it.photoId!==body.photoId) ? {oldPhotoId: it.photoId} : {});
-    }catch(err){ btn.disabled=false; btn.textContent="保存"; toast(err.code==="network"?"写真を送れませんでした。電波を確認してください":`写真を保存できませんでした（${err.code||"error"}）`); }
+      userSaving--;
+    }catch(err){ userSaving--; btn.disabled=false; btn.textContent="保存"; toast(err.code==="network"?"写真を送れませんでした。電波を確認してください":`写真を保存できませんでした（${err.code||"error"}）`); }
   };
 }
 
