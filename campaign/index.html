@@ -42,6 +42,7 @@ h2{font-size:14px;color:var(--sub);margin:16px 0 8px;font-weight:700}
 .name{font-weight:700;font-size:17px;flex:1;min-width:0}
 .pill{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--field);border:1px solid var(--line);white-space:nowrap}
 .meta{font-size:13px;color:var(--sub);margin-top:4px}
+.meta.calc{border-left:3px solid var(--line,#444);padding-left:8px}.meta.calc.soon{color:#f5c026;border-color:#f5c026}.meta.calc.ok{color:#5fd39a;border-color:#5fd39a}
 .code{display:inline-flex;align-items:center;gap:6px;background:var(--field);border:1px solid var(--line);border-radius:8px;padding:3px 8px;font-family:ui-monospace,Menlo,monospace;font-size:13px;margin-top:6px}
 .code button{border:0;background:var(--acc);color:#fff;border-radius:6px;padding:2px 8px;font-size:11px;cursor:pointer}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}
@@ -166,7 +167,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby3F-MYmPDbMyj3CC4sR2WC2KwtC73femnvFT4XG67PgCpaQjw9Z5Dp6qRk_KgknGrc/exec";
-const APP_VERSION = "2026-11-27-11";
+const APP_VERSION = "2026-12-07-1";
 
 const $=id=>document.getElementById(id);
 const C_FIELDS=["id","name","status","apply_deadline","start_jst","end_jst","coupon_code","offer","cashback_rate","cashback_cap_usd","budget_usd","min_price_usd","target_items","excluded_items","conditions","cashback_due","inquiry_tag","orders","sales_usd","discount_usd","fees_usd","cashback_expected_usd","cashback_received_usd","cashback_received_date","note","result_pdf"];
@@ -207,6 +208,18 @@ const stepsOf=id=>steps.filter(s=>s.campaign_id===id).sort((a,b)=>(+a.step_no||0
 const isDone=s=>s.status==="完了";
 const isActive=c=>{const st=stepsOf(c.id);return st.length?st.some(s=>!isDone(s)):!/終了|完了/.test(c.status||"")||/待ち/.test(c.status||"")};
 
+/* 集計の表示用（保存はしない。表示のたびにその場で計算） */
+const nz=v=>v!==""&&v!=null&&!isNaN(Number(v));
+function cbExp(c){if(nz(c.cashback_expected_usd))return Number(c.cashback_expected_usd);
+  if(!nz(c.discount_usd)||!nz(c.cashback_rate))return "";let v=Number(c.discount_usd)*Number(c.cashback_rate);
+  if(nz(c.cashback_cap_usd))v=Math.min(v,Number(c.cashback_cap_usd));return Math.round(v*100)/100;}
+function calcState(c){
+  const end=c.end_jst?new Date(String(c.end_jst).replace(" ","T")+":00+09:00"):null,now=new Date();
+  if(!end||now<end)return {t:"終了後に自動で集計します（終了の翌日11時ごろ）",cls:""};
+  if(!nz(c.orders))return {t:"集計待ち：自動集計で売れた個数・売上・割引額・手数料・CB見込を入れます",cls:"soon"};
+  if(nz(c.cashback_received_usd))return {t:"確定済み（キャッシュバック入金後に再計算済み）",cls:"ok"};
+  return {t:"速報の集計済み。キャッシュバック入金時（"+(c.cashback_due||"入金予定")+"）にもう一度計算します",cls:""};
+}
 function render(){
   document.querySelectorAll(".tabs button").forEach(b=>b.classList.toggle("on",b.dataset.f===filter));
   // 次にやること
@@ -226,10 +239,11 @@ function render(){
   // 合計
   const ycs=campaigns.filter(inYear);
   const sum=k=>ycs.reduce((t,c)=>t+(Number(c[k])||0),0);
-  $("total").innerHTML=`<div class="cell"><span>売上</span><b>${usd(sum("sales_usd"))}</b></div><div class="cell cb"><span>CB見込</span><b>${usd(sum("cashback_expected_usd"))}</b></div><div class="cell cb"><span>CB入金済み</span><b>${usd(sum("cashback_received_usd"))}</b></div>`;
+  const sumCb=cs=>cs.reduce((t,c)=>t+(Number(cbExp(c))||0),0);
+  $("total").innerHTML=`<div class="cell"><span>売上</span><b>${usd(sum("sales_usd"))}</b></div><div class="cell cb"><span>CB見込</span><b>${usd(sumCb(ycs))}</b></div><div class="cell cb"><span>CB入金済み</span><b>${usd(sum("cashback_received_usd"))}</b></div>`;
   $("totalTitle").textContent=year?`${year}年の合計（${ycs.length}件）`:`全期間の合計（${ycs.length}件）`;
   const ysum=(y,k)=>campaigns.filter(c=>yOf(c)===y).reduce((t,c)=>t+(Number(c[k])||0),0);
-  $("ytable").innerHTML=years.length?`<table class="ysum"><tr><th>年</th><th>件数</th><th>注文</th><th>売上</th><th>CB見込</th><th>CB入金</th></tr>${years.map(y=>`<tr><td>${y}年</td><td>${campaigns.filter(c=>yOf(c)===y).length}</td><td>${num(ysum(y,"orders"))}</td><td>${usd(ysum(y,"sales_usd"))}</td><td>${usd(ysum(y,"cashback_expected_usd"))}</td><td>${usd(ysum(y,"cashback_received_usd"))}</td></tr>`).join("")}</table>`:'<div class="empty">まだありません</div>';
+  $("ytable").innerHTML=years.length?`<table class="ysum"><tr><th>年</th><th>件数</th><th>注文</th><th>売上</th><th>CB見込</th><th>CB入金</th></tr>${years.map(y=>`<tr><td>${y}年</td><td>${campaigns.filter(c=>yOf(c)===y).length}</td><td>${num(ysum(y,"orders"))}</td><td>${usd(ysum(y,"sales_usd"))}</td><td>${usd(sumCb(campaigns.filter(c=>yOf(c)===y)))}</td><td>${usd(ysum(y,"cashback_received_usd"))}</td></tr>`).join("")}</table>`:'<div class="empty">まだありません</div>';
 }
 function card(c){
   const st=stepsOf(c.id),d=st.filter(isDone).length,pct=st.length?Math.round(d/st.length*100):0;
@@ -241,7 +255,9 @@ function card(c){
   ${c.coupon_code?`<div class="code">${esc(c.coupon_code)}<button data-copy="${esc(c.coupon_code)}">コピー</button></div>`:""}
   <div class="grid">${cell("対象点数",num(c.target_items))}${cell("除外点数",num(c.excluded_items))}${cell("最低価格",usd(c.min_price_usd))}
   ${cell("注文数",num(c.orders))}${cell("売上",usd(c.sales_usd))}${cell("割引額",usd(c.discount_usd))}
-  ${cell("手数料",usd(c.fees_usd))}${cell("CB見込",usd(c.cashback_expected_usd),"cb")}${cell("CB入金",usd(c.cashback_received_usd)+(c.cashback_received_date?`<br><small style="font-size:11px;color:var(--sub)">${md(c.cashback_received_date)}</small>`:""),"cb")}</div>
+  ${cell("手数料",usd(c.fees_usd))}${cell("CB見込"+(nz(c.cashback_expected_usd)||cbExp(c)===""?"":"（計算）"),usd(cbExp(c)),"cb")}${cell("CB入金",usd(c.cashback_received_usd)+(c.cashback_received_date?`<br><small style="font-size:11px;color:var(--sub)">${md(c.cashback_received_date)}</small>`:""),"cb")}</div>
+  ${(()=>{const k=calcState(c);const net=nz(c.discount_usd)&&cbExp(c)!==""?Number(c.discount_usd)-cbExp(c):"";const avg=nz(c.orders)&&Number(c.orders)>0&&nz(c.sales_usd)?Number(c.sales_usd)/Number(c.orders):"";
+    return `<div class="meta calc ${k.cls}">🧮 ${esc(k.t)}</div>`+(avg!==""||net!==""?`<div class="meta">${avg!==""?"1注文あたり "+usd(Math.round(avg)):""}${net!==""?"　実質の割引負担（割引額−CB） "+usd(Math.round(net*100)/100):""}</div>`:"");})()}
   <div class="bar"><i style="width:${pct}%"></i></div>
   <div class="meta">進捗 ${d}/${st.length}（${pct}%）${c.cashback_due?`　CB入金予定：${esc(c.cashback_due)}`:""}</div>
   <details><summary>条件・メモを見る</summary>
