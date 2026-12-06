@@ -119,7 +119,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="tabs" role="tablist" aria-label="種類">
     <button type="button" role="tab" data-t="shuppin">業者出品<span class="badge" id="b-shuppin"></span></button>
     <button type="button" role="tab" data-t="shiire">仕入返品<span class="badge" id="b-shiire"></span></button>
-    <button type="button" role="tab" data-t="frima">フリマ返品<span class="badge" id="b-frima"></span></button>
+    <button type="button" role="tab" data-t="frima">販売の返品<span class="badge" id="b-frima"></span></button>
     <button type="button" role="tab" data-t="repair">リペア<span class="badge" id="b-repair"></span></button>
   </div>
 </header>
@@ -156,7 +156,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
-const APP_VERSION = "2026-12-06-1";
+const APP_VERSION = "2026-12-07-1";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -189,10 +189,10 @@ const T = {
       ["shiireDate","仕入日","date"],["shiireAmt","仕入額(円)","num"],["reason","不備内容","textarea",1],
       ["applyDate","申請日","date",0,null,0,"today"],["deadline","次の対応期限","date"],
       ["tracking","返送の追跡番号","text"],["refund","返金額(円)","num"],["memo","メモ","textarea",1]]},
-  frima:{name:"フリマの返品", add:"＋ フリマ返品を追加",
+  frima:{name:"販売の返品・トラブル（メルカリ・ヤフオク・eBayほか）", add:"＋ 返品・トラブルを追加",
     flow:["返品依頼","協議中","返送待ち","受取・検品","返金完了"], closed:["返金完了","返品不可"], extra:["返品不可"],
     fields:[["item","商品名","text",1,null,1],["site","販路","select",0,["メルカリ","メルカリShops","ヤフオク","Yahoo!フリマ","ラクマ","eBay","Catawiki","業販","その他"]],["orderId","取引ID","text"],
-      ["buyer","購入者","text"],["price","販売額(円)","num"],["reason","返品理由","textarea",1],
+      ["buyer","購入者","text"],["price","販売額(円。eBayは円換算の目安、ドルはメモに)","num"],["reason","返品理由・トラブル内容（返品／未着ケース／一部返金の相談など）","textarea",1],
       ["applyDate","依頼日","date",0,null,0,"today"],["deadline","次の対応期限","date"],
       ["tracking","返送の追跡番号","text"],["memo","メモ","textarea",1]]},
   repair:{name:"リペア外注", add:"＋ リペア依頼を追加",
