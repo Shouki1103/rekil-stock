@@ -231,7 +231,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-7";
+const APP_VERSION = "2026-12-07-8";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -249,7 +249,21 @@ const stOf = l => l.status === "done" ? "done" : l.status === "sashine" ? "sashi
 const daysTo = d => Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(today() + "T00:00:00Z")) / 864e5);
 function dueTxt(L){ if(!L.due) return ""; const n = daysTo(L.due), near = L.status !== "done" && n <= 5;
   return `<span class="due ${near ? "near" : "ok"}">📦 荷物の締切 ${dayLabel(L.due)}${L.status === "done" ? "" : n < 0 ? `（${-n}日過ぎています）` : n === 0 ? "（今日）" : `（あと${n}日）`}</span>`; }
-const destOf = L => L && L.dest ? cfg().dests.find(d => d.id === L.dest) : null;
+/* ヤマトB2クラウドのお届け先マスタに登録済みの発送先（2026-12-07 取り込み）。
+   画面に出すときだけ足す（保存データは書き換えない）。直す・消すと設定行に保存され、そちらが優先される */
+const YAMATO_DESTS = [
+  {id:"Y_jds_shinjuku", auc:"jds", label:"新宿", name:"JDSオークション出品新宿", zip:"160-0023", addr:"東京都新宿区西新宿4-5-6 西新宿IKビル6F", tel:"03-6300-0895", memo:"ヤマトのお届け先コード 5"},
+  {id:"Y_jds_osaka", auc:"jds", label:"大阪", name:"JDSオークション出品大阪", zip:"530-0001", addr:"大阪府大阪市北区梅田1-3-1 大阪駅前第1ビル3F10号室", tel:"06-6342-9111", memo:""},
+  {id:"Y_jwa", auc:"jwa", label:"", name:"JWA 後校商品 事務局", zip:"105-0013", addr:"東京都港区浜松町2-1-5 クレイイシビル5F", tel:"03-6432-4926", memo:"ヤマトの登録名のまま（出品用の宛名か要確認）"},
+  {id:"Y_apre", auc:"apre", label:"", name:"アプレオークション出品係", zip:"110-0005", addr:"東京都台東区上野5-23-14 A-RISE御徒町4F", tel:"03-5817-8140", memo:""},
+  {id:"Y_prime", auc:"prime", label:"", name:"PRIMEオーク出品", zip:"270-0034", addr:"千葉県松戸市新松戸1-483 新松戸駅前ビル3F", tel:"047-375-8733", memo:""},
+  {id:"Y_ecooku", auc:"ecooku", label:"", name:"エコオク出品", zip:"671-0232", addr:"兵庫県姫路市御国野町御着352番地 2階", tel:"050-1707-9176", memo:""},
+  {id:"Y_ecotre_kanto", auc:"ecotre", label:"関東", name:"エコトレ関東出品", zip:"277-0882", addr:"千葉県柏市柏の葉5-4-12 サンケイロジ柏の葉 3F", tel:"050-1707-9176", memo:""},
+  {id:"Y_ecotre_kansai", auc:"ecotre", label:"関西", name:"エコトレ関西出品", zip:"660-0083", addr:"兵庫県尼崎市道意町6-79-1 GLP尼崎Ⅲ D2Cセンター4F", tel:"050-1707-9176", memo:""},
+];
+function allDests(){ const c = cfg(), hide = c.hideDests || [], own = c.dests;
+  return own.concat(YAMATO_DESTS.filter(y => !hide.includes(y.id) && !own.some(d => d.id === y.id)).map(y => ({...y, preset: true}))); }
+const destOf = L => L && L.dest ? allDests().find(d => d.id === L.dest) : null;
 const aOf = id => AUC.find(a => a.id === id) || AUC[0];
 function dayLabel(s){ if(!s) return "開催日なし"; const d = new Date(s+"T00:00:00"); return `${d.getMonth()+1}/${d.getDate()}(${"日月火水木金土"[d.getDay()]})`; }
 function toast(m, ms = 2600){ const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); }
@@ -415,7 +429,7 @@ const anyOpen = () => !!document.querySelector(".sheet.open");
 function fillAuc(sel, v){ sel.innerHTML = AUC.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join(""); sel.value = v || AUC[0].id; }
 let editingList = null;
 let lDestSel = null;
-function fillDest(){ const a = $("lAuc").value, ds = cfg().dests.filter(d => d.auc === a);
+function fillDest(){ const a = $("lAuc").value, ds = allDests().filter(d => d.auc === a);
   const want = lDestSel !== null && lDestSel !== undefined ? lDestSel : (ds[0] ? ds[0].id : "");
   $("lDest").innerHTML = `<option value="">（なし）</option>` + ds.map(d => `<option value="${esc(d.id)}">${esc(d.label || d.name || "発送先")}</option>`).join("");
   $("lDest").value = ds.find(d => d.id === want) ? want : (ds[0] && lDestSel === null ? ds[0].id : ""); }
@@ -631,20 +645,20 @@ function openLabel(L){
 }
 /* ---- 発送先の登録 ---- */
 let editDest = null;
-function drawDests(){ const ds = cfg().dests;
-  $("dList").innerHTML = ds.length ? AUC.map(a => { const x = ds.filter(d => d.auc === a.id); return x.length ? `<div class="boxsep">${esc(a.name)}</div>` + x.map(d => `<div class="dl" data-d="${esc(d.id)}"><b>${esc(d.label || "")} ${esc(d.name || "")}</b><div class="meta" style="margin-top:2px">〒${esc(d.zip || "")} ${esc(d.addr || "")}${d.memo ? "<br>" + esc(d.memo) : ""}</div></div>`).join("") : ""; }).join("")
+function drawDests(){ const ds = allDests();
+  $("dList").innerHTML = ds.length ? AUC.map(a => { const x = ds.filter(d => d.auc === a.id); return x.length ? `<div class="boxsep">${esc(a.name)}</div>` + x.map(d => `<div class="dl" data-d="${esc(d.id)}"><b>${esc(d.label || "")} ${esc(d.name || "")}</b>${d.preset ? ` <small class="meta">（ヤマト登録より）</small>` : ""}<div class="meta" style="margin-top:2px">〒${esc(d.zip || "")} ${esc(d.addr || "")}${d.memo ? "<br>" + esc(d.memo) : ""}</div></div>`).join("") : ""; }).join("")
     : `<p class="hint">まだ登録がありません。「＋ 発送先を追加」から登録してください。</p>`; }
 $("destBtn").onclick = () => { drawDests(); open("dsh"); };
-$("dList").onclick = e => { const x = e.target.closest("[data-d]"); if(x) openDest(cfg().dests.find(d => d.id === x.dataset.d)); };
+$("dList").onclick = e => { const x = e.target.closest("[data-d]"); if(x) openDest(allDests().find(d => d.id === x.dataset.d)); };
 $("dNew").onclick = () => openDest(null);
 function openDest(d){ editDest = d; $("eTitle").textContent = d ? "発送先を直す" : "発送先を追加"; fillAuc($("eAuc"), d ? d.auc : (cur ? cur.auction : ""));
   $("eLabel").value = d ? d.label || "" : ""; $("eName").value = d ? d.name || "" : ""; $("eZip").value = d ? d.zip || "" : ""; $("eTel").value = d ? d.tel || "" : ""; $("eAddr").value = d ? d.addr || "" : ""; $("eMemo").value = d ? d.memo || "" : "";
   $("eDel").hidden = !d; open("esh"); }
 $("eSave").onclick = () => { const v = {auc: $("eAuc").value, label: $("eLabel").value.trim(), name: $("eName").value.trim(), zip: $("eZip").value.trim(), tel: $("eTel").value.trim(), addr: $("eAddr").value.trim(), memo: $("eMemo").value.trim()};
   if(!v.name && !v.addr){ toast("宛名か住所を入れてください"); return; }
-  const c = cfg(); if(editDest) Object.assign(editDest, v); else c.dests.push({id: "D" + Date.now().toString(36), ...v});
+  const c = cfg(); if(editDest && editDest.preset) c.dests.push({id: editDest.id, ...v}); else if(editDest) Object.assign(c.dests.find(d => d.id === editDest.id) || editDest, v); else c.dests.push({id: "D" + Date.now().toString(36), ...v});
   markDirty(c); close("esh"); drawDests(); if(cur) render(); toast("発送先を保存しました"); };
-$("eDel").onclick = () => { if(!editDest || !confirm("この発送先を削除しますか？")) return; const c = cfg(); c.dests = c.dests.filter(d => d !== editDest); markDirty(c); close("esh"); drawDests(); if(cur) render(); };
+$("eDel").onclick = () => { if(!editDest || !confirm("この発送先を削除しますか？")) return; const c = cfg(); c.dests = c.dests.filter(d => d.id !== editDest.id); if(editDest.id.startsWith("Y_")) c.hideDests = [...new Set([...(c.hideDests || []), editDest.id])]; markDirty(c); close("esh"); drawDests(); if(cur) render(); };
 
 /* ---- 更新チェック ---- */
 async function checkUpdate(){ try{ const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}); const t = await r.text(); const m = t.match(/const APP_VERSION = "([^"]+)"/);
