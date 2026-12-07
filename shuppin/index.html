@@ -104,7 +104,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="tabs" id="tabs">
     <div class="tab" data-f="draft"><b id="cDraft">0</b>作成中</div>
     <div class="tab" data-f="sashine"><b id="cSashine">0</b>指値待ち</div>
-    <div class="tab" data-f="done"><b id="cDone">0</b>出力済み</div>
+    <div class="tab" data-f="done"><b id="cDone">0</b>登録済み</div>
     <div class="tab" data-f="all"><b id="cAll">0</b>すべて</div>
   </div>
 </header>
@@ -202,7 +202,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-2";
+const APP_VERSION = "2026-12-07-3";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -213,8 +213,8 @@ const uid = () => "L" + Date.now().toString(36) + Math.random().toString(36).sli
 const yen = n => (+n || 0).toLocaleString("ja-JP");
 const pnum = v => { const n = +String(v ?? "").normalize("NFKC").replace(/[,円\s]/g, ""); return isFinite(n) ? n : 0; };
 const boxList = L => String(L.boxes || "").normalize("NFKC").split(/[\s,、・\/]+/).filter(Boolean);
-/* 状態：作成中（俊輔が入力）→ 指値待ち（祥貴が指値を入れる）→ 出力済み */
-const ST_NAME = {draft: "作成中（俊輔）", sashine: "指値待ち（祥貴）", done: "出力済み"};
+/* 状態：作成中（俊輔が入力）→ 指値待ち（祥貴が指値を入れる）→ 登録済み */
+const ST_NAME = {draft: "作成中（俊輔）", sashine: "指値待ち（祥貴）", done: "登録済み"};
 const stOf = l => l.status === "done" ? "done" : l.status === "sashine" ? "sashine" : "draft";
 const aOf = id => AUC.find(a => a.id === id) || AUC[0];
 function dayLabel(s){ if(!s) return "開催日なし"; const d = new Date(s+"T00:00:00"); return `${d.getMonth()+1}/${d.getDate()}(${"日月火水木金土"[d.getDay()]})`; }
@@ -280,8 +280,8 @@ function render(){
     const st = stOf(l);
     return `<div class="card ${st}" data-open="${esc(l.id)}">
       <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${st}">${ST_NAME[st]}</span></div>
-      <div class="meta">${n}点・指値合計 ${yen(sumOf(l))}円${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>出力 ${esc(l.outAt)}` : ""}</div></div>`; }).join("")
-    : `<div class="empty">${filter === "done" ? "出力済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`;
+      <div class="meta">${n}点・指値合計 ${yen(sumOf(l))}円${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>Excel出力 ${esc(l.outAt)}` : ""}${l.finAt ? `　登録済み ${esc(l.finAt)}` : ""}</div></div>`; }).join("")
+    : `<div class="empty">${filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`;
 }
 $("tabs").onclick = e => { const t = e.target.closest(".tab"); if(!t) return; filter = t.dataset.f; try{ localStorage.setItem("shuppin-filter", filter); }catch(_){} render(); };
 $("main").addEventListener("click", e => {
@@ -302,8 +302,9 @@ function renderDetail(){
     <div class="acts"><button class="btn main" data-act="out">Excelを作る</button><button class="btn" data-act="pdf">一覧表（PDF）</button><button class="btn" data-act="bulk">まとめて追加</button>
       <button class="btn" data-act="edit">リストの設定</button><button class="btn" data-act="copy">別のオークションにコピー</button>
       ${L.status === "done" ? `<button class="btn" data-act="reopen">作成中に戻す</button>` : ""}<button class="btn del" data-act="del">削除</button></div>
+    ${L.status !== "done" ? `<div class="acts"><button class="btn" data-act="fin" style="flex:1;border-color:var(--done);color:var(--done);font-weight:700">✓ 登録済みにする（業者への登録まで完了）</button></div>${L.outAt ? `<p class="hint">Excel出力：${esc(L.outAt)}</p>` : ""}` : `<div class="okbox">登録済み${L.finAt ? `（${esc(L.finAt)}）` : ""}${L.outAt ? `　Excel出力：${esc(L.outAt)}` : ""}</div>`}
     ${stOf(L) === "draft" ? `<div class="acts"><button class="btn main" data-act="pass" style="flex:1;background:#6aa9ff;border-color:#6aa9ff">入力おわり → 祥貴へ渡す（指値入力）</button></div>`
-      : stOf(L) === "sashine" ? `<div class="okbox" style="background:#16233a;border-color:#2d4d7a;color:#cfe0ff">祥貴の指値入力待ち${L.passAt ? `（${esc(L.passAt)} に渡した）` : ""}。指値が空の商品：${its.filter(i => !pnum(i.price) && String(i.price ?? "") === "").length}点<br>指値を入れ終わったら「Excelを作る」で出力すると「出力済み」になります。</div>
+      : stOf(L) === "sashine" ? `<div class="okbox" style="background:#16233a;border-color:#2d4d7a;color:#cfe0ff">祥貴の指値入力待ち${L.passAt ? `（${esc(L.passAt)} に渡した）` : ""}。指値が空の商品：${its.filter(i => !pnum(i.price) && String(i.price ?? "") === "").length}点<br>指値を入れ終わったら「Excelを作る」で出力し、業者への登録が終わったら「登録済みにする」を押してください。</div>
         <div class="acts"><button class="btn" data-act="back">俊輔に戻す</button></div>` : ""}
     ${w.length && its.length ? `<div class="warnbox">${w.map(esc).join("<br>")}</div>` : ""}
     <p class="hint">${esc(a.note || "")}</p></div>`;
@@ -327,6 +328,8 @@ function renderDetail(){
 const ACT = {
   out: openOut, pdf: () => openPrint([cur]), bulk: () => { $("bTx").value = ""; $("bPrev").textContent = ""; open("bsh"); setTimeout(() => $("bTx").focus(), 50); },
   edit: () => openList(cur), copy: () => { fillAuc($("cAuc"), cur.auction === "jds" ? "jwa" : "jds"); $("cDate").value = ""; open("csh"); },
+  fin: () => { if(!confirm("業者への登録まで完了しましたか？\n「登録済み」に移します。")) return;
+    const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "done"; cur.finAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(cur); render(); toast("登録済みにしました"); },
   reopen: () => { cur.status = "draft"; markDirty(cur); render(); },
   pass: () => { const n = (cur.items || []).length; if(!n){ toast("商品が1件もありません"); return; }
     if(!confirm(`${n}点の入力を終わりにして、祥貴へ渡しますか？\n（rekil.usedclothing@gmail.com にお知らせメールが届きます）`)) return;
@@ -412,7 +415,6 @@ function saveItem(next){
   const bad = fixSlot(o, editIdx); if(bad){ toast(bad, 4000); $("iEda").focus(); return; }
   cur.items = cur.items || [];
   if(editIdx >= 0) cur.items[editIdx] = Object.assign(cur.items[editIdx], o); else cur.items.push(o);
-  if(cur.status === "done") cur.status = "draft";
   markDirty(cur); render();
   if(next){ openItem(-1); toast(`${cur.items.length}点目を保存しました`, 1400); } else close("ish");
 }
@@ -438,7 +440,7 @@ function parseBulk(t){
 }
 $("bTx").oninput = () => { const r = parseBulk($("bTx").value); $("bPrev").innerHTML = r.length ? `${r.length}件：` + r.slice(0, 5).map(x => `${esc(x.brand)}｜${esc(x.name)}｜${x.price ? yen(x.price) : "指値なし"}`).join("<br>") + (r.length > 5 ? "<br>…" : "") : ""; };
 $("bAdd").onclick = () => { const r = parseBulk($("bTx").value); if(!r.length){ toast("1行以上入れてください"); return; }
-  cur.items = (cur.items || []).concat(r.map(x => ({...x, rank: "", hold: "可"}))); if(cur.status === "done") cur.status = "draft";
+  cur.items = (cur.items || []).concat(r.map(x => ({...x, rank: "", hold: "可"})));
   markDirty(cur); close("bsh"); render(); toast(`${r.length}点を追加しました`); };
 
 /* ---- 別のオークションにコピー ---- */
@@ -470,7 +472,8 @@ async function makeFile(){
   const name = `${yymmdd(cur.date)}_${a.name.replace(/（.*?）/g, "")}_出品リスト.${a.ext}`;
   return new File([blob], name, {type});
 }
-function doneOut(){ const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "done"; cur.outAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(cur); render(); }
+/* 出力しても状態は変えない（出力した日時だけ残す）。完了は「登録済みにする」で自分で移す */
+function doneOut(){ const d = new Date(Date.now()+9*3600e3).toISOString(); cur.outAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(cur); render(); }
 $("oDl").onclick = async () => { try{ const f = await makeFile(); const u = URL.createObjectURL(f); const x = document.createElement("a"); x.href = u; x.download = f.name; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); doneOut(); toast(`${f.name} を保存しました`); }catch(e){ console.error(e); toast("ファイルを作れませんでした（" + (e.message || e) + "）"); } };
 $("oShare").onclick = async () => { try{ const f = await makeFile(); const a = aOf(cur.auction); const d = {files: [f], title: a.subject(cur)};
   if(!navigator.canShare(d)){ toast("この端末では共有できません。ダウンロードを使ってください"); return; }

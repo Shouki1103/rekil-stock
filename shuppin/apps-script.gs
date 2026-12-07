@@ -68,7 +68,7 @@ function notify_(L, items){
     const lines = items.map((i, n) => (n + 1) + ". " + [i.brand, i.name, i.model].filter(Boolean).join(" ") + (i.kanri ? "（" + i.kanri + "）" : "") + "　指値：" + (String(i.price || "").trim() ? Number(i.price).toLocaleString("ja-JP") + "円" : "未入力"));
     MailApp.sendEmail(MAIL_TO, "【出品データ】指値の入力をお願いします：" + d + " " + name + "（" + items.length + "点）",
       "俊輔の出品リストの入力が終わりました。指値を入れてください。\n\n" + d + " " + name + "　" + items.length + "点（指値が未入力 " + empty + "点）\n" + (L.memo ? "メモ：" + L.memo + "\n" : "") +
-      "\n開く：" + url + "\n\n" + lines.join("\n") + "\n\n指値を入れ終わったら「Excelを作る」で出力してください。");
+      "\n開く：" + url + "\n\n" + lines.join("\n") + "\n\n指値を入れ終わったら「Excelを作る」で出力し、業者への登録が終わったら「登録済みにする」を押してください。");
   }catch(err){ console.error(err); }
 }
 function removeList_(ls, is, id){
