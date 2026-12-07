@@ -193,7 +193,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec";
-const APP_VERSION = "2026-12-07-2";
+const APP_VERSION = "2026-12-07-3";
 const CACHE = "uriage-data";
 const ST = {todo:"俊輔の入力待ち", ask:"祥貴の確認待ち", done:"済み"};
 let tasks = [];
@@ -231,7 +231,8 @@ function shrinkImg(file, max){
 }
 let lstTask = null;
 function lstHtml(t){
-  return `<div class="field" id="lstBox"><label>出品リスト（出品・返品・外注アプリの「業者出品」で登録した分）</label><div id="lst"></div>
+  return `<div class="field"><label>出品データで作った出品リスト</label><a class="btn sm" href="../shuppin/?pdf=${encodeURIComponent(t.date)}&site=${encodeURIComponent(t.site)}">📄 出品リストを見る・PDFにする</a></div>
+    <div class="field" id="lstBox"><label>出品リスト（出品・返品・外注アプリの「業者出品」で登録した分）</label><div id="lst"></div>
     <button class="btn sm" id="lstAdd" type="button">＋ 出品リストを追加（Excel・PDF・写真）</button><input type="file" id="lstIn" accept="image/*,application/pdf,.pdf,.xlsx,.xlsm,.xls,.csv" multiple hidden></div>`;
 }
 function drawLst(){

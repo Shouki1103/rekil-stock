@@ -14,6 +14,28 @@ const today = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
 /* 箱番の入力「231,233」→ 10点ずつ順に割り当て */
 const boxList = s => S(s).normalize("NFKC").split(/[\s,、・\/]+/).filter(Boolean);
 const boxOf = (L, i, per = 10) => { const b = boxList(L.boxes); const k = Math.floor(i / per); return {box: b[k] !== undefined ? (num(b[k]) !== "" ? num(b[k]) : b[k]) : "", eda: b.length ? (i % per) + 1 : ""}; };
+/* 箱番・枝番の割り当て。商品に箱番（it.box・it.eda）を指定したものはそのまま、残りは空いている所に順に入れる（重複しない） */
+const PER = 10;
+const boxVal = v => { const s = S(v).normalize("NFKC").toUpperCase(); return num(s) !== "" ? num(s) : s; };
+const slotKey = (b, e) => String(b) + "-" + e;
+function assign(L, items, per = PER){
+  const list = boxList(L.boxes).map(boxVal), used = new Set(), out = [];
+  items.forEach((it, i) => { const b = boxVal(it.box), e = +S(it.eda).normalize("NFKC");
+    if(b !== "" && e >= 1){ out[i] = {box: b, eda: e, fixed: true}; used.add(slotKey(b, e)); } });
+  let k = 0, e = 1; const step = () => { e++; if(e > per){ k++; e = 1; } };
+  items.forEach((it, i) => { if(out[i]) return;
+    while(k < list.length && used.has(slotKey(list[k], e))) step();
+    if(k < list.length){ out[i] = {box: list[k], eda: e}; used.add(slotKey(list[k], e)); step(); } else out[i] = {box: "", eda: ""}; });
+  return out;
+}
+/* 箱番順（入力した箱番の順→そのほか→箱番なし）の並び。返り値は items の番号の配列 */
+function order(L, items, slots){
+  const list = boxList(L.boxes).map(boxVal), rk = b => { if(b === "") return 1e9; const k = list.indexOf(b); return k >= 0 ? k : 1e6; };
+  return items.map((_, i) => i).sort((x, y) => { const a = slots[x], b = slots[y];
+    return rk(a.box) - rk(b.box) || (rk(a.box) === 1e6 ? String(a.box).localeCompare(String(b.box), "ja", {numeric: true}) : 0) || (a.eda || 0) - (b.eda || 0) || x - y; });
+}
+/* 箱番を個別に指定できるオークション（アプレは並び順で決まるので対象外） */
+const canFix = a => !!(a && a.boxes && a.id !== "apre");
 
 /* プライムのブランドは決められた一覧から選ぶ（ない場合は「その他(other)」にして商品名の先頭にブランド名） */
 const PRIME_BRANDS = ["ルイヴィトン(LOUIS VUITTON)","シャネル(CHANEL)","エルメス(Hermès)","グッチ(GUCCI)","セリーヌ(CELINE)","バレンシアガ(BALENCIAGA)","コーチ(Coach)","プラダ(PRADA)","ディオール(Dior)","クリスチャン ディオール(Christian Dior)","フェンディ(FENDI)","ロエベ(LOEWE)","サンローラン(Saint Laurent)","イヴ・サンローラン(Yves Saint Laurent)","ジバンシィ(GIVENCHY)","ボッテガヴェネタ(BOTTEGA VENETA)","クロエ(chloe)","サルヴァトーレ フェラガモ(Salvatore Ferragamo)","クリスチャン ルブタン(Christian Louboutin)","ヴァレンティノ(Valentino)","ベルルッティ(Berluti)","ゴヤール(GOYARD)","ミュウミュウ(MiuMiu)"];
@@ -33,7 +55,7 @@ const AUC = [
     mail: "", subject: L => `${md(L.date)}開催分 出品リスト`,
     send: {url: "https://auc.luce-inter.jp/itemlist/", label: "JDSの出品リストページを開く", how: "ダウンロードしたファイルを、JDSの出品リストページからアップロードしてください。"},
     note: "品名にダメージ（破れ・ひび割れ・金具不良など）を書かないと返品対象になることがあります。売り切りは指値0。",
-    row: (it, i, L) => { const b = boxOf(L, i); return { A: 1062, C: b.box, D: b.eda, G: S(it.brand).toUpperCase() || (it.set ? "SET" : ""),
+    row: (it, i, L, b) => { return { A: 1062, C: b.box, D: b.eda, G: S(it.brand).toUpperCase() || (it.set ? "SET" : ""),
       H: join(it.name, it.model, accTxt(it.acc), it.damage), I: S(it.rank), S: num(it.price), U: S(it.kanri) }; } },
 
   { id: "jwa", name: "JWA", file: "tpl/jwa.xlsx", ext: "xlsx", sheet: "データ用", first: 7,
@@ -44,7 +66,7 @@ const AUC = [
     note: "指値は50,000円以上が目安。高額・大型・壊れやすいものは別展。",
     head: (sh, L) => { const d = new Date(L.date + "T00:00:00");
       sh.set("A2", `大会日：　　　　${String(d.getFullYear()).slice(2)}年　　　　${d.getMonth()+1}月　　${d.getDate()}日　　　　`); },
-    row: (it, i, L) => { const b = boxOf(L, i); return { A: b.box, B: b.eda, C: S(it.brand), D: S(it.model),
+    row: (it, i, L, b) => { return { A: b.box, B: b.eda, C: S(it.brand), D: S(it.model),
       G: join(it.name, it.material, it.serial, it.damage), H: S(it.acc).replace(/[、,，・\s]+/g, "/"), L: num(it.price), O: it.betten ? "希望" : "" }; } },
 
   { id: "apre", name: "アプレ", file: "tpl/apre.xlsm", ext: "xlsm", sheet: "入力欄 (3)", first: 6, max: 500,
@@ -67,7 +89,7 @@ const AUC = [
     send: {line: true, how: "スマホは「共有」→ LINE を選ぶと、ファイルをそのままプライムのトークに送れます。PCはダウンロードしてLINEに添付してください。"},
     note: "ブランドはプライムの一覧にあるものはそのまま、ないものは「その他」になり商品名の先頭にブランド名が入ります。",
     head: (sh, L) => { if(L.date) sh.set("D5", `${md(L.date)}　ブランド大会`); },
-    row: (it, i, L) => { const b = boxOf(L, i), pb = primeBrand(it.brand); return { B: b.box, C: b.eda, D: pb.brand,
+    row: (it, i, L, b) => { const pb = primeBrand(it.brand); return { B: b.box, C: b.eda, D: pb.brand,
       E: pb.other ? join(it.brand, it.name) : S(it.name), F: S(it.line), G: S(it.model), H: S(it.serial), I: S(it.material), J: S(it.color),
       K: S(it.acc), L: S(it.damage), M: S(it.rank), O: num(it.price), P: S(it.kanri) }; } },
 
@@ -95,7 +117,8 @@ async function build(L, items, env, tplData){
   for(const [sn, c1, c2, r1, r2] of a.clear){ const sh = await book.sheet(sn); sh.clear(c1, c2, r1, r2); }
   const sh = await book.sheet(a.sheet);
   if(a.head) a.head(sh, L, items.length);
-  items.forEach((it, i) => { const r = a.first + i; const cells = a.row(it, i, L);
+  const slots = assign(L, items), idx = canFix(a) ? order(L, items, slots) : items.map((_, i) => i);
+  idx.forEach((j, i) => { const r = a.first + i; const cells = a.row(items[j], i, L, slots[j]);
     for(const [c, v] of Object.entries(cells)) sh.set(c + r, v, {keepFormula: true}); });
   return book;
 }
@@ -106,12 +129,17 @@ function check(L, items){
   const np = items.filter(i => num(i.price) === "").length; if(np) w.push(`指値が空の商品が${np}件あります`);
   const nb = items.filter(i => !S(i.brand)).length; if(nb) w.push(`ブランドが空の商品が${nb}件あります`);
   if(a.tracking && !S(L.tracking)) w.push("配送業者の追跡番号が入っていません（必須）");
-  if(a.boxes && a.id !== "apre" && boxList(L.boxes).length && boxList(L.boxes).length * 10 < items.length) w.push(`箱番が足りません（${boxList(L.boxes).length}箱＝${boxList(L.boxes).length*10}点まで、商品は${items.length}点）`);
+  if(canFix(a) && items.length){ const sl = assign(L, items), list = boxList(L.boxes).map(boxVal);
+    const nb = sl.filter(x => x.box === "").length; if(list.length && nb) w.push(`箱番が足りません（${nb}点に箱番が付いていません。箱番を追加してください）`);
+    const seen = new Map(), dup = new Set(); sl.forEach(x => { if(x.box === "") return; const k = slotKey(x.box, x.eda); if(seen.has(k)) dup.add(`${x.box}-${x.eda}`); seen.set(k, 1); });
+    if(dup.size) w.push(`箱番が重複しています：${[...dup].join("・")}`);
+    const out = [...new Set(sl.filter(x => x.fixed && !list.includes(x.box)).map(x => x.box))]; if(out.length) w.push(`リストの箱番にない箱を指定した商品があります：${out.join("・")}`);
+    const over = sl.filter(x => x.fixed && x.eda > PER).length; if(over) w.push(`枝番が${PER}を超えている商品が${over}件あります`); }
   if(a.id === "jwa"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < 50000).length; if(lo) w.push(`指値が50,000円未満の商品が${lo}件あります（JWAは50,000円以上が目安）`); }
   if(a.id === "prime"){ const o = items.filter(i => S(i.brand) && primeBrand(i.brand).other).map(i => S(i.brand)); if(o.length) w.push(`プライムの一覧にないブランドは「その他」で出します：${[...new Set(o)].join("・")}`); }
   if(a.max && items.length > a.max) w.push(`この雛形は${a.max}点までです`);
   return w;
 }
-const API = {AUC, build, check, primeBrand, boxOf, md};
+const API = {AUC, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);

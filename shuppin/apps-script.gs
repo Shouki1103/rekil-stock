@@ -50,10 +50,26 @@ function saveList_(ls, is, L){
   const sum = items.reduce((a, i) => a + (+String(i.price || "").replace(/[^\d]/g, "") || 0), 0);
   const row = [L.id, L.auction || "", L.date || "", L.status || "draft", items.length, sum, new Date(), JSON.stringify(meta)];
   const lr = rows_(ls, LIST_HEAD.length); const k = lr.findIndex(r => String(r[0]) === L.id);
+  const prev = k >= 0 ? String(lr[k][3]) : "";
+  if(L.status === "sashine" && prev !== "sashine") notify_(L, items);
   if(k >= 0) ls.getRange(k + 2, 1, 1, LIST_HEAD.length).setValues([row]); else ls.appendRow(row);
   const keep = rows_(is, ITEM_HEAD.length).filter(r => String(r[0]) !== L.id);
   items.forEach((it, i) => keep.push([L.id, i + 1, it.kanri || "", it.brand || "", it.name || "", it.price || "", JSON.stringify(it)]));
   rewrite_(is, ITEM_HEAD.length, keep);
+}
+/* 俊輔の入力が終わって「祥貴へ渡す」を押したら、指値入力のお願いをメールで送る */
+const MAIL_TO = "rekil.usedclothing@gmail.com";
+const AUC_NAME = {jds:"JDS", jwa:"JWA", apre:"アプレ", prime:"プライム", ecooku:"エコオク（ブランド市）", ecotre:"エコトレ（道具市）"};
+function notify_(L, items){
+  try{
+    const d = L.date ? (+L.date.slice(5,7)) + "/" + (+L.date.slice(8,10)) : "開催日なし", name = AUC_NAME[L.auction] || L.auction;
+    const empty = items.filter(i => String(i.price || "").trim() === "").length;
+    const url = "https://shouki1103.github.io/rekil-stock/shuppin/?open=" + encodeURIComponent(L.id);
+    const lines = items.map((i, n) => (n + 1) + ". " + [i.brand, i.name, i.model].filter(Boolean).join(" ") + (i.kanri ? "（" + i.kanri + "）" : "") + "　指値：" + (String(i.price || "").trim() ? Number(i.price).toLocaleString("ja-JP") + "円" : "未入力"));
+    MailApp.sendEmail(MAIL_TO, "【出品データ】指値の入力をお願いします：" + d + " " + name + "（" + items.length + "点）",
+      "俊輔の出品リストの入力が終わりました。指値を入れてください。\n\n" + d + " " + name + "　" + items.length + "点（指値が未入力 " + empty + "点）\n" + (L.memo ? "メモ：" + L.memo + "\n" : "") +
+      "\n開く：" + url + "\n\n" + lines.join("\n") + "\n\n指値を入れ終わったら「Excelを作る」で出力してください。");
+  }catch(err){ console.error(err); }
 }
 function removeList_(ls, is, id){
   const lr = rows_(ls, LIST_HEAD.length); const k = lr.findIndex(r => String(r[0]) === id);

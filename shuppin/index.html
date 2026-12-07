@@ -32,7 +32,8 @@ main{padding:12px 14px 120px;max-width:760px;margin:0 auto}
 .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .nm{font-weight:800;font-size:16px;flex:1;min-width:0}
 .pill{font-size:12px;padding:3px 10px;border-radius:99px;color:#111;font-weight:700;white-space:nowrap;background:var(--warn)}
-.pill.done{background:var(--done)}
+.pill.done{background:var(--done)}.pill.sashine{background:#6aa9ff}
+.card.sashine{border-left-color:#6aa9ff}
 .meta{font-size:13px;color:var(--sub);margin-top:6px;line-height:1.6}
 .btn{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:10px;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .btn.main{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
@@ -79,6 +80,18 @@ label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px}
 #lock input{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:18px;margin:10px 0}
 #lock .btn{width:100%;padding:12px}
 @media (min-width:900px){main{max-width:900px}}
+/* 一覧表（PDF） */
+#pv{position:fixed;inset:0;z-index:30;background:#fff;color:#111;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 40px}
+#pv .pvbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+#pv .pvbar .btn{background:#f0f0f0;color:#111;border-color:#ccc}#pv .pvbar .btn.main{background:var(--acc);color:#fff;border-color:var(--acc)}
+#pv h2{font-size:17px;margin:14px 0 2px}#pv .pvm{font-size:12px;color:#555;margin-bottom:6px}
+#pv table{width:100%;border-collapse:collapse;font-size:12px;margin-bottom:16px;page-break-after:always}
+#pv table:last-of-type{page-break-after:auto}
+#pv .tw{overflow-x:auto}#pv table{min-width:640px}
+#pv th,#pv td{border:1px solid #bbb;padding:4px 5px;vertical-align:top;text-align:left}
+#pv th{background:#eee;white-space:nowrap}#pv td.r{text-align:right;white-space:nowrap}#pv td.c{text-align:center;white-space:nowrap}
+#pv tr.bx td{background:#f6f6f6;font-weight:700}
+@media print{#pv table{min-width:0}#pv .tw{overflow:visible}body>*:not(#pv){display:none!important}body{background:#fff;padding:0}body::before{display:none}#pv{position:static;padding:0;overflow:visible}#pv .pvbar{display:none}@page{size:A4 landscape;margin:10mm}}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
 </style>
 </head>
@@ -90,6 +103,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <h1><span id="hTitle">出品データ</span> <small><span id="sync"></span><button class="btn ghost sm" id="backBtn" hidden>← 一覧</button></small></h1>
   <div class="tabs" id="tabs">
     <div class="tab" data-f="draft"><b id="cDraft">0</b>作成中</div>
+    <div class="tab" data-f="sashine"><b id="cSashine">0</b>指値待ち</div>
     <div class="tab" data-f="done"><b id="cDone">0</b>出力済み</div>
     <div class="tab" data-f="all"><b id="cAll">0</b>すべて</div>
   </div>
@@ -118,6 +132,9 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="two"><div><label>ブランド</label><input id="iBrand" list="brands" autocomplete="off" autocapitalize="characters" placeholder="LOUIS VUITTON"></div>
     <div style="flex:.7"><label>指値（円）</label><input id="iPrice" inputmode="numeric" autocomplete="off" placeholder="30000"></div></div>
   <label>商品名</label><input id="iName" autocomplete="off" placeholder="スピーディ30 モノグラム">
+  <div id="iBoxW"><div class="two"><div><label>箱番</label><input id="iBox" autocomplete="off" inputmode="numeric"></div>
+    <div style="flex:.6"><label>枝番（1〜10）</label><input id="iEda" autocomplete="off" inputmode="numeric" placeholder="空いている番号"></div></div>
+    <p class="hint" id="iBoxHint"></p></div>
   <div data-f="rank"><label>ランク</label><div class="ranks" id="iRank"></div></div>
   <div class="two"><div data-f="model"><label>型番・品番</label><input id="iModel" autocomplete="off"></div>
     <div data-f="kanri"><label>管理番号</label><input id="iKanri" autocomplete="off"></div></div>
@@ -171,6 +188,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="foot"><button class="btn" data-close>キャンセル</button><button class="btn main" id="cGo">コピーする</button></div>
 </div></div>
 
+<div id="pv" hidden></div>
 <div id="lock" hidden><form id="lockForm">
   <h1>ReKiL 出品データ</h1>
   <p class="meta" id="lockMsg"></p>
@@ -184,8 +202,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-11-27-11";
-const {AUC, build, check, boxOf} = AUCS;
+const APP_VERSION = "2026-12-07-2";
+const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
 const $ = id => document.getElementById(id);
@@ -194,6 +212,10 @@ const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const uid = () => "L" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
 const yen = n => (+n || 0).toLocaleString("ja-JP");
 const pnum = v => { const n = +String(v ?? "").normalize("NFKC").replace(/[,円\s]/g, ""); return isFinite(n) ? n : 0; };
+const boxList = L => String(L.boxes || "").normalize("NFKC").split(/[\s,、・\/]+/).filter(Boolean);
+/* 状態：作成中（俊輔が入力）→ 指値待ち（祥貴が指値を入れる）→ 出力済み */
+const ST_NAME = {draft: "作成中（俊輔）", sashine: "指値待ち（祥貴）", done: "出力済み"};
+const stOf = l => l.status === "done" ? "done" : l.status === "sashine" ? "sashine" : "draft";
 const aOf = id => AUC.find(a => a.id === id) || AUC[0];
 function dayLabel(s){ if(!s) return "開催日なし"; const d = new Date(s+"T00:00:00"); return `${d.getMonth()+1}/${d.getDate()}(${"日月火水木金土"[d.getDay()]})`; }
 function toast(m, ms = 2600){ const t = $("toast"); t.textContent = m; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); }
@@ -236,28 +258,30 @@ async function flush(){
   finally{ cache(); setSync(); }
   render();
 }
-async function refresh(){ if(!API_URL || !pass) return; try{ if(dirty.size) await flush(); else { await api("list"); render(); } }catch(e){ if(e.code === "network") toast("通信できませんでした。電波の良い場所でもう一度開いてください"); } }
+async function refresh(){ if(!API_URL || !pass) return; try{ if(dirty.size) await flush(); else { await api("list"); render(); } }catch(e){ if(e.code === "network") toast("通信できませんでした。電波の良い場所でもう一度開いてください"); }
+  finally{ if(pvWant && !pvWant.loaded){ pvWant.loaded = true; showWanted(); } } }
 function showLock(msg){ $("lock").hidden = false; $("lockMsg").textContent = msg || "暗証番号を入れてください（ほかのReKiLアプリと同じ番号）"; $("passIn").focus(); }
 $("lockForm").onsubmit = async e => { e.preventDefault(); pass = $("passIn").value.trim(); try{ localStorage.setItem("rekil-shuppin-pass", pass); }catch(_){}
-  try{ await api("list"); $("lock").hidden = true; render(); }catch(err){ if(err.code === "network"){ $("lock").hidden = true; toast("通信できませんでした"); } } };
+  try{ await api("list"); $("lock").hidden = true; render(); if(pvWant){ pvWant.loaded = true; showWanted(); } }catch(err){ if(err.code === "network"){ $("lock").hidden = true; toast("通信できませんでした"); } } };
 addEventListener("online", () => flush());
 
 /* ---- 一覧 ---- */
 function sumOf(L){ return (L.items || []).reduce((a, i) => a + pnum(i.price), 0); }
 function render(){
   setSync();
-  const c = {draft: 0, done: 0}; lists.forEach(l => c[l.status === "done" ? "done" : "draft"]++);
-  $("cDraft").textContent = c.draft; $("cDone").textContent = c.done; $("cAll").textContent = lists.length;
+  const c = {draft: 0, sashine: 0, done: 0}; lists.forEach(l => c[stOf(l)]++);
+  $("cDraft").textContent = c.draft; $("cSashine").textContent = c.sashine; $("cDone").textContent = c.done; $("cAll").textContent = lists.length;
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.f === filter));
   if(cur) return renderDetail();
   $("hTitle").textContent = "出品データ"; $("backBtn").hidden = true; $("tabs").hidden = false; $("fab").textContent = "＋ 新しい出品リスト";
-  const ls = lists.filter(l => filter === "all" || (filter === "done" ? l.status === "done" : l.status !== "done"))
+  const ls = lists.filter(l => filter === "all" || stOf(l) === filter)
     .sort((a, b) => (a.status === "done") - (b.status === "done") || (filter === "done" ? String(b.date).localeCompare(a.date) : String(a.date || "9").localeCompare(b.date || "9")));
   $("main").innerHTML = ls.length ? ls.map(l => { const a = aOf(l.auction), n = (l.items || []).length;
-    return `<div class="card ${l.status === "done" ? "done" : ""}" data-open="${esc(l.id)}">
-      <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${l.status === "done" ? "done" : ""}">${l.status === "done" ? "出力済み" : "作成中"}</span></div>
+    const st = stOf(l);
+    return `<div class="card ${st}" data-open="${esc(l.id)}">
+      <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${st}">${ST_NAME[st]}</span></div>
       <div class="meta">${n}点・指値合計 ${yen(sumOf(l))}円${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>出力 ${esc(l.outAt)}` : ""}</div></div>`; }).join("")
-    : `<div class="empty">${filter === "done" ? "出力済みのリストはまだありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`;
+    : `<div class="empty">${filter === "done" ? "出力済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`;
 }
 $("tabs").onclick = e => { const t = e.target.closest(".tab"); if(!t) return; filter = t.dataset.f; try{ localStorage.setItem("shuppin-filter", filter); }catch(_){} render(); };
 $("main").addEventListener("click", e => {
@@ -275,29 +299,40 @@ function renderDetail(){
   const w = check(L, its);
   let h = `<div class="dhead"><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円</div>
     <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}` : ""}${a.tracking ? `　追跡番号：${esc(L.tracking || "未入力")}` : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}</div>
-    <div class="acts"><button class="btn main" data-act="out">Excelを作る</button><button class="btn" data-act="bulk">まとめて追加</button>
+    <div class="acts"><button class="btn main" data-act="out">Excelを作る</button><button class="btn" data-act="pdf">一覧表（PDF）</button><button class="btn" data-act="bulk">まとめて追加</button>
       <button class="btn" data-act="edit">リストの設定</button><button class="btn" data-act="copy">別のオークションにコピー</button>
       ${L.status === "done" ? `<button class="btn" data-act="reopen">作成中に戻す</button>` : ""}<button class="btn del" data-act="del">削除</button></div>
+    ${stOf(L) === "draft" ? `<div class="acts"><button class="btn main" data-act="pass" style="flex:1;background:#6aa9ff;border-color:#6aa9ff">入力おわり → 祥貴へ渡す（指値入力）</button></div>`
+      : stOf(L) === "sashine" ? `<div class="okbox" style="background:#16233a;border-color:#2d4d7a;color:#cfe0ff">祥貴の指値入力待ち${L.passAt ? `（${esc(L.passAt)} に渡した）` : ""}。指値が空の商品：${its.filter(i => !pnum(i.price) && String(i.price ?? "") === "").length}点<br>指値を入れ終わったら「Excelを作る」で出力すると「出力済み」になります。</div>
+        <div class="acts"><button class="btn" data-act="back">俊輔に戻す</button></div>` : ""}
     ${w.length && its.length ? `<div class="warnbox">${w.map(esc).join("<br>")}</div>` : ""}
     <p class="hint">${esc(a.note || "")}</p></div>`;
-  const usesBox = a.boxes && a.id !== "apre";
-  its.forEach((it, i) => {
-    let no = `<b>${i+1}</b>`;
-    if(a.id === "apre"){ const m = /^([A-Za-z]*)\s*(\d+)/.exec(String(L.boxes || "").normalize("NFKC")); if(m) no = `<b>${esc(m[1].toUpperCase())}${+m[2] + Math.floor(i/10)}</b>${i%10+1}`; }
-    else if(usesBox){ const b = boxOf(L, i); if(b.box !== "") no = `<b>${esc(b.box)}</b>${b.eda}`; }
-    if(i % 10 === 0 && (usesBox || a.id === "apre") && its.length > 10) h += `<div class="boxsep">${i+1}〜${Math.min(i+10, its.length)}点目</div>`;
+  const usesBox = canFix(a), slots = assign(L, its), idx = usesBox ? order(L, its, slots) : its.map((_, i) => i);
+  let lastBox = null;
+  idx.forEach((i, n) => { const it = its[i];
+    let no = `<b>${n+1}</b>`;
+    if(a.id === "apre"){ const m = /^([A-Za-z]*)\s*(\d+)/.exec(String(L.boxes || "").normalize("NFKC")); if(m) no = `<b>${esc(m[1].toUpperCase())}${+m[2] + Math.floor(n/10)}</b>${n%10+1}`;
+      if(n % 10 === 0 && its.length > 10) h += `<div class="boxsep">${n+1}〜${Math.min(n+10, its.length)}点目</div>`; }
+    else if(usesBox){ const b = slots[i]; if(b.box !== "") no = `<b>${esc(b.box)}</b>${b.eda}${b.fixed ? "📌" : ""}`;
+      if(boxList(L).length && b.box !== lastBox){ const c = slots.filter(x => x.box === b.box).length; h += `<div class="boxsep">${b.box === "" ? "箱番なし" : `箱 ${esc(b.box)}`}（${c}点）</div>`; lastBox = b.box; } }
     const ng = !String(it.brand || "").trim() || !pnum(it.price);
     h += `<div class="it ${ng ? "ng" : ""}" data-it="${i}"><div class="no">${no}</div><div class="bd"><div class="br">${esc(it.brand || "ブランド未入力")}${it.rank ? "・" + esc(it.rank) : ""}${it.kanri ? "・" + esc(it.kanri) : ""}</div>
       <div class="tx">${esc([it.name, it.model].filter(Boolean).join(" ") || "（商品名なし）")}</div>${it.acc || it.damage ? `<div class="br">${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</div>` : ""}</div>
       <div class="pr">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : "—"}</div></div>`;
   });
+  if(usesBox && its.length) h += `<p class="hint">📌＝箱番を指定した商品。指定していない商品は、空いている箱番に自動で入ります（重複しません）。</p>`;
   if(!its.length) h += `<div class="empty">「＋ 商品を追加」か「まとめて追加」で商品を入れてください</div>`;
   $("main").innerHTML = h;
 }
 const ACT = {
-  out: openOut, bulk: () => { $("bTx").value = ""; $("bPrev").textContent = ""; open("bsh"); setTimeout(() => $("bTx").focus(), 50); },
+  out: openOut, pdf: () => openPrint([cur]), bulk: () => { $("bTx").value = ""; $("bPrev").textContent = ""; open("bsh"); setTimeout(() => $("bTx").focus(), 50); },
   edit: () => openList(cur), copy: () => { fillAuc($("cAuc"), cur.auction === "jds" ? "jwa" : "jds"); $("cDate").value = ""; open("csh"); },
   reopen: () => { cur.status = "draft"; markDirty(cur); render(); },
+  pass: () => { const n = (cur.items || []).length; if(!n){ toast("商品が1件もありません"); return; }
+    if(!confirm(`${n}点の入力を終わりにして、祥貴へ渡しますか？\n（rekil.usedclothing@gmail.com にお知らせメールが届きます）`)) return;
+    const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "sashine"; cur.passAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16);
+    markDirty(cur); render(); toast("祥貴へ渡しました（メールでお知らせします）"); },
+  back: () => { if(!confirm("俊輔の作成中に戻しますか？")) return; cur.status = "draft"; markDirty(cur); render(); },
   del: async () => { if(!confirm(`この出品リスト（${(cur.items||[]).length}点）を削除しますか？`)) return;
     const id = cur.id; lists = lists.filter(l => l.id !== id); dirty.delete(id); cur = null; cache(); render();
     if(API_URL) api("remove", {id}).then(render).catch(e => toast(`削除を送れませんでした（${e.code}）`)); },
@@ -343,15 +378,38 @@ function openItem(i){
   document.querySelectorAll("#ish [data-f]").forEach(el => el.hidden = !a.fields.includes(el.dataset.f));
   for(const [k, id] of Object.entries(IF)) $(id).value = it[k] ?? (k === "hold" ? "可" : "");
   $("iBet").checked = !!it.betten; rank = it.rank || ""; drawRank();
+  $("iBoxW").hidden = !canFix(a); $("iBox").value = it.box ?? ""; $("iEda").value = it.eda ?? "";
+  if(canFix(a)){ const sl = i >= 0 ? assign(cur, cur.items)[i] : assign(cur, (cur.items || []).concat([{}])).slice(-1)[0];
+    $("iBox").placeholder = sl.box !== "" ? `自動：${sl.box}` : "自動";
+    $("iBoxHint").textContent = (sl.box !== "" ? `今は ${sl.box}-${sl.eda}${sl.fixed ? "（指定）" : "（自動）"}。` : "") + "箱番を入れると、その箱に固定します。空にすると自動に戻ります。同じ箱番・枝番は使えません。"; }
   $("iTitle").textContent = i >= 0 ? `商品 ${i+1}点目` : `商品を追加（${(cur.items||[]).length + 1}点目）`;
   $("iHint").textContent = a.id === "prime" ? "ブランドは英語で入れればプライムの一覧に自動で合わせます" : a.id.startsWith("eco") ? "商品名には「ブランド 商品名 型番 付属品」の順でまとめて入ります" : "";
   $("iDel").hidden = i < 0; $("iMove").hidden = i < 0; $("iNext").hidden = i >= 0;
   open("ish"); if(i < 0) setTimeout(() => $("iBrand").focus(), 60);
 }
 function readItem(){ const o = {}; for(const [k, id] of Object.entries(IF)) o[k] = $(id).value.trim();
-  if(o.price) o.price = String(pnum(o.price)); o.rank = rank; o.betten = $("iBet").checked; return o; }
+  if(o.price) o.price = String(pnum(o.price)); o.rank = rank; o.betten = $("iBet").checked;
+  if(canFix(aOf(cur.auction))){ o.box = String(boxVal($("iBox").value)); o.eda = String($("iEda").value).normalize("NFKC").replace(/\D/g, ""); } return o; }
+/* 箱番の確認：重複しないように。枝番が空なら空いている番号を入れる。問題があれば文言を返す */
+function fixSlot(o, self){
+  if(!canFix(aOf(cur.auction))) return "";
+  if(o.box === ""){ o.eda = ""; return ""; }
+  const others = (cur.items || []).filter((_, j) => j !== self);
+  const mine = new Set(others.filter(x => String(boxVal(x.box)) === o.box && +x.eda >= 1).map(x => +x.eda));
+  if(o.eda === ""){
+    const auto = assign(cur, others).filter(x => String(x.box) === o.box).map(x => +x.eda);
+    let e = 1; while(e <= PER && (mine.has(e) || auto.includes(e))) e++;
+    if(e > PER){ e = 1; while(e <= PER && mine.has(e)) e++; }
+    if(e > PER) return `箱 ${o.box} は${PER}点すべて埋まっています`;
+    o.eda = String(e); return "";
+  }
+  const e = +o.eda; if(!(e >= 1 && e <= PER)) return `枝番は1〜${PER}で入れてください`;
+  if(mine.has(e)){ const x = others.find(x => String(boxVal(x.box)) === o.box && +x.eda === e); return `${o.box}-${e} はすでに「${[x.brand, x.name].filter(Boolean).join(" ") || "ほかの商品"}」が使っています`; }
+  return "";
+}
 function saveItem(next){
   const o = readItem(); if(!o.brand && !o.name){ toast("ブランドか商品名を入れてください"); return; }
+  const bad = fixSlot(o, editIdx); if(bad){ toast(bad, 4000); $("iEda").focus(); return; }
   cur.items = cur.items || [];
   if(editIdx >= 0) cur.items[editIdx] = Object.assign(cur.items[editIdx], o); else cur.items.push(o);
   if(cur.status === "done") cur.status = "draft";
@@ -364,7 +422,7 @@ $("ish").addEventListener("keydown", e => { if(e.key === "Enter" && e.target.tag
 $("iDel").onclick = () => { if(!confirm("この商品を削除しますか？")) return; cur.items.splice(editIdx, 1); markDirty(cur); close("ish"); render(); };
 function move(d){ const j = editIdx + d; if(j < 0 || j >= cur.items.length) return; const t = cur.items[editIdx]; cur.items[editIdx] = cur.items[j]; cur.items[j] = t; editIdx = j; $("iTitle").textContent = `商品 ${j+1}点目`; markDirty(cur); render(); }
 $("iUp").onclick = () => move(-1); $("iDown").onclick = () => move(1);
-$("iDup").onclick = () => { cur.items.splice(editIdx + 1, 0, JSON.parse(JSON.stringify(cur.items[editIdx]))); markDirty(cur); render(); close("ish"); toast("複製しました"); };
+$("iDup").onclick = () => { const c = JSON.parse(JSON.stringify(cur.items[editIdx])); c.box = ""; c.eda = ""; cur.items.splice(editIdx + 1, 0, c); markDirty(cur); render(); close("ish"); toast("複製しました"); };
 
 /* ---- まとめて追加 ---- */
 function parseBulk(t){
@@ -385,7 +443,7 @@ $("bAdd").onclick = () => { const r = parseBulk($("bTx").value); if(!r.length){ 
 
 /* ---- 別のオークションにコピー ---- */
 $("cGo").onclick = () => { const L = {id: uid(), status: "draft", created: today(), auction: $("cAuc").value, date: $("cDate").value, boxes: "", tracking: "", area: "関東", memo: `${dayLabel(cur.date)} ${aOf(cur.auction).name}からコピー`,
-  items: JSON.parse(JSON.stringify(cur.items || []))}; lists.push(L); markDirty(L); cur = L; close("csh"); render(); toast("コピーしました。箱番などを「リストの設定」で入れてください"); };
+  items: JSON.parse(JSON.stringify(cur.items || [])).map(x => ({...x, box: "", eda: ""}))}; lists.push(L); markDirty(L); cur = L; close("csh"); render(); toast("コピーしました。箱番などを「リストの設定」で入れてください"); };
 
 /* ---- Excelを作る ---- */
 const tplCache = {};
@@ -418,13 +476,43 @@ $("oShare").onclick = async () => { try{ const f = await makeFile(); const a = a
   if(!navigator.canShare(d)){ toast("この端末では共有できません。ダウンロードを使ってください"); return; }
   await navigator.share(d); doneOut(); }catch(e){ if(e && e.name === "AbortError") return; console.error(e); toast("共有できませんでした（" + (e.message || e) + "）"); } };
 
+/* ---- 一覧表（PDF）：見る・印刷・PDFに保存。売上入力アプリからも開く（?pdf=開催日&site=オークション名） ---- */
+let pvWant = null;
+function aucMatch(site){ const t = String(site || "").normalize("NFKC").toUpperCase(), r = [];
+  if(t.includes("JDS")) r.push("jds"); if(t.includes("JWA")) r.push("jwa"); if(t.includes("アプレ") || t.includes("APRE")) r.push("apre"); if(t.includes("プライム") || t.includes("PRIME")) r.push("prime");
+  if(/道具|エコトレ/.test(t)) r.push("ecotre"); else if(/エコ|ECO/.test(t)) r.push("ecooku", "ecotre");
+  return r; }
+function openPrint(ls){
+  const box = $("pv");
+  const body = ls.map(L => { const a = aOf(L.auction), its = L.items || [], fx = canFix(a), sl = assign(L, its), idx = fx ? order(L, its, sl) : its.map((_, i) => i);
+    let last = null, rows = "";
+    idx.forEach((i, n) => { const it = its[i], b = sl[i];
+      let no = String(n + 1);
+      if(a.id === "apre"){ const m = /^([A-Za-z]*)\s*(\d+)/.exec(String(L.boxes || "").normalize("NFKC")); if(m) no = `${m[1].toUpperCase()}${+m[2] + Math.floor(n/10)}-${n%10+1}`; }
+      else if(fx && b.box !== ""){ no = `${b.box}-${b.eda}`; if(b.box !== last){ rows += `<tr class="bx"><td colspan="8">箱 ${esc(b.box)}</td></tr>`; last = b.box; } }
+      rows += `<tr><td class="c">${n+1}</td><td class="c">${esc(no)}</td><td>${esc(it.brand)}</td><td>${esc([it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}</td>
+        <td class="c">${esc(it.rank || "")}</td><td>${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</td><td class="r">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : ""}</td><td>${esc(it.kanri || "")}</td></tr>`; });
+    return `<h2>${dayLabel(L.date)} ${esc(a.name)} 出品リスト</h2><div class="pvm">${its.length}点・指値合計 ${yen(sumOf(L))}円${L.boxes ? "・箱 " + esc(L.boxes) : ""}${L.tracking ? "・追跡番号 " + esc(L.tracking) : ""}${L.memo ? "・" + esc(L.memo) : ""}</div>
+      <div class="tw"><table><thead><tr><th>No</th><th>箱-枝</th><th>ブランド</th><th>商品名</th><th>ランク</th><th>付属・ダメージ</th><th>指値</th><th>管理番号</th></tr></thead><tbody>${rows || `<tr><td colspan="8">商品がありません</td></tr>`}</tbody></table></div>`; }).join("");
+  box.innerHTML = `<div class="pvbar"><button class="btn" id="pvClose">← 閉じる</button><button class="btn main" id="pvPrint">PDFに保存・印刷</button></div>
+    <p class="pvm">「PDFに保存・印刷」→ 印刷画面で「PDFに保存」を選ぶとPDFになります（iPhoneは印刷画面で共有→「ファイルに保存」）。</p>${body || `<p>該当する出品リストがありません。</p>`}`;
+  box.hidden = false; box.scrollTop = 0;
+  $("pvClose").onclick = () => { box.hidden = true; pvWant = null; if(location.search.includes("pdf=")) history.replaceState(null, "", location.pathname); };
+  $("pvPrint").onclick = () => print();
+}
+function showWanted(){ if(!pvWant) return; const ids = aucMatch(pvWant.site);
+  const ls = lists.filter(l => l.date === pvWant.date && (!pvWant.site || ids.includes(l.auction)));
+  if(ls.length || pvWant.loaded) openPrint(ls); else { $("pv").hidden = false; $("pv").innerHTML = `<p>読み込み中…</p>`; } }
+try{ const q = new URLSearchParams(location.search), o = q.get("open"); if(o){ const L = lists.find(l => l.id === o); if(L){ cur = L; filter = stOf(L); } else setTimeout(() => { const L2 = lists.find(l => l.id === o); if(L2 && !cur){ cur = L2; render(); } }, 2500); history.replaceState(null, "", location.pathname); } }catch(_){}
+try{ const q = new URLSearchParams(location.search); if(q.get("pdf")) pvWant = {date: q.get("pdf"), site: q.get("site") || ""}; }catch(_){}
+
 /* ---- 更新チェック ---- */
 async function checkUpdate(){ try{ const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}); const t = await r.text(); const m = t.match(/const APP_VERSION = "([^"]+)"/);
-  if(m && m[1] !== APP_VERSION){ if(busy || anyOpen() || dirty.size){ setTimeout(checkUpdate, 4000); return; } location.replace(location.pathname + "?v=" + encodeURIComponent(m[1])); } }catch(_){} }
+  if(m && m[1] !== APP_VERSION){ if(busy || anyOpen() || dirty.size || !$("pv").hidden){ setTimeout(checkUpdate, 4000); return; } location.replace(location.pathname + "?v=" + encodeURIComponent(m[1])); } }catch(_){} }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible"){ checkUpdate(); refresh(); } else flush(); });
 setInterval(() => { if(document.visibilityState === "visible"){ if(dirty.size) flush(); checkUpdate(); } }, 30000);
 
-render();
+render(); showWanted();
 if(API_URL){ if(!pass) showLock(); else{ checkUpdate(); refresh(); } } else checkUpdate();
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.onclick=()=>{try{const a=document.activeElement;if(a&&a.blur)a.blur();scrollTo(0,0)}catch(_){}};b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
