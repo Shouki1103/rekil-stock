@@ -16,7 +16,7 @@
 *{box-sizing:border-box}
 html,body{background:var(--bg);color:var(--fg);margin:0}
 html{height:100%;overflow:hidden;overscroll-behavior:none}
-body{font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:15px;line-height:1.5;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Meiryo","Yu Gothic UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-size:15px;line-height:1.5;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--steel)}
 header{position:relative;flex:0 0 auto;z-index:5;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px}
@@ -144,7 +144,9 @@ const HIDDEN = "使わない";
 const allApps = () => { const m = {}, own = isOwner(); CATALOG.groups.forEach(g=>g.apps.forEach(a=>{ if(a.owner && !own) return; m[a.id]={...a, g:g.name}; })); return m; };
 const subApps = () => { const m = {}; (CATALOG.folderApps||[]).forEach(a=>m[a.id]=a); return m; };
 const tileBadge = a => a.folder ? a.folder.reduce((s,id)=>{ const c = subApps()[id]; return s + (c && c.badge && +badges[c.badge] || 0); },0) || "" : (a.badge && badges[a.badge] ? badges[a.badge] : "");
-const tileImg = a => a.folder ? `<span class="fold">${a.folder.slice(0,4).map(id=>{ const c = subApps()[id]; return c ? `<img src="${esc(c.icon)}" alt="" onerror="this.outerHTML='<span></span>'">` : "<span></span>"; }).join("")}</span>` : `<img src="${esc(a.icon||"x")}" alt="" onerror="this.outerHTML='<span class=ph>${esc(a.name.slice(0,1))}</span>'">`;
+/* アイコンをくっきり表示：画面の細かさに合わせて 64/128/512px を出し分け（PCで縮小のぼやけを防ぐ） */
+const iconSrc = u => { u = u||"x"; if(!/icon-180\.png$/.test(u) || /^https?:/.test(u)) return `src="${esc(u)}"`; const b = u.replace(/icon-180\.png$/,""); return `src="${esc(b)}icon-128.png" srcset="${esc(b)}icon-64.png 1x, ${esc(b)}icon-128.png 2x, ${esc(b)}icon-512.png 4x"`; };
+const tileImg = a => a.folder ? `<span class="fold">${a.folder.slice(0,4).map(id=>{ const c = subApps()[id]; return c ? `<img ${iconSrc(c.icon)} alt="" onerror="this.outerHTML='<span></span>'">` : "<span></span>"; }).join("")}</span>` : `<img ${iconSrc(a.icon)} alt="" decoding="async" onerror="this.outerHTML='<span class=ph>${esc(a.name.slice(0,1))}</span>'">`;
 /* 自分で並べ替えた配置に、新しく増えたアプリを元のグループの最後に足す */
 function groupsView(){
   const A = allApps(); const base = layout && layout.groups ? JSON.parse(JSON.stringify(layout.groups)) : CATALOG.groups.map(g=>({name:g.name, ids:g.apps.map(a=>a.id)}));
