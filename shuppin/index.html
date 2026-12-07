@@ -245,7 +245,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="foot" style="position:static">
     <button class="btn main" id="oDl">⬇ ダウンロード</button>
     <button class="btn main" id="oShare">共有（メールに添付など）</button>
-    <button class="btn" id="oDrive">ドライブにだけ保存</button>
+    <button class="btn" id="oDrive" hidden>ドライブに保存し直す</button>
   </div>
   <div id="oSendW"><p class="hint" id="oHow"></p><a class="btn" id="oLink" target="_blank" rel="noopener" style="width:100%;padding:12px"></a></div>
   <div id="oMailW"><label>送り先</label><div class="row"><span id="oMail" style="flex:1"></span><a class="btn sm" id="oMailBtn">メールを開く</a></div>
@@ -295,7 +295,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-08-25";
+const APP_VERSION = "2026-12-08-26";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -668,7 +668,7 @@ function renderDetail(){
   let h = `<div class="dhead"><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円</div>
     <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}${canFix(a) ? `　<button class="btn sm" data-act="addbox">＋ 箱番を追加</button>` : ""}` : ""}${a.tracking ? `　追跡番号：${esc(L.tracking || "未入力")}` : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}${L.due ? `<br>${dueTxt(L)}` : ""}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}${L.driveUrl ? `<br>📁 ドライブに保存済み（${esc(L.driveAt || "")}）：<a href="${esc(L.driveUrl)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(L.driveName || "開く")}</a>` : ""}</div>
     ${destCard(L)}
-    <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="table">表で入力・Excel</button><button class="btn" data-act="out">Excelを出力（ドライブにも保存）</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button>${a.aucnet ? "" : `<button class="btn" data-act="bulk">まとめて追加</button>`}
+    <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="table">表で入力・Excel</button><button class="btn" data-act="out">Excelを出力</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button>${a.aucnet ? "" : `<button class="btn" data-act="bulk">まとめて追加</button>`}
       <button class="btn" data-act="edit">リストの設定</button><button class="btn" data-act="copy">別のオークションにコピー</button>
       ${L.status === "done" ? `<button class="btn" data-act="reopen">作成中に戻す</button>` : ""}<button class="btn del" data-act="del">削除</button></div>
     ${L.status !== "done" ? `<div class="acts"><button class="btn" data-act="fin" style="flex:1;border-color:var(--done);color:var(--done);font-weight:700">✓ 登録済みにする（業者への登録まで完了）</button></div>${L.outAt ? `<p class="hint">Excel出力：${esc(L.outAt)}</p>` : ""}` : `<div class="okbox">登録済み${L.finAt ? `（${esc(L.finAt)}）` : ""}${L.outAt ? `　Excel出力：${esc(L.outAt)}` : ""}${L.hpAt ? "" : `<br>オークション出品一覧にまだ載っていません　<button class="btn sm" data-act="hp">載せる</button>`}</div>`}
@@ -711,7 +711,9 @@ const ACT = {
     try{ await navigator.clipboard.writeText(t); toast("住所をコピーしました"); }catch(_){ prompt("コピーしてください", t); } }, bulk: () => { $("bTx").value = ""; $("bPrev").textContent = ""; open("bsh"); setTimeout(() => $("bTx").focus(), 50); },
   edit: () => openList(cur), copy: () => { fillAuc($("cAuc"), cur.auction === "jds" ? "jwa" : "jds"); $("cDate").value = ""; open("csh"); },
   fin: () => { if(!confirm("業者への登録まで完了しましたか？\n「登録済み」に移します。")) return;
-    const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "done"; cur.finAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(cur); render(); syncHP(cur); },
+    const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "done"; cur.finAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(cur); render(); syncHP(cur);
+    /* 登録済みにしたら、Excelのあるオークションは各業者の「出品依頼」フォルダへ保存（裏で） */
+    const L = cur, a = aOf(L.auction); if(!a.noXl && AUCS.DRIVE[a.id] && (L.items || []).length) makeFile(L).then(f => saveDrive(L, f)).catch(e => toast("ドライブ用のExcelを作れませんでした（" + (e.message || e) + "）", 4000)); },
   reopen: () => { cur.status = "draft"; markDirty(cur); render(); },
   tosashine: () => { cur.status = "sashine"; cur.passId = ""; markDirty(cur); render(); },
   toroku: () => { const n = (cur.items || []).length; if(!n){ toast("商品が1件もありません"); return; }
@@ -897,6 +899,7 @@ const yymmdd = d => d ? d.slice(2).replace(/-/g, "") : today().slice(2).replace(
 let outFile = null;
 function openOut(){
   const a = aOf(cur.auction), w = check(cur, cur.items || []);
+  $("oDrive").hidden = !(cur.status === "done" && AUCS.DRIVE[a.id]);
   $("oTitle").textContent = `${a.name}の出品リストを作る（${(cur.items||[]).length}点）`;
   $("oWarn").innerHTML = w.length ? `<div class="warnbox">${w.map(esc).join("<br>")}<br>このままでも作れます。</div>` : `<div class="okbox">入力に問題はありません。</div>`;
   $("oMailW").hidden = !a.mail; $("oMail").textContent = a.mail || "";
@@ -907,12 +910,12 @@ function openOut(){
   $("oShare").textContent = sd.line ? "共有（LINEで送る）" : "共有（メールに添付など）";
   outFile = null; open("osh");
 }
-async function makeFile(){
-  const a = aOf(cur.auction);
-  const book = await build(cur, cur.items || [], {JSZip, DOMParser, XMLSerializer, XL}, await tpl(a));
+async function makeFile(L){ L = L || cur;
+  const a = aOf(L.auction);
+  const book = await build(L, L.items || [], {JSZip, DOMParser, XMLSerializer, XL}, await tpl(a));
   const type = a.ext === "xlsm" ? "application/vnd.ms-excel.sheet.macroEnabled.12" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const blob = await book.save("blob");
-  const dv = AUCS.DRIVE[a.id], name = dv ? `${dv.name(yymmdd(today()), yymmdd(cur.date))}.${a.ext}` : `${yymmdd(cur.date)}_${a.name.replace(/（.*?）/g, "")}_出品リスト.${a.ext}`;
+  const dv = AUCS.DRIVE[a.id], name = dv ? `${dv.name(yymmdd(today()), yymmdd(L.date))}.${a.ext}` : `${yymmdd(L.date)}_${a.name.replace(/（.*?）/g, "")}_出品リスト.${a.ext}`;
   return new File([blob], name, {type});
 }
 /* 出力しても状態は変えない（出力した日時だけ残す）。完了は「登録済みにする」で自分で移す */
@@ -927,8 +930,8 @@ async function saveDrive(L, f){ const a = aOf(L.auction), dv = AUCS.DRIVE[a.id];
   toast("ドライブに保存できませんでした。もう一度「ドライブに保存」を押してください", 4000); }
 $("oDrive").onclick = async () => { try{ const f = await makeFile(); toast("ドライブに保存しています…", 2000); await saveDrive(cur, f); doneOut(); }catch(e){ toast("ファイルを作れませんでした（" + (e.message || e) + "）"); } };
 function doneOut(){ const d = new Date(Date.now()+9*3600e3).toISOString(); cur.outAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(cur); render(); }
-$("oDl").onclick = async () => { try{ const f = await makeFile(); saveDrive(cur, f); const u = URL.createObjectURL(f); const x = document.createElement("a"); x.href = u; x.download = f.name; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); doneOut(); toast(`${f.name} を保存しました`); }catch(e){ console.error(e); toast("ファイルを作れませんでした（" + (e.message || e) + "）"); } };
-$("oShare").onclick = async () => { try{ const f = await makeFile(); saveDrive(cur, f); const a = aOf(cur.auction); const d = {files: [f], title: a.subject(cur)};
+$("oDl").onclick = async () => { try{ const f = await makeFile(); const u = URL.createObjectURL(f); const x = document.createElement("a"); x.href = u; x.download = f.name; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); doneOut(); toast(`${f.name} を保存しました`); }catch(e){ console.error(e); toast("ファイルを作れませんでした（" + (e.message || e) + "）"); } };
+$("oShare").onclick = async () => { try{ const f = await makeFile(); const a = aOf(cur.auction); const d = {files: [f], title: a.subject(cur)};
   if(!navigator.canShare(d)){ toast("この端末では共有できません。ダウンロードを使ってください"); return; }
   await navigator.share(d); doneOut(); }catch(e){ if(e && e.name === "AbortError") return; console.error(e); toast("共有できませんでした（" + (e.message || e) + "）"); } };
 
