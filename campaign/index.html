@@ -167,7 +167,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby3F-MYmPDbMyj3CC4sR2WC2KwtC73femnvFT4XG67PgCpaQjw9Z5Dp6qRk_KgknGrc/exec";
-const APP_VERSION = "2026-12-07-3";
+const APP_VERSION = "2026-12-07-2";
 
 const $=id=>document.getElementById(id);
 const C_FIELDS=["id","name","status","apply_deadline","start_jst","end_jst","coupon_code","offer","cashback_rate","cashback_cap_usd","budget_usd","min_price_usd","target_items","excluded_items","conditions","cashback_due","inquiry_tag","orders","sales_usd","discount_usd","fees_usd","cashback_expected_usd","cashback_received_usd","cashback_received_date","note","result_pdf"];
@@ -307,7 +307,8 @@ async function addDefaultSteps(id,c){
   const addDays=(d,n)=>{if(!d)return"";const x=new Date(String(d).slice(0,10)+"T12:00:00Z");x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
   const start=c.start_jst?String(c.start_jst).slice(0,10):"",end=c.end_jst?String(c.end_jst).slice(0,10):"";
   const list=[["キャンペーン申込",c.apply_deadline||""],["対象商品の精査（$500以上・前回同条件）・クーポン作成",addDays(start,-2)],["クーポンコードの有効確認をeBayに問い合わせ",addDays(start,-2)],["クーポン開始・購入者グループへ案内",start],["結果集計（売上・割引・手数料・CB見込）・販促結果PDF保存",end?addDays(end,30):""],["キャッシュバック入金確認",""]];
-  for(let i=0;i<list.length;i++){await api("saveStep",{record:{campaign_id:id,step_no:i+1,step:list[i][0],due:list[i][1],status:"予定",done:"",memo:""}})}
+  /* 3件ずつ並行して登録（早くするため） */
+  for(let i=0;i<list.length;i+=3){await Promise.all(list.slice(i,i+3).map((x,k)=>api("saveStep",{record:{campaign_id:id,step_no:i+k+1,step:x[0],due:x[1],status:"予定",done:"",memo:""}})))}
 }
 
 function openStep(s,cid){editingS=s||null;stepFor=s?s.campaign_id:cid;$("sTitle").textContent=s?"作業を編集":"作業を追加";

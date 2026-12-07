@@ -193,7 +193,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec";
-const APP_VERSION = "2026-12-07-1";
+const APP_VERSION = "2026-12-07-2";
 const CACHE = "uriage-data";
 const ST = {todo:"俊輔の入力待ち", ask:"祥貴の確認待ち", done:"済み"};
 let tasks = [];
@@ -481,8 +481,15 @@ function openTask(t, lastCheck){
         catch(err){ if(err.code==="unknown_action") throw new ApiError("old_backend"); throw err; }
         if(!r.ok || to==="check"){ openTask(tasks.find(x=>x.id===t.id)||keepT, r); toast(r.ok?"一致しました":"合っていません"); return; }
       }
-      await api("save", {task:Object.assign({}, base, {status}, t.kind===MONTHLY && slipCount!=="" ? {slipCount, slipAmount} : {})});
+      /* ここからは画面を先に更新して閉じ、保存は裏で送る（混み合いは最大3回まで自動で送り直す） */
+      const payload = {task:Object.assign({}, base, {status}, t.kind===MONTHLY && slipCount!=="" ? {slipCount, slipAmount} : {})};
+      const prevTasks = JSON.parse(JSON.stringify(tasks));
+      const ti = tasks.findIndex(x=>x.id===t.id); if(ti>=0){ Object.assign(tasks[ti], {unknown, reply, status}, slipCount!==""?{slipCount, slipAmount}:{}); keep(); draw(); }
       closeSheet();
+      (async ()=>{ for(let i=0;;i++){ try{ await api("save", payload); return; }
+        catch(err){ if(i>=2 || ["network","passcode","not_checked","old_backend"].includes(err.code)){ tasks = prevTasks; keep(); draw();
+          toast(err.code==="network" ? "通信できず保存できませんでした。電波を確認してもう一度お願いします" : `保存できませんでした（${err.code||"error"}）。もう一度お願いします`); return; }
+          await new Promise(r=>setTimeout(r, 1200*(i+1))); } } })();
       toast(to==="ask" ? "祥貴へ渡しました（メールでお知らせしました）" : to==="done" ? (skip ? "済みにしました" : "一致したので済みにしました") : to==="todo" ? "入力待ちに戻しました" : to==="back" ? "俊輔に戻しました（メールでお知らせしました）" : "保存しました");
     }catch(err){ openTask(keepT, lastCheck);
       toast(err.code==="network" ? "通信できず保存できませんでした。もう一度押してください"
