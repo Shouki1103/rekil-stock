@@ -66,6 +66,10 @@ main{padding:12px 14px 120px;max-width:760px;margin:0 auto}
 .it .br{font-size:12px;color:var(--sub)}
 .it .tx{font-size:15px;word-break:break-all}
 .it .pr{flex:none;font-weight:800;white-space:nowrap}
+.ag{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.agh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.agh b{font-size:17px;min-width:52px}.agh .del{margin-left:auto}
+.uk{font-size:12px;color:var(--warn);display:flex;align-items:center;gap:4px;flex:1}.uk.ok{color:var(--done)}.uk input{width:110px;padding:6px 8px;font-size:15px}
+.agb{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.agb label{margin:0;font-size:11.5px}.agb label.w{grid-column:1/-1}.agb label.dim{opacity:.45}
+.agb input,.agb select,.agb textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font-size:16px;margin-top:2px}
 .it.ng{border-color:var(--warn)}
 .boxsep{font-size:12px;color:var(--sub);margin:12px 2px 4px;font-weight:700}
 /* シート */
@@ -246,7 +250,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-31";
+const APP_VERSION = "2026-12-07-40";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -345,6 +349,7 @@ addEventListener("online", () => flush());
 function sumOf(L){ return (L.items || []).reduce((a, i) => a + pnum(i.price), 0); }
 function render(){
   setSync();
+  if(agEditing()){ agPending = true; return; }
   const c = {draft: 0, sashine: 0, done: 0}; RL().forEach(l => c[stOf(l)]++);
   $("cDraft").textContent = c.draft; $("cSashine").textContent = c.sashine; $("cDone").textContent = c.done; $("cAll").textContent = RL().length;
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.f === filter));
@@ -363,6 +368,31 @@ function render(){
       <div class="meta">${dueTxt(l) ? dueTxt(l) + "<br>" : ""}${n}点・指値合計 ${yen(sumOf(l))}円${(l.relist || []).length ? `・再出品 ${l.relist.length}回` : ""}${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>Excel出力 ${esc(l.outAt)}` : ""}${l.finAt ? `　登録済み ${esc(l.finAt)}` : ""}</div></div>`; }).join("")
     : `<div class="empty">${fOn ? `条件に合うリストがありません<br><a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`);
 }
+/* ---- オークネット：No.1から順に入力欄を埋めていく（その場で保存） ---- */
+const AG_F = [["brand","ブランド（メーカー）","LOUIS VUITTON",1],["name","商品名（自分で考えた名前）","",1],["model","型番","",0],["line","ライン/タイプ（モデル）","その他ライン バッグ",0],["shape","商品の形状","トートバッグ",0]];
+function aucGrid(L){
+  const its = L.items || [], v = (it, k) => esc(it[k] ?? "");
+  const row = (it, i) => `<div class="ag" data-ai="${i}">
+    <div class="agh"><b>No.${i + 1}</b><span class="uk ${it.uke ? "ok" : ""}">受付番号 <input data-k="uke" value="${v(it, "uke")}" placeholder="未登録" inputmode="numeric" autocomplete="off"></span><button class="btn sm del" data-adel="${i}">削除</button></div>
+    <div class="agb">${AG_F.map(([k, lb, ph, wide]) => `<label class="${wide ? "w" : ""}">${lb}<input data-k="${k}" value="${v(it, k)}" placeholder="${esc(ph)}" autocomplete="off"${k === "line" ? ' list="auLines"' : k === "shape" ? ' list="auShapes"' : k === "brand" ? ' list="brands" autocapitalize="characters"' : ""}></label>`).join("")}
+      <label>付属品<select data-k="accyn"><option${it.accyn === "有" ? "" : " selected"}>無</option><option${it.accyn === "有" ? " selected" : ""}>有</option></select></label>
+      <label class="${it.accyn === "有" ? "" : "dim"}">付属品の内容<input data-k="acc" value="${v(it, "acc")}" placeholder="保存袋/箱" autocomplete="off"></label>
+      <label class="w">セールスコメント（追加の記載事項）<textarea data-k="comment" rows="2">${v(it, "comment")}</textarea></label>
+      <label>管理番号<input data-k="kanri" value="${v(it, "kanri")}" autocomplete="off"></label></div></div>`;
+  return its.map(row).join("") + `<button class="btn main" data-aadd style="width:100%;margin:10px 0 90px;padding:14px">＋ No.${its.length + 1} を追加</button>`;
+}
+function agAdd(){ cur.items = cur.items || []; cur.items.push({accyn: "無"}); markDirty(cur); render();
+  const r = document.querySelector(`.ag[data-ai="${cur.items.length - 1}"]`); if(r){ r.scrollIntoView({block: "center"}); const f = r.querySelector('[data-k="brand"]'); if(f) f.focus(); } }
+const agEditing = () => !!(cur && document.activeElement && document.activeElement.closest && document.activeElement.closest("#main .ag"));
+let agPending = false;
+$("main").addEventListener("input", e => { const f = e.target.closest("[data-k]"), r = e.target.closest(".ag"); if(!f || !r || !cur) return;
+  const it = cur.items[+r.dataset.ai]; if(!it) return; it[f.dataset.k] = f.value; if(f.dataset.k === "accyn"){ const d = r.querySelector('[data-k="acc"]'); if(d) d.closest("label").classList.toggle("dim", f.value !== "有"); }
+  if(f.dataset.k === "uke") f.closest(".uk").classList.toggle("ok", !!f.value.trim()); markDirty(cur); });
+$("main").addEventListener("change", e => { if(e.target.matches && e.target.matches('select[data-k]')) e.target.dispatchEvent(new Event("input", {bubbles: true})); });
+$("main").addEventListener("focusout", () => setTimeout(() => { if(agPending && !agEditing()){ agPending = false; render(); } }, 0));
+$("main").addEventListener("click", e => { if(e.target.closest("[data-aadd]")){ agAdd(); return; }
+  const d = e.target.closest("[data-adel]"); if(d){ const i = +d.dataset.adel, it = cur.items[i]; if(!confirm(`No.${i + 1}（${[it.brand, it.name].filter(Boolean).join(" ") || "空"}）を削除しますか？\n後ろの番号は1つずつ繰り上がります。`)) return; cur.items.splice(i, 1); markDirty(cur); render(); } });
+
 /* ---- 絞り込み（年・月・業者・キーワード） ---- */
 const F = {y: "", m: "", a: ""};
 try{ Object.assign(F, JSON.parse(localStorage.getItem("shuppin-flt") || "{}")); }catch(_){}
@@ -384,7 +414,7 @@ $("main").addEventListener("click", e => {
   const it = e.target.closest("[data-it]"); if(it) openItem(+it.dataset.it);
 });
 $("backBtn").onclick = () => { cur = null; render(); };
-$("fab").onclick = () => cur ? openItem(-1) : openList(null);
+$("fab").onclick = () => cur ? (aOf(cur.auction).aucnet ? agAdd() : openItem(-1)) : openList(null);
 
 /* ---- 詳細 ---- */
 function destCard(L){ const d = destOf(L);
@@ -393,12 +423,12 @@ function destCard(L){ const d = destOf(L);
     <div class="acts"><button class="btn sm main" data-act="label">🖨 荷札（宛先）を印刷</button><button class="btn sm" data-act="copyaddr">住所をコピー</button></div></div>`; }
 function renderDetail(){
   const L = cur, a = aOf(L.auction), its = L.items || [];
-  $("hTitle").textContent = `${dayLabel(L.date)} ${a.name}`; $("backBtn").hidden = false; $("tabs").hidden = true; $("flt").hidden = true; $("fab").textContent = "＋ 商品を追加";
+  $("hTitle").textContent = `${dayLabel(L.date)} ${a.name}`; $("backBtn").hidden = false; $("tabs").hidden = true; $("flt").hidden = true; $("fab").textContent = a.aucnet ? `＋ No.${its.length + 1} を追加` : "＋ 商品を追加";
   const w = check(L, its);
-  let h = `<div class="dhead"><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円</div>
+  let h = `<div class="dhead"><div class="t">${its.length}点${a.aucnet ? "" : `・指値合計 ${yen(sumOf(L))}円`}</div>
     <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}` : ""}${a.tracking ? `　追跡番号：${esc(L.tracking || "未入力")}` : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}${L.due ? `<br>${dueTxt(L)}` : ""}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}</div>
     ${destCard(L)}
-    <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="out">Excelを作る</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button><button class="btn" data-act="bulk">まとめて追加</button>
+    <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="out">Excelを作る</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button>${a.aucnet ? "" : `<button class="btn" data-act="bulk">まとめて追加</button>`}
       <button class="btn" data-act="edit">リストの設定</button><button class="btn" data-act="copy">別のオークションにコピー</button>
       ${L.status === "done" ? `<button class="btn" data-act="reopen">作成中に戻す</button>` : ""}<button class="btn del" data-act="del">削除</button></div>
     ${L.status !== "done" ? `<div class="acts"><button class="btn" data-act="fin" style="flex:1;border-color:var(--done);color:var(--done);font-weight:700">✓ 登録済みにする（業者への登録まで完了）</button></div>${L.outAt ? `<p class="hint">Excel出力：${esc(L.outAt)}</p>` : ""}` : `<div class="okbox">登録済み${L.finAt ? `（${esc(L.finAt)}）` : ""}${L.outAt ? `　Excel出力：${esc(L.outAt)}` : ""}${L.hpAt ? "" : `<br>オークション出品一覧にまだ載っていません　<button class="btn sm" data-act="hp">載せる</button>`}</div>`}
@@ -410,6 +440,7 @@ function renderDetail(){
         <div class="acts"><button class="btn" data-act="back">俊輔に戻す</button></div>` : ""}
     ${w.length && its.length ? `<div class="warnbox">${w.map(esc).join("<br>")}</div>` : ""}
     <p class="hint">${esc(a.note || "")}</p></div>`;
+  if(a.aucnet){ h += aucGrid(L); $("main").innerHTML = h; return; }
   const usesBox = canFix(a), slots = assign(L, its), idx = usesBox ? order(L, its, slots) : its.map((_, i) => i);
   let lastBox = null;
   idx.forEach((i, n) => { const it = its[i];
