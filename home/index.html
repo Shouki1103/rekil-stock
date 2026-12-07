@@ -45,6 +45,7 @@ h3{font-size:13px;color:var(--muted);margin:16px 2px 8px;font-weight:700}
 .app{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .donebtn{position:sticky;top:0;z-index:20;display:block;width:100%;font:inherit;font-size:15px;font-weight:800;min-height:46px;border-radius:12px;border:0;background:var(--accent);color:#14181d;margin:4px 0 10px;box-shadow:0 4px 14px #0008}
 .htoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:200;max-width:90vw}.app img{-webkit-user-drag:none}
+.rbtn{position:absolute;top:-6px;right:calc(50% - 38px);z-index:3;width:24px;height:24px;border-radius:12px;border:2px solid var(--bg);background:#3a7bd5;color:#fff;font:700 12px/18px system-ui;padding:0;cursor:pointer}
 .hbtn{position:absolute;top:-6px;left:calc(50% - 38px);z-index:3;width:24px;height:24px;border-radius:12px;border:2px solid var(--bg);background:#e5483a;color:#fff;font:700 16px/18px system-ui;padding:0;cursor:pointer}.hbtn.show{background:#2f9e5f}
 .et{cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .et img,.et .ph,.et .fold{pointer-events:none;-webkit-user-drag:none}
@@ -88,7 +89,7 @@ a.app:hover{background:#ffffff10}
 .app img,.app .ph,.fold{width:64px;height:64px}.fold img,.fold span{width:100%;height:100%}
 #groups .app span.n{font-size:13px!important;letter-spacing:0!important;white-space:normal;line-height:1.3;max-width:100%}
 .badge{left:calc(50% + 18px)}
-.hbtn{left:calc(50% - 42px)}
+.hbtn{left:calc(50% - 42px)}.rbtn{right:calc(50% - 42px)}
 #links{columns:2 440px;column-gap:20px}#links>*{break-inside:avoid}
 #fsheet .box{width:min(560px,100%)}
 }
@@ -127,7 +128,7 @@ a.app:hover{background:#ffffff10}
 </main>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-07-10";
+const APP_VERSION = "2026-12-08-01";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -141,7 +142,10 @@ let editing = false;
 let drag = null, press = null, pressT = 0;   /* ドラッグ中は画面を描き直さない */
 const isOwner = () => { try{ return !!localStorage.getItem("rekil-kyuyo-pass"); }catch(_){ return false; } };
 const HIDDEN = "使わない";
-const allApps = () => { const m = {}, own = isOwner(); CATALOG.groups.forEach(g=>g.apps.forEach(a=>{ if(a.owner && !own) return; m[a.id]={...a, g:g.name}; })); return m; };
+/* 自分で付けたアプリ名（この端末に保存。空にすると元の名前に戻る） */
+let NAMES = {}; try{ NAMES = JSON.parse(localStorage.getItem("rekil-home-names")||"{}") || {}; }catch(_){}
+const saveNames = () => { try{ localStorage.setItem("rekil-home-names", JSON.stringify(NAMES)); }catch(_){} };
+const allApps = () => { const m = {}, own = isOwner(); CATALOG.groups.forEach(g=>g.apps.forEach(a=>{ if(a.owner && !own) return; m[a.id]={...a, orig:a.name, name:NAMES[a.id]||a.name, g:g.name}; })); return m; };
 const subApps = () => { const m = {}; (CATALOG.folderApps||[]).forEach(a=>m[a.id]=a); return m; };
 const tileBadge = a => a.folder ? a.folder.reduce((s,id)=>{ const c = subApps()[id]; return s + (c && c.badge && +badges[c.badge] || 0); },0) || "" : (a.badge && badges[a.badge] ? badges[a.badge] : "");
 /* アイコンをくっきり表示：画面の細かさに合わせて 64/128/512px を出し分け（PCで縮小のぼやけを防ぐ） */
@@ -170,9 +174,9 @@ function render(){
   }else if(!drag){
     $("#groups").classList.remove("cards");
     if(!gs.some(g=>g.name===HIDDEN)) gs.push({name:HIDDEN, ids:[]});
-    $("#groups").innerHTML = `<button type="button" id="doneEdit" class="donebtn">✓ 並べ替えを終わる</button><p class="hint">アプリを<b>長押しして、そのまま指を動かす</b>と好きな場所へ移動できます（別のグループへも移せます）。左上の「−」で非表示（「使わない」へ）、「使わない」の「＋」でホームに戻せます。並びはこの端末に保存されます。終わったら上の「✓ 並べ替えを終わる」（または右上の「完了」）を押してください。</p>`
+    $("#groups").innerHTML = `<button type="button" id="doneEdit" class="donebtn">✓ 並べ替えを終わる</button><p class="hint">アプリを<b>長押しして、そのまま指を動かす</b>と好きな場所へ移動できます（別のグループへも移せます）。左上の「−」で非表示（「使わない」へ）、「使わない」の「＋」でホームに戻せます。右上の「✎」で<b>アプリの名前を変えられます</b>（空にすると元の名前）。並びはこの端末に保存されます。終わったら上の「✓ 並べ替えを終わる」（または右上の「完了」）を押してください。</p>`
       + gs.map(g=>`<h3>${esc(g.name)}</h3><div class="grid eg" data-g="${esc(g.name)}">${g.ids.map(id=>{ const a = A[id];
-        return `<div class="app et" data-id="${esc(a.id)}">${g.name===HIDDEN?`<button type="button" class="hbtn show" data-show="${esc(a.id)}" aria-label="表示に戻す">＋</button>`:`<button type="button" class="hbtn" data-hide="${esc(a.id)}" aria-label="非表示にする">−</button>`}${tileImg(a)}<span class="n"${[...a.name].length>6?` style="font-size:${[...a.name].length>7?10:10.5}px;letter-spacing:-.04em"`:""}>${esc(a.name)}</span></div>`; }).join("")}</div>`).join("")
+        return `<div class="app et" data-id="${esc(a.id)}">${g.name===HIDDEN?`<button type="button" class="hbtn show" data-show="${esc(a.id)}" aria-label="表示に戻す">＋</button>`:`<button type="button" class="hbtn" data-hide="${esc(a.id)}" aria-label="非表示にする">−</button>`}<button type="button" class="rbtn" data-rn="${esc(a.id)}" aria-label="名前を変える">✎</button>${tileImg(a)}<span class="n"${[...a.name].length>6?` style="font-size:${[...a.name].length>7?10:10.5}px;letter-spacing:-.04em"`:""}>${esc(a.name)}</span></div>`; }).join("")}</div>`).join("")
       + `<div class="ebar"><button id="newGrp" type="button">＋新しいグループ</button><button id="reset" type="button">最初の並びに戻す</button>${isOwner() ? `<button id="ownerOff" type="button">この端末のログインを解除</button>` : `<button id="ownerOn" type="button">代表ログイン</button>`}</div>`;
   }
   if(!isOwner()) editing = false;
@@ -184,6 +188,9 @@ function render(){
     + (typeof failed!=="undefined" && failed.length ? `<div class="warnline">確認できなかったアプリ：${failed.map(esc).join("、")}<br><button type="button" class="sync" id="setPass" style="border:1px solid var(--line);border-radius:8px;padding:4px 10px;margin-top:6px">社内の暗証番号を入れる</button></div>` : "");
 }
 $("#groups").addEventListener("click", e=>{
+  const rb = e.target.closest(".rbtn[data-rn]");
+  if(rb){ const a = allApps()[rb.dataset.rn]; if(!a) return; const v = prompt(`「${a.orig}」の名前（空にすると元の名前に戻ります）`, a.name); if(v === null) return;
+    const n = v.trim(); if(!n || n === a.orig) delete NAMES[a.id]; else NAMES[a.id] = n.slice(0, 12); saveNames(); render(); toast(NAMES[a.id] ? `「${NAMES[a.id]}」に変えました` : "元の名前に戻しました"); return; }
   const hb = e.target.closest("[data-hide],[data-show]");
   if(hb){ const id = hb.dataset.hide || hb.dataset.show, gs = editGroups(); let src = gs.find(g=>g.ids.includes(id)); src.ids = src.ids.filter(x=>x!==id);
     if(hb.dataset.hide){ let h = gs.find(g=>g.name===HIDDEN); if(!h){ h={name:HIDDEN, ids:[]}; gs.push(h); } h.ids.push(id); toast("非表示にしました（「使わない」から＋で戻せます）"); }
@@ -201,7 +208,7 @@ const editGroups = () => [...document.querySelectorAll("#groups .eg")].map(el=>(
 function toast(m){ const d=document.createElement("div"); d.className="htoast"; d.textContent=m; document.body.appendChild(d); setTimeout(()=>d.remove(),2800); }
 /* マウス：押してすぐ動かせる */
 $("#groups").addEventListener("mousedown", e=>{
-  if(!editing || drag || e.button || e.target.closest(".hbtn")) return; const t = e.target.closest(".et"); if(!t) return;
+  if(!editing || drag || e.button || e.target.closest(".hbtn,.rbtn")) return; const t = e.target.closest(".et"); if(!t) return;
   e.preventDefault(); press = {t, x:e.clientX, y:e.clientY}; beginDrag();
 });
 document.addEventListener("mousemove", e=>{ if(drag && !drag.touch) moveDrag(e.clientX, e.clientY); });
@@ -209,7 +216,7 @@ document.addEventListener("mouseup", ()=>{ if(drag && !drag.touch) endDrag(); })
 /* タッチ（スマホ）：長押し（0.3秒）で持ち上げ→そのまま指を動かす。長押し前に指が動いたら普通のスクロール */
 $("#groups").addEventListener("touchstart", e=>{
   if(e.touches.length!==1) return;
-  if(e.target.closest(".hbtn")) return;
+  if(e.target.closest(".hbtn,.rbtn")) return;
   const t = e.target.closest(".et, .app"); if(!t) return;
   const p = e.touches[0]; press = {t, x:p.clientX, y:p.clientY, normal:!editing};
   clearTimeout(pressT); pressT = setTimeout(()=>{
