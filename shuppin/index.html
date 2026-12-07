@@ -263,7 +263,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-08-1";
+const APP_VERSION = "2026-12-08-2";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -519,11 +519,10 @@ function renderDetail(){
       <button class="btn" data-act="edit">リストの設定</button><button class="btn" data-act="copy">別のオークションにコピー</button>
       ${L.status === "done" ? `<button class="btn" data-act="reopen">作成中に戻す</button>` : ""}<button class="btn del" data-act="del">削除</button></div>
     ${L.status !== "done" ? `<div class="acts"><button class="btn" data-act="fin" style="flex:1;border-color:var(--done);color:var(--done);font-weight:700">✓ 登録済みにする（業者への登録まで完了）</button></div>${L.outAt ? `<p class="hint">Excel出力：${esc(L.outAt)}</p>` : ""}` : `<div class="okbox">登録済み${L.finAt ? `（${esc(L.finAt)}）` : ""}${L.outAt ? `　Excel出力：${esc(L.outAt)}` : ""}${L.hpAt ? "" : `<br>オークション出品一覧にまだ載っていません　<button class="btn sm" data-act="hp">載せる</button>`}</div>`}
-    ${a.aucnet && L.status === "toroku" ? `<div class="okbox" style="background:#2a2414;border-color:#6b5520;color:#f3dca6">オークネット登録待ち（Claude）${L.torokuAt ? `（${esc(L.torokuAt)} に依頼）` : ""}<br>チャットで「オークネット登録して」と送ってください。Claudeが売りメニュー→商品登録で1点ずつ在庫登録し、各商品に受付番号を入れます。<br>受付番号：${its.filter(i => String(i.uke || "").trim()).length}/${its.length}点 入力済み</div>
-        <div class="acts"><button class="btn main" data-act="pass" style="flex:1;background:#6aa9ff;border-color:#6aa9ff">受付番号入力おわり → 祥貴へ指値登録を依頼</button></div><div class="acts"><button class="btn" data-act="reopen">作成中に戻す</button></div>`
-    : a.aucnet && stOf(L) === "draft" ? `<div class="acts"><button class="btn main" data-act="toroku" style="flex:1;background:var(--warn);border-color:var(--warn);color:#111">入力おわり → オークネットに登録（Claudeに依頼）</button></div>`
+    ${a.aucnet && L.status === "toroku" ? `<div class="okbox" style="background:#2a2414;border-color:#6b5520;color:#f3dca6">オークネット登録待ち（Claude）${L.torokuAt ? `（${esc(L.torokuAt)} に依頼）` : ""}<br>PCのChromeでオークネットを開いて、チャットで「オークネット登録して」と送ってください。Claudeが売りメニュー→商品登録で1点ずつ在庫登録（売却希望価格＝指値）し、各商品に受付番号を入れて「登録済み」にします。<br>受付番号：${its.filter(i => String(i.uke || "").trim()).length}/${its.length}点 入力済み</div>
+        <div class="acts"><button class="btn" data-act="tosashine">指値待ちに戻す</button></div>`
     : stOf(L) === "draft" ? `<p class="hint">${L.reqAt ? `📨 俊輔に依頼済み（${esc(L.reqAt)}）` : "まだ俊輔に依頼していません"}　<button class="btn sm" data-act="req">${L.reqAt ? "もう一度依頼メールを送る" : "俊輔に作成を依頼（メール）"}</button></p><div class="acts"><button class="btn main" data-act="pass" style="flex:1;background:#6aa9ff;border-color:#6aa9ff">入力おわり → 祥貴へ渡す（指値入力）</button></div>`
-      : stOf(L) === "sashine" ? `<div class="okbox" style="background:#16233a;border-color:#2d4d7a;color:#cfe0ff">祥貴の指値入力待ち${L.passAt ? `（${esc(L.passAt)} に渡した）` : ""}。${a.aucnet ? `<br>オークネットの「売りメニュー → 自社商品一覧」で、受付番号の商品に売却希望価格・スタート価格を入れて出品してください。終わったら「登録済みにする」を押してください。` : `指値が空の商品：${its.filter(i => !pnum(i.price) && String(i.price ?? "") === "").length}点<br>${a.noXl ? "" : "指値を入れ終わったら「Excelを作る」で出力し、"}業者への登録が終わったら「登録済みにする」を押してください。`}</div>
+      : stOf(L) === "sashine" ? `<div class="okbox" style="background:#16233a;border-color:#2d4d7a;color:#cfe0ff">祥貴の指値入力待ち${L.passAt ? `（${esc(L.passAt)} に渡した）` : ""}。${a.aucnet ? `指値が空の商品：${its.filter(i => !pnum(i.price)).length}点<br>下の各番号の「指値（円）」を入れて、終わったら「指値入力おわり → オークネットに登録（Claudeに依頼）」を押してください。</div><div class="acts"><button class="btn main" data-act="toroku" style="flex:1;background:var(--warn);border-color:var(--warn);color:#111">指値入力おわり → オークネットに登録（Claudeに依頼）</button>` : `指値が空の商品：${its.filter(i => !pnum(i.price) && String(i.price ?? "") === "").length}点<br>${a.noXl ? "" : "指値を入れ終わったら「Excelを作る」で出力し、"}業者への登録が終わったら「登録済みにする」を押してください。`}</div>
         <div class="acts"><button class="btn" data-act="back">俊輔に戻す</button></div>` : ""}
     ${w.length && its.length ? `<div class="warnbox">${w.map(esc).join("<br>")}</div>` : ""}
     <p class="hint">${esc(a.note || "")}</p></div>`;
@@ -553,13 +552,15 @@ const ACT = {
   fin: () => { if(!confirm("業者への登録まで完了しましたか？\n「登録済み」に移します。")) return;
     const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "done"; cur.finAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(cur); render(); syncHP(cur); },
   reopen: () => { cur.status = "draft"; markDirty(cur); render(); },
+  tosashine: () => { cur.status = "sashine"; cur.passId = ""; markDirty(cur); render(); },
   toroku: () => { const n = (cur.items || []).length; if(!n){ toast("商品が1件もありません"); return; }
     const nl = cur.items.filter(i => !String(i.brand || "").trim() || !String(i.shape || "").trim()).length; if(nl && !confirm(`ブランドか形状が空の商品が${nl}点あります。このまま登録を依頼しますか？`)) return;
+    const np = cur.items.filter(i => !pnum(i.price)).length; if(np && !confirm(`指値が空の商品が${np}点あります。このまま登録を依頼しますか？`)) return;
     if(!confirm(`${n}点をオークネットに登録するよう依頼しますか？\n（チャットで「オークネット登録して」と送ってください）`)) return;
     const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "toroku"; cur.torokuAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16);
     markDirty(cur); render(); toast("オークネット登録待ちにしました。チャットで「オークネット登録して」と送ってください", 4000); },
   pass: () => { const n = (cur.items || []).length; if(!n){ toast("商品が1件もありません"); return; }
-    if(aOf(cur.auction).aucnet){ const nu = cur.items.filter(i => !String(i.uke || "").trim()).length; if(nu && !confirm(`受付番号が未入力の商品が${nu}点あります。このまま祥貴へ渡しますか？`)) return; }
+
     if(!confirm(`${n}点の入力を終わりにして、祥貴へ渡しますか？\n（rekil.usedclothing@gmail.com にお知らせメールが届きます）`)) return;
     const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "sashine"; cur.passAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16);
     markDirty(cur); render(); toast("祥貴へ渡しました（メールでお知らせします）"); },

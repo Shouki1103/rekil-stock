@@ -76,13 +76,14 @@ function notify_(L, items){
       "\n開く：" + url + "\n\n" + lines.join("\n") + "\n\n指値を入れ終わったら「Excelを作る」で出力し、業者への登録が終わったら「登録済みにする」を押してください。");
   }catch(err){ console.error(err); }
 }
-/* オークネット：Claudeが在庫登録して受付番号を控えたら、祥貴へ指値登録の依頼 */
+/* オークネット：俊輔の入力が終わったら、祥貴へ指値入力のお願い（指値を入れたら Claude がオークネットに在庫登録する） */
 function aucnetMail_(L, items, d, name){
   const url = "https://shouki1103.github.io/rekil-stock/shuppin/?open=" + encodeURIComponent(L.id);
-  const lines = items.map((i, n) => (n + 1) + ". 受付番号 " + (String(i.uke || "").trim() || "未登録") + "　" + [i.brand, i.line, i.shape, i.name, i.model].filter(Boolean).join(" ") + "　付属品：" + (i.accyn || "無") + (i.accyn === "有" && i.acc ? "（" + i.acc + "）" : ""));
-  MailApp.sendEmail(MAIL_TO, "【出品データ】オークネット 指値登録のお願い：" + d + " " + name + "（" + items.length + "点）",
-    "オークネットへの在庫登録が終わりました。指値（売却希望価格・スタート価格）を登録してください。\n\n" + d + " " + name + "　" + items.length + "点\n" + (L.memo ? "メモ：" + L.memo + "\n" : "") +
-    "\n開く：" + url + "\n\n" + lines.join("\n") + "\n\nオークネットの「売りメニュー → 自社商品一覧」で受付番号の商品に指値を入れて出品し、終わったらアプリで「登録済みにする」を押してください。");
+  const empty = items.filter(i => String(i.price || "").trim() === "").length;
+  const lines = items.map((i, n) => (n + 1) + ". " + [i.brand, i.line, i.shape, i.name, i.model].filter(Boolean).join(" ") + "　付属品：" + (i.accyn === "有" && i.acc ? i.acc : "なし") + "　指値：" + (String(i.price || "").trim() ? Number(i.price).toLocaleString("ja-JP") + "円" : "未入力"));
+  MailApp.sendEmail(MAIL_TO, "【出品データ】オークネット 指値の入力をお願いします：" + d + " " + name + "（" + items.length + "点）",
+    "俊輔のオークネット出品リストの入力が終わりました。アプリで各番号の指値を入れてください（指値が未入力 " + empty + "点）。\n\n" + d + " " + name + "　" + items.length + "点\n" + (L.memo ? "メモ：" + L.memo + "\n" : "") +
+    "\n開く：" + url + "\n\n" + lines.join("\n") + "\n\n指値を入れ終わったら「指値入力おわり → オークネットに登録（Claudeに依頼）」を押し、PCのChromeでオークネットを開いてチャットで「オークネット登録して」と送ってください。");
 }
 /* 祥貴→俊輔：出品リストの作成依頼（「俊輔に戻す」ときも俊輔に送る） */
 const SHUN_TO = "saku02233@gmail.com";
