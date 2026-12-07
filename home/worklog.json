@@ -488,6 +488,70 @@
    "title": "RAGTAG・買取王国オンライン購入分（2点）を商品リストへ記帳",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "21:48",
+   "cat": "仕入・オークション",
+   "title": "トレファク・セカスト記帳 トレファク記帳（12/6分 完了）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "21:48",
+   "cat": "仕入・オークション",
+   "title": "トレファク・セカスト記帳 セカスト記帳（12/6分 完了）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "21:48",
+   "cat": "経理・書類",
+   "title": "セカスト納品書保存（12/6分 完了）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "20:30",
+   "cat": "経理・書類",
+   "title": "DHL【真贋商品】輸出許可書の依頼メール（11月分 依頼済み）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "21:48",
+   "cat": "経理・書類",
+   "title": "eBay輸出許可書 請求明細まとめ（11月分 作成済み）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "21:48",
+   "cat": "経理・書類",
+   "title": "OrangeConnex 輸出許可書申請メール（11月分 該当なし）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "21:48",
+   "cat": "経理・書類",
+   "title": "FedEx 輸出許可通知書リクエスト（11月分 該当なし）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "21:48",
+   "cat": "eBay",
+   "title": "eBay DHL追跡番号 問い合わせ（11月分 送信済み）",
+   "owner": false,
+   "src": "auto"
   }
  ]
 }
