@@ -23,6 +23,8 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 h1{font-size:18px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 h1 small{font-size:12px;color:var(--sub);font-weight:400;display:flex;align-items:center;gap:6px}
 .tabs{display:flex;gap:6px}
+.flt{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.flt select,.flt input{flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);font-size:14px}
+.flt input{flex:2 1 100%}.sumline{font-size:12px;color:var(--sub);margin:2px 2px 8px}
 .tab{flex:1;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 4px;text-align:center;cursor:pointer;color:var(--sub)}
 .tab b{display:block;font-size:20px;color:var(--ink)}
 .tab.on{outline:2px solid var(--acc);color:var(--ink)}
@@ -107,6 +109,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
     <div class="tab" data-f="done"><b id="cDone">0</b>登録済み</div>
     <div class="tab" data-f="all"><b id="cAll">0</b>すべて</div>
   </div>
+  <div class="flt" id="flt"><select id="fY" aria-label="年"></select><select id="fM" aria-label="月"></select><select id="fA" aria-label="業者"></select>
+    <input id="fQ" type="search" placeholder="🔍 ブランド・商品名・管理番号・メモで探す" autocomplete="off"></div>
 </header>
 <main id="main"><div class="empty">読み込み中…</div></main>
 <button class="fab" id="fab">＋ 新しい出品リスト</button>
@@ -202,7 +206,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-4";
+const APP_VERSION = "2026-12-07-5";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -273,18 +277,36 @@ function render(){
   $("cDraft").textContent = c.draft; $("cSashine").textContent = c.sashine; $("cDone").textContent = c.done; $("cAll").textContent = lists.length;
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.f === filter));
   if(cur) return renderDetail();
-  $("hTitle").textContent = "出品データ"; $("backBtn").hidden = true; $("tabs").hidden = false; $("fab").textContent = "＋ 新しい出品リスト";
-  const ls = lists.filter(l => filter === "all" || stOf(l) === filter)
+  $("hTitle").textContent = "出品データ"; $("backBtn").hidden = true; $("tabs").hidden = false; $("flt").hidden = false; drawFlt(); $("fab").textContent = "＋ 新しい出品リスト";
+  const q = $("fQ").value.trim().normalize("NFKC").toUpperCase();
+  const ls = lists.filter(l => (filter === "all" || stOf(l) === filter) && (!F.y || String(l.date || "").slice(0,4) === F.y) && (!F.m || String(l.date || "").slice(5,7) === F.m) && (!F.a || l.auction === F.a)
+      && (!q || JSON.stringify([l.memo, l.boxes, (l.items || []).map(i => [i.brand, i.name, i.model, i.kanri])]).normalize("NFKC").toUpperCase().includes(q)))
     .sort((a, b) => (a.status === "done") - (b.status === "done") || (filter === "done" ? String(b.date).localeCompare(a.date) : String(a.date || "9").localeCompare(b.date || "9")));
-  $("main").innerHTML = ls.length ? ls.map(l => { const a = aOf(l.auction), n = (l.items || []).length;
+  const fOn = F.y || F.m || F.a || q;
+  const head = ls.length ? `<div class="sumline">${fOn ? "絞り込み中：" : ""}${ls.length}リスト・${ls.reduce((x, l) => x + (l.items || []).length, 0)}点・指値合計 ${yen(ls.reduce((x, l) => x + sumOf(l), 0))}円${fOn ? `　<a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : ""}</div>` : "";
+  $("main").innerHTML = head + (ls.length ? ls.map(l => { const a = aOf(l.auction), n = (l.items || []).length;
     const st = stOf(l);
     return `<div class="card ${st}" data-open="${esc(l.id)}">
       <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${st}">${ST_NAME[st]}</span></div>
       <div class="meta">${n}点・指値合計 ${yen(sumOf(l))}円${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>Excel出力 ${esc(l.outAt)}` : ""}${l.finAt ? `　登録済み ${esc(l.finAt)}` : ""}</div></div>`; }).join("")
-    : `<div class="empty">${filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`;
+    : `<div class="empty">${fOn ? `条件に合うリストがありません<br><a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`);
 }
+/* ---- 絞り込み（年・月・業者・キーワード） ---- */
+const F = {y: "", m: "", a: ""};
+try{ Object.assign(F, JSON.parse(localStorage.getItem("shuppin-flt") || "{}")); }catch(_){}
+function drawFlt(){
+  const ys = [...new Set(lists.map(l => String(l.date || "").slice(0,4)).filter(Boolean))].sort().reverse();
+  const opt = (v, t, cur) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(t)}</option>`;
+  $("fY").innerHTML = opt("", "すべての年", F.y) + ys.map(y => opt(y, y + "年", F.y)).join("");
+  $("fM").innerHTML = opt("", "すべての月", F.m) + Array.from({length: 12}, (_, i) => String(i+1).padStart(2, "0")).map(m => opt(m, +m + "月", F.m)).join("");
+  $("fA").innerHTML = opt("", "すべての業者", F.a) + AUC.map(a => opt(a.id, a.name, F.a)).join("");
+}
+const setF = () => { F.y = $("fY").value; F.m = $("fM").value; F.a = $("fA").value; try{ localStorage.setItem("shuppin-flt", JSON.stringify(F)); }catch(_){} render(); };
+$("fY").onchange = setF; $("fM").onchange = setF; $("fA").onchange = setF;
+let fqT; $("fQ").oninput = () => { clearTimeout(fqT); fqT = setTimeout(render, 150); };
 $("tabs").onclick = e => { const t = e.target.closest(".tab"); if(!t) return; filter = t.dataset.f; try{ localStorage.setItem("shuppin-filter", filter); }catch(_){} render(); };
 $("main").addEventListener("click", e => {
+  if(e.target.closest("[data-clr]")){ e.preventDefault(); F.y = F.m = F.a = ""; $("fQ").value = ""; try{ localStorage.removeItem("shuppin-flt"); }catch(_){} render(); return; }
   const o = e.target.closest("[data-open]"); if(o){ cur = lists.find(l => l.id === o.dataset.open); scrollTo(0,0); render(); return; }
   const a = e.target.closest("[data-act]"); if(a){ ACT[a.dataset.act](); return; }
   const it = e.target.closest("[data-it]"); if(it) openItem(+it.dataset.it);
@@ -295,7 +317,7 @@ $("fab").onclick = () => cur ? openItem(-1) : openList(null);
 /* ---- 詳細 ---- */
 function renderDetail(){
   const L = cur, a = aOf(L.auction), its = L.items || [];
-  $("hTitle").textContent = `${dayLabel(L.date)} ${a.name}`; $("backBtn").hidden = false; $("tabs").hidden = true; $("fab").textContent = "＋ 商品を追加";
+  $("hTitle").textContent = `${dayLabel(L.date)} ${a.name}`; $("backBtn").hidden = false; $("tabs").hidden = true; $("flt").hidden = true; $("fab").textContent = "＋ 商品を追加";
   const w = check(L, its);
   let h = `<div class="dhead"><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円</div>
     <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}` : ""}${a.tracking ? `　追跡番号：${esc(L.tracking || "未入力")}` : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}</div>
