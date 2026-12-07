@@ -12,7 +12,7 @@ const md = d => { if(!d) return ""; const x = new Date(d + "T00:00:00"); return 
 const ymdJa = d => { const x = new Date(d + "T00:00:00"); return `${x.getFullYear()}年${String(x.getMonth()+1).padStart(2,"0")}月${String(x.getDate()).padStart(2,"0")}日`; };
 const today = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
 /* 箱番の入力「231,233」→ 10点ずつ順に割り当て */
-const boxList = s => S(s).normalize("NFKC").split(/[\s,、・\/]+/).filter(Boolean);
+const boxList = s => S(s).normalize("NFKC").split(/[\s,、・\/.。;]+/).filter(Boolean);
 const boxOf = (L, i, per = 10) => { const b = boxList(L.boxes); const k = Math.floor(i / per); return {box: b[k] !== undefined ? (num(b[k]) !== "" ? num(b[k]) : b[k]) : "", eda: b.length ? (i % per) + 1 : ""}; };
 /* 箱番・枝番の割り当て。商品に箱番（it.box・it.eda）を指定したものはそのまま、残りは空いている所に順に入れる（重複しない） */
 const PER = 10;
@@ -59,7 +59,8 @@ const AUC = [
     send: {url: "https://auc.luce-inter.jp/itemlist/", label: "JDSの出品リストページを開く", how: "ダウンロードしたファイルを、JDSの出品リストページからアップロードしてください。"},
     note: "出品者ID 1062 は自動で入ります。箱番1つに枝番1〜10。品名にダメージ（破れ・ひび割れ・金具不良など）を書かないと返品対象になることがあります。売り切りは指値0。",
     row: (it, i, L, b) => { return { A: 1062, C: b.box, D: b.eda, G: S(it.brand) || (it.set ? "SET" : ""),
-      H: join(it.name, it.model, accTxt(it.acc), it.damage), I: S(it.rank), S: num(it.price), U: S(it.kanri), V: it.betten ? "別展示希望" : "" }; } },
+      H: join(it.name, it.model, accTxt(it.acc), it.damage), I: S(it.rank), S: num(it.price), U: S(it.kanri), V: it.betten ? "別展示希望" : "" }; },
+    blankRow: (box, eda) => ({A: 1062, C: box, D: eda}) },
 
   { id: "jwa", name: "JWA", hp: "JWAオークション", file: "tpl/jwa.xlsx", ext: "xlsx", sheet: "データ用", first: 7,
     clear: [["データ用", "A", "Q", 7, 2000]],
@@ -137,6 +138,9 @@ async function build(L, items, env, tplData){
   for(const [sn, c1, c2, r1, r2] of a.clear){ const sh = await book.sheet(sn); sh.clear(c1, c2, r1, r2); }
   const sh = await book.sheet(a.sheet);
   if(a.head) a.head(sh, L, items.length);
+  if(!items.length && canFix(a) && boxList(L.boxes).length && a.blankRow){
+    let r = a.first; for(const bx of boxList(L.boxes).map(boxVal)) for(let e = 1; e <= PER; e++){ for(const [c, v] of Object.entries(a.blankRow(bx, e))) sh.set(c + r, v, {keepFormula: true}); r++; }
+    return book; }
   const slots = assign(L, items), idx = canFix(a) ? order(L, items, slots) : items.map((_, i) => i);
   idx.forEach((j, i) => { const r = a.first + i; const cells = a.row(items[j], i, L, slots[j]);
     for(const [c, v] of Object.entries(cells)) sh.set(c + r, v, {keepFormula: true}); });
@@ -145,7 +149,7 @@ async function build(L, items, env, tplData){
 /* 出す前の確認 */
 function check(L, items){
   const a = AUC.find(x => x.id === L.auction), w = [];
-  if(!items.length) w.push("商品が1件もありません");
+  if(!items.length) w.push(a.blankRow && boxList(L.boxes).length ? "商品が1件もありません（出品者ID・箱番・枝番1〜10だけ入ったExcelになります）" : "商品が1件もありません");
   const np = items.filter(i => num(i.price) === "").length; if(np && !a.noXl) w.push(`指値が空の商品が${np}件あります`);
   if(a.aucnet){ const nu = items.filter(i => !S(i.uke)).length; if(nu && items.length && L.status === "toroku") w.push(`オークネットの受付番号が未入力の商品が${nu}件あります`);
     const nl = items.filter(i => !S(i.line) || !S(i.shape)).length; if(nl) w.push(`ライン/タイプか形状が空の商品が${nl}件あります`); }
