@@ -27,3 +27,7 @@
 - 起動を止める外部の読み込みを head に置かない（Google Fonts は media="print" onload で後から、CDNのスクリプトは defer）。
 - sw.js（v2）は、画面は保存分をすぐ表示して裏で最新に入れ替え、?v= 付き・no-store・.json はネット優先。
   アプリ側の checkUpdate（?v=時刻 + cache:no-store）で新しい版を見つけたら読み直す仕組みと組み合わせて使う。
+- **新しいアプリは最初からこの形で作る**：`python3 tools/new_app.py フォルダ "アプリ名" "短い名前" 漢字1文字` でひな形を作る
+  （共通の見た目・sw・checkUpdate・ホームへ戻るボタン入り、lib/fastsave.js 読み込み済み）。保存は `RekilFastSave`（lib/fastsave.js）を使う。
+  一覧は開いた瞬間に前回のデータ（端末の保存分）を表示し、最新は裏で読み込む。重い部品（OCR・PDF・Excel など）は使うときだけ読み込む。
+  完成したら tools/selftest.py で確認し、スマホ幅で動作を確かめる。
