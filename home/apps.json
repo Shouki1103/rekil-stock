@@ -257,6 +257,12 @@
    "name": "チーム",
    "apps": [
     {
+     "id": "claude",
+     "name": "Claude相談",
+     "url": "https://claude.ai/artifact/NLKGXfJbL6VnFzfj1eidju",
+     "icon": "../claude/icon-180.png"
+    },
+    {
      "id": "renraku",
      "name": "連絡",
      "url": "../renraku/",
