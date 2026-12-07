@@ -284,7 +284,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-08-14";
+const APP_VERSION = "2026-12-08-15";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -581,7 +581,7 @@ function renderDetail(){
   $("hTitle").textContent = `${dayLabel(L.date)} ${a.name}`; $("backBtn").hidden = false; $("tabs").hidden = true; $("flt").hidden = true; $("fab").textContent = a.aucnet ? `＋ No.${its.length + 1} を追加` : "＋ 商品を追加";
   const w = check(L, its);
   let h = `<div class="dhead"><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円</div>
-    <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}` : ""}${a.tracking ? `　追跡番号：${esc(L.tracking || "未入力")}` : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}${L.due ? `<br>${dueTxt(L)}` : ""}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}</div>
+    <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}${canFix(a) ? `　<button class="btn sm" data-act="addbox">＋ 箱番を追加</button>` : ""}` : ""}${a.tracking ? `　追跡番号：${esc(L.tracking || "未入力")}` : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}${L.due ? `<br>${dueTxt(L)}` : ""}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}</div>
     ${destCard(L)}
     <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="out">Excelを作る</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button>${a.aucnet ? "" : `<button class="btn" data-act="bulk">まとめて追加</button>`}
       <button class="btn" data-act="edit">リストの設定</button><button class="btn" data-act="copy">別のオークションにコピー</button>
@@ -615,6 +615,11 @@ function renderDetail(){
   $("main").innerHTML = h;
 }
 const ACT = {
+  /* あとから追加で予約した箱番を足す（今の割り当ては変わらず、空いている商品が新しい箱に入る） */
+  addbox: () => { const v = prompt(`追加で予約した箱番を入れてください（複数なら「234,235」のように）\n今の箱番：${cur.boxes || "なし"}`); if(v == null) return;
+    const have = boxList(cur).map(String), add = [...new Set(boxList({boxes: v}).map(String))].filter(x => !have.includes(x));
+    if(!add.length){ toast("新しい箱番がありません（同じ番号はすでに入っています）"); return; }
+    cur.boxes = have.concat(add).join(","); markDirty(cur); render(); toast(`箱番 ${add.join("・")} を追加しました`); },
   hp: () => syncHP(cur), out: openOut, pdf: () => openPrint([cur]), label: () => openLabel(cur),
   copyaddr: async () => { const d = destOf(cur); if(!d) return; const t = `〒${d.zip || ""}\n${d.addr || ""}\n${d.name || ""}${d.tel ? "\nTEL " + d.tel : ""}`;
     try{ await navigator.clipboard.writeText(t); toast("住所をコピーしました"); }catch(_){ prompt("コピーしてください", t); } }, bulk: () => { $("bTx").value = ""; $("bPrev").textContent = ""; open("bsh"); setTimeout(() => $("bTx").focus(), 50); },
