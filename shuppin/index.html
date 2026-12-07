@@ -295,7 +295,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-08-26";
+const APP_VERSION = "2026-12-08-27";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -926,8 +926,8 @@ async function saveDrive(L, f){ const a = aOf(L.auction), dv = AUCS.DRIVE[a.id];
   for(let t = 0; t < 3; t++){ try{ const j = await api("savefile", {folder: dv.folder, name: f.name, mime: f.type, data, oldId: L.driveId || ""});
       const r = j.result || {}; if(!r.id) throw new ApiError("no_id"); const d = new Date(Date.now()+9*3600e3).toISOString();
       L.driveId = r.id; L.driveUrl = r.url; L.driveName = f.name; L.driveAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(L); toast("Googleドライブの出品依頼フォルダにも保存しました", 2500); return; }
-    catch(e){ if(e.code === "network" || e.code === "passcode"){ toast("ドライブに保存できませんでした（電波なし）。あとでもう一度「ドライブに保存」を押してください", 4000); return; } await new Promise(r => setTimeout(r, 1500 * (t + 1))); } }
-  toast("ドライブに保存できませんでした。もう一度「ドライブに保存」を押してください", 4000); }
+    catch(e){ if(e.code === "network" || e.code === "passcode"){ toast("電波がないためドライブに保存できませんでした。今夜3時ごろ自動で保存されます", 4000); return; } await new Promise(r => setTimeout(r, 1500 * (t + 1))); } }
+  toast("いまはドライブに保存できませんでした。今夜3時ごろ自動で保存されます", 4000); }
 $("oDrive").onclick = async () => { try{ const f = await makeFile(); toast("ドライブに保存しています…", 2000); await saveDrive(cur, f); doneOut(); }catch(e){ toast("ファイルを作れませんでした（" + (e.message || e) + "）"); } };
 function doneOut(){ const d = new Date(Date.now()+9*3600e3).toISOString(); cur.outAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(cur); render(); }
 $("oDl").onclick = async () => { try{ const f = await makeFile(); const u = URL.createObjectURL(f); const x = document.createElement("a"); x.href = u; x.download = f.name; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); doneOut(); toast(`${f.name} を保存しました`); }catch(e){ console.error(e); toast("ファイルを作れませんでした（" + (e.message || e) + "）"); } };
