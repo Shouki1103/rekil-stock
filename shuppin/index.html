@@ -198,10 +198,11 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <p class="hint">下の依頼文をコピーして、Claudeに貼り付けて送るだけです。送ったあとは、このアプリに戻ってきてください（このリストは「オークネット登録待ち」になっています）。</p>
   <textarea id="rTx" rows="7" readonly></textarea>
   <div class="acts" style="flex-direction:column;align-items:stretch">
-    <a class="btn main" id="rHome" href="claude://claude.ai/new" style="padding:13px;text-align:center;text-decoration:none;display:block">コピーして Claude デスクトップを開く（PC）</a>
+    <a class="btn main" id="rAuc" href="https://u.brand-auc.com/registration" target="_blank" rel="noopener" style="padding:13px;text-align:center;text-decoration:none;display:block">コピーしてオークネットを開く（PCのChrome）</a>
+    <a class="btn" id="rHome" href="claude://claude.ai/new" style="padding:13px;text-align:center;text-decoration:none;display:block">コピーして Claude デスクトップを開く</a>
     <button class="btn" id="rCopy" style="padding:13px">コピーだけ（PCのChromeのClaudeに貼る）</button>
   </div>
-  <p class="hint">Claudeデスクトップが開いたら、新しいチャットに貼り付けて送ってください（開かないときは「コピーだけ」で、PCのChromeのサイドパネルのClaudeに貼り付け）。登録はPCのChromeでオークネットにログインした状態で行います。終わると各番号に受付番号が入り、「登録済み」になります。</p>
+  <p class="hint">おすすめ：「コピーしてオークネットを開く」→ オークネットのタブでChromeのClaudeサイドパネルを開く（ツールバーのClaudeアイコン、またはショートカット Windows：Ctrl+E／Mac：⌘+E）→ 貼り付けて送る。<br>アプリのページからはサイドパネルを直接開けないため、開くのだけ手で行ってください。終わると各番号に受付番号が入り、「登録済み」になります。</p>
   <div class="foot"><button class="btn" data-close>アプリに戻る</button></div>
 </div></div>
 <!-- オークネット：使うメーカーを選ぶ -->
@@ -275,7 +276,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-08-6";
+const APP_VERSION = "2026-12-08-7";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -487,7 +488,7 @@ function reqText(L){ const its = L.items || [];
 function openReq(){ $("rTx").value = reqText(cur); $("rHome").href = "claude://claude.ai/new?q=" + encodeURIComponent($("rTx").value); open("rsh"); }
 async function copyReq(){ const t = $("rTx").value; try{ await navigator.clipboard.writeText(t); toast("依頼文をコピーしました。Claudeに貼り付けて送ってください", 3500); return true; }catch(_){ $("rTx").select(); document.execCommand && document.execCommand("copy"); toast("依頼文を選択しました。コピーしてClaudeに貼り付けてください", 3500); return false; } }
 $("rCopy").onclick = () => copyReq();
-$("rHome").addEventListener("click", () => { copyReq(); });  /* 開くのはリンクそのもの（claude:// でデスクトップアプリが開く） */
+$("rHome").addEventListener("click", () => { copyReq(); }); $("rAuc").addEventListener("click", () => { copyReq(); });  /* 開くのはリンクそのもの（claude:// でデスクトップアプリが開く） */
 function openMk(){ aumGroups(); const h = hiddenMk(); let html = "", cg = "";
   AUM.makers.forEach(m => { if(m[0] === "="){ cg = m[1]; html += `<div class="gh"><span>${esc(m[1])}</span></div>`; return; }
     if(m[1] === OTHERS){ html += `<label><input type="checkbox" disabled>${esc(mkT(m[1]))}<small class="hint" style="margin:0">外せません</small></label>`; return; }
