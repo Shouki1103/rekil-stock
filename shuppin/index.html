@@ -69,6 +69,7 @@ main{padding:12px 14px 120px;max-width:760px;margin:0 auto}
 .ag{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.agh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.agh b{font-size:17px;min-width:52px}.agh .del{margin-left:auto}
 .uk{font-size:12px;color:var(--warn);display:flex;align-items:center;gap:4px;flex:1}.uk.ok{color:var(--done)}.uk input{width:110px;padding:6px 8px;font-size:15px}
 .agb{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.agb label{margin:0;font-size:11.5px}.agb .w{grid-column:1/-1}.agb label.dim{opacity:.45}
+.mlist{max-height:58vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px}.mlist .gh{position:sticky;top:0;background:var(--card);font-weight:700;padding:6px 0 4px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}.mlist label{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;font-size:15px;color:var(--ink);border-bottom:1px solid var(--line)}.mlist label.off{color:var(--sub);text-decoration:line-through}.mlist input{width:20px;height:20px}
 .mq{display:grid;grid-template-columns:38% 1fr;gap:6px}
 .gen{float:right;color:var(--acc);font-weight:700}.agacc{font-size:12px;color:var(--sub);padding:4px 0}.agacc.dim{opacity:.6}.agacc .gl{font-weight:700;color:var(--ink);margin-bottom:4px}
 .agb input,.agb select,.agb textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font-size:16px;margin-top:2px}
@@ -189,6 +190,14 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <datalist id="auLines"><option value="その他ライン バッグ"><option value="その他ライン 小物"></datalist>
 <datalist id="auShapes"><option value="トートバッグ"><option value="ハンドバッグ"><option value="ショルダーバッグ"><option value="ボストンバッグ"><option value="リュック"><option value="ウエストバッグ"><option value="クラッチバッグ"><option value="長財布"><option value="二つ折り財布"><option value="コインケース"><option value="キーケース"><option value="カードケース"></datalist>
 
+<!-- オークネット：使うメーカーを選ぶ -->
+<div class="sheet" id="msh"><div class="panel">
+  <h2>オークネットのメーカー一覧</h2>
+  <p class="hint">使わないメーカーにチェックを入れて保存すると、メーカー名のプルダウンに出なくなります（ほかの端末・俊輔のアプリにも反映）。チェックを外せば戻ります。</p>
+  <div class="acts" style="margin:0 0 8px"><span id="mCnt" class="hint" style="margin:0;flex:1"></span><button class="btn sm" id="mNone">チェックを全部外す</button></div>
+  <div id="mList" class="mlist"></div>
+  <div class="foot"><button class="btn" data-close>キャンセル</button><button class="btn main" id="mSave">保存</button></div>
+</div></div>
 <!-- まとめて追加 -->
 <div class="sheet" id="bsh"><div class="panel">
   <h2>まとめて追加</h2>
@@ -252,7 +261,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-53";
+const APP_VERSION = "2026-12-07-54";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -389,10 +398,15 @@ function aumGroups(){ if(AUM.grp) return AUM.grp; const g = {}, order = []; let 
   [...main].reverse().forEach(n => { const L = n.normalize("NFKC").charAt(0).toUpperCase(); if(g[L] && !g[L].includes(n)) g[L].unshift(n); });
   AUM.gOrder = order; AUM.grp = g; AUM.gOf = {}; order.forEach(k => g[k].forEach(n => { if(!AUM.gOf[n] || k !== "主なメーカー") AUM.gOf[n] = k; }));
   main.forEach(n => { const L = n.normalize("NFKC").charAt(0).toUpperCase(); if(g[L]) AUM.gOf[n] = "主なメーカー"; }); return g; }
-function grpOpts(sel){ aumGroups(); return `<option value="__all"${sel === "__all" ? " selected" : ""}>すべて（${AUM.makers.filter(m => m[0] !== "=").length}）</option>` + AUM.gOrder.map(k => `<option value="${esc(k)}"${k === sel ? " selected" : ""}>${esc(k)}（${AUM.grp[k].length}）</option>`).join(""); }
+const hiddenMk = () => new Set(cfg().hideMakers || []);
+function grpOpts(sel){ aumGroups(); const h = hiddenMk(), n = k => AUM.grp[k].filter(x => !h.has(x)).length;
+  return `<option value="__all"${sel === "__all" ? " selected" : ""}>すべて（${AUM.makers.filter(m => m[0] !== "=" && !h.has(m[1])).length}）</option>` + AUM.gOrder.filter(k => n(k)).map(k => `<option value="${esc(k)}"${k === sel ? " selected" : ""}>${esc(k)}（${n(k)}）</option>`).join(""); }
 function makerOpts(it, grp){ const g = aumGroups(); grp = grp || AUM.gOf[it.brand] || "主なメーカー";
-  if(grp === "__all") return optList(AUM.makers.map(m => m[0] === "=" ? {group: m[1]} : {v: m[1], t: m[1]}), it.brand || "", "すべてのメーカーから選ぶ");
-  const list = g[grp] || [], val = list.includes(it.brand) ? it.brand : (grp === (AUM.gOf[it.brand] || "主なメーカー") ? it.brand || "" : "");
+  const h = hiddenMk();
+  if(grp === "__all"){ const out = []; let gh = null;
+    AUM.makers.forEach(m => { if(m[0] === "="){ gh = {group: m[1]}; return; } if(h.has(m[1])) return; if(gh){ out.push(gh); gh = null; } out.push({v: m[1], t: m[1]}); });
+    return optList(out, it.brand || "", "すべてのメーカーから選ぶ"); }
+  const list = (g[grp] || []).filter(n => !h.has(n)), val = list.includes(it.brand) ? it.brand : (grp === (AUM.gOf[it.brand] || "主なメーカー") ? it.brand || "" : "");
   return optList(list.map(n => ({v: n, t: n})), val, `${grp}から選ぶ`); }
 function lineOpts(it){ return optList(aumLines(it).map(l => ({v: l[1], t: l[1]})), it.line || "", it.makerCd ? "ライン/タイプを選ぶ" : "先にメーカー"); }
 function shapeOpts(it){ const g = aumGenre(it); return optList(g ? g[1].map(x => ({v: x, t: x})) : [], it.shape || "", g ? "形状を選ぶ" : "先にライン/タイプ"); }
@@ -419,7 +433,8 @@ function aucGrid(L){
       <label class="w">商品名（自分で考えた名前）<input data-k="name" value="${v(it, "name")}" autocomplete="off"></label>
       <div class="w agaccw">${accHtml(it)}</div>
       <label class="w">セールスコメント（追加の記載事項）<textarea data-k="comment" rows="2">${v(it, "comment")}</textarea></label></div></div>`; };
-  return its.map(row).join("") + `<button class="btn main" data-aadd style="width:100%;margin:10px 0 90px;padding:14px">＋ No.${its.length + 1} を追加</button>`;
+  const hn = (cfg().hideMakers || []).length;
+  return `<div class="acts" style="margin:6px 0"><button class="btn sm" data-amk>メーカー一覧（使わないメーカーを外す）</button><span class="hint" style="margin:0;align-self:center">${hn ? `${hn}件を非表示中` : ""}</span></div>` + its.map(row).join("") + `<button class="btn main" data-aadd style="width:100%;margin:10px 0 90px;padding:14px">＋ No.${its.length + 1} を追加</button>`;
 }
 function agAdd(){ cur.items = cur.items || []; cur.items.push({accyn: "無"}); markDirty(cur); render();
   const r = document.querySelector(`.ag[data-ai="${cur.items.length - 1}"]`); if(r){ r.scrollIntoView({block: "center"}); const f = r.querySelector('[data-k="brand"]'); if(f) f.focus(); } }
@@ -440,7 +455,15 @@ $("main").addEventListener("input", e => { const r = e.target.closest(".ag"); if
   if(k === "uke") f.closest(".uk").classList.toggle("ok", !!f.value.trim()); markDirty(cur); });
 
 $("main").addEventListener("focusout", () => setTimeout(() => { if(agPending && !agEditing()){ agPending = false; render(); } }, 0));
-$("main").addEventListener("click", e => { if(e.target.closest("[data-aadd]")){ agAdd(); return; }
+function openMk(){ aumGroups(); const h = hiddenMk(); let html = "", cg = "";
+  AUM.makers.forEach(m => { if(m[0] === "="){ cg = m[1]; html += `<div class="gh"><span>${esc(m[1])}</span></div>`; return; }
+    html += `<label class="${h.has(m[1]) ? "off" : ""}"><input type="checkbox" data-mk="${esc(m[1])}"${h.has(m[1]) ? " checked" : ""}>${esc(m[1])}</label>`; });
+  $("mList").innerHTML = html; mCount(); open("msh"); }
+function mCount(){ const n = $("mList").querySelectorAll("input:checked").length; $("mCnt").textContent = `使わない：${n}件／全${$("mList").querySelectorAll("input").length}件`; }
+$("mList").addEventListener("change", e => { const c = e.target.closest("[data-mk]"); if(c){ c.closest("label").classList.toggle("off", c.checked); mCount(); } });
+$("mNone").onclick = () => { $("mList").querySelectorAll("input:checked").forEach(c => { c.checked = false; c.closest("label").classList.remove("off"); }); mCount(); };
+$("mSave").onclick = () => { const c = cfg(); c.hideMakers = [...$("mList").querySelectorAll("input:checked")].map(x => x.dataset.mk); markDirty(c); close("msh"); render(); toast(`使わないメーカー ${c.hideMakers.length}件を保存しました`); };
+$("main").addEventListener("click", e => { if(e.target.closest("[data-amk]")){ openMk(); return; } if(e.target.closest("[data-aadd]")){ agAdd(); return; }
   const d = e.target.closest("[data-adel]"); if(d){ const i = +d.dataset.adel, it = cur.items[i]; if(!confirm(`No.${i + 1}（${[it.brand, it.name].filter(Boolean).join(" ") || "空"}）を削除しますか？\n後ろの番号は1つずつ繰り上がります。`)) return; cur.items.splice(i, 1); markDirty(cur); render(); } });
 
 /* ---- 絞り込み（年・月・業者・キーワード） ---- */
