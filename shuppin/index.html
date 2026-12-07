@@ -231,7 +231,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-10";
+const APP_VERSION = "2026-12-07-11";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -267,10 +267,7 @@ const YAMATO_DESTS = [
   {id:"Y_mono_henpin", auc:"other", label:"", name:"ものばんく後交渉(返品)", zip:"750-0004", addr:"山口県下関市中之町6-4 大和交通ビル2F", tel:"083-232-2822", memo:""},
   {id:"Y_timeless", auc:"other", label:"", name:"タイムレスオークション事務局宛", zip:"105-0011", addr:"東京都港区芝公園1丁目7-6 KDX浜松町プレイス2階", tel:"03-6455-1282", memo:"ヤマトのお届け先コード 9"},
   {id:"Y_penguin", auc:"other", label:"", name:"ペンギンオークション出品", zip:"564-0063", addr:"大阪府吹田市江坂町2-6-5 中司ビル1F Recore倉庫", tel:"050-1807-3217", memo:"ヤマトでは建物名のあとに担当者名あり"},
-  {id:"Y_bring", auc:"other", label:"", name:"BRING買取センター", zip:"141-0022", addr:"東京都品川区東五反田2-22-9 住友不動産大崎ツインビル西館3F", tel:"050-5838-3152", memo:"ヤマトのお届け先コード 1"},
-  {id:"Y_ragtag", auc:"other", label:"", name:"RAGTAGEC", zip:"186-0011", addr:"東京都国立市谷保6-3-10", tel:"042-847-7970", memo:""},
   {id:"Y_hamaya", auc:"other", label:"", name:"(株)浜屋 返品商品", zip:"355-0072", addr:"埼玉県東松山市石橋1585-10", tel:"0493-88-9794", memo:""},
-  {id:"Y_2nd_henpin", auc:"other", label:"", name:"セカスト返品", zip:"484-0888", addr:"愛知県犬山市羽黒新田南野間1-5", tel:"050-1741-2910", memo:""},
   {id:"Y_saisen", auc:"other", label:"", name:"彩洗工房", zip:"560-0052", addr:"大阪府豊中市春日町5-11-23 サンパレス21 永楽荘101", tel:"", memo:"電話番号・担当者名はヤマトの登録を見てください（個人の携帯のためアプリには入れていません）"},
 ];
 function allDests(){ const c = cfg(), hide = c.hideDests || [], own = c.dests;
