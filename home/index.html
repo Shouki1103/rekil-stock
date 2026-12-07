@@ -23,6 +23,9 @@ header{position:relative;flex:0 0 auto;z-index:5;background:var(--steel);padding
 .brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
 .sync{font-size:12px;color:var(--muted);background:none;border:0;cursor:pointer;font:inherit;font-size:12px}
 main{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 612px)/2)) calc(24px + env(safe-area-inset-bottom,0px))}
+.wlseg{display:flex;gap:6px;margin:2px 0 6px}.wlseg button{font:inherit;font-size:12px;min-height:28px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--muted);padding:0 10px}.wlseg button.on{background:var(--fg);color:#14181d;border-color:var(--fg);font-weight:700}
+.wlc{font-size:12px;color:var(--muted);font-weight:700;margin:8px 0 2px;display:flex;justify-content:space-between}.wlc:first-child{margin-top:0}
+.wli{display:flex;gap:8px;font-size:13.5px;padding:4px 0;border-top:1px solid var(--line);line-height:1.45}.wli:first-of-type{border-top:0}.wli .t{color:var(--muted);font-variant-numeric:tabular-nums;flex:0 0 auto;font-size:12px;padding-top:1px}.wli .ck{color:#5fd39a;flex:0 0 auto}
 .todo{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
 .todo h2{font-size:13px;color:var(--muted);margin:0 0 6px}
 .todo a{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--fg);text-decoration:none;padding:6px 0;border-top:1px solid var(--line);font-size:14px;white-space:nowrap}
@@ -76,6 +79,7 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-
   <div class="kpis" id="kpis" hidden></div>
   <a class="news" id="news" href="../koushin/" hidden></a>
   <details class="todo" id="today"><summary><h2 id="todayTitle">今日やること</h2></summary><div id="todayList"><span class="ok">読み込み中…</span></div></details>
+  <details class="todo" id="wl"><summary><h2 id="wlTitle">今日の依頼・完了</h2></summary><div class="wlseg" id="wlSeg"></div><div id="wlList"><span class="ok">読み込み中…</span></div></details>
   <details class="todo" id="todo"><summary><h2 id="todoTitle">未対応</h2></summary><div id="todoList"><span class="ok">確認中…</span></div></details>
   <div id="groups"></div>
  </div>
@@ -95,7 +99,7 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-
 </main>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-07-5";
+const APP_VERSION = "2026-12-07-6";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -239,6 +243,23 @@ let tdone = {}; try{ tdone = JSON.parse(localStorage.getItem("rekil-home-tdone")
 async function loadTasks(){ try{ const r = await fetch("tasks.json?v="+Date.now(), {cache:"no-store"}); const j = await r.json(); if(j && j.tasks){ TASKS = j.tasks; localStorage.setItem("rekil-home-tasks", JSON.stringify(TASKS)); renderToday(); } }catch(_){} }
 /* Claudeが済ませた作業（done.json）。全端末共通で完了扱い */
 let SDONE = {}; try{ SDONE = JSON.parse(localStorage.getItem("rekil-home-sdone")||"{}"); }catch(_){}
+/* 今日の依頼・完了（Claudeがチャットで頼まれて終えたこと・自動で済んだこと）。home/worklog.json を項目別に表示 */
+let WL = (()=>{ try{ return JSON.parse(localStorage.getItem("rekil-home-worklog")||"[]"); }catch(_){ return []; } })(), wlRange = (()=>{ try{ return localStorage.getItem("rekil-home-wlrange")||"today"; }catch(_){ return "today"; } })();
+const WL_CATS = ["アプリ","eBay","仕入・オークション","経理・書類","定期タスク","その他"];
+function renderWL(){
+  const t = today(), y = new Date(Date.now()+9*3600e3-864e5).toISOString().slice(0,10), w = new Date(Date.now()+9*3600e3-6*864e5).toISOString().slice(0,10);
+  const inR = d => wlRange==="today" ? d===t : wlRange==="yday" ? d===y : d>=w;
+  const list = WL.filter(x=>inR(x.date) && (!x.owner || isOwner()));
+  const nT = WL.filter(x=>x.date===t && (!x.owner || isOwner())).length;
+  $("#wlTitle").textContent = `今日の依頼・完了（${nT}件）`;
+  $("#wlSeg").innerHTML = [["today","今日"],["yday","昨日"],["week","7日間"]].map(([k,l])=>`<button type="button" data-wl="${k}" class="${wlRange===k?"on":""}">${l}</button>`).join("");
+  const cats = [...WL_CATS, ...new Set(list.map(x=>x.cat).filter(c=>!WL_CATS.includes(c)))];
+  $("#wlList").innerHTML = list.length ? cats.map(c=>{ const g = list.filter(x=>(x.cat||"その他")===c).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time)); if(!g.length) return "";
+    return `<div class="wlc"><span>${esc(c)}</span><span>${g.length}件</span></div>` + g.map(x=>`<div class="wli"><span class="ck">✓</span><span style="flex:1;min-width:0">${esc(x.title)}</span><span class="t">${wlRange==="today"?"":esc(x.date.slice(5).replace("-","/"))+" "}${esc(x.time||"")}</span></div>`).join(""); }).join("")
+    : `<span class="ok">${wlRange==="today"?"今日の完了はまだありません":"この期間の記録はありません"}</span>`;
+}
+async function loadWL(){ try{ const r = await fetch("worklog.json?v="+Date.now(), {cache:"no-store"}); const j = await r.json(); if(j && Array.isArray(j.items)){ WL = j.items; try{ localStorage.setItem("rekil-home-worklog", JSON.stringify(WL)); }catch(_){} renderWL(); } }catch(_){} }
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-wl]"); if(!b) return; wlRange = b.dataset.wl; try{ localStorage.setItem("rekil-home-wlrange", wlRange); }catch(_){} renderWL(); });
 async function loadDone(){ try{ const r = await fetch("done.json?v="+Date.now(), {cache:"no-store"}); const j = await r.json(); if(j && j.done){ SDONE = j.done; localStorage.setItem("rekil-home-sdone", JSON.stringify(SDONE)); renderToday(); } }catch(_){} }
 const isDone = key => !!(tdone[key] || SDONE[key]);
 function dueKeys(){
@@ -503,13 +524,13 @@ async function refresh(){
 }
 try{ Object.assign(items, JSON.parse(localStorage.getItem("rekil-home-items")||"{}")); }catch(_){}
 try{ sessionStorage.setItem("rekil-from-home","1"); }catch(_){}
-render(); renderToday(); renderKpi(); showTab(); loadKpi(); /* 更新のお知らせはホームに出さない（2026-11-27 代表の希望。更新履歴アプリで見られる） */ loadCatalog(); loadTasks(); loadDone(); loadRenraku(); refresh(); if(tab==="links"){ loadLinks(); loadAccounts(); }
+render(); renderToday(); renderWL(); renderKpi(); showTab(); loadKpi(); loadWL(); /* 更新のお知らせはホームに出さない（2026-11-27 代表の希望。更新履歴アプリで見られる） */ loadCatalog(); loadTasks(); loadDone(); loadRenraku(); refresh(); if(tab==="links"){ loadLinks(); loadAccounts(); }
 $("#sync").onclick = () => { refresh(); loadKpi(); };
 document.addEventListener("click", e=>{ if(e.target.id!=="setPass") return; const v = prompt("社内の暗証番号（ReKiL Stockなどと同じ番号）。一度入れると、ホームから開くアプリで入力不要になります"); if(!v) return; try{ localStorage.setItem("rekil-pass", v.trim()); }catch(_){} refresh(); });
 $("#edit").onclick = ()=>{ if(!isOwner()){ ownerUnlock(); return; } editing = !editing; render(); };
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ checkUpdate(); refresh(); } });
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ loadCatalog(); loadTasks(); loadDone(); loadRenraku(); renderToday(); } });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ loadCatalog(); loadTasks(); loadDone(); loadRenraku(); renderToday(); loadWL(); } });
 if(location.protocol.startsWith("http")){ checkUpdate(); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 60000); }
 /* ページ全体は動かさず、ヘッダーの下（main）だけをスクロールさせる作り＝上ズレしない。念のため表示のたびに一番上へ戻す（iPhoneの画面ずれ対策で数回やり直す。指で触ったら中止） */
 try{history.scrollRestoration="manual"}catch(_){}

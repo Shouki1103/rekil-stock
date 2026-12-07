@@ -31,3 +31,11 @@
   （共通の見た目・sw・checkUpdate・ホームへ戻るボタン入り、lib/fastsave.js 読み込み済み）。保存は `RekilFastSave`（lib/fastsave.js）を使う。
   一覧は開いた瞬間に前回のデータ（端末の保存分）を表示し、最新は裏で読み込む。重い部品（OCR・PDF・Excel など）は使うときだけ読み込む。
   完成したら tools/selftest.py で確認し、スマホ幅で動作を確かめる。
+
+## 今日の依頼・完了（ReKiLホーム）
+
+- チャットで頼まれた作業を終えたら、**必ず** home/worklog.json の items に1件足して commit・push する
+  （{"date":"YYYY-MM-DD"（日本時間）,"time":"HH:MM","cat":項目,"title":短い一文,"owner":代表だけに見せるなら true,"src":"chat"}）。
+  項目（cat）は「アプリ」「eBay」「仕入・オークション」「経理・書類」「定期タスク」「その他」から選ぶ。
+  公開リポジトリなので、金額・口座・個人名などは title に書かない。お金・給与・融資・税金の話は owner:true。
+- 定期タスクの完了は「ReKiLホーム 今日やることの完了同期」タスクが完了記録から自動で足す（src:"auto"）。45日より古いものは消してよい。
