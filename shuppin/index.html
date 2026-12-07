@@ -72,7 +72,8 @@ main{padding:12px 14px 120px;max-width:760px;margin:0 auto}
 .zen{display:block;font-size:11px;color:var(--sub);margin-top:3px}
 .phbox{flex:none;width:56px;height:56px;border:1px dashed var(--line);border-radius:10px;background:var(--field);display:flex!important;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;margin:0!important;position:relative;font-size:10px!important;color:var(--sub);text-align:center;line-height:1.2}
 .phbox img{display:none;width:100%;height:100%;object-fit:cover}.phbox.has img{display:block}.phbox.has span{display:none}.phbox.has{border-style:solid}
-.it .phbox{width:46px;height:46px;margin-right:8px!important}.agbtns{margin-left:auto;display:flex;gap:6px}.agh .del{margin-left:0}
+.it .phbox{width:46px;height:46px;margin-right:8px!important}.ag.col{padding:8px 10px}.ag.col .agh{margin:0}.ag .sum{flex:1;min-width:0;cursor:pointer;display:flex;flex-direction:column;line-height:1.3}.ag .sum span{font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ag .sum small{font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag:not(.col) .agh{flex-wrap:wrap}.uk{white-space:nowrap}.agbtns{margin-left:auto;display:flex;gap:6px}.ag:not(.col) .agbtns{width:100%;justify-content:flex-end}.agbtns .btn{white-space:nowrap}.agh .del{margin-left:0}
 .iphw{display:flex;gap:12px;align-items:center;margin:6px 0}.iphw .phbox{width:84px;height:84px}
 .pht img{width:64px;height:64px;object-fit:cover;border-radius:4px;display:block;margin:0 auto}
 @media print{.pht img{width:22mm;height:22mm}#pv tr{break-inside:avoid}}
@@ -283,7 +284,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-08-11";
+const APP_VERSION = "2026-12-08-13";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -478,8 +479,13 @@ function aucGrid(L){
   loadAum();
   const its = L.items || [], v = (it, k) => esc(it[k] ?? "");
   if(!AUM) return `<div class="empty">オークネットの選択肢を読み込んでいます…</div>`;
-  const row = (it, i) => { const g = aumGenre(it); return `<div class="ag" data-ai="${i}">
-    <div class="agh">${phBox(i, it)}<b>No.${i + 1}</b><span class="uk ${it.uke ? "ok" : ""}">受付番号 <input data-k="uke" value="${v(it, "uke")}" placeholder="未登録" inputmode="numeric" autocomplete="off"></span><span class="agbtns">${phSrc(it) ? `<button class="btn sm" data-phdel="${i}">写真を消す</button>` : ""}<button class="btn sm del" data-adel="${i}">削除</button></span></div>
+  if(agOpenFor !== L.id){ agOpenFor = L.id; agOpen = new Set(); }
+  /* 入力中の番号だけ開き、ほかは1行に閉じる（タップで開く） */
+  const mini = (it, i) => `<div class="ag col" data-ai="${i}"><div class="agh">${phBox(i, it)}<b>No.${i + 1}</b>
+    <span class="sum" data-aopen="${i}"><span>${esc([it.brand, it.line, it.shape].filter(Boolean).join("・") || "（未入力）")}</span><small>${esc(it.name || "")}${pnum(it.price) ? "　指値 " + yen(pnum(it.price)) + "円" : ""}${it.uke ? "　受付 " + esc(it.uke) : ""}</small></span>
+    <button class="btn sm" data-aopen="${i}">開く</button></div></div>`;
+  const row = (it, i) => { if(!agOpen.has(i)) return mini(it, i); const g = aumGenre(it); return `<div class="ag" data-ai="${i}">
+    <div class="agh">${phBox(i, it)}<b>No.${i + 1}</b><span class="uk ${it.uke ? "ok" : ""}">受付番号 <input data-k="uke" value="${v(it, "uke")}" placeholder="未登録" inputmode="numeric" autocomplete="off"></span><span class="agbtns"><button class="btn sm" data-aclose="${i}">閉じる</button>${phSrc(it) ? `<button class="btn sm" data-phdel="${i}">写真を消す</button>` : ""}<button class="btn sm del" data-adel="${i}">削除</button></span></div>
     <div class="agb">
       <label class="w">メーカー名<span class="mq"><select data-mq>${grpOpts(AUM.gOf && it.brand ? (aumGroups(), AUM.gOf[it.brand]) : (aumGroups(), "主なメーカー"))}</select><select data-k="brand">${makerOpts(it)}</select></span><span class="zen">一覧にないブランドは「Ｏｔｈｅｒｓ」を選んで、商品名にブランド名を入れてください</span></label>
       <label class="w">ライン/タイプ${g ? `<span class="gen">ジャンル：${esc(g[0])}</span>` : ""}<select data-k="line">${lineOpts(it)}</select></label>
@@ -493,7 +499,9 @@ function aucGrid(L){
   const hn = (cfg().hideMakers || []).length;
   return `<div class="acts" style="margin:6px 0"><button class="btn sm" data-amk>メーカー一覧（使わないメーカーを外す）</button><span class="hint" style="margin:0;align-self:center">${hn ? `${hn}件を非表示中` : ""}</span></div>` + its.map(row).join("") + `<button class="btn main" data-aadd style="width:100%;margin:10px 0 90px;padding:14px">＋ No.${its.length + 1} を追加</button>`;
 }
-function agAdd(){ cur.items = cur.items || []; cur.items.push({accyn: "無"}); markDirty(cur); render();
+let agOpen = new Set(), agOpenFor = null;
+function agRe(){ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); agPending = false; render(); }
+function agAdd(){ cur.items = cur.items || []; cur.items.push({accyn: "無"}); agOpenFor = cur.id; agOpen = new Set([cur.items.length - 1]); markDirty(cur); agRe();
   const r = document.querySelector(`.ag[data-ai="${cur.items.length - 1}"]`); if(r){ r.scrollIntoView({block: "center"}); const f = r.querySelector('[data-k="brand"]'); if(f) f.focus(); } }
 const agEditing = () => !!(cur && document.activeElement && document.activeElement.closest && document.activeElement.closest("#main .ag"));
 let agPending = false;
@@ -531,8 +539,10 @@ function mCount(){ const n = $("mList").querySelectorAll("input:checked").length
 $("mList").addEventListener("change", e => { const c = e.target.closest("[data-mk]"); if(c){ c.closest("label").classList.toggle("off", c.checked); mCount(); } });
 $("mNone").onclick = () => { $("mList").querySelectorAll("input:checked").forEach(c => { c.checked = false; c.closest("label").classList.remove("off"); }); mCount(); };
 $("mSave").onclick = () => { const c = cfg(); c.hideMakers = [...$("mList").querySelectorAll("input:checked")].map(x => x.dataset.mk); markDirty(c); close("msh"); render(); toast(`使わないメーカー ${c.hideMakers.length}件を保存しました`); };
-$("main").addEventListener("click", e => { const pd = e.target.closest("[data-phdel]"); if(pd){ const it = cur.items[+pd.dataset.phdel]; if(it) delPhoto(cur, it); return; } if(e.target.closest("[data-amk]")){ openMk(); return; } if(e.target.closest("[data-aadd]")){ agAdd(); return; }
-  const d = e.target.closest("[data-adel]"); if(d){ const i = +d.dataset.adel, it = cur.items[i]; if(!confirm(`No.${i + 1}（${[it.brand, it.name].filter(Boolean).join(" ") || "空"}）を削除しますか？\n後ろの番号は1つずつ繰り上がります。`)) return; cur.items.splice(i, 1); markDirty(cur); render(); } });
+$("main").addEventListener("click", e => { const ao = e.target.closest("[data-aopen]"); if(ao){ agOpen.add(+ao.dataset.aopen); agRe(); return; }
+  const ac2 = e.target.closest("[data-aclose]"); if(ac2){ agOpen.delete(+ac2.dataset.aclose); agRe(); return; }
+  const pd = e.target.closest("[data-phdel]"); if(pd){ const it = cur.items[+pd.dataset.phdel]; if(it) delPhoto(cur, it); return; } if(e.target.closest("[data-amk]")){ openMk(); return; } if(e.target.closest("[data-aadd]")){ agAdd(); return; }
+  const d = e.target.closest("[data-adel]"); if(d){ const i = +d.dataset.adel, it = cur.items[i]; if(!confirm(`No.${i + 1}（${[it.brand, it.name].filter(Boolean).join(" ") || "空"}）を削除しますか？\n後ろの番号は1つずつ繰り上がります。`)) return; cur.items.splice(i, 1); agOpen = new Set(); markDirty(cur); agRe(); } });
 
 /* ---- 絞り込み（年・月・業者・キーワード） ---- */
 const F = {y: "", m: "", a: ""};
