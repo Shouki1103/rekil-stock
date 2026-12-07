@@ -231,7 +231,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-9";
+const APP_VERSION = "2026-12-07-10";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -260,6 +260,18 @@ const YAMATO_DESTS = [
   {id:"Y_ecooku", auc:"ecooku", label:"", name:"エコオク出品", zip:"671-0232", addr:"兵庫県姫路市御国野町御着352番地 2階", tel:"050-1707-9176", memo:""},
   {id:"Y_ecotre_kanto", auc:"ecotre", label:"関東", name:"エコトレ関東出品", zip:"277-0882", addr:"千葉県柏市柏の葉5-4-12 サンケイロジ柏の葉 3F", tel:"050-1707-9176", memo:""},
   {id:"Y_ecotre_kansai", auc:"ecotre", label:"関西", name:"エコトレ関西出品", zip:"660-0083", addr:"兵庫県尼崎市道意町6-79-1 GLP尼崎Ⅲ D2Cセンター4F", tel:"050-1707-9176", memo:""},
+  /* ここから下は業者オークション（アプリ対象）以外のヤマト登録先。どのリストでも「その他」から選べる */
+  {id:"Y_auknet", auc:"other", label:"", name:"オークネットカスタマーセンター", zip:"143-0006", addr:"東京都大田区平和島3丁目3-8 ロジスティクスセンター401", tel:"050-5536-7430", memo:"ヤマトのお届け先コード 4"},
+  {id:"Y_mono_tokei", auc:"other", label:"", name:"株式会社ものばんく(時計)", zip:"103-0012", addr:"東京都中央区日本橋堀留町2-3-14 堀留THビル9階", tel:"03-3527-2844", memo:"ヤマトのお届け先コード 7"},
+  {id:"Y_mono_brand", auc:"other", label:"", name:"ものバンクオークション ブランド", zip:"750-0004", addr:"山口県下関市中之町11-7 5F", tel:"083-232-2822", memo:""},
+  {id:"Y_mono_henpin", auc:"other", label:"", name:"ものばんく後交渉(返品)", zip:"750-0004", addr:"山口県下関市中之町6-4 大和交通ビル2F", tel:"083-232-2822", memo:""},
+  {id:"Y_timeless", auc:"other", label:"", name:"タイムレスオークション事務局宛", zip:"105-0011", addr:"東京都港区芝公園1丁目7-6 KDX浜松町プレイス2階", tel:"03-6455-1282", memo:"ヤマトのお届け先コード 9"},
+  {id:"Y_penguin", auc:"other", label:"", name:"ペンギンオークション出品", zip:"564-0063", addr:"大阪府吹田市江坂町2-6-5 中司ビル1F Recore倉庫", tel:"050-1807-3217", memo:"ヤマトでは建物名のあとに担当者名あり"},
+  {id:"Y_bring", auc:"other", label:"", name:"BRING買取センター", zip:"141-0022", addr:"東京都品川区東五反田2-22-9 住友不動産大崎ツインビル西館3F", tel:"050-5838-3152", memo:"ヤマトのお届け先コード 1"},
+  {id:"Y_ragtag", auc:"other", label:"", name:"RAGTAGEC", zip:"186-0011", addr:"東京都国立市谷保6-3-10", tel:"042-847-7970", memo:""},
+  {id:"Y_hamaya", auc:"other", label:"", name:"(株)浜屋 返品商品", zip:"355-0072", addr:"埼玉県東松山市石橋1585-10", tel:"0493-88-9794", memo:""},
+  {id:"Y_2nd_henpin", auc:"other", label:"", name:"セカスト返品", zip:"484-0888", addr:"愛知県犬山市羽黒新田南野間1-5", tel:"050-1741-2910", memo:""},
+  {id:"Y_saisen", auc:"other", label:"", name:"彩洗工房", zip:"560-0052", addr:"大阪府豊中市春日町5-11-23 サンパレス21 永楽荘101", tel:"", memo:"電話番号・担当者名はヤマトの登録を見てください（個人の携帯のためアプリには入れていません）"},
 ];
 function allDests(){ const c = cfg(), hide = c.hideDests || [], own = c.dests;
   return own.concat(YAMATO_DESTS.filter(y => !hide.includes(y.id) && !own.some(d => d.id === y.id)).map(y => ({...y, preset: true}))); }
@@ -429,10 +441,11 @@ const anyOpen = () => !!document.querySelector(".sheet.open");
 function fillAuc(sel, v){ sel.innerHTML = AUC.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join(""); sel.value = v || AUC[0].id; }
 let editingList = null;
 let lDestSel = null;
-function fillDest(){ const a = $("lAuc").value, ds = allDests().filter(d => d.auc === a);
+function fillDest(){ const a = $("lAuc").value, ds = allDests().filter(d => d.auc === a), others = allDests().filter(d => d.auc !== a);
   const want = lDestSel !== null && lDestSel !== undefined ? lDestSel : (ds[0] ? ds[0].id : "");
-  $("lDest").innerHTML = `<option value="">（なし）</option>` + ds.map(d => `<option value="${esc(d.id)}">${esc(d.label || d.name || "発送先")}</option>`).join("");
-  $("lDest").value = ds.find(d => d.id === want) ? want : (ds[0] && lDestSel === null ? ds[0].id : ""); }
+  const o = d => `<option value="${esc(d.id)}">${esc([d.label, d.name].filter(Boolean).join(" ") || "発送先")}</option>`;
+  $("lDest").innerHTML = `<option value="">（なし）</option>` + ds.map(o).join("") + (others.length ? `<optgroup label="その他のヤマト登録先">${others.map(o).join("")}</optgroup>` : "");
+  $("lDest").value = allDests().find(d => d.id === want) ? want : (ds[0] && lDestSel === null ? ds[0].id : ""); }
 function relistRule(a){ return a.relist || {every: 7, max: 2}; }
 function relistOf(a, date, n){ const r = relistRule(a); if(!date) return []; return Array.from({length: n === undefined ? r.max : n}, (_, i) => new Date(Date.parse(date + "T00:00:00Z") + (i+1) * r.every * 864e5).toISOString().slice(0,10)); }
 /* 再出品は1回選ぶだけ：開催日から自動で日付が決まる。違う日のときだけ「日付を直接入れる」 */
@@ -657,12 +670,12 @@ function openLabel(L){
 /* ---- 発送先の登録 ---- */
 let editDest = null;
 function drawDests(){ const ds = allDests();
-  $("dList").innerHTML = ds.length ? AUC.map(a => { const x = ds.filter(d => d.auc === a.id); return x.length ? `<div class="boxsep">${esc(a.name)}</div>` + x.map(d => `<div class="dl" data-d="${esc(d.id)}"><b>${esc(d.label || "")} ${esc(d.name || "")}</b>${d.preset ? ` <small class="meta">（ヤマト登録より）</small>` : ""}<div class="meta" style="margin-top:2px">〒${esc(d.zip || "")} ${esc(d.addr || "")}${d.memo ? "<br>" + esc(d.memo) : ""}</div></div>`).join("") : ""; }).join("")
+  $("dList").innerHTML = ds.length ? AUC.concat([{id: "other", name: "その他（オークネット・ものばんく・返品先など）"}]).map(a => { const x = ds.filter(d => d.auc === a.id); return x.length ? `<div class="boxsep">${esc(a.name)}</div>` + x.map(d => `<div class="dl" data-d="${esc(d.id)}"><b>${esc(d.label || "")} ${esc(d.name || "")}</b>${d.preset ? ` <small class="meta">（ヤマト登録より）</small>` : ""}<div class="meta" style="margin-top:2px">〒${esc(d.zip || "")} ${esc(d.addr || "")}${d.memo ? "<br>" + esc(d.memo) : ""}</div></div>`).join("") : ""; }).join("")
     : `<p class="hint">まだ登録がありません。「＋ 発送先を追加」から登録してください。</p>`; }
 $("destBtn").onclick = () => { drawDests(); open("dsh"); };
 $("dList").onclick = e => { const x = e.target.closest("[data-d]"); if(x) openDest(allDests().find(d => d.id === x.dataset.d)); };
 $("dNew").onclick = () => openDest(null);
-function openDest(d){ editDest = d; $("eTitle").textContent = d ? "発送先を直す" : "発送先を追加"; fillAuc($("eAuc"), d ? d.auc : (cur ? cur.auction : ""));
+function openDest(d){ editDest = d; $("eTitle").textContent = d ? "発送先を直す" : "発送先を追加"; fillAuc($("eAuc"), d ? d.auc : (cur ? cur.auction : "")); $("eAuc").insertAdjacentHTML("beforeend", `<option value="other">その他</option>`); if(d && d.auc === "other") $("eAuc").value = "other";
   $("eLabel").value = d ? d.label || "" : ""; $("eName").value = d ? d.name || "" : ""; $("eZip").value = d ? d.zip || "" : ""; $("eTel").value = d ? d.tel || "" : ""; $("eAddr").value = d ? d.addr || "" : ""; $("eMemo").value = d ? d.memo || "" : "";
   $("eDel").hidden = !d; open("esh"); }
 $("eSave").onclick = () => { const v = {auc: $("eAuc").value, label: $("eLabel").value.trim(), name: $("eName").value.trim(), zip: $("eZip").value.trim(), tel: $("eTel").value.trim(), addr: $("eAddr").value.trim(), memo: $("eMemo").value.trim()};
