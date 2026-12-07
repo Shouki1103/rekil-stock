@@ -19,3 +19,11 @@
 - アプリを追加したら home/apps.json と manual/manuals.json に追加し、manual/build.py で説明書PDFを作る。
 - アプリを更新したら、変更点を manual/manuals.json に反映して manual/build.py でPDFを作り直す。
 - 返答・説明はすべて日本語。
+
+## サクサク動かすために（2026-12-07 代表の希望「全アプリをサクサク」）
+
+- 保存・修正・削除は「押した瞬間に画面へ反映して閉じ、送信は裏で」が基本（廃棄記録の enqueue、採寸帳・出品返品の saveFast と同じ形）。
+  まとめて保存は最大3件ずつ並行。失敗時は上の「保存エラーを起こさないために」4番のとおり送り直す。照合など結果が必要な操作だけ待つ。
+- 起動を止める外部の読み込みを head に置かない（Google Fonts は media="print" onload で後から、CDNのスクリプトは defer）。
+- sw.js（v2）は、画面は保存分をすぐ表示して裏で最新に入れ替え、?v= 付き・no-store・.json はネット優先。
+  アプリ側の checkUpdate（?v=時刻 + cache:no-store）で新しい版を見つけたら読み直す仕組みと組み合わせて使う。
