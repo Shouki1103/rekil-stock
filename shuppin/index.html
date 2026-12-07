@@ -68,7 +68,8 @@ main{padding:12px 14px 120px;max-width:760px;margin:0 auto}
 .it .pr{flex:none;font-weight:800;white-space:nowrap}
 .ag{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.agh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.agh b{font-size:17px;min-width:52px}.agh .del{margin-left:auto}
 .uk{font-size:12px;color:var(--warn);display:flex;align-items:center;gap:4px;flex:1}.uk.ok{color:var(--done)}.uk input{width:110px;padding:6px 8px;font-size:15px}
-.agb{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.agb label{margin:0;font-size:11.5px}.agb label.w{grid-column:1/-1}.agb label.dim{opacity:.45}
+.agb{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.agb label{margin:0;font-size:11.5px}.agb .w{grid-column:1/-1}.agb label.dim{opacity:.45}
+.gen{float:right;color:var(--acc);font-weight:700}.agacc{font-size:12px;color:var(--sub);padding:4px 0}.agacc.dim{opacity:.6}.agacc .gl{font-weight:700;color:var(--ink);margin-bottom:4px}
 .agb input,.agb select,.agb textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font-size:16px;margin-top:2px}
 .it.ng{border-color:var(--warn)}
 .boxsep{font-size:12px;color:var(--sub);margin:12px 2px 4px;font-weight:700}
@@ -250,7 +251,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-41";
+const APP_VERSION = "2026-12-07-50";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -369,26 +370,61 @@ function render(){
     : `<div class="empty">${fOn ? `条件に合うリストがありません<br><a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`);
 }
 /* ---- オークネット：No.1から順に入力欄を埋めていく（その場で保存） ---- */
-const AG_F = [["brand","ブランド（メーカー）","LOUIS VUITTON",1],["name","商品名（自分で考えた名前）","",1],["model","型番","",0],["line","ライン/タイプ（モデル）","その他ライン バッグ",0],["shape","商品の形状","トートバッグ",0],["price","指値（円）","30000",0]];
+/* オークネットの選択肢（メーカー・ライン/タイプ・形状・ジャンルごとの付属品）。オークネットの商品登録画面と同じ名前・同じ順番。
+   auknet-master.json は Claude がオークネットから取り出して作る（オークネット側が変わったら作り直す）。オークネットのリストを開いたときだけ読み込む */
+let AUM = null, aumLoading = null;
+function loadAum(){ if(AUM || aumLoading) return aumLoading; aumLoading = fetch("auknet-master.json?v=2026-12-07").then(r => r.json()).then(j => { AUM = j; AUM.mk = {}; j.makers.forEach(m => { if(m[0] !== "=") AUM.mk[m[1]] = m[0]; }); if(cur && aOf(cur.auction).aucnet && !agEditing()) render(); }).catch(() => { aumLoading = null; toast("オークネットの選択肢を読み込めませんでした。電波の良い場所で開き直してください"); }); return aumLoading; }
+const aumLines = it => AUM && it.makerCd ? (AUM.lines[it.makerCd] || []) : [];
+const aumGenre = it => { if(!AUM || it.genre === undefined || it.genre === "") return null; return AUM.genres[+it.genre] || null; };
+function optList(list, val, blank){ let h = `<option value="">${blank}</option>`, hit = false;
+  list.forEach(o => { if(o.group){ h += (h.includes("<optgroup") ? "</optgroup>" : "") + `<optgroup label="${esc(o.group)}">`; return; } const sel = o.v === val; if(sel) hit = true; h += `<option value="${esc(o.v)}"${sel ? " selected" : ""}>${esc(o.t)}</option>`; });
+  if(h.includes("<optgroup")) h += "</optgroup>";
+  if(val && !hit) h += `<option value="${esc(val)}" selected>${esc(val)}（一覧にない）</option>`; return h; }
+function makerOpts(it){ return optList(AUM.makers.map(m => m[0] === "=" ? {group: m[1]} : {v: m[1], t: m[1]}), it.brand || "", "メーカーを選ぶ"); }
+function lineOpts(it){ return optList(aumLines(it).map(l => ({v: l[1], t: l[1]})), it.line || "", it.makerCd ? "ライン/タイプを選ぶ" : "先にメーカー"); }
+function shapeOpts(it){ const g = aumGenre(it); return optList(g ? g[1].map(x => ({v: x, t: x})) : [], it.shape || "", g ? "形状を選ぶ" : "先にライン/タイプ"); }
+function accHtml(it){ const g = aumGenre(it); if(!g) return `<div class="agacc dim">付属品：ライン/タイプを選ぶと、そのジャンルの項目が出ます</div>`;
+  if(!g[2].length) return `<div class="agacc">ジャンル「${esc(g[0])}」は付属品の入力はありません</div>`;
+  const a = it.acc2 || {};
+  return `<div class="agacc"><div class="gl">付属品（${esc(g[0])}）</div><div class="agb">${g[2].map(([n, vs]) => `<label>${esc(n)}<select data-acc="${esc(n)}">${optList(vs.map(x => ({v: x, t: x})), a[n] || "", "—")}</select></label>`).join("")}</div></div>`; }
+/* 付属品の選択から、メール・一覧用の「有／無」と内容の文を作る（選ぶたびに、その商品だけ更新） */
+function accSum(it){ const a = it.acc2 || {}, has = Object.entries(a).filter(([n, v]) => v && v !== "なし").map(([n, v]) => v === "あり" ? n : `${n}:${v}`);
+  it.accyn = has.length ? "有" : "無"; it.acc = has.join("/"); }
 function aucGrid(L){
+  loadAum();
   const its = L.items || [], v = (it, k) => esc(it[k] ?? "");
-  const row = (it, i) => `<div class="ag" data-ai="${i}">
+  if(!AUM) return `<div class="empty">オークネットの選択肢を読み込んでいます…</div>`;
+  const row = (it, i) => { const g = aumGenre(it); return `<div class="ag" data-ai="${i}">
     <div class="agh"><b>No.${i + 1}</b><span class="uk ${it.uke ? "ok" : ""}">受付番号 <input data-k="uke" value="${v(it, "uke")}" placeholder="未登録" inputmode="numeric" autocomplete="off"></span><button class="btn sm del" data-adel="${i}">削除</button></div>
-    <div class="agb">${AG_F.map(([k, lb, ph, wide]) => `<label class="${wide ? "w" : ""}">${lb}<input data-k="${k}" value="${v(it, k)}" placeholder="${esc(ph)}" autocomplete="off"${k === "price" ? ' inputmode="numeric"' : k === "line" ? ' list="auLines"' : k === "shape" ? ' list="auShapes"' : k === "brand" ? ' list="brands" autocapitalize="characters"' : ""}></label>`).join("")}
-      <label>付属品<select data-k="accyn"><option${it.accyn === "有" ? "" : " selected"}>無</option><option${it.accyn === "有" ? " selected" : ""}>有</option></select></label>
-      <label class="${it.accyn === "有" ? "" : "dim"}">付属品の内容<input data-k="acc" value="${v(it, "acc")}" placeholder="保存袋/箱" autocomplete="off"></label>
-      <label class="w">セールスコメント（追加の記載事項）<textarea data-k="comment" rows="2">${v(it, "comment")}</textarea></label>
-      <label>管理番号<input data-k="kanri" value="${v(it, "kanri")}" autocomplete="off"></label></div></div>`;
+    <div class="agb">
+      <label class="w">メーカー名<select data-k="brand">${makerOpts(it)}</select></label>
+      <label class="w">ライン/タイプ${g ? `<span class="gen">ジャンル：${esc(g[0])}</span>` : ""}<select data-k="line">${lineOpts(it)}</select></label>
+      <label>形状<select data-k="shape">${shapeOpts(it)}</select></label>
+      <label>指値（円）<input data-k="price" value="${v(it, "price")}" placeholder="30000" inputmode="numeric" autocomplete="off"></label>
+      <label>型番<input data-k="model" value="${v(it, "model")}" autocomplete="off"></label>
+      <label>管理番号<input data-k="kanri" value="${v(it, "kanri")}" autocomplete="off"></label>
+      <label class="w">商品名（自分で考えた名前）<input data-k="name" value="${v(it, "name")}" autocomplete="off"></label>
+      <div class="w agaccw">${accHtml(it)}</div>
+      <label class="w">セールスコメント（追加の記載事項）<textarea data-k="comment" rows="2">${v(it, "comment")}</textarea></label></div></div>`; };
   return its.map(row).join("") + `<button class="btn main" data-aadd style="width:100%;margin:10px 0 90px;padding:14px">＋ No.${its.length + 1} を追加</button>`;
 }
 function agAdd(){ cur.items = cur.items || []; cur.items.push({accyn: "無"}); markDirty(cur); render();
   const r = document.querySelector(`.ag[data-ai="${cur.items.length - 1}"]`); if(r){ r.scrollIntoView({block: "center"}); const f = r.querySelector('[data-k="brand"]'); if(f) f.focus(); } }
 const agEditing = () => !!(cur && document.activeElement && document.activeElement.closest && document.activeElement.closest("#main .ag"));
 let agPending = false;
-$("main").addEventListener("input", e => { const f = e.target.closest("[data-k]"), r = e.target.closest(".ag"); if(!f || !r || !cur) return;
-  const it = cur.items[+r.dataset.ai]; if(!it) return; it[f.dataset.k] = f.dataset.k === "price" ? (f.value.trim() ? String(pnum(f.value)) : "") : f.value; if(f.dataset.k === "accyn"){ const d = r.querySelector('[data-k="acc"]'); if(d) d.closest("label").classList.toggle("dim", f.value !== "有"); }
-  if(f.dataset.k === "uke") f.closest(".uk").classList.toggle("ok", !!f.value.trim()); markDirty(cur); });
-$("main").addEventListener("change", e => { if(e.target.matches && e.target.matches('select[data-k]')) e.target.dispatchEvent(new Event("input", {bubbles: true})); });
+$("main").addEventListener("input", e => { const r = e.target.closest(".ag"); if(!r || !cur) return; const it = cur.items[+r.dataset.ai]; if(!it) return;
+  const ac = e.target.closest("[data-acc]");
+  if(ac){ it.acc2 = it.acc2 || {}; it.acc2[ac.dataset.acc] = ac.value; accSum(it); markDirty(cur); return; }
+  const f = e.target.closest("[data-k]"); if(!f) return; const k = f.dataset.k;
+  if(it[k] === (k === "price" ? (f.value.trim() ? String(pnum(f.value)) : "") : f.value) && f.tagName === "SELECT") return;
+  it[k] = k === "price" ? (f.value.trim() ? String(pnum(f.value)) : "") : f.value;
+  if(k === "brand" && AUM){ it.makerCd = AUM.mk[f.value] || ""; it.line = ""; it.lineCd = ""; it.genre = ""; it.shape = "";
+    r.querySelector('[data-k="line"]').innerHTML = lineOpts(it); r.querySelector('[data-k="shape"]').innerHTML = shapeOpts(it); r.querySelector(".agaccw").innerHTML = accHtml(it); }
+  if(k === "line" && AUM){ const l = aumLines(it).find(x => x[1] === f.value); const g0 = it.genre; it.lineCd = l ? l[0] : ""; it.genre = l ? l[2] : "";
+    if(String(g0) !== String(it.genre)){ it.shape = ""; it.acc2 = {}; accSum(it); r.querySelector('[data-k="shape"]').innerHTML = shapeOpts(it); r.querySelector(".agaccw").innerHTML = accHtml(it); }
+    const gl = f.closest("label").querySelector(".gen"), g = aumGenre(it); if(gl) gl.textContent = g ? "ジャンル：" + g[0] : ""; else if(g) f.insertAdjacentHTML("beforebegin", `<span class="gen">ジャンル：${esc(g[0])}</span>`); }
+  if(k === "uke") f.closest(".uk").classList.toggle("ok", !!f.value.trim()); markDirty(cur); });
+
 $("main").addEventListener("focusout", () => setTimeout(() => { if(agPending && !agEditing()){ agPending = false; render(); } }, 0));
 $("main").addEventListener("click", e => { if(e.target.closest("[data-aadd]")){ agAdd(); return; }
   const d = e.target.closest("[data-adel]"); if(d){ const i = +d.dataset.adel, it = cur.items[i]; if(!confirm(`No.${i + 1}（${[it.brand, it.name].filter(Boolean).join(" ") || "空"}）を削除しますか？\n後ろの番号は1つずつ繰り上がります。`)) return; cur.items.splice(i, 1); markDirty(cur); render(); } });
