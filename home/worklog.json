@@ -739,6 +739,14 @@
    "title": "出品データ：オークネット登録の依頼文をコピーしてReKiL Claudeを開くだけで依頼できるように",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-08",
+   "time": "00:50",
+   "cat": "アプリ",
+   "title": "出品データ：「コピーして ReKiL Claude を開く」が開かない不具合を修正",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }
