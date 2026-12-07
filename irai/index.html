@@ -254,11 +254,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-07-1";
+const APP_VERSION = "2026-12-07-2";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
-const OPTIONAL=new Set(["model","mpn","serial","features","note"]);
+const OPTIONAL=new Set(["model","mpn","serial","features","note","strapDrop"]);  /* ストラップ長さはストラップの無いバッグもあるので空でも保存できる（2026/12/07） */
 function fieldWrap(k){const e=$(k);return e.closest(".accw")||e.closest("label");}
 function fieldName(k){const w=fieldWrap(k);if(!w)return k;const l=w.querySelector(".acclbl");
   const t=l?l.textContent:[...w.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("");
