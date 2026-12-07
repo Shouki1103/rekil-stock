@@ -464,6 +464,14 @@
    "title": "Claude相談：削除が反映されない不具合を修正",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "19:22",
+   "cat": "アプリ",
+   "title": "Claude相談：修正に対応、記帳・修正・削除の成功確認カードを表示",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }
