@@ -19,6 +19,10 @@ function doPost(e){
   /* 写真（商品ごとに1枚。売上入力のときに見分けるため。Googleドライブの「ReKiL 出品データ 写真」フォルダに保存） */
   if(p.action === "photo"){ try{ const f = photoFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(p.image), "image/jpeg", "shuppin_" + Date.now() + ".jpg"));
       f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); return out({ok:true, result:{id: f.getId()}}); }catch(err){ return out({ok:false, error:String(err && err.message || err)}); } }
+  /* 作ったExcelを各業者の「出品依頼」フォルダに保存（同じリストの前のファイルはゴミ箱へ） */
+  if(p.action === "savefile"){ try{ const f = DriveApp.getFolderById(String(p.folder)).createFile(Utilities.newBlob(Utilities.base64Decode(p.data), String(p.mime || "application/octet-stream"), String(p.name)));
+      if(p.oldId){ try{ DriveApp.getFileById(String(p.oldId)).setTrashed(true); }catch(_){} }
+      return out({ok:true, result:{id: f.getId(), url: f.getUrl()}}); }catch(err){ return out({ok:false, error:String(err && err.message || err)}); } }
   if(p.action === "delphoto"){ try{ if(p.id) DriveApp.getFileById(String(p.id)).setTrashed(true); }catch(_){} return out({ok:true}); }
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try{

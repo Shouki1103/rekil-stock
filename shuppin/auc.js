@@ -113,6 +113,16 @@ const AUC = [
     head: (sh, L) => { sh.set("C10", ymdJa(today())); sh.set("C11", L.area || "関東"); sh.set("C12", S(L.tracking)); if(L.date) sh.set("C13", XLd(L.date)); },
     row: it => ({ B: ecoSafe(join(it.brand, it.name, it.model, accTxt(it.acc))), C: num(it.price), D: ecoSafe(it.damage), E: ecoSafe(it.kanri) }) },
 ];
+/* Googleドライブの保存先（仕入/各業者/出品依頼）とファイル名（今までの名前の付け方に合わせる）。c=作成日YYMMDD、k=開催日YYMMDD */
+const DRIVE = {
+  jds:       {folder: "1VScobgV7uaOpzYEpQCAD2G4928magMIC", name: (c, k) => `${c}_${k}新宿開催分JDS出品依頼書`},
+  jds_osaka: {folder: "1VScobgV7uaOpzYEpQCAD2G4928magMIC", name: (c, k) => `${c}_${k}大阪開催分JDS出品依頼書`},
+  jwa:       {folder: "19sIuSbSESyBjJfzl0816OBCZJreoTUJh", name: (c, k) => `${c}_${k}JWA出品リスト`},
+  apre:      {folder: "1OSuvGMlGykLnh7PxoJTuO_B-b5wppM4s", name: (c, k) => `${c}_${k}アプレ出品リスト(ブランド)`},
+  prime:     {folder: "13wyBiv6mlCuFtbPfUjAl3cWH53CE1YGH", name: (c, k) => `${c}_${k}出品分依頼書`},
+  ecooku:    {folder: "19HirMw5RXx6HpgkDeeGImT8KyDDIGqHK", name: (c, k) => `${c}_エコオク_${k}出品依頼リスト`},
+  ecotre:    {folder: "19HirMw5RXx6HpgkDeeGImT8KyDDIGqHK", name: (c, k) => `${c}_エコトレ_${k}出品依頼リスト`},
+};
 /* JDS【大阪】は JDS【新宿】と同じ雛形 */
 AUC.splice(1, 0, Object.assign({}, AUC[0], {id: "jds_osaka", name: "JDS【大阪】"}));
 /* Excelの雛形がないオークション（一覧の管理・発送先・荷札だけ使う） */
@@ -166,6 +176,6 @@ function check(L, items){
   if(a.max && items.length > a.max) w.push(`この雛形は${a.max}点までです`);
   return w;
 }
-const API = {AUC, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+const API = {AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);
