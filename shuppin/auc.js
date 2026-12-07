@@ -49,7 +49,7 @@ function primeBrand(b){
 }
 
 const AUC = [
-  { id: "jds", name: "JDS", hp: "JDS", file: "tpl/jds.xlsx", ext: "xlsx", sheet: "出品商品_テンプレート", first: 2,
+  { id: "jds", name: "JDS【新宿】", hp: "JDS", file: "tpl/jds.xlsx", ext: "xlsx", sheet: "出品商品_テンプレート", first: 2,
     clear: [["出品商品_テンプレート", "A", "Z", 2, 2000]],
     fields: ["rank", "model", "acc", "damage", "kanri"], boxes: "箱番（予約した番号。例：231,233）",
     mail: "", subject: L => `${md(L.date)}開催分 出品リスト`,
@@ -93,7 +93,7 @@ const AUC = [
       E: pb.other ? join(it.brand, it.name) : S(it.name), F: S(it.line), G: S(it.model), H: S(it.serial), I: S(it.material), J: S(it.color),
       K: S(it.acc), L: S(it.damage), M: S(it.rank), O: num(it.price), P: S(it.kanri) }; } },
 
-  { id: "ecooku", name: "エコオク（ブランド市）", hp: "エコリング", relist: {every: 7, max: 2}, file: "tpl/ecooku.xlsx", ext: "xlsx", sheet: "委託者入力シート", first: 20,
+  { id: "ecooku", name: "エコオク【ブランド】", hp: "エコリング", relist: {every: 7, max: 2}, file: "tpl/ecooku.xlsx", ext: "xlsx", sheet: "委託者入力シート", first: 20,
     clear: [["委託者入力シート", "B", "E", 20, 1019], ["委託者入力シート", "C", "C", 10, 12]],
     fields: ["model", "acc", "damage", "kanri"], tracking: true,
     mail: "", subject: L => `${md(L.date)} エコリング ブランド市 委託出品依頼書`,
@@ -101,7 +101,7 @@ const AUC = [
     head: (sh, L) => { sh.set("C10", XLd(today())); sh.set("C11", S(L.tracking)); if(L.date) sh.set("C12", XLd(L.date)); },
     row: it => ({ B: ecoSafe(join(it.brand, it.name, it.model, accTxt(it.acc))), C: num(it.price), D: ecoSafe(it.damage), E: ecoSafe(it.kanri) }) },
 
-  { id: "ecotre", name: "エコトレ（道具市）", hp: "エコリング", relist: {every: 7, max: 2}, file: "tpl/ecotre.xlsx", ext: "xlsx", sheet: "委託者入力シート", first: 20,
+  { id: "ecotre", name: "エコトレ【道具】", hp: "エコリング", relist: {every: 7, max: 2}, file: "tpl/ecotre.xlsx", ext: "xlsx", sheet: "委託者入力シート", first: 20,
     clear: [["委託者入力シート", "B", "E", 20, 1019], ["委託者入力シート", "C", "C", 10, 13]],
     fields: ["model", "acc", "damage", "kanri"], tracking: true, area: true,
     mail: "", subject: L => `${md(L.date)} エコリング 道具市 委託出品依頼書`,
@@ -109,6 +109,23 @@ const AUC = [
     head: (sh, L) => { sh.set("C10", ymdJa(today())); sh.set("C11", L.area || "関東"); sh.set("C12", S(L.tracking)); if(L.date) sh.set("C13", XLd(L.date)); },
     row: it => ({ B: ecoSafe(join(it.brand, it.name, it.model, accTxt(it.acc))), C: num(it.price), D: ecoSafe(it.damage), E: ecoSafe(it.kanri) }) },
 ];
+/* JDS【大阪】は JDS【新宿】と同じ雛形 */
+AUC.splice(1, 0, Object.assign({}, AUC[0], {id: "jds_osaka", name: "JDS【大阪】"}));
+/* Excelの雛形がないオークション（一覧の管理・発送先・荷札だけ使う） */
+const NOXL = {fields: ["rank", "model", "acc", "damage", "kanri"], noXl: true, note: "このオークションはExcelの雛形がありません。商品の一覧・発送先・荷札の印刷に使えます。"};
+AUC.push(
+  /* オークネットはサイトの「商品登録」から1点ずつ在庫登録する。Claudeが登録して受付番号を控える */
+  { id: "auknet", name: "オークネット", hp: "オークネット", noXl: true, aucnet: true,
+    fields: ["uke", "line", "shape", "model", "comment", "accyn", "acc", "kanri"],
+    note: "入力が終わったら「オークネットに登録（Claudeに依頼）」を押し、チャットで「オークネット登録して」と送ってください。Claudeが売りメニュー→商品登録で在庫登録し、受付番号を各商品に控えてから祥貴へ指値登録を依頼します。" },
+  Object.assign({id: "monobank", name: "モノバンク", hp: "ものバンク"}, NOXL),
+  Object.assign({id: "penguin", name: "ペンギン", hp: "ペンギン"}, NOXL),
+  Object.assign({id: "komehyo", name: "コメ兵", hp: "コメ兵"}, NOXL),
+  Object.assign({id: "starbuyers", name: "スターバイヤーズ", hp: "スターバイヤーズ"}, NOXL),
+  Object.assign({id: "jba", name: "JBA", hp: "JBA"}, NOXL),
+  Object.assign({id: "revauc", name: "リバオク", hp: "リバオク"}, NOXL),
+  Object.assign({id: "trefac", name: "トレファク", hp: "トレファク"}, NOXL)
+);
 function XLd(iso){ const t = Date.parse(iso + "T00:00:00Z"); return Math.round(t/864e5) + 25569; }
 
 /* 雛形に書き込んでファイルを作る */
@@ -126,7 +143,9 @@ async function build(L, items, env, tplData){
 function check(L, items){
   const a = AUC.find(x => x.id === L.auction), w = [];
   if(!items.length) w.push("商品が1件もありません");
-  const np = items.filter(i => num(i.price) === "").length; if(np) w.push(`指値が空の商品が${np}件あります`);
+  const np = items.filter(i => num(i.price) === "").length; if(np && !a.noXl) w.push(`指値が空の商品が${np}件あります`);
+  if(a.aucnet){ const nu = items.filter(i => !S(i.uke)).length; if(nu && items.length && L.status === "toroku") w.push(`オークネットの受付番号が未入力の商品が${nu}件あります`);
+    const nl = items.filter(i => !S(i.line) || !S(i.shape)).length; if(nl) w.push(`ライン/タイプか形状が空の商品が${nl}件あります`); }
   const nb = items.filter(i => !S(i.brand)).length; if(nb) w.push(`ブランドが空の商品が${nb}件あります`);
   if(a.tracking && !S(L.tracking)) w.push("配送業者の追跡番号が入っていません（必須）");
   if(canFix(a) && items.length){ const sl = assign(L, items), list = boxList(L.boxes).map(boxVal);

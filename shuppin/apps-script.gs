@@ -62,10 +62,12 @@ function saveList_(ls, is, L){
 }
 /* 俊輔の入力が終わって「祥貴へ渡す」を押したら、指値入力のお願いをメールで送る */
 const MAIL_TO = "rekil.usedclothing@gmail.com";
-const AUC_NAME = {jds:"JDS", jwa:"JWA", apre:"アプレ", prime:"プライム", ecooku:"エコオク（ブランド市）", ecotre:"エコトレ（道具市）"};
+const AUC_NAME = {jds:"JDS【新宿】", jds_osaka:"JDS【大阪】", jwa:"JWA", apre:"アプレ", prime:"プライム", ecooku:"エコオク【ブランド】", ecotre:"エコトレ【道具】", auknet:"オークネット"};
+const aucName_ = L => L.aucName || AUC_NAME[L.auction] || L.auction;
 function notify_(L, items){
   try{
-    const d = L.date ? (+L.date.slice(5,7)) + "/" + (+L.date.slice(8,10)) : "開催日なし", name = AUC_NAME[L.auction] || L.auction;
+    const d = L.date ? (+L.date.slice(5,7)) + "/" + (+L.date.slice(8,10)) : "開催日なし", name = aucName_(L);
+    if(L.auction === "auknet") return aucnetMail_(L, items, d, name);
     const empty = items.filter(i => String(i.price || "").trim() === "").length;
     const url = "https://shouki1103.github.io/rekil-stock/shuppin/?open=" + encodeURIComponent(L.id);
     const lines = items.map((i, n) => (n + 1) + ". " + [i.brand, i.name, i.model].filter(Boolean).join(" ") + (i.kanri ? "（" + i.kanri + "）" : "") + "　指値：" + (String(i.price || "").trim() ? Number(i.price).toLocaleString("ja-JP") + "円" : "未入力"));
@@ -74,11 +76,19 @@ function notify_(L, items){
       "\n開く：" + url + "\n\n" + lines.join("\n") + "\n\n指値を入れ終わったら「Excelを作る」で出力し、業者への登録が終わったら「登録済みにする」を押してください。");
   }catch(err){ console.error(err); }
 }
+/* オークネット：Claudeが在庫登録して受付番号を控えたら、祥貴へ指値登録の依頼 */
+function aucnetMail_(L, items, d, name){
+  const url = "https://shouki1103.github.io/rekil-stock/shuppin/?open=" + encodeURIComponent(L.id);
+  const lines = items.map((i, n) => (n + 1) + ". 受付番号 " + (String(i.uke || "").trim() || "未登録") + "　" + [i.brand, i.line, i.shape, i.name, i.model].filter(Boolean).join(" ") + "　付属品：" + (i.accyn || "無") + (i.accyn === "有" && i.acc ? "（" + i.acc + "）" : ""));
+  MailApp.sendEmail(MAIL_TO, "【出品データ】オークネット 指値登録のお願い：" + d + " " + name + "（" + items.length + "点）",
+    "オークネットへの在庫登録が終わりました。指値（売却希望価格・スタート価格）を登録してください。\n\n" + d + " " + name + "　" + items.length + "点\n" + (L.memo ? "メモ：" + L.memo + "\n" : "") +
+    "\n開く：" + url + "\n\n" + lines.join("\n") + "\n\nオークネットの「売りメニュー → 自社商品一覧」で受付番号の商品に指値を入れて出品し、終わったらアプリで「登録済みにする」を押してください。");
+}
 /* 祥貴→俊輔：出品リストの作成依頼（「俊輔に戻す」ときも俊輔に送る） */
 const SHUN_TO = "saku02233@gmail.com";
 function request_(L, items, back){
   try{
-    const d = L.date ? (+L.date.slice(5,7)) + "/" + (+L.date.slice(8,10)) : "開催日なし", name = AUC_NAME[L.auction] || L.auction;
+    const d = L.date ? (+L.date.slice(5,7)) + "/" + (+L.date.slice(8,10)) : "開催日なし", name = aucName_(L);
     const url = "https://shouki1103.github.io/rekil-stock/shuppin/?open=" + encodeURIComponent(L.id);
     const subj = back ? "【出品データ】出品リストの手直しをお願いします：" + d + " " + name : "【出品データ】出品リストの作成をお願いします：" + d + " " + name;
     const body = (back ? "祥貴から出品リストが戻されました。直して、終わったらもう一度「入力おわり → 祥貴へ渡す」を押してください。\n\n"

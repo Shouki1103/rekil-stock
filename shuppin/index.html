@@ -159,11 +159,15 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div data-f="rank"><label>ランク</label><div class="ranks" id="iRank"></div></div>
   <div class="two"><div data-f="model"><label>型番・品番</label><input id="iModel" autocomplete="off"></div>
     <div data-f="kanri"><label>管理番号</label><input id="iKanri" autocomplete="off"></div></div>
-  <div class="two"><div data-f="line"><label>ライン</label><input id="iLine" autocomplete="off" placeholder="モノグラム"></div>
+  <div data-f="uke"><label>オークネット受付番号（登録後にClaudeが入れます）</label><input id="iUke" autocomplete="off" inputmode="numeric" placeholder="898-12345"></div>
+  <div class="two"><div data-f="line"><label id="iLineL">ライン</label><input id="iLine" autocomplete="off" placeholder="モノグラム" list="auLines"></div>
+    <div data-f="shape"><label>商品の形状</label><input id="iShape" autocomplete="off" placeholder="トートバッグ" list="auShapes"></div>
     <div data-f="color"><label>カラー</label><input id="iColor" autocomplete="off"></div></div>
   <div class="two"><div data-f="material"><label>素材</label><input id="iMat" autocomplete="off"></div>
     <div data-f="serial"><label>シリアル</label><input id="iSerial" autocomplete="off"></div></div>
-  <div data-f="acc"><label>付属品（「箱/保存袋」のように）</label><input id="iAcc" autocomplete="off"></div>
+  <div data-f="accyn"><label>付属品</label><select id="iAccYN"><option>無</option><option>有</option></select></div>
+  <div data-f="acc"><label id="iAccL">付属品（「箱/保存袋」のように）</label><input id="iAcc" autocomplete="off"></div>
+  <div data-f="comment"><label>セールスコメント（追加の記載事項があれば）</label><textarea id="iCmt" rows="2" autocomplete="off"></textarea></div>
   <div data-f="damage"><label>ダメージ・備考</label><input id="iDmg" autocomplete="off" placeholder="角スレ 破れ 金具不良 など"></div>
   <div data-f="hold"><label>保留交渉</label><select id="iHold"><option>可</option><option>否</option></select></div>
   <label class="chk" data-f="betten"><input type="checkbox" id="iBet">別展を希望する</label>
@@ -176,6 +180,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="acts" id="iMove" hidden><button class="btn sm" id="iUp">↑ 上へ</button><button class="btn sm" id="iDown">↓ 下へ</button><button class="btn sm" id="iDup">複製</button></div>
 </div></div>
 <datalist id="brands"></datalist>
+<datalist id="auLines"><option value="その他ライン バッグ"><option value="その他ライン 小物"></datalist>
+<datalist id="auShapes"><option value="トートバッグ"><option value="ハンドバッグ"><option value="ショルダーバッグ"><option value="ボストンバッグ"><option value="リュック"><option value="ウエストバッグ"><option value="クラッチバッグ"><option value="長財布"><option value="二つ折り財布"><option value="コインケース"><option value="キーケース"><option value="カードケース"></datalist>
 
 <!-- まとめて追加 -->
 <div class="sheet" id="bsh"><div class="panel">
@@ -214,13 +220,13 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <h2>発送先（業者ごと）</h2>
   <p class="hint">業者・会場ごとに発送先を登録しておくと、出品リストで選ぶだけで宛先と荷札を印刷できます。</p>
   <div id="dList"></div>
-  <div class="foot"><button class="btn" data-close>閉じる</button><button class="btn main" id="dNew">＋ 発送先を追加</button></div>
+  <div class="foot"><button class="btn" data-close>閉じる</button></div>
 </div></div>
 <div class="sheet" id="esh"><div class="panel">
   <h2 id="eTitle">発送先を追加</h2>
   <label>オークション</label><select id="eAuc"></select>
-  <label>呼び名（会場など。例：東京会場・大阪会場）</label><input id="eLabel" autocomplete="off">
-  <label>宛名（会社名・部署）</label><input id="eName" autocomplete="off">
+  <label>表示名（一覧に出る名前）</label><input id="eLabel" autocomplete="off">
+  <label>宛名（荷札に印刷される会社名・部署）</label><input id="eName" autocomplete="off">
   <div class="two"><div style="flex:.6"><label>郵便番号</label><input id="eZip" inputmode="numeric" autocomplete="off"></div><div><label>電話番号</label><input id="eTel" inputmode="tel" autocomplete="off"></div></div>
   <label>住所</label><textarea id="eAddr" rows="2"></textarea>
   <label>メモ（荷受の締切時間・着払い不可など）</label><input id="eMemo" autocomplete="off">
@@ -240,7 +246,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-20";
+const APP_VERSION = "2026-12-07-30";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -260,27 +266,27 @@ function dueTxt(L){ if(!L.due) return ""; const n = daysTo(L.due), near = L.stat
   return `<span class="due ${near ? "near" : "ok"}">📦 荷物の締切 ${dayLabel(L.due)}${L.status === "done" ? "" : n < 0 ? `（${-n}日過ぎています）` : n === 0 ? "（今日）" : `（あと${n}日）`}</span>`; }
 /* ヤマトB2クラウドのお届け先マスタに登録済みの発送先（2026-12-07 取り込み）。
    画面に出すときだけ足す（保存データは書き換えない）。直す・消すと設定行に保存され、そちらが優先される */
+/* 発送先は代表の指定どおり15件（2026-12-07）。label＝一覧に出る名前、name＝荷札に印刷する宛名 */
 const YAMATO_DESTS = [
-  {id:"Y_jds_shinjuku", auc:"jds", label:"新宿", name:"JDSオークション出品新宿", zip:"160-0023", addr:"東京都新宿区西新宿4-5-6 西新宿IKビル6F", tel:"03-6300-0895", memo:"ヤマトのお届け先コード 5"},
-  {id:"Y_jds_osaka", auc:"jds", label:"大阪", name:"JDSオークション出品大阪", zip:"530-0001", addr:"大阪府大阪市北区梅田1-3-1 大阪駅前第1ビル3F10号室", tel:"06-6342-9111", memo:""},
-  {id:"Y_jwa", auc:"jwa", label:"", name:"JWA 後校商品 事務局", zip:"105-0013", addr:"東京都港区浜松町2-1-5 クレイイシビル5F", tel:"03-6432-4926", memo:"ヤマトの登録名のまま（出品用の宛名か要確認）"},
-  {id:"Y_apre", auc:"apre", label:"", name:"アプレオークション出品係", zip:"110-0005", addr:"東京都台東区上野5-23-14 A-RISE御徒町4F", tel:"03-5817-8140", memo:""},
-  {id:"Y_prime", auc:"prime", label:"", name:"PRIMEオーク出品", zip:"270-0034", addr:"千葉県松戸市新松戸1-483 新松戸駅前ビル3F", tel:"047-375-8733", memo:""},
-  {id:"Y_ecooku", auc:"ecooku", label:"", name:"エコオク出品", zip:"671-0232", addr:"兵庫県姫路市御国野町御着352番地 2階", tel:"050-1707-9176", memo:""},
-  {id:"Y_ecotre_kanto", auc:"ecotre", label:"関東", name:"エコトレ関東出品", zip:"277-0882", addr:"千葉県柏市柏の葉5-4-12 サンケイロジ柏の葉 3F", tel:"050-1707-9176", memo:""},
-  {id:"Y_ecotre_kansai", auc:"ecotre", label:"関西", name:"エコトレ関西出品", zip:"660-0083", addr:"兵庫県尼崎市道意町6-79-1 GLP尼崎Ⅲ D2Cセンター4F", tel:"050-1707-9176", memo:""},
-  /* ここから下は業者オークション（アプリ対象）以外のヤマト登録先。どのリストでも「その他」から選べる */
-  {id:"Y_auknet", auc:"other", label:"", name:"オークネットカスタマーセンター", zip:"143-0006", addr:"東京都大田区平和島3丁目3-8 ロジスティクスセンター401", tel:"050-5536-7430", memo:"ヤマトのお届け先コード 4"},
-  {id:"Y_mono_tokei", auc:"other", label:"", name:"株式会社ものばんく(時計)", zip:"103-0012", addr:"東京都中央区日本橋堀留町2-3-14 堀留THビル9階", tel:"03-3527-2844", memo:"ヤマトのお届け先コード 7"},
-  {id:"Y_mono_brand", auc:"other", label:"", name:"ものバンクオークション ブランド", zip:"750-0004", addr:"山口県下関市中之町11-7 5F", tel:"083-232-2822", memo:""},
-  {id:"Y_mono_henpin", auc:"other", label:"", name:"ものばんく後交渉(返品)", zip:"750-0004", addr:"山口県下関市中之町6-4 大和交通ビル2F", tel:"083-232-2822", memo:""},
-  {id:"Y_timeless", auc:"other", label:"", name:"タイムレスオークション事務局宛", zip:"105-0011", addr:"東京都港区芝公園1丁目7-6 KDX浜松町プレイス2階", tel:"03-6455-1282", memo:"ヤマトのお届け先コード 9"},
-  {id:"Y_penguin", auc:"other", label:"", name:"ペンギンオークション出品", zip:"564-0063", addr:"大阪府吹田市江坂町2-6-5 中司ビル1F Recore倉庫", tel:"050-1807-3217", memo:"ヤマトでは建物名のあとに担当者名あり"},
-  {id:"Y_hamaya", auc:"other", label:"", name:"(株)浜屋 返品商品", zip:"355-0072", addr:"埼玉県東松山市石橋1585-10", tel:"0493-88-9794", memo:""},
-  {id:"Y_saisen", auc:"other", label:"", name:"彩洗工房", zip:"560-0052", addr:"大阪府豊中市春日町5-11-23 サンパレス21 永楽荘101", tel:"", memo:"電話番号・担当者名はヤマトの登録を見てください（個人の携帯のためアプリには入れていません）"},
+  {id:"Y_jds_shinjuku", auc:"jds", label:"JDS【新宿】", name:"JDSオークション出品新宿", zip:"160-0023", addr:"東京都新宿区西新宿4-5-6 西新宿IKビル6F", tel:"03-6300-0895", memo:"ヤマトのお届け先コード 5"},
+  {id:"Y_jds_osaka", auc:"jds_osaka", label:"JDS【大阪】", name:"JDSオークション出品大阪", zip:"530-0001", addr:"大阪府大阪市北区梅田1-3-1 大阪駅前第1ビル3F10号室", tel:"06-6342-9111", memo:""},
+  {id:"Y_jwa", auc:"jwa", label:"JWA", name:"JWA 後校商品 事務局", zip:"105-0013", addr:"東京都港区浜松町2-1-5 クレイイシビル5F", tel:"03-6432-4926", memo:"ヤマトの登録名のまま（出品用の宛名か要確認）"},
+  {id:"Y_apre", auc:"apre", label:"アプレ", name:"アプレオークション出品係", zip:"110-0005", addr:"東京都台東区上野5-23-14 A-RISE御徒町4F", tel:"03-5817-8140", memo:""},
+  {id:"Y_prime", auc:"prime", label:"プライム", name:"PRIMEオーク出品", zip:"270-0034", addr:"千葉県松戸市新松戸1-483 新松戸駅前ビル3F", tel:"047-375-8733", memo:""},
+  {id:"Y_ecooku", auc:"ecooku", label:"エコオク【ブランド】", name:"エコオク出品", zip:"671-0232", addr:"兵庫県姫路市御国野町御着352番地 2階", tel:"050-1707-9176", memo:""},
+  {id:"Y_ecotre_kanto", auc:"ecotre", label:"エコトレ【道具】", name:"エコトレ関東出品", zip:"277-0882", addr:"千葉県柏市柏の葉5-4-12 サンケイロジ柏の葉 3F", tel:"050-1707-9176", memo:""},
+  {id:"Y_auknet", auc:"auknet", label:"オークネット", name:"オークネットカスタマーセンター", zip:"143-0006", addr:"東京都大田区平和島3丁目3-8 ロジスティクスセンター401", tel:"050-5536-7430", memo:"ヤマトのお届け先コード 4"},
+  {id:"Y_mono_brand", auc:"monobank", label:"モノバンク", name:"ものバンクオークション ブランド", zip:"750-0004", addr:"山口県下関市中之町11-7 5F", tel:"083-232-2822", memo:""},
+  {id:"Y_penguin", auc:"penguin", label:"ペンギン", name:"ペンギンオークション出品", zip:"564-0063", addr:"大阪府吹田市江坂町2-6-5 中司ビル1F Recore倉庫", tel:"050-1807-3217", memo:"ヤマトでは建物名のあとに担当者名あり"},
+  {id:"Y_komehyo", auc:"komehyo", label:"コメ兵", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
+  {id:"Y_starbuyers", auc:"starbuyers", label:"スターバイヤーズ", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
+  {id:"Y_jba", auc:"jba", label:"JBA", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
+  {id:"Y_revauc", auc:"revauc", label:"リバオク", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
+  {id:"Y_trefac", auc:"trefac", label:"トレファク", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
 ];
-function allDests(){ const c = cfg(), hide = c.hideDests || [], own = c.dests;
-  return own.concat(YAMATO_DESTS.filter(y => !hide.includes(y.id) && !own.some(d => d.id === y.id)).map(y => ({...y, preset: true}))); }
+function allDests(){ const c = cfg(), own = c.dests;
+  return YAMATO_DESTS.map(y => { const o = own.find(d => d.id === y.id); return o ? {...y, ...o, auc: y.auc, preset: true} : {...y, preset: true}; }); }
+const dName = d => d ? (d.label || d.name || "発送先") : "";
 const destOf = L => L && L.dest ? allDests().find(d => d.id === L.dest) : null;
 const aOf = id => AUC.find(a => a.id === id) || AUC[0];
 function dayLabel(s){ if(!s) return "開催日なし"; const d = new Date(s+"T00:00:00"); return `${d.getMonth()+1}/${d.getDate()}(${"日月火水木金土"[d.getDay()]})`; }
@@ -319,7 +325,7 @@ async function api(action, params = {}){
   }finally{ busy--; setSync(); }
 }
 let flushT = null;
-function markDirty(L){ L.updated = Date.now(); dirty.add(L.id); cache(); setSync(); clearTimeout(flushT); flushT = setTimeout(flush, 700); }
+function markDirty(L){ L.updated = Date.now(); if(L.auction && L.auction !== "cfg") L.aucName = aOf(L.auction).name; dirty.add(L.id); cache(); setSync(); clearTimeout(flushT); flushT = setTimeout(flush, 700); }
 async function flush(){
   if(!API_URL || !dirty.size || busy) return;
   const ids = [...dirty]; const send = lists.filter(l => ids.includes(l.id)); const t0 = Date.now();
@@ -353,7 +359,7 @@ function render(){
   $("main").innerHTML = head + (ls.length ? ls.map(l => { const a = aOf(l.auction), n = (l.items || []).length;
     const st = stOf(l);
     return `<div class="card ${st}" data-open="${esc(l.id)}">
-      <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${st}">${ST_NAME[st]}</span></div>
+      <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${st}">${l.status === "toroku" ? "オークネット登録待ち" : ST_NAME[st]}</span></div>
       <div class="meta">${dueTxt(l) ? dueTxt(l) + "<br>" : ""}${n}点・指値合計 ${yen(sumOf(l))}円${(l.relist || []).length ? `・再出品 ${l.relist.length}回` : ""}${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>Excel出力 ${esc(l.outAt)}` : ""}${l.finAt ? `　登録済み ${esc(l.finAt)}` : ""}</div></div>`; }).join("")
     : `<div class="empty">${fOn ? `条件に合うリストがありません<br><a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`);
 }
@@ -383,7 +389,7 @@ $("fab").onclick = () => cur ? openItem(-1) : openList(null);
 /* ---- 詳細 ---- */
 function destCard(L){ const d = destOf(L);
   if(!d) return `<div class="dest">発送先：未設定　<button class="btn sm" data-act="edit">リストの設定で選ぶ</button></div>`;
-  return `<div class="dest">発送先：<b>${esc(d.label || "")} ${esc(d.name || "")}</b><br>〒${esc(d.zip || "")} ${esc(d.addr || "")}${d.tel ? `<br>TEL ${esc(d.tel)}` : ""}${d.memo ? `<br><span style="color:var(--warn)">${esc(d.memo)}</span>` : ""}
+  return `<div class="dest">発送先：<b>${esc(dName(d))}</b>${d.name ? `（宛名：${esc(d.name)}）` : ""}<br>〒${esc(d.zip || "")} ${esc(d.addr || "")}${d.tel ? `<br>TEL ${esc(d.tel)}` : ""}${d.memo ? `<br><span style="color:var(--warn)">${esc(d.memo)}</span>` : ""}
     <div class="acts"><button class="btn sm main" data-act="label">🖨 荷札（宛先）を印刷</button><button class="btn sm" data-act="copyaddr">住所をコピー</button></div></div>`; }
 function renderDetail(){
   const L = cur, a = aOf(L.auction), its = L.items || [];
@@ -392,12 +398,15 @@ function renderDetail(){
   let h = `<div class="dhead"><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円</div>
     <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}` : ""}${a.tracking ? `　追跡番号：${esc(L.tracking || "未入力")}` : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}${L.due ? `<br>${dueTxt(L)}` : ""}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}</div>
     ${destCard(L)}
-    <div class="acts"><button class="btn main" data-act="out">Excelを作る</button><button class="btn" data-act="pdf">一覧表（PDF）</button><button class="btn" data-act="bulk">まとめて追加</button>
+    <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="out">Excelを作る</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button><button class="btn" data-act="bulk">まとめて追加</button>
       <button class="btn" data-act="edit">リストの設定</button><button class="btn" data-act="copy">別のオークションにコピー</button>
       ${L.status === "done" ? `<button class="btn" data-act="reopen">作成中に戻す</button>` : ""}<button class="btn del" data-act="del">削除</button></div>
     ${L.status !== "done" ? `<div class="acts"><button class="btn" data-act="fin" style="flex:1;border-color:var(--done);color:var(--done);font-weight:700">✓ 登録済みにする（業者への登録まで完了）</button></div>${L.outAt ? `<p class="hint">Excel出力：${esc(L.outAt)}</p>` : ""}` : `<div class="okbox">登録済み${L.finAt ? `（${esc(L.finAt)}）` : ""}${L.outAt ? `　Excel出力：${esc(L.outAt)}` : ""}${L.hpAt ? "" : `<br>オークション出品一覧にまだ載っていません　<button class="btn sm" data-act="hp">載せる</button>`}</div>`}
-    ${stOf(L) === "draft" ? `<p class="hint">${L.reqAt ? `📨 俊輔に依頼済み（${esc(L.reqAt)}）` : "まだ俊輔に依頼していません"}　<button class="btn sm" data-act="req">${L.reqAt ? "もう一度依頼メールを送る" : "俊輔に作成を依頼（メール）"}</button></p><div class="acts"><button class="btn main" data-act="pass" style="flex:1;background:#6aa9ff;border-color:#6aa9ff">入力おわり → 祥貴へ渡す（指値入力）</button></div>`
-      : stOf(L) === "sashine" ? `<div class="okbox" style="background:#16233a;border-color:#2d4d7a;color:#cfe0ff">祥貴の指値入力待ち${L.passAt ? `（${esc(L.passAt)} に渡した）` : ""}。指値が空の商品：${its.filter(i => !pnum(i.price) && String(i.price ?? "") === "").length}点<br>指値を入れ終わったら「Excelを作る」で出力し、業者への登録が終わったら「登録済みにする」を押してください。</div>
+    ${a.aucnet && L.status === "toroku" ? `<div class="okbox" style="background:#2a2414;border-color:#6b5520;color:#f3dca6">オークネット登録待ち（Claude）${L.torokuAt ? `（${esc(L.torokuAt)} に依頼）` : ""}<br>チャットで「オークネット登録して」と送ってください。Claudeが売りメニュー→商品登録で1点ずつ在庫登録し、各商品に受付番号を入れます。<br>受付番号：${its.filter(i => String(i.uke || "").trim()).length}/${its.length}点 入力済み</div>
+        <div class="acts"><button class="btn main" data-act="pass" style="flex:1;background:#6aa9ff;border-color:#6aa9ff">受付番号入力おわり → 祥貴へ指値登録を依頼</button></div><div class="acts"><button class="btn" data-act="reopen">作成中に戻す</button></div>`
+    : a.aucnet && stOf(L) === "draft" ? `<div class="acts"><button class="btn main" data-act="toroku" style="flex:1;background:var(--warn);border-color:var(--warn);color:#111">入力おわり → オークネットに登録（Claudeに依頼）</button></div>`
+    : stOf(L) === "draft" ? `<p class="hint">${L.reqAt ? `📨 俊輔に依頼済み（${esc(L.reqAt)}）` : "まだ俊輔に依頼していません"}　<button class="btn sm" data-act="req">${L.reqAt ? "もう一度依頼メールを送る" : "俊輔に作成を依頼（メール）"}</button></p><div class="acts"><button class="btn main" data-act="pass" style="flex:1;background:#6aa9ff;border-color:#6aa9ff">入力おわり → 祥貴へ渡す（指値入力）</button></div>`
+      : stOf(L) === "sashine" ? `<div class="okbox" style="background:#16233a;border-color:#2d4d7a;color:#cfe0ff">祥貴の指値入力待ち${L.passAt ? `（${esc(L.passAt)} に渡した）` : ""}。${a.aucnet ? `<br>オークネットの「売りメニュー → 自社商品一覧」で、受付番号の商品に売却希望価格・スタート価格を入れて出品してください。終わったら「登録済みにする」を押してください。` : `指値が空の商品：${its.filter(i => !pnum(i.price) && String(i.price ?? "") === "").length}点<br>${a.noXl ? "" : "指値を入れ終わったら「Excelを作る」で出力し、"}業者への登録が終わったら「登録済みにする」を押してください。`}</div>
         <div class="acts"><button class="btn" data-act="back">俊輔に戻す</button></div>` : ""}
     ${w.length && its.length ? `<div class="warnbox">${w.map(esc).join("<br>")}</div>` : ""}
     <p class="hint">${esc(a.note || "")}</p></div>`;
@@ -409,9 +418,9 @@ function renderDetail(){
       if(n % 10 === 0 && its.length > 10) h += `<div class="boxsep">${n+1}〜${Math.min(n+10, its.length)}点目</div>`; }
     else if(usesBox){ const b = slots[i]; if(b.box !== "") no = `<b>${esc(b.box)}</b>${b.eda}${b.fixed ? "📌" : ""}`;
       if(boxList(L).length && b.box !== lastBox){ const c = slots.filter(x => x.box === b.box).length; h += `<div class="boxsep">${b.box === "" ? "箱番なし" : `箱 ${esc(b.box)}`}（${c}点）</div>`; lastBox = b.box; } }
-    const ng = !String(it.brand || "").trim() || !pnum(it.price);
-    h += `<div class="it ${ng ? "ng" : ""}" data-it="${i}"><div class="no">${no}</div><div class="bd"><div class="br">${esc(it.brand || "ブランド未入力")}${it.rank ? "・" + esc(it.rank) : ""}${it.kanri ? "・" + esc(it.kanri) : ""}</div>
-      <div class="tx">${esc([it.name, it.model].filter(Boolean).join(" ") || "（商品名なし）")}</div>${it.acc || it.damage ? `<div class="br">${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</div>` : ""}</div>
+    const ng = !String(it.brand || "").trim() || (a.noXl ? a.aucnet && !String(it.uke || "").trim() && L.status === "toroku" : !pnum(it.price));
+    h += `<div class="it ${ng ? "ng" : ""}" data-it="${i}"><div class="no">${no}</div><div class="bd"><div class="br">${esc(it.brand || "ブランド未入力")}${it.rank ? "・" + esc(it.rank) : ""}${a.aucnet ? [it.line, it.shape].filter(Boolean).map(x => "・" + esc(x)).join("") : ""}${it.kanri ? "・" + esc(it.kanri) : ""}${a.aucnet ? `　<b style="white-space:nowrap;color:${it.uke ? "var(--done)" : "var(--warn)"}">受付 ${esc(it.uke || "未")}</b>` : ""}</div>
+      <div class="tx">${esc([it.name, it.model].filter(Boolean).join(" ") || "（商品名なし）")}</div>${it.acc || it.damage || (a.aucnet && it.accyn) || it.comment ? `<div class="br">${esc([a.aucnet ? "付属品：" + (it.accyn || "無") + (it.accyn === "有" && it.acc ? "（" + it.acc + "）" : "") : it.acc && "付属：" + it.acc, it.damage, it.comment].filter(Boolean).join("　"))}</div>` : ""}</div>
       <div class="pr">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : "—"}</div></div>`;
   });
   if(usesBox && its.length) h += `<p class="hint">📌＝箱番を指定した商品。指定していない商品は、空いている箱番に自動で入ります（重複しません）。</p>`;
@@ -426,7 +435,13 @@ const ACT = {
   fin: () => { if(!confirm("業者への登録まで完了しましたか？\n「登録済み」に移します。")) return;
     const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "done"; cur.finAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(cur); render(); syncHP(cur); },
   reopen: () => { cur.status = "draft"; markDirty(cur); render(); },
+  toroku: () => { const n = (cur.items || []).length; if(!n){ toast("商品が1件もありません"); return; }
+    const nl = cur.items.filter(i => !String(i.brand || "").trim() || !String(i.shape || "").trim()).length; if(nl && !confirm(`ブランドか形状が空の商品が${nl}点あります。このまま登録を依頼しますか？`)) return;
+    if(!confirm(`${n}点をオークネットに登録するよう依頼しますか？\n（チャットで「オークネット登録して」と送ってください）`)) return;
+    const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "toroku"; cur.torokuAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16);
+    markDirty(cur); render(); toast("オークネット登録待ちにしました。チャットで「オークネット登録して」と送ってください", 4000); },
   pass: () => { const n = (cur.items || []).length; if(!n){ toast("商品が1件もありません"); return; }
+    if(aOf(cur.auction).aucnet){ const nu = cur.items.filter(i => !String(i.uke || "").trim()).length; if(nu && !confirm(`受付番号が未入力の商品が${nu}点あります。このまま祥貴へ渡しますか？`)) return; }
     if(!confirm(`${n}点の入力を終わりにして、祥貴へ渡しますか？\n（rekil.usedclothing@gmail.com にお知らせメールが届きます）`)) return;
     const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "sashine"; cur.passAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16);
     markDirty(cur); render(); toast("祥貴へ渡しました（メールでお知らせします）"); },
@@ -449,8 +464,8 @@ let editingList = null;
 let lDestSel = null;
 function fillDest(){ const a = $("lAuc").value, ds = allDests().filter(d => d.auc === a), others = allDests().filter(d => d.auc !== a);
   const want = lDestSel !== null && lDestSel !== undefined ? lDestSel : (ds[0] ? ds[0].id : "");
-  const o = d => `<option value="${esc(d.id)}">${esc([d.label, d.name].filter(Boolean).join(" ") || "発送先")}</option>`;
-  $("lDest").innerHTML = `<option value="">（なし）</option>` + ds.map(o).join("") + (others.length ? `<optgroup label="その他のヤマト登録先">${others.map(o).join("")}</optgroup>` : "");
+  const o = d => `<option value="${esc(d.id)}">${esc(dName(d))}</option>`;
+  $("lDest").innerHTML = `<option value="">（なし）</option>` + ds.map(o).join("") + (others.length ? `<optgroup label="ほかの発送先">${others.map(o).join("")}</optgroup>` : "");
   $("lDest").value = allDests().find(d => d.id === want) ? want : (ds[0] && lDestSel === null ? ds[0].id : ""); }
 /* 再出品日：カレンダーで複数の日をタップして一括で選ぶ（選ばなければ再出品なし） */
 let relSel = new Set(), calYm = "";
@@ -505,18 +520,20 @@ $("iRank").innerHTML = RANKS.map(r => `<button type="button" data-r="${r}">${r}<
 $("iRank").onclick = e => { const b = e.target.closest("[data-r]"); if(!b) return; rank = rank === b.dataset.r ? "" : b.dataset.r; drawRank(); };
 function drawRank(){ $("iRank").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.r === rank)); }
 $("brands").innerHTML = [...new Set(BRANDS)].map(b => `<option value="${esc(b)}">`).join("");
-const IF = {brand:"iBrand", price:"iPrice", name:"iName", model:"iModel", kanri:"iKanri", line:"iLine", color:"iColor", material:"iMat", serial:"iSerial", acc:"iAcc", damage:"iDmg", hold:"iHold"};
+const IF = {brand:"iBrand", price:"iPrice", name:"iName", model:"iModel", kanri:"iKanri", line:"iLine", color:"iColor", material:"iMat", serial:"iSerial", acc:"iAcc", damage:"iDmg", hold:"iHold", shape:"iShape", comment:"iCmt", accyn:"iAccYN", uke:"iUke"};
 function openItem(i){
   const a = aOf(cur.auction); editIdx = i; const it = i >= 0 ? cur.items[i] : {};
   document.querySelectorAll("#ish [data-f]").forEach(el => el.hidden = !a.fields.includes(el.dataset.f));
-  for(const [k, id] of Object.entries(IF)) $(id).value = it[k] ?? (k === "hold" ? "可" : "");
+  for(const [k, id] of Object.entries(IF)) $(id).value = it[k] ?? (k === "hold" ? "可" : k === "accyn" ? "無" : "");
   $("iBet").checked = !!it.betten; rank = it.rank || ""; drawRank();
   $("iBoxW").hidden = !canFix(a); $("iBox").value = it.box ?? ""; $("iEda").value = it.eda ?? "";
   if(canFix(a)){ const sl = i >= 0 ? assign(cur, cur.items)[i] : assign(cur, (cur.items || []).concat([{}])).slice(-1)[0];
     $("iBox").placeholder = sl.box !== "" ? `自動：${sl.box}` : "自動";
     $("iBoxHint").textContent = (sl.box !== "" ? `今は ${sl.box}-${sl.eda}${sl.fixed ? "（指定）" : "（自動）"}。` : "") + "箱番を入れると、その箱に固定します。空にすると自動に戻ります。同じ箱番・枝番は使えません。"; }
   $("iTitle").textContent = i >= 0 ? `商品 ${i+1}点目` : `商品を追加（${(cur.items||[]).length + 1}点目）`;
-  $("iHint").textContent = a.id === "prime" ? "ブランドは英語で入れればプライムの一覧に自動で合わせます" : a.id.startsWith("eco") ? "商品名には「ブランド 商品名 型番 付属品」の順でまとめて入ります" : "";
+  $("iLineL").textContent = a.aucnet ? "ライン/タイプ（モデル。なければ「その他ライン バッグ」）" : "ライン";
+  $("iAccL").textContent = a.aucnet ? "付属品の内容（有のとき。例：保存袋/箱）" : "付属品（「箱/保存袋」のように）";
+  $("iHint").textContent = a.aucnet ? "メーカー＝ブランド。商品名はオークネットの自動の名前ではなく、ここに入れた名前で登録します。型番があれば型番に。" : a.id === "prime" ? "ブランドは英語で入れればプライムの一覧に自動で合わせます" : a.id.startsWith("eco") ? "商品名には「ブランド 商品名 型番 付属品」の順でまとめて入ります" : "";
   $("iDel").hidden = i < 0; $("iMove").hidden = i < 0; $("iNext").hidden = i >= 0;
   open("ish"); if(i < 0) setTimeout(() => $("iBrand").focus(), 60);
 }
@@ -625,7 +642,7 @@ function openPrint(ls){
       else if(fx && b.box !== ""){ no = `${b.box}-${b.eda}`; if(b.box !== last){ rows += `<tr class="bx"><td colspan="8">箱 ${esc(b.box)}</td></tr>`; last = b.box; } }
       rows += `<tr><td class="c">${n+1}</td><td class="c">${esc(no)}</td><td>${esc(it.brand)}</td><td>${esc([it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}</td>
         <td class="c">${esc(it.rank || "")}</td><td>${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</td><td class="r">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : ""}</td><td>${esc(it.kanri || "")}</td></tr>`; });
-    return `<h2>${dayLabel(L.date)} ${esc(a.name)} 出品リスト</h2><div class="pvm">${its.length}点・指値合計 ${yen(sumOf(L))}円${L.boxes ? "・箱 " + esc(L.boxes) : ""}${L.tracking ? "・追跡番号 " + esc(L.tracking) : ""}${L.due ? "・荷物の締切 " + dayLabel(L.due) : ""}${(L.relist || []).length ? "・再出品日 " + L.relist.map(dayLabel).join("・") : ""}${destOf(L) ? "・発送先 " + esc([destOf(L).label, destOf(L).name].filter(Boolean).join(" ")) : ""}${L.memo ? "・" + esc(L.memo) : ""}</div>
+    return `<h2>${dayLabel(L.date)} ${esc(a.name)} 出品リスト</h2><div class="pvm">${its.length}点・指値合計 ${yen(sumOf(L))}円${L.boxes ? "・箱 " + esc(L.boxes) : ""}${L.tracking ? "・追跡番号 " + esc(L.tracking) : ""}${L.due ? "・荷物の締切 " + dayLabel(L.due) : ""}${(L.relist || []).length ? "・再出品日 " + L.relist.map(dayLabel).join("・") : ""}${destOf(L) ? "・発送先 " + esc(dName(destOf(L))) : ""}${L.memo ? "・" + esc(L.memo) : ""}</div>
       <div class="tw"><table><thead><tr><th>No</th><th>箱-枝</th><th>ブランド</th><th>商品名</th><th>ランク</th><th>付属・ダメージ</th><th>指値</th><th>管理番号</th></tr></thead><tbody>${rows || `<tr><td colspan="8">商品がありません</td></tr>`}</tbody></table></div>`; }).join("");
   box.innerHTML = `<div class="pvbar"><button class="btn" id="pvClose">← 閉じる</button><button class="btn main" id="pvPrint">PDFに保存・印刷</button></div>
     <p class="pvm">「PDFに保存・印刷」→ 印刷画面で「PDFに保存」を選ぶとPDFになります（iPhoneは印刷画面で共有→「ファイルに保存」）。</p>${body || `<p>該当する出品リストがありません。</p>`}`;
@@ -681,17 +698,15 @@ function openLabel(L){
 /* ---- 発送先の登録 ---- */
 let editDest = null;
 function drawDests(){ const ds = allDests();
-  $("dList").innerHTML = ds.length ? AUC.concat([{id: "other", name: "その他（オークネット・ものばんく・返品先など）"}]).map(a => { const x = ds.filter(d => d.auc === a.id); return x.length ? `<div class="boxsep">${esc(a.name)}</div>` + x.map(d => `<div class="dl" data-d="${esc(d.id)}"><b>${esc(d.label || "")} ${esc(d.name || "")}</b>${d.preset ? ` <small class="meta">（ヤマト登録より）</small>` : ""}<div class="meta" style="margin-top:2px">〒${esc(d.zip || "")} ${esc(d.addr || "")}${d.memo ? "<br>" + esc(d.memo) : ""}</div></div>`).join("") : ""; }).join("")
-    : `<p class="hint">まだ登録がありません。「＋ 発送先を追加」から登録してください。</p>`; }
+  $("dList").innerHTML = ds.map((d, n) => `<div class="dl" data-d="${esc(d.id)}"><b>${n + 1}. ${esc(dName(d))}</b>${d.name ? ` <small class="meta">宛名：${esc(d.name)}</small>` : ""}<div class="meta" style="margin-top:2px">${d.addr ? `〒${esc(d.zip || "")} ${esc(d.addr)}` : ""}${d.memo ? (d.addr ? "<br>" : "") + esc(d.memo) : ""}</div></div>`).join(""); }
 $("destBtn").onclick = () => { drawDests(); open("dsh"); };
 $("dList").onclick = e => { const x = e.target.closest("[data-d]"); if(x) openDest(allDests().find(d => d.id === x.dataset.d)); };
-$("dNew").onclick = () => openDest(null);
-function openDest(d){ editDest = d; $("eTitle").textContent = d ? "発送先を直す" : "発送先を追加"; fillAuc($("eAuc"), d ? d.auc : (cur ? cur.auction : "")); $("eAuc").insertAdjacentHTML("beforeend", `<option value="other">その他</option>`); if(d && d.auc === "other") $("eAuc").value = "other";
+function openDest(d){ if(!d) return; editDest = d; $("eTitle").textContent = "発送先を直す：" + dName(d); fillAuc($("eAuc"), d.auc); $("eAuc").disabled = true;
   $("eLabel").value = d ? d.label || "" : ""; $("eName").value = d ? d.name || "" : ""; $("eZip").value = d ? d.zip || "" : ""; $("eTel").value = d ? d.tel || "" : ""; $("eAddr").value = d ? d.addr || "" : ""; $("eMemo").value = d ? d.memo || "" : "";
-  $("eDel").hidden = !d; open("esh"); }
+  $("eDel").hidden = true; open("esh"); }
 $("eSave").onclick = () => { const v = {auc: $("eAuc").value, label: $("eLabel").value.trim(), name: $("eName").value.trim(), zip: $("eZip").value.trim(), tel: $("eTel").value.trim(), addr: $("eAddr").value.trim(), memo: $("eMemo").value.trim()};
-  if(!v.name && !v.addr){ toast("宛名か住所を入れてください"); return; }
-  const c = cfg(); if(editDest && editDest.preset) c.dests.push({id: editDest.id, ...v}); else if(editDest) Object.assign(c.dests.find(d => d.id === editDest.id) || editDest, v); else c.dests.push({id: "D" + Date.now().toString(36), ...v});
+  if(!v.label) v.label = editDest.label;
+  const c = cfg(); c.dests = c.dests.filter(d => d.id !== editDest.id); c.dests.push({id: editDest.id, ...v});
   markDirty(c); close("esh"); drawDests(); if(cur) render(); toast("発送先を保存しました"); };
 $("eDel").onclick = () => { if(!editDest || !confirm("この発送先を削除しますか？")) return; const c = cfg(); c.dests = c.dests.filter(d => d.id !== editDest.id); if(editDest.id.startsWith("Y_")) c.hideDests = [...new Set([...(c.hideDests || []), editDest.id])]; markDirty(c); close("esh"); drawDests(); if(cur) render(); };
 

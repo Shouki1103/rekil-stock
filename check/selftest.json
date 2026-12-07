@@ -1,6 +1,6 @@
 {
- "at": "2026-12-07 12:17",
- "total": 47,
+ "at": "2026-12-07 22:38",
+ "total": 48,
  "ng": 0,
  "apps": [
   {
@@ -36,6 +36,12 @@
   {
    "app": "check",
    "title": "アプリの動作チェック",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "claude",
+   "title": "",
    "ok": true,
    "errors": []
   },
