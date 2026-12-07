@@ -23,6 +23,14 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 h1{font-size:18px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 h1 small{font-size:12px;color:var(--sub);font-weight:400;display:flex;align-items:center;gap:6px}
 .tabs{display:flex;gap:6px}
+.rcal{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:8px;user-select:none}
+.rcal .rh{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-weight:700}
+.rcal .rh button{background:none;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:4px 12px;font-size:16px;cursor:pointer}
+.rcal .rg{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
+.rcal .rw{font-size:11px;color:var(--sub)}.rcal .rw.su{color:#ff8a80}.rcal .rw.sa{color:#82b1ff}
+.rcal .rd{padding:9px 0;border-radius:8px;cursor:pointer;font-size:14px;border:1px solid transparent}
+.rcal .rd.off{color:#555;cursor:default}.rcal .rd.kai{border-color:var(--warn);color:var(--warn)}
+.rcal .rd.on{background:var(--acc);color:#fff;font-weight:700}.rcal .rd.td{text-decoration:underline}
 .due{font-weight:700}.due.near{color:var(--danger)}.due.ok{color:var(--warn)}
 .dest{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;font-size:14px;line-height:1.6}
 .dest b{font-size:15px}.dl{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px;cursor:pointer;background:var(--field)}
@@ -128,8 +136,9 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div id="lBoxW"><label id="lBoxL">箱番</label><input id="lBox" autocomplete="off"></div>
   <div id="lTrW"><label>配送業者の追跡番号（必須）</label><input id="lTr" inputmode="numeric" autocomplete="off" placeholder="あとから入れてもOK"></div>
   <div id="lArW"><label>販売希望エリア</label><select id="lAr"><option>関東</option><option>関西</option></select></div>
-  <label>再出品（流れた商品を出し直す）</label><select id="lRN"></select>
-  <div id="lRMan" hidden><div class="two"><div><input type="date" id="lR1"></div><div><input type="date" id="lR2"></div><div><input type="date" id="lR3"></div></div></div>
+  <label>再出品日（流れた商品を出し直す日。選ばなければ再出品なし）</label>
+  <div class="rcal" id="rCal"></div>
+  <div class="hint" id="rSel"></div>
   <p class="hint" id="lRHint"></p>
   <label>荷物の用意の締切（この日までに荷物を用意。5日前からホームとメールでお知らせ）</label><input type="date" id="lDue">
   <label>発送先</label><select id="lDest"></select><p class="hint">発送先は右上の「📦 発送先」で業者ごとに登録できます。</p>
@@ -231,7 +240,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-11";
+const APP_VERSION = "2026-12-07-20";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -443,38 +452,43 @@ function fillDest(){ const a = $("lAuc").value, ds = allDests().filter(d => d.au
   const o = d => `<option value="${esc(d.id)}">${esc([d.label, d.name].filter(Boolean).join(" ") || "発送先")}</option>`;
   $("lDest").innerHTML = `<option value="">（なし）</option>` + ds.map(o).join("") + (others.length ? `<optgroup label="その他のヤマト登録先">${others.map(o).join("")}</optgroup>` : "");
   $("lDest").value = allDests().find(d => d.id === want) ? want : (ds[0] && lDestSel === null ? ds[0].id : ""); }
-function relistRule(a){ return a.relist || {every: 7, max: 2}; }
-function relistOf(a, date, n){ const r = relistRule(a); if(!date) return []; return Array.from({length: n === undefined ? r.max : n}, (_, i) => new Date(Date.parse(date + "T00:00:00Z") + (i+1) * r.every * 864e5).toISOString().slice(0,10)); }
-/* 再出品は1回選ぶだけ：開催日から自動で日付が決まる。違う日のときだけ「日付を直接入れる」 */
-function fillRelist(want){ const a = aOf($("lAuc").value), d = $("lDate").value, r = relistRule(a), sel = $("lRN"), prev = want !== undefined ? want : sel.value; let h = `<option value="0">再出品しない</option>`;
-  for(let n = 1; n <= r.max; n++){ const ds = relistOf(a, d, n); h += `<option value="${n}">${n}回${a.relist && n === r.max ? "（全部）" : ""}${ds.length ? "：" + ds.map(dayLabel).join("・") : `（${r.every}日ごと）`}</option>`; }
-  sel.innerHTML = h + `<option value="m">日付を直接入れる</option>`;
-  sel.value = prev && [...sel.options].some(o => o.value === prev) ? prev : (a.relist ? String(r.max) : "0");
-  $("lRMan").hidden = sel.value !== "m";
-  $("lRHint").textContent = a.relist ? `${a.name}は流れた商品を${r.every}日ごとに最大${r.max}回まで再出品できます。開催日を入れると日付が自動で決まります。` : "再出品できるときだけ選んでください（毎週の日付で入ります。違う日なら「日付を直接入れる」）。"; }
-function relistPick(L){ const a = aOf(L.auction), rl = L.relist || []; if(!rl.length) return "0";
-  const ok = rl.join() === relistOf(a, L.date, rl.length).join() && rl.length <= relistRule(a).max; return ok ? String(rl.length) : "m"; }
-function syncListForm(want){ const a = aOf($("lAuc").value); fillDest(); fillRelist(want);
+/* 再出品日：カレンダーで複数の日をタップして一括で選ぶ（選ばなければ再出品なし） */
+let relSel = new Set(), calYm = "";
+const ymOf = d => d.slice(0,7), addMonth = (ym, n) => { const [y, m] = ym.split("-").map(Number); const t = new Date(Date.UTC(y, m - 1 + n, 1)); return t.toISOString().slice(0,7); };
+function drawCal(){
+  const kai = $("lDate").value, t = today(); if(!calYm) calYm = ymOf(kai || t);
+  const [y, m] = calYm.split("-").map(Number), first = new Date(Date.UTC(y, m - 1, 1)).getUTCDay(), days = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  let h = `<div class="rh"><button type="button" data-cm="-1">‹</button><span>${y}年${m}月</span><button type="button" data-cm="1">›</button></div><div class="rg">` +
+    "日月火水木金土".split("").map((w, i) => `<div class="rw ${i === 0 ? "su" : i === 6 ? "sa" : ""}">${w}</div>`).join("") + "<div></div>".repeat(first);
+  for(let d = 1; d <= days; d++){ const iso = `${calYm}-${String(d).padStart(2, "0")}`, off = kai && iso <= kai;
+    h += `<div class="rd ${relSel.has(iso) ? "on" : ""} ${off ? "off" : ""} ${iso === kai ? "kai" : ""} ${iso === t ? "td" : ""}" ${off ? "" : `data-rd="${iso}"`}>${d}</div>`; }
+  $("rCal").innerHTML = h + "</div>";
+  const ls = [...relSel].sort();
+  $("rSel").innerHTML = ls.length ? `🔁 再出品 ${ls.length}回：${ls.map(dayLabel).join("・")}　<a href="#" id="rClr" style="color:var(--acc)">全部はずす</a>` : "再出品なし（再出品する日だけタップしてください。開催日は黄色の枠）";
+  const a = aOf($("lAuc").value);
+  $("lRHint").textContent = a.relist ? `${a.name}は流れた商品を${a.relist.every}日ごとに最大${a.relist.max}回まで再出品できます。` : "";
+}
+$("rCal").addEventListener("click", e => { const c = e.target.closest("[data-cm]"); if(c){ calYm = addMonth(calYm, +c.dataset.cm); drawCal(); return; }
+  const d = e.target.closest("[data-rd]"); if(!d) return; const v = d.dataset.rd; relSel.has(v) ? relSel.delete(v) : relSel.add(v); drawCal(); });
+$("rSel").addEventListener("click", e => { if(e.target.id === "rClr"){ e.preventDefault(); relSel.clear(); drawCal(); } });
+function syncListForm(){ const a = aOf($("lAuc").value); fillDest(); drawCal();
   $("lBoxW").hidden = !a.boxes; $("lBoxL").textContent = a.boxes || ""; $("lBox").placeholder = (a.boxes || "").replace(/^.*例：|）$/g, "");
   $("lTrW").hidden = !a.tracking; $("lArW").hidden = !a.area; $("lNote").textContent = a.note || ""; }
 function openList(L){
   editingList = L; $("lTitle").textContent = L ? "リストの設定" : "新しい出品リスト";
   let last = ""; try{ last = localStorage.getItem("shuppin-lastAuc") || ""; }catch(_){}
   fillAuc($("lAuc"), L ? L.auction : last); $("lDate").value = L ? L.date || "" : "";
-  $("lBox").value = L ? L.boxes || "" : ""; $("lTr").value = L ? L.tracking || "" : ""; $("lAr").value = L ? L.area || "関東" : "関東"; $("lMemo").value = L ? L.memo || "" : ""; $("lDue").value = L ? L.due || "" : ""; ["lR1","lR2","lR3"].forEach((id, i) => $(id).value = L && L.relist ? L.relist[i] || "" : ""); lDestSel = L && L.dest ? L.dest : null;
-  $("lRN").value = ""; syncListForm(L ? relistPick(L) : undefined); open("lsh");
+  $("lBox").value = L ? L.boxes || "" : ""; $("lTr").value = L ? L.tracking || "" : ""; $("lAr").value = L ? L.area || "関東" : "関東"; $("lMemo").value = L ? L.memo || "" : ""; $("lDue").value = L ? L.due || "" : ""; relSel = new Set(L && L.relist ? L.relist : []); calYm = ""; lDestSel = L && L.dest ? L.dest : null;
+  syncListForm(); open("lsh");
 }
-$("lAuc").onchange = () => { lDestSel = null; $("lRN").value = ""; syncListForm(); };
-$("lDate").onchange = () => fillRelist($("lRN").value);
-$("lRN").onchange = () => { const v = $("lRN").value; $("lRMan").hidden = v !== "m";
-  if(v === "m" && !["lR1","lR2","lR3"].some(id => $(id).value)){ const r = relistOf(aOf($("lAuc").value), $("lDate").value); ["lR1","lR2","lR3"].forEach((id, i) => $(id).value = r[i] || ""); } };
+$("lAuc").onchange = () => { lDestSel = null; syncListForm(); };
+$("lDate").onchange = () => { const k = $("lDate").value; if(k){ calYm = ymOf(k); [...relSel].forEach(d => { if(d <= k) relSel.delete(d); }); } drawCal(); };
 $("lReq").onclick = () => saveList(true);
 $("lSave").onclick = () => saveList(false);
 function reqStamp(L){ const d = new Date(Date.now()+9*3600e3).toISOString(); L.reqId = String(Date.now()); L.reqAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); if(L.status !== "done") L.status = "draft"; }
 function saveList(req){
   const v = {auction: $("lAuc").value, date: $("lDate").value, boxes: $("lBox").value.trim(), tracking: $("lTr").value.trim(), area: $("lAr").value, memo: $("lMemo").value.trim(), due: $("lDue").value, dest: $("lDest").value,
-    relist: $("lRN").value === "m" ? [...new Set(["lR1","lR2","lR3"].map(id => $(id).value).filter(Boolean))].sort() : relistOf(aOf($("lAuc").value), $("lDate").value, +$("lRN").value || 0)};
-  if($("lRN").value !== "0" && $("lRN").value !== "m" && !$("lDate").value){ toast("再出品の日付は開催日から決まります。先に開催日を入れてください"); return; }
+    relist: [...relSel].sort()};
   if(v.relist.some(d => v.date && d <= v.date)){ toast("再出品日は開催日より後の日にしてください"); return; }
   if(!v.date && !confirm("開催日が空です。このまま保存しますか？")) return;
   try{ localStorage.setItem("shuppin-lastAuc", v.auction); }catch(_){}
