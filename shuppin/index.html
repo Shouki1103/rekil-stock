@@ -149,7 +149,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="rcal" id="rCal"></div>
   <div class="hint" id="rSel"></div>
   <p class="hint" id="lRHint"></p>
-  <label>荷物の用意の締切（この日までに荷物を用意。5日前からホームとメールでお知らせ）</label><input type="date" id="lDue">
+  <label>出品商品の着荷締切（この日までに業者へ着くように。5日前からホームとメールでお知らせ）</label><input type="date" id="lDue">
   <label>発送先</label><select id="lDest"></select><p class="hint">発送先は右上の「📦 発送先」で業者ごとに登録できます。</p>
   <label>メモ・依頼内容（俊輔への依頼メールにも入ります）</label><input id="lMemo" autocomplete="off" placeholder="例：1Fラックの赤札の分">
   <div class="foot"><button class="btn" data-close>キャンセル</button><button class="btn" id="lSave">保存</button><button class="btn main" id="lReq">保存して俊輔に依頼</button></div>
@@ -263,7 +263,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-08-2";
+const APP_VERSION = "2026-12-08-3";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -277,10 +277,10 @@ const boxList = L => String(L.boxes || "").normalize("NFKC").split(/[\s,、・\/
 /* 状態：作成中（俊輔が入力）→ 指値待ち（祥貴が指値を入れる）→ 登録済み */
 const ST_NAME = {draft: "作成中（俊輔）", sashine: "指値待ち（祥貴）", done: "登録済み"};
 const stOf = l => l.status === "done" ? "done" : l.status === "sashine" ? "sashine" : "draft";
-/* 荷物の締切：あと何日か。5日前から目立たせる */
+/* 出品商品の着荷締切：あと何日か。5日前から目立たせる */
 const daysTo = d => Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(today() + "T00:00:00Z")) / 864e5);
 function dueTxt(L){ if(!L.due) return ""; const n = daysTo(L.due), near = L.status !== "done" && n <= 5;
-  return `<span class="due ${near ? "near" : "ok"}">📦 荷物の締切 ${dayLabel(L.due)}${L.status === "done" ? "" : n < 0 ? `（${-n}日過ぎています）` : n === 0 ? "（今日）" : `（あと${n}日）`}</span>`; }
+  return `<span class="due ${near ? "near" : "ok"}">📦 着荷締切 ${dayLabel(L.due)}${L.status === "done" ? "" : n < 0 ? `（${-n}日過ぎています）` : n === 0 ? "（今日）" : `（あと${n}日）`}</span>`; }
 /* ヤマトB2クラウドのお届け先マスタに登録済みの発送先（2026-12-07 取り込み）。
    画面に出すときだけ足す（保存データは書き換えない）。直す・消すと設定行に保存され、そちらが優先される */
 /* 発送先は代表の指定どおり15件（2026-12-07）。label＝一覧に出る名前、name＝荷札に印刷する宛名 */
@@ -761,7 +761,7 @@ function openPrint(ls){
       else if(fx && b.box !== ""){ no = `${b.box}-${b.eda}`; if(b.box !== last){ rows += `<tr class="bx"><td colspan="8">箱 ${esc(b.box)}</td></tr>`; last = b.box; } }
       rows += `<tr><td class="c">${n+1}</td><td class="c">${esc(no)}</td><td>${esc(it.brand)}</td><td>${esc([it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}</td>
         <td class="c">${esc(it.rank || "")}</td><td>${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</td><td class="r">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : ""}</td><td>${esc(it.kanri || "")}</td></tr>`; });
-    return `<h2>${dayLabel(L.date)} ${esc(a.name)} 出品リスト</h2><div class="pvm">${its.length}点・指値合計 ${yen(sumOf(L))}円${L.boxes ? "・箱 " + esc(L.boxes) : ""}${L.tracking ? "・追跡番号 " + esc(L.tracking) : ""}${L.due ? "・荷物の締切 " + dayLabel(L.due) : ""}${(L.relist || []).length ? "・再出品日 " + L.relist.map(dayLabel).join("・") : ""}${destOf(L) ? "・発送先 " + esc(dName(destOf(L))) : ""}${L.memo ? "・" + esc(L.memo) : ""}</div>
+    return `<h2>${dayLabel(L.date)} ${esc(a.name)} 出品リスト</h2><div class="pvm">${its.length}点・指値合計 ${yen(sumOf(L))}円${L.boxes ? "・箱 " + esc(L.boxes) : ""}${L.tracking ? "・追跡番号 " + esc(L.tracking) : ""}${L.due ? "・着荷締切 " + dayLabel(L.due) : ""}${(L.relist || []).length ? "・再出品日 " + L.relist.map(dayLabel).join("・") : ""}${destOf(L) ? "・発送先 " + esc(dName(destOf(L))) : ""}${L.memo ? "・" + esc(L.memo) : ""}</div>
       <div class="tw"><table><thead><tr><th>No</th><th>箱-枝</th><th>ブランド</th><th>商品名</th><th>ランク</th><th>付属・ダメージ</th><th>指値</th><th>管理番号</th></tr></thead><tbody>${rows || `<tr><td colspan="8">商品がありません</td></tr>`}</tbody></table></div>`; }).join("");
   box.innerHTML = `<div class="pvbar"><button class="btn" id="pvClose">← 閉じる</button><button class="btn main" id="pvPrint">PDFに保存・印刷</button></div>
     <p class="pvm">「PDFに保存・印刷」→ 印刷画面で「PDFに保存」を選ぶとPDFになります（iPhoneは印刷画面で共有→「ファイルに保存」）。</p>${body || `<p>該当する出品リストがありません。</p>`}`;
@@ -829,6 +829,8 @@ $("eSave").onclick = () => { const v = {auc: $("eAuc").value, label: $("eLabel")
   markDirty(c); close("esh"); drawDests(); if(cur) render(); toast("発送先を保存しました"); };
 $("eDel").onclick = () => { if(!editDest || !confirm("この発送先を削除しますか？")) return; const c = cfg(); c.dests = c.dests.filter(d => d.id !== editDest.id); if(editDest.id.startsWith("Y_")) c.hideDests = [...new Set([...(c.hideDests || []), editDest.id])]; markDirty(c); close("esh"); drawDests(); if(cur) render(); };
 
+/* 日付の欄は、カレンダーのアイコンだけでなく欄のどこを押してもカレンダーを出す */
+document.addEventListener("click", e => { const d = e.target.closest('input[type="date"]'); if(d && d.showPicker){ try{ d.showPicker(); }catch(_){} } });
 /* ---- 更新チェック ---- */
 async function checkUpdate(){ try{ const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}); const t = await r.text(); const m = t.match(/const APP_VERSION = "([^"]+)"/);
   if(m && m[1] !== APP_VERSION){ if(busy || anyOpen() || dirty.size || !$("pv").hidden){ setTimeout(checkUpdate, 4000); return; } location.replace(location.pathname + "?v=" + encodeURIComponent(m[1])); } }catch(_){} }

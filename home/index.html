@@ -443,10 +443,10 @@ const SRC = {
     const all = ((j.data||{}).lists||[]).filter(l=>l.status!=="done" && (l.items||[]).length);
     const nm = l=>{const d=l.date?l.date.slice(5).replace("-","/").replace(/^0/,""):"日付なし";return d+" "+((l.aucName||{jds:"JDS【新宿】",jds_osaka:"JDS【大阪】",jwa:"JWA",apre:"アプレ",prime:"プライム",ecooku:"エコオク【ブランド】",ecotre:"エコトレ【道具】",auknet:"オークネット"}[l.auction]||l.auction))};
     const sa = all.filter(l=>l.status==="sashine"), tr = all.filter(l=>l.status==="toroku"), dr = all.filter(l=>l.status!=="sashine" && l.status!=="toroku"), items = [];
-    /* 荷物の用意の締切：5日前から（登録済みにするまで） */
+    /* 出品商品の着荷締切：5日前から（登録済みにするまで） */
     const t0 = Date.parse(new Date(Date.now()+9*3600e3).toISOString().slice(0,10)+"T00:00:00Z");
     const dueSoon = ((j.data||{}).lists||[]).filter(l=>l.id!=="__cfg" && l.status!=="done" && l.due && (Date.parse(l.due+"T00:00:00Z")-t0)/864e5 <= 5).sort((a,b)=>a.due.localeCompare(b.due));
-    dueSoon.forEach(l=>{ const n = Math.round((Date.parse(l.due+"T00:00:00Z")-t0)/864e5); items.push({t:"📦 荷物の用意の締切："+nm(l)+"（締切 "+l.due.slice(5).replace("-","/").replace(/^0/,"")+"）", v: n<0?`${-n}日過ぎ`:n===0?"今日":`あと${n}日`, u:"../shuppin/?open="+encodeURIComponent(l.id)}); });
+    dueSoon.forEach(l=>{ const n = Math.round((Date.parse(l.due+"T00:00:00Z")-t0)/864e5); items.push({t:"📦 出品商品の着荷締切："+nm(l)+"（締切 "+l.due.slice(5).replace("-","/").replace(/^0/,"")+"）", v: n<0?`${-n}日過ぎ`:n===0?"今日":`あと${n}日`, u:"../shuppin/?open="+encodeURIComponent(l.id)}); });
     if(tr.length) items.push({t:"オークネット登録待ち・Claude（"+tr.map(nm).join("・")+"）チャットで「オークネット登録して」", v:`${tr.length}件`, u:"../shuppin/"});
     if(sa.length) items.push({t:"出品リストの指値入力待ち・祥貴（"+sa.map(nm).join("・")+"）", v:`${sa.length}件`, u:"../shuppin/"});
     if(dr.length) items.push({t:"出品リストの作成中・俊輔（"+dr.map(nm).join("・")+"）", v:`${dr.length}件`, u:"../shuppin/"});
