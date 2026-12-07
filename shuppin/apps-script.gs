@@ -16,6 +16,10 @@ function doPost(e){
   const pass = PropertiesService.getScriptProperties().getProperty("PASSCODE");
   if(!pass) return out({ok:false, error:"passcode_not_set"});
   if(String(p.pass || "") !== String(pass)) return out({ok:false, error:"passcode"});
+  /* 写真（商品ごとに1枚。売上入力のときに見分けるため。Googleドライブの「ReKiL 出品データ 写真」フォルダに保存） */
+  if(p.action === "photo"){ try{ const f = photoFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(p.image), "image/jpeg", "shuppin_" + Date.now() + ".jpg"));
+      f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); return out({ok:true, result:{id: f.getId()}}); }catch(err){ return out({ok:false, error:String(err && err.message || err)}); } }
+  if(p.action === "delphoto"){ try{ if(p.id) DriveApp.getFileById(String(p.id)).setTrashed(true); }catch(_){} return out({ok:true}); }
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try{
     const ss = book_(); const ls = sheet_(ss, "リスト", LIST_HEAD), is = sheet_(ss, "商品", ITEM_HEAD);
@@ -28,6 +32,11 @@ function doPost(e){
 }
 function doGet(){ return out({ok:true, app:"ReKiL 出品データ"}); }
 
+function photoFolder_(){
+  const pr = PropertiesService.getScriptProperties(); const id = pr.getProperty("PHOTO_FOLDER");
+  if(id){ try{ return DriveApp.getFolderById(id); }catch(_){} }
+  const f = DriveApp.createFolder("ReKiL 出品データ 写真"); pr.setProperty("PHOTO_FOLDER", f.getId()); return f;
+}
 function book_(){
   const pr = PropertiesService.getScriptProperties(); let id = pr.getProperty("SHEET_ID");
   if(id){ try{ return SpreadsheetApp.openById(id); }catch(_){} }
