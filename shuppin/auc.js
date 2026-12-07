@@ -51,12 +51,15 @@ function primeBrand(b){
 const AUC = [
   { id: "jds", name: "JDS【新宿】", hp: "JDS", file: "tpl/jds.xlsx", ext: "xlsx", sheet: "出品商品_テンプレート", first: 2,
     clear: [["出品商品_テンプレート", "A", "Z", 2, 2000]],
-    fields: ["rank", "model", "acc", "damage", "kanri"], boxes: "箱番（予約した番号。例：231,233）",
+    fields: ["rank", "model", "acc", "damage", "kanri", "betten"], boxes: "箱番（予約した番号。例：231,233）",
+    /* 商品状態はプルダウン（JDSの区分） */
+    ranks: [["N","新品・未使用品"],["NR","展示新品"],["S","新品同様"],["SA","数回程度の使用感"],["A","コンディションの良い中古品"],["AB","AとBの中間程度の中古品"],["B","使用感の多い中古品"],["BC","ジャンク品"]],
+    betten: "高額商品などで別展示を希望する（備考に「別展示希望」と入ります）",
     mail: "", subject: L => `${md(L.date)}開催分 出品リスト`,
     send: {url: "https://auc.luce-inter.jp/itemlist/", label: "JDSの出品リストページを開く", how: "ダウンロードしたファイルを、JDSの出品リストページからアップロードしてください。"},
-    note: "品名にダメージ（破れ・ひび割れ・金具不良など）を書かないと返品対象になることがあります。売り切りは指値0。",
-    row: (it, i, L, b) => { return { A: 1062, C: b.box, D: b.eda, G: S(it.brand).toUpperCase() || (it.set ? "SET" : ""),
-      H: join(it.name, it.model, accTxt(it.acc), it.damage), I: S(it.rank), S: num(it.price), U: S(it.kanri) }; } },
+    note: "出品者ID 1062 は自動で入ります。箱番1つに枝番1〜10。品名にダメージ（破れ・ひび割れ・金具不良など）を書かないと返品対象になることがあります。売り切りは指値0。",
+    row: (it, i, L, b) => { return { A: 1062, C: b.box, D: b.eda, G: S(it.brand) || (it.set ? "SET" : ""),
+      H: join(it.name, it.model, accTxt(it.acc), it.damage), I: S(it.rank), S: num(it.price), U: S(it.kanri), V: it.betten ? "別展示希望" : "" }; } },
 
   { id: "jwa", name: "JWA", hp: "JWAオークション", file: "tpl/jwa.xlsx", ext: "xlsx", sheet: "データ用", first: 7,
     clear: [["データ用", "A", "Q", 7, 2000]],

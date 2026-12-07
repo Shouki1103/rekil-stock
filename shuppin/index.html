@@ -174,7 +174,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div id="iBoxW"><div class="two"><div><label>箱番</label><input id="iBox" autocomplete="off" inputmode="numeric"></div>
     <div style="flex:.6"><label>枝番（1〜10）</label><input id="iEda" autocomplete="off" inputmode="numeric" placeholder="空いている番号"></div></div>
     <p class="hint" id="iBoxHint"></p></div>
-  <div data-f="rank"><label>ランク</label><div class="ranks" id="iRank"></div></div>
+  <div data-f="rank"><label id="iRankL">ランク</label><div class="ranks" id="iRank"></div><select id="iRankSel" hidden></select></div>
   <div class="two"><div data-f="model"><label>型番・品番</label><input id="iModel" autocomplete="off"></div>
     <div data-f="kanri"><label>管理番号</label><input id="iKanri" autocomplete="off"></div></div>
   <div data-f="uke"><label>オークネット受付番号（登録後にClaudeが入れます）</label><input id="iUke" autocomplete="off" inputmode="numeric" placeholder="898-12345"></div>
@@ -188,7 +188,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div data-f="comment"><label>セールスコメント（追加の記載事項があれば）</label><textarea id="iCmt" rows="2" autocomplete="off"></textarea></div>
   <div data-f="damage"><label>ダメージ・備考</label><input id="iDmg" autocomplete="off" placeholder="角スレ 破れ 金具不良 など"></div>
   <div data-f="hold"><label>保留交渉</label><select id="iHold"><option>可</option><option>否</option></select></div>
-  <label class="chk" data-f="betten"><input type="checkbox" id="iBet">別展を希望する</label>
+  <label class="chk" data-f="betten"><input type="checkbox" id="iBet"><span id="iBetL">別展を希望する</span></label>
   <div class="foot">
     <button class="btn del" id="iDel" hidden>削除</button>
     <button class="btn" data-close>閉じる</button>
@@ -280,11 +280,11 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-07-31"></script>
-<script src="auc.js?v=2026-12-07-31"></script>
+<script src="auc.js?v=2026-12-08-14"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-08-13";
+const APP_VERSION = "2026-12-08-14";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -605,7 +605,7 @@ function renderDetail(){
     else if(usesBox){ const b = slots[i]; if(b.box !== "") no = `<b>${esc(b.box)}</b>${b.eda}${b.fixed ? "📌" : ""}`;
       if(boxList(L).length && b.box !== lastBox){ const c = slots.filter(x => x.box === b.box).length; h += `<div class="boxsep">${b.box === "" ? "箱番なし" : `箱 ${esc(b.box)}`}（${c}点）</div>`; lastBox = b.box; } }
     const ng = !String(it.brand || "").trim() || (a.noXl ? a.aucnet && !String(it.uke || "").trim() && L.status === "toroku" : !pnum(it.price));
-    h += `<div class="it ${ng ? "ng" : ""}" data-it="${i}"><div class="no">${no}</div>${phBox(i, it)}<div class="bd"><div class="br">${esc(it.brand || "ブランド未入力")}${it.rank ? "・" + esc(it.rank) : ""}${a.aucnet ? [it.line, it.shape].filter(Boolean).map(x => "・" + esc(x)).join("") : ""}${it.kanri ? "・" + esc(it.kanri) : ""}${a.aucnet ? `　<b style="white-space:nowrap;color:${it.uke ? "var(--done)" : "var(--warn)"}">受付 ${esc(it.uke || "未")}</b>` : ""}</div>
+    h += `<div class="it ${ng ? "ng" : ""}" data-it="${i}"><div class="no">${no}</div>${phBox(i, it)}<div class="bd"><div class="br">${esc(it.brand || "ブランド未入力")}${it.rank ? "・" + esc(it.rank) : ""}${it.betten ? "・別展示" : ""}${a.aucnet ? [it.line, it.shape].filter(Boolean).map(x => "・" + esc(x)).join("") : ""}${it.kanri ? "・" + esc(it.kanri) : ""}${a.aucnet ? `　<b style="white-space:nowrap;color:${it.uke ? "var(--done)" : "var(--warn)"}">受付 ${esc(it.uke || "未")}</b>` : ""}</div>
       <div class="tx">${esc([it.name, it.model].filter(Boolean).join(" ") || "（商品名なし）")}</div>${it.acc || it.damage || (a.aucnet && it.accyn) || it.comment ? `<div class="br">${esc([a.aucnet ? "付属品：" + (it.accyn || "無") + (it.accyn === "有" && it.acc ? "（" + it.acc + "）" : "") : it.acc && "付属：" + it.acc, it.damage, it.comment].filter(Boolean).join("　"))}</div>` : ""}</div>
       <div class="pr">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : "—"}</div></div>`;
   });
@@ -720,6 +720,10 @@ function openItem(i){
   document.querySelectorAll("#ish [data-f]").forEach(el => el.hidden = !a.fields.includes(el.dataset.f));
   for(const [k, id] of Object.entries(IF)) $(id).value = it[k] ?? (k === "hold" ? "可" : k === "accyn" ? "無" : "");
   $("iBet").checked = !!it.betten; rank = it.rank || ""; drawRank();
+  /* 商品状態の選び方：オークションに区分の一覧があればプルダウン */
+  const rk = a.ranks; $("iRank").hidden = !!rk; $("iRankSel").hidden = !rk; $("iRankL").textContent = rk ? "商品状態" : "ランク";
+  if(rk){ $("iRankSel").innerHTML = `<option value="">選んでください</option>` + rk.map(([c, t]) => `<option value="${c}">${c}＝${t}</option>`).join("") + (rank && !rk.some(r => r[0] === rank) ? `<option value="${esc(rank)}">${esc(rank)}</option>` : ""); $("iRankSel").value = rank; }
+  $("iBetL").textContent = a.betten || "別展を希望する";
   $("iBoxW").hidden = !canFix(a); $("iBox").value = it.box ?? ""; $("iEda").value = it.eda ?? "";
   if(canFix(a)){ const sl = i >= 0 ? assign(cur, cur.items)[i] : assign(cur, (cur.items || []).concat([{}])).slice(-1)[0];
     $("iBox").placeholder = sl.box !== "" ? `自動：${sl.box}` : "自動";
@@ -733,7 +737,7 @@ function openItem(i){
   open("ish"); if(i < 0) setTimeout(() => $("iBrand").focus(), 60);
 }
 function readItem(){ const o = {}; for(const [k, id] of Object.entries(IF)) o[k] = $(id).value.trim();
-  if(o.price) o.price = String(pnum(o.price)); o.rank = rank; o.betten = $("iBet").checked;
+  if(o.price) o.price = String(pnum(o.price)); o.rank = !$("iRankSel").hidden ? $("iRankSel").value : rank; o.betten = $("iBet").checked;
   if(canFix(aOf(cur.auction))){ o.box = String(boxVal($("iBox").value)); o.eda = String($("iEda").value).normalize("NFKC").replace(/\D/g, ""); } return o; }
 /* 箱番の確認：重複しないように。枝番が空なら空いている番号を入れる。問題があれば文言を返す */
 function fixSlot(o, self){
