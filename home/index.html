@@ -66,21 +66,30 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-
 .qbox{display:flex;gap:6px;margin-bottom:6px}.qbox input{flex:1;font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 12px}
 .news{display:block;font-size:12px;color:var(--muted);text-decoration:none;padding:2px 2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.news b{color:var(--accent);font-weight:700;margin-right:6px}
 .warnline{font-size:12px;color:var(--muted);padding:6px 0 0;border-top:1px solid var(--line);margin-top:4px}
-/* PCで開いたとき（横幅900px以上）はPC向けの配置：左に今日やること等、右にアプリを広く並べる */
+/* PCで開いたとき（横幅900px以上）はPC向けの配置：左に今日やること等、右にグループごとのカードでアプリを並べる */
 @media (min-width:900px){
-main{padding:16px max(24px,calc((100% - 1320px)/2)) 32px}
-.tabs{padding:10px max(24px,calc((100% - 1320px)/2)) 0}.tabs button{flex:0 0 160px}
-#vApps:not([hidden]){display:grid;grid-template-columns:minmax(340px,400px) minmax(0,1fr);gap:24px;align-items:start}
-#vApps .side{position:sticky;top:0;max-height:calc(100vh - 140px);overflow-y:auto;overscroll-behavior:contain;padding-right:2px}
-#vApps .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
-#groups>h3:first-child{margin-top:2px}
-.grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:18px 10px}
+body{font-size:16px}
+header{padding:14px max(24px,calc((100% - 1360px)/2))}
+.brand{font-size:20px}
+main{padding:18px max(24px,calc((100% - 1360px)/2)) 40px}
+.tabs{padding:12px max(24px,calc((100% - 1360px)/2)) 0}.tabs button{flex:0 0 170px;font-size:15px;min-height:40px}
+#vApps:not([hidden]){display:grid;grid-template-columns:minmax(360px,420px) minmax(0,1fr);gap:28px;align-items:start}
+#vApps .side{position:sticky;top:0;max-height:calc(100vh - 150px);overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
+#vApps .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpis a{padding:10px 12px}.kpis span{font-size:12px}.kpis b{font-size:18px}
+.todo{padding:14px 16px;margin-bottom:10px;border-radius:14px}
+.todo h2{font-size:15px;color:var(--fg)}
+.todo a,.tk,.lk .t b,.wli{font-size:15px}.todo a{padding:8px 0}
+#groups.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:18px;align-items:start}
+.gcard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px 18px}
+.gcard h3{margin:0 0 14px;font-size:15px;color:var(--fg);border-left:4px solid var(--accent);padding-left:8px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:18px 8px}
+.app{padding:6px 2px;border-radius:12px;transition:background .12s}
+a.app:hover{background:#ffffff10}
 .app img,.app .ph,.fold{width:64px;height:64px}.fold img,.fold span{width:100%;height:100%}
-.app span.n{font-size:12.5px}
+#groups .app span.n{font-size:13px!important;letter-spacing:0!important;white-space:normal;line-height:1.3;max-width:100%}
 .badge{left:calc(50% + 18px)}
 .hbtn{left:calc(50% - 42px)}
-.todo a,.tk,.lk .t b{font-size:14.5px}
-#links{columns:2 420px;column-gap:18px}#links>*{break-inside:avoid}
+#links{columns:2 440px;column-gap:20px}#links>*{break-inside:avoid}
 #fsheet .box{width:min(560px,100%)}
 }
 </style>
@@ -154,9 +163,10 @@ const items = {};
 function render(){
   const A = allApps(), gs = groupsView();
   if(!editing){
-    $("#groups").innerHTML = gs.filter(g=>g.ids.length && g.name!==HIDDEN).map(g=>`<h3>${esc(g.name)}</h3><div class="grid">${g.ids.map(id=>{ const a = A[id];
-      return `<a class="app" href="${a.folder?"#":esc(a.url)}"${a.folder?` data-folder="${esc(a.id)}"`:""}${/^https?:/.test(a.url||"")?' target="_blank" rel="noopener"':''}>${tileImg(a)}<span class="badge">${tileBadge(a)}</span><span class="n"${[...a.name].length>6?` style="font-size:${[...a.name].length>7?10:10.5}px;letter-spacing:-.04em"`:""}>${esc(a.name)}</span></a>`; }).join("")}</div>`).join("");
+    $("#groups").classList.add("cards"); $("#groups").innerHTML = gs.filter(g=>g.ids.length && g.name!==HIDDEN).map(g=>`<section class="gcard"><h3>${esc(g.name)}</h3><div class="grid">${g.ids.map(id=>{ const a = A[id];
+      return `<a class="app" href="${a.folder?"#":esc(a.url)}"${a.folder?` data-folder="${esc(a.id)}"`:""}${/^https?:/.test(a.url||"")?' target="_blank" rel="noopener"':''}>${tileImg(a)}<span class="badge">${tileBadge(a)}</span><span class="n"${[...a.name].length>6?` style="font-size:${[...a.name].length>7?10:10.5}px;letter-spacing:-.04em"`:""}>${esc(a.name)}</span></a>`; }).join("")}</div></section>`).join("");
   }else if(!drag){
+    $("#groups").classList.remove("cards");
     if(!gs.some(g=>g.name===HIDDEN)) gs.push({name:HIDDEN, ids:[]});
     $("#groups").innerHTML = `<button type="button" id="doneEdit" class="donebtn">✓ 並べ替えを終わる</button><p class="hint">アプリを<b>長押しして、そのまま指を動かす</b>と好きな場所へ移動できます（別のグループへも移せます）。左上の「−」で非表示（「使わない」へ）、「使わない」の「＋」でホームに戻せます。並びはこの端末に保存されます。終わったら上の「✓ 並べ替えを終わる」（または右上の「完了」）を押してください。</p>`
       + gs.map(g=>`<h3>${esc(g.name)}</h3><div class="grid eg" data-g="${esc(g.name)}">${g.ids.map(id=>{ const a = A[id];
@@ -450,6 +460,7 @@ document.addEventListener("click", e=>{
 });
 /* タブ：アプリ／リンク集（ポータルとアカウント一覧をここに統合） */
 let tab = "apps"; try{ tab = localStorage.getItem("rekil-home-tab") || "apps"; }catch(_){}
+if(matchMedia("(min-width:900px)").matches) ["today","todo"].forEach(id=>{ const d=document.getElementById(id); if(d) d.open=true; });
 function showTab(){ document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab)); $("#vApps").hidden = tab!=="apps"; $("#vLinks").hidden = tab!=="links"; if(tab==="links") renderLinks(); }
 document.querySelector(".tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if(!b) return; tab = b.dataset.tab; try{ localStorage.setItem("rekil-home-tab", tab); }catch(_){} showTab(); if(tab==="links"){ loadLinks(); loadAccounts(); } };
 let LINKS = {groups:[]}; try{ LINKS = JSON.parse(localStorage.getItem("rekil-home-links")||'{"groups":[]}'); }catch(_){}
