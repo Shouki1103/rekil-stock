@@ -69,6 +69,8 @@ main{padding:12px 14px 120px;max-width:760px;margin:0 auto}
 .ag{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.agh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.agh b{font-size:17px;min-width:52px}.agh .del{margin-left:auto}
 .uk{font-size:12px;color:var(--warn);display:flex;align-items:center;gap:4px;flex:1}.uk.ok{color:var(--done)}.uk input{width:110px;padding:6px 8px;font-size:15px}
 .agb{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.agb label{margin:0;font-size:11.5px}.agb .w{grid-column:1/-1}.agb label.dim{opacity:.45}
+.zen{display:block;font-size:11px;color:var(--sub);margin-top:3px}
+.achips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.achip{display:inline-flex!important;align-items:center;gap:6px;margin:0!important;padding:8px 12px;border:1px solid var(--line);border-radius:20px;background:var(--field);color:var(--ink);font-size:14px!important;cursor:pointer}.achip input{display:none}.achip.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.achip.on::before{content:"✓"}
 .mlist{max-height:58vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px}.mlist .gh{position:sticky;top:0;background:var(--card);font-weight:700;padding:6px 0 4px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}.mlist label{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;font-size:15px;color:var(--ink);border-bottom:1px solid var(--line)}.mlist label.off{color:var(--sub);text-decoration:line-through}.mlist input{width:20px;height:20px}
 .mq{display:grid;grid-template-columns:38% 1fr;gap:6px}
 .gen{float:right;color:var(--acc);font-weight:700}.agacc{font-size:12px;color:var(--sub);padding:4px 0}.agacc.dim{opacity:.6}.agacc .gl{font-weight:700;color:var(--ink);margin-bottom:4px}
@@ -261,7 +263,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-54";
+const APP_VERSION = "2026-12-07-56";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -413,10 +415,16 @@ function shapeOpts(it){ const g = aumGenre(it); return optList(g ? g[1].map(x =>
 function accHtml(it){ const g = aumGenre(it); if(!g) return `<div class="agacc dim">付属品：ライン/タイプを選ぶと、そのジャンルの項目が出ます</div>`;
   if(!g[2].length) return `<div class="agacc">ジャンル「${esc(g[0])}」は付属品の入力はありません</div>`;
   const a = it.acc2 || {};
-  return `<div class="agacc"><div class="gl">付属品（${esc(g[0])}）</div><div class="agb">${g[2].map(([n, vs]) => `<label>${esc(n)}<select data-acc="${esc(n)}">${optList(vs.map(x => ({v: x, t: x})), a[n] || "", "—")}</select></label>`).join("")}</div></div>`; }
+  /* 何も選ばなければ「なし」。ある物だけタップ（なし／ありの項目はチェック、種類がある項目は選ぶ） */
+  const yn = vs => vs.length === 2 && vs[0] === "なし" && vs[1] === "あり";
+  const chips = g[2].filter(([n, vs]) => yn(vs)).map(([n]) => `<label class="achip${a[n] === "あり" ? " on" : ""}"><input type="checkbox" data-acc="${esc(n)}"${a[n] === "あり" ? " checked" : ""}>${esc(n)}</label>`).join("");
+  const sels = g[2].filter(([n, vs]) => !yn(vs)).map(([n, vs]) => `<label>${esc(n)}<select data-acc="${esc(n)}">${optList(vs.filter(x => x !== "なし").map(x => ({v: x, t: x})), a[n] && a[n] !== "なし" ? a[n] : "", "なし")}</select></label>`).join("");
+  return `<div class="agacc"><div class="gl">付属品（${esc(g[0])}）<span class="hint" style="font-weight:400;margin-left:6px">ある物だけ選ぶ（何もしなければ「なし」）</span></div>${chips ? `<div class="achips">${chips}</div>` : ""}${sels ? `<div class="agb">${sels}</div>` : ""}</div>`; }
 /* 付属品の選択から、メール・一覧用の「有／無」と内容の文を作る（選ぶたびに、その商品だけ更新） */
 function accSum(it){ const a = it.acc2 || {}, has = Object.entries(a).filter(([n, v]) => v && v !== "なし").map(([n, v]) => v === "あり" ? n : `${n}:${v}`);
   it.accyn = has.length ? "有" : "無"; it.acc = has.join("/"); }
+/* オークネットの商品名は全角で登録する（英数字・記号・スペース・半角カナを全角に） */
+const toZen = t => String(t || "").normalize("NFKC").replace(/[!-~]/g, c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0)).replace(/ /g, "　");
 function aucGrid(L){
   loadAum();
   const its = L.items || [], v = (it, k) => esc(it[k] ?? "");
@@ -430,7 +438,7 @@ function aucGrid(L){
       <label>指値（円）<input data-k="price" value="${v(it, "price")}" placeholder="30000" inputmode="numeric" autocomplete="off"></label>
       <label>型番<input data-k="model" value="${v(it, "model")}" autocomplete="off"></label>
       <label>管理番号<input data-k="kanri" value="${v(it, "kanri")}" autocomplete="off"></label>
-      <label class="w">商品名（自分で考えた名前）<input data-k="name" value="${v(it, "name")}" autocomplete="off"></label>
+      <label class="w">商品名（自分で考えた名前）<input data-k="name" value="${v(it, "name")}" autocomplete="off"><span class="zen">${it.name ? "オークネットには全角で：" + esc(toZen(it.name)) : "オークネットには全角に直して登録します"}</span></label>
       <div class="w agaccw">${accHtml(it)}</div>
       <label class="w">セールスコメント（追加の記載事項）<textarea data-k="comment" rows="2">${v(it, "comment")}</textarea></label></div></div>`; };
   const hn = (cfg().hideMakers || []).length;
@@ -443,7 +451,8 @@ let agPending = false;
 $("main").addEventListener("input", e => { const r = e.target.closest(".ag"); if(!r || !cur) return; const it = cur.items[+r.dataset.ai]; if(!it) return;
   if(e.target.matches("[data-mq]")){ r.querySelector('[data-k="brand"]').innerHTML = makerOpts(it, e.target.value); return; }
   const ac = e.target.closest("[data-acc]");
-  if(ac){ it.acc2 = it.acc2 || {}; it.acc2[ac.dataset.acc] = ac.value; accSum(it); markDirty(cur); return; }
+  if(ac){ it.acc2 = it.acc2 || {}; const val = ac.type === "checkbox" ? (ac.checked ? "あり" : "") : ac.value; if(val) it.acc2[ac.dataset.acc] = val; else delete it.acc2[ac.dataset.acc];
+    if(ac.type === "checkbox") ac.closest("label").classList.toggle("on", ac.checked); accSum(it); markDirty(cur); return; }
   const f = e.target.closest("[data-k]"); if(!f) return; const k = f.dataset.k;
   if(it[k] === (k === "price" ? (f.value.trim() ? String(pnum(f.value)) : "") : f.value) && f.tagName === "SELECT") return;
   it[k] = k === "price" ? (f.value.trim() ? String(pnum(f.value)) : "") : f.value;
@@ -452,6 +461,7 @@ $("main").addEventListener("input", e => { const r = e.target.closest(".ag"); if
   if(k === "line" && AUM){ const l = aumLines(it).find(x => x[1] === f.value); const g0 = it.genre; it.lineCd = l ? l[0] : ""; it.genre = l ? l[2] : "";
     if(String(g0) !== String(it.genre)){ it.shape = ""; it.acc2 = {}; accSum(it); r.querySelector('[data-k="shape"]').innerHTML = shapeOpts(it); r.querySelector(".agaccw").innerHTML = accHtml(it); }
     const gl = f.closest("label").querySelector(".gen"), g = aumGenre(it); if(gl) gl.textContent = g ? "ジャンル：" + g[0] : ""; else if(g) f.insertAdjacentHTML("beforebegin", `<span class="gen">ジャンル：${esc(g[0])}</span>`); }
+  if(k === "name"){ const z = f.closest("label").querySelector(".zen"); if(z) z.textContent = f.value ? "オークネットには全角で：" + toZen(f.value) : "オークネットには全角に直して登録します"; }
   if(k === "uke") f.closest(".uk").classList.toggle("ok", !!f.value.trim()); markDirty(cur); });
 
 $("main").addEventListener("focusout", () => setTimeout(() => { if(agPending && !agEditing()){ agPending = false; render(); } }, 0));
