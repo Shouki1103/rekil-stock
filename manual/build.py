@@ -24,5 +24,17 @@ for a in m["apps"]:
     src = f"{tmp}/{a['id']}.html"; open(src,"w").write(page(a['name']+" 説明書", block(a)))
     pdf(src, os.path.join(D, "pdf", f"{a['id']}.pdf"))
 src = f"{tmp}/all.html"; open(src,"w").write(page("ReKiL アプリ説明書（全部）", common + "".join(block(a) for a in m["apps"] if not a.get("owner"))))
-pdf(src, os.path.join(D, "pdf", "all.pdf"))
-print("ok", len(m["apps"]))
+pdf(src, os.path.join(D, "pdf", "apps.pdf"))
+# 資料（リペア・eBay発送・トレカなど）をまとめたPDFと、説明書＋資料の「全部」PDF
+from pypdf import PdfWriter
+def merge(files, out):
+    w = PdfWriter()
+    for f in files:
+        if os.path.exists(f): w.append(f)
+    with open(out, "wb") as fh: w.write(fh)
+gs = [os.path.join(D, g["pdf"]) for g in m.get("guides", [])]
+src = f"{tmp}/guides-cover.html"; open(src,"w").write(page("ReKiL 資料（まとめ）", "<section class='app'><h1>ReKiL 資料（まとめ）</h1><div class='sub'>更新 "+html.escape(m['updated'])+"</div><ul>"+"".join(f"<li>【{html.escape(g.get('category',''))}】{html.escape(g['name'])}</li>" for g in m.get("guides", []))+"</ul></section>"))
+pdf(src, f"{tmp}/guides-cover.pdf")
+merge([f"{tmp}/guides-cover.pdf"] + gs, os.path.join(D, "pdf", "guides.pdf"))
+merge([os.path.join(D, "pdf", "apps.pdf"), os.path.join(D, "pdf", "guides.pdf")], os.path.join(D, "pdf", "all.pdf"))
+print("ok", len(m["apps"]), "資料", len(gs))

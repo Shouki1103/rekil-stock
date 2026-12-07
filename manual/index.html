@@ -36,16 +36,17 @@ h3{font-size:13px;color:var(--muted);margin:12px 0 4px}ol,ul{margin:0;padding-le
 </style>
 </head>
 <body>
-<header><div class="brand"><i></i>アプリ説明書</div><div style="display:flex;gap:6px"><a class="btn main" href="pdf/all.pdf" target="_blank" rel="noopener">全部PDF</a><button class="btn" id="shareAll" type="button">共有</button></div></header>
+<header><div class="brand"><i></i>アプリ説明書</div><div style="display:flex;gap:6px"><a class="btn main" href="pdf/all.pdf" target="_blank" rel="noopener">全部PDF</a><button class="btn" id="shareAll" type="button">全部を共有</button></div></header>
 <main>
   <p class="upd" id="upd"></p>
-  <details><summary>共通のルール（全アプリ）</summary><div class="body"><ul id="common"></ul></div></details>
+  <details><summary>共通のルール（全アプリ）</summary><div class="body"><ul id="common"></ul><div class="acts"><a class="btn" href="pdf/all.pdf" target="_blank" rel="noopener">PDFで見る（全部の先頭）</a></div></div></details>
   <div id="list"></div>
+  <div class="acts" style="margin:10px 0"><button class="btn" id="shareApps" type="button">アプリ説明書だけ共有（PDF）</button><button class="btn" id="shareGuides" type="button">資料だけ共有（PDF）</button><button class="btn" id="sharePage" type="button">このページのリンクを共有</button></div>
   <h2 class="sec">資料（リペア・eBay発送・トレカ）</h2>
   <div id="guides"></div>
 </main>
 <script>
-const APP_VERSION = "2026-12-07-1";
+const APP_VERSION = "2026-12-07-2";
 const isOwner = () => { try{ return !!localStorage.getItem("rekil-kyuyo-pass"); }catch(_){ return false; } };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -54,7 +55,10 @@ async function share(title, url){
   try{ if(navigator.share){ await navigator.share({title, url}); return; } }catch(e){ if(e && e.name==="AbortError") return; }
   try{ await navigator.clipboard.writeText(url); alert("リンクをコピーしました"); }catch(_){ prompt("このリンクを共有してください", url); }
 }
-$("#shareAll").onclick = () => share("ReKiL アプリ説明書（全部）", BASE + "pdf/all.pdf");
+$("#shareAll").onclick = () => share("ReKiL アプリ説明書＋資料（全部）", BASE + "pdf/all.pdf");
+$("#shareApps").onclick = () => share("ReKiL アプリ説明書（全アプリ）", BASE + "pdf/apps.pdf");
+$("#shareGuides").onclick = () => share("ReKiL 資料（まとめ）", BASE + "pdf/guides.pdf");
+$("#sharePage").onclick = () => share("ReKiL アプリ説明書", BASE);
 fetch("manuals.json?v="+Date.now(), {cache:"no-store"}).then(r=>r.json()).then(m=>{
   $("#upd").textContent = `最終更新 ${m.updated}　アプリを直したり新しく作ったりすると、ここも更新されます。`;
   $("#common").innerHTML = m.common.map(s=>`<li>${esc(s)}</li>`).join("");
