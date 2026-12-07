@@ -128,7 +128,7 @@ a.app:hover{background:#ffffff10}
 </main>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-08-01";
+const APP_VERSION = "2026-12-08-03";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -145,6 +145,31 @@ const HIDDEN = "使わない";
 /* 自分で付けたアプリ名（この端末に保存。空にすると元の名前に戻る） */
 let NAMES = {}; try{ NAMES = JSON.parse(localStorage.getItem("rekil-home-names")||"{}") || {}; }catch(_){}
 const saveNames = () => { try{ localStorage.setItem("rekil-home-names", JSON.stringify(NAMES)); }catch(_){} };
+/* アプリ名は home/names.json に保存して全端末で共有（GitHubの鍵はリンク集と同じ）。読むときはGitHubの最新を直接見るので、開いた・戻ったときすぐ反映 */
+const NM_PATH = "https://api.github.com/repos/Shouki1103/rekil-stock/contents/home/names.json";
+let nmHold = 0;
+const b64json = c => JSON.parse(decodeURIComponent(escape(atob(String(c||"").replace(/\s/g,"")))));
+async function loadNames(){ if(Date.now() < nmHold) return; let j = null;
+  try{ const r = await fetch(NM_PATH+"?ref=main&t="+Date.now(), {headers:{Accept:"application/vnd.github+json"}, cache:"no-store"}); if(r.ok){ const d = await r.json(); j = b64json(d.content); } }catch(_){}
+  if(!j){ try{ const r = await fetch("names.json?v="+Date.now(), {cache:"no-store"}); if(r.ok) j = await r.json(); }catch(_){} }
+  if(!j || !j.names || Date.now() < nmHold) return; const nx = JSON.stringify(j.names); if(nx === JSON.stringify(NAMES)) return;
+  NAMES = j.names; saveNames(); if(!drag) render(); }
+/* 1件だけ変えて送る（ほかの端末の変更は消さない）。混み合いで失敗したら少し待って最大3回 */
+async function pushName(id, name){ nmHold = Date.now() + 2*60e3;
+  const t = ghToken(true); if(!t){ toast("この端末にだけ保存しました（GitHubの鍵がないため、ほかの端末には出ません）"); return; }
+  const H = {Authorization:"Bearer "+t, Accept:"application/vnd.github+json"};
+  for(let k = 0; k < 3; k++){ try{
+      const g = await fetch(NM_PATH+"?ref=main&t="+Date.now(), {headers:H, cache:"no-store"});
+      if(g.status===401 || g.status===403){ try{ localStorage.removeItem("rekil-gh-token"); }catch(_){} toast("GitHubの鍵が使えませんでした（期限切れなど）。この端末にだけ保存しています", 4000); return; }
+      let cur = {names:{}}, sha; if(g.ok){ const d = await g.json(); sha = d.sha; try{ cur = b64json(d.content); }catch(_){} }
+      cur.names = cur.names || {}; if(name) cur.names[id] = name; else delete cur.names[id];
+      const body = {message:"ホーム：アプリ名 " + id + " → " + (name || "元に戻す"), content: btoa(unescape(encodeURIComponent(JSON.stringify(cur, null, 1) + "\n"))), branch:"main"}; if(sha) body.sha = sha;
+      const r = await fetch(NM_PATH, {method:"PUT", headers:{...H, "Content-Type":"application/json"}, body: JSON.stringify(body)});
+      if(r.ok){ NAMES = cur.names; saveNames(); render(); toast("ほかの端末にも反映しました", 1800); return; }
+      if(r.status !== 409 && r.status !== 422 && r.status < 500){ toast("ほかの端末への保存に失敗しました（" + r.status + "）。この端末には保存済みです", 4000); return; }
+    }catch(e){ if(!navigator.onLine){ toast("電波がないため、この端末にだけ保存しました。もう一度変えると全端末に送ります", 4000); return; } }
+    await new Promise(r => setTimeout(r, 1200 * (k + 1))); }
+  toast("ほかの端末への保存に失敗しました。この端末には保存済みです", 4000); }
 const allApps = () => { const m = {}, own = isOwner(); CATALOG.groups.forEach(g=>g.apps.forEach(a=>{ if(a.owner && !own) return; m[a.id]={...a, orig:a.name, name:NAMES[a.id]||a.name, g:g.name}; })); return m; };
 const subApps = () => { const m = {}; (CATALOG.folderApps||[]).forEach(a=>m[a.id]=a); return m; };
 const tileBadge = a => a.folder ? a.folder.reduce((s,id)=>{ const c = subApps()[id]; return s + (c && c.badge && +badges[c.badge] || 0); },0) || "" : (a.badge && badges[a.badge] ? badges[a.badge] : "");
@@ -174,7 +199,7 @@ function render(){
   }else if(!drag){
     $("#groups").classList.remove("cards");
     if(!gs.some(g=>g.name===HIDDEN)) gs.push({name:HIDDEN, ids:[]});
-    $("#groups").innerHTML = `<button type="button" id="doneEdit" class="donebtn">✓ 並べ替えを終わる</button><p class="hint">アプリを<b>長押しして、そのまま指を動かす</b>と好きな場所へ移動できます（別のグループへも移せます）。左上の「−」で非表示（「使わない」へ）、「使わない」の「＋」でホームに戻せます。右上の「✎」で<b>アプリの名前を変えられます</b>（空にすると元の名前）。並びはこの端末に保存されます。終わったら上の「✓ 並べ替えを終わる」（または右上の「完了」）を押してください。</p>`
+    $("#groups").innerHTML = `<button type="button" id="doneEdit" class="donebtn">✓ 並べ替えを終わる</button><p class="hint">アプリを<b>長押しして、そのまま指を動かす</b>と好きな場所へ移動できます（別のグループへも移せます）。左上の「−」で非表示（「使わない」へ）、「使わない」の「＋」でホームに戻せます。右上の「✎」で<b>アプリの名前を変えられます</b>（空にすると元の名前。全端末に反映）。並びはこの端末に保存されます。終わったら上の「✓ 並べ替えを終わる」（または右上の「完了」）を押してください。</p>`
       + gs.map(g=>`<h3>${esc(g.name)}</h3><div class="grid eg" data-g="${esc(g.name)}">${g.ids.map(id=>{ const a = A[id];
         return `<div class="app et" data-id="${esc(a.id)}">${g.name===HIDDEN?`<button type="button" class="hbtn show" data-show="${esc(a.id)}" aria-label="表示に戻す">＋</button>`:`<button type="button" class="hbtn" data-hide="${esc(a.id)}" aria-label="非表示にする">−</button>`}<button type="button" class="rbtn" data-rn="${esc(a.id)}" aria-label="名前を変える">✎</button>${tileImg(a)}<span class="n"${[...a.name].length>6?` style="font-size:${[...a.name].length>7?10:10.5}px;letter-spacing:-.04em"`:""}>${esc(a.name)}</span></div>`; }).join("")}</div>`).join("")
       + `<div class="ebar"><button id="newGrp" type="button">＋新しいグループ</button><button id="reset" type="button">最初の並びに戻す</button>${isOwner() ? `<button id="ownerOff" type="button">この端末のログインを解除</button>` : `<button id="ownerOn" type="button">代表ログイン</button>`}</div>`;
@@ -189,8 +214,8 @@ function render(){
 }
 $("#groups").addEventListener("click", e=>{
   const rb = e.target.closest(".rbtn[data-rn]");
-  if(rb){ const a = allApps()[rb.dataset.rn]; if(!a) return; const v = prompt(`「${a.orig}」の名前（空にすると元の名前に戻ります）`, a.name); if(v === null) return;
-    const n = v.trim(); if(!n || n === a.orig) delete NAMES[a.id]; else NAMES[a.id] = n.slice(0, 12); saveNames(); render(); toast(NAMES[a.id] ? `「${NAMES[a.id]}」に変えました` : "元の名前に戻しました"); return; }
+  if(rb){ const a = allApps()[rb.dataset.rn]; if(!a) return; const v = prompt(`「${a.orig}」の名前（空にすると元の名前に戻ります。全端末に反映）`, a.name); if(v === null) return;
+    const n = v.trim(); if(!n || n === a.orig) delete NAMES[a.id]; else NAMES[a.id] = n.slice(0, 12); saveNames(); render(); toast(NAMES[a.id] ? `「${NAMES[a.id]}」に変えました` : "元の名前に戻しました"); pushName(a.id, NAMES[a.id] || ""); return; }
   const hb = e.target.closest("[data-hide],[data-show]");
   if(hb){ const id = hb.dataset.hide || hb.dataset.show, gs = editGroups(); let src = gs.find(g=>g.ids.includes(id)); src.ids = src.ids.filter(x=>x!==id);
     if(hb.dataset.hide){ let h = gs.find(g=>g.name===HIDDEN); if(!h){ h={name:HIDDEN, ids:[]}; gs.push(h); } h.ids.push(id); toast("非表示にしました（「使わない」から＋で戻せます）"); }
@@ -604,13 +629,13 @@ async function refresh(){
 }
 try{ Object.assign(items, JSON.parse(localStorage.getItem("rekil-home-items")||"{}")); }catch(_){}
 try{ sessionStorage.setItem("rekil-from-home","1"); }catch(_){}
-render(); renderToday(); renderWL(); renderKpi(); showTab(); loadKpi(); loadWL(); /* 更新のお知らせはホームに出さない（2026-11-27 代表の希望。更新履歴アプリで見られる） */ loadCatalog(); loadTasks(); loadDone(); loadRenraku(); refresh(); if(tab==="links"){ loadLinks(); loadAccounts(); }
+render(); loadNames(); renderToday(); renderWL(); renderKpi(); showTab(); loadKpi(); loadWL(); /* 更新のお知らせはホームに出さない（2026-11-27 代表の希望。更新履歴アプリで見られる） */ loadCatalog(); loadTasks(); loadDone(); loadRenraku(); refresh(); if(tab==="links"){ loadLinks(); loadAccounts(); }
 $("#sync").onclick = () => { refresh(); loadKpi(); };
 document.addEventListener("click", e=>{ if(e.target.id!=="setPass") return; const v = prompt("社内の暗証番号（ReKiL Stockなどと同じ番号）。一度入れると、ホームから開くアプリで入力不要になります"); if(!v) return; try{ localStorage.setItem("rekil-pass", v.trim()); }catch(_){} refresh(); });
 $("#edit").onclick = ()=>{ if(!isOwner()){ ownerUnlock(); return; } editing = !editing; render(); };
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ checkUpdate(); refresh(); } });
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ loadCatalog(); loadTasks(); loadDone(); loadRenraku(); renderToday(); loadWL(); } });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ loadCatalog(); loadNames(); loadTasks(); loadDone(); loadRenraku(); renderToday(); loadWL(); } });
 if(location.protocol.startsWith("http")){ checkUpdate(); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 60000); }
 /* ページ全体は動かさず、ヘッダーの下（main）だけをスクロールさせる作り＝上ズレしない。念のため表示のたびに一番上へ戻す（iPhoneの画面ずれ対策で数回やり直す。指で触ったら中止） */
 try{history.scrollRestoration="manual"}catch(_){}
@@ -622,6 +647,6 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 if(window.visualViewport){ const vv=()=>{ if(visualViewport.offsetTop>0 || window.scrollY>0){ const a=document.activeElement; if(!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) window.scrollTo(0,0); } }; visualViewport.addEventListener("resize",vv); visualViewport.addEventListener("scroll",vv); }
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.onclick=()=>{try{const a=document.activeElement;if(a&&a.blur)a.blur();scrollTo(0,0)}catch(_){}};b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
-<script>/* Claude相談ボタン（代表のみ） */try{if(localStorage.getItem("rekil-kyuyo-pass")){const c=document.createElement("a");c.href="https://claude.ai/artifact/NLKGXfJbL6VnFzfj1eidju";c.target="_blank";c.rel="noopener";c.textContent="Claudeに相談";c.style.cssText="position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:70;min-height:46px;padding:0 18px;border-radius:23px;background:#6aa8ff;color:#0d1014;font-weight:700;font-size:15px;display:flex;align-items:center;text-decoration:none;box-shadow:0 6px 18px #0009";document.body.appendChild(c)}}catch(_){}</script>
+<script>/* Claude相談ボタン（代表のみ） */try{if(localStorage.getItem("rekil-kyuyo-pass")){const c=document.createElement("a");c.href="https://claude.ai/artifact/NLKGXfJbL6VnFzfj1eidju";c.target="_blank";c.rel="noopener";c.textContent="💬";c.title="Claudeに相談";c.setAttribute("aria-label","Claudeに相談");c.style.cssText="position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:70;width:40px;height:40px;border-radius:20px;background:#6aa8ffcc;color:#0d1014;font-size:19px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 3px 10px #0007";document.body.appendChild(c)}}catch(_){}</script>
 </body>
 </html>
