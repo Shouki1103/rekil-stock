@@ -456,6 +456,14 @@
    "title": "Claude相談：台帳の行の削除・取り消しに対応",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "19:04",
+   "cat": "アプリ",
+   "title": "Claude相談：削除が反映されない不具合を修正",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }
