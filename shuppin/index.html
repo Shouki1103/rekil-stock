@@ -69,7 +69,7 @@ main{padding:12px 14px 120px;max-width:760px;margin:0 auto}
 .ag{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0}.agh{display:flex;align-items:center;gap:8px;margin-bottom:6px}.agh b{font-size:17px;min-width:52px}.agh .del{margin-left:auto}
 .uk{font-size:12px;color:var(--warn);display:flex;align-items:center;gap:4px;flex:1}.uk.ok{color:var(--done)}.uk input{width:110px;padding:6px 8px;font-size:15px}
 .agb{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.agb label{margin:0;font-size:11.5px}.agb .w{grid-column:1/-1}.agb label.dim{opacity:.45}
-.mq{display:block;margin:2px 0 4px}.mq input{padding:7px 9px!important;font-size:15px!important}
+.mq{display:grid;grid-template-columns:38% 1fr;gap:6px}
 .gen{float:right;color:var(--acc);font-weight:700}.agacc{font-size:12px;color:var(--sub);padding:4px 0}.agacc.dim{opacity:.6}.agacc .gl{font-weight:700;color:var(--ink);margin-bottom:4px}
 .agb input,.agb select,.agb textarea{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font-size:16px;margin-top:2px}
 .it.ng{border-color:var(--warn)}
@@ -252,7 +252,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-51";
+const APP_VERSION = "2026-12-07-52";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -381,12 +381,18 @@ function optList(list, val, blank){ let h = `<option value="">${blank}</option>`
   list.forEach(o => { if(o.group){ h += (h.includes("<optgroup") ? "</optgroup>" : "") + `<optgroup label="${esc(o.group)}">`; return; } const sel = o.v === val; if(sel) hit = true; h += `<option value="${esc(o.v)}"${sel ? " selected" : ""}>${esc(o.t)}</option>`; });
   if(h.includes("<optgroup")) h += "</optgroup>";
   if(val && !hit) h += `<option value="${esc(val)}" selected>${esc(val)}（一覧にない）</option>`; return h; }
-const nk = t => String(t || "").normalize("NFKC").toLowerCase().replace(/[\s　.・&＆'’-]/g, "");
-/* 頭文字・名前の一部で絞り込む（前から一致するメーカーを先に、そのあと途中に含むもの） */
-function makerOpts(it, q){ q = nk(q);
-  if(!q) return optList(AUM.makers.map(m => m[0] === "=" ? {group: m[1]} : {v: m[1], t: m[1]}), it.brand || "", "メーカーを選ぶ");
-  const ms = AUM.makers.filter(m => m[0] !== "="), pre = ms.filter(m => nk(m[1]).startsWith(q)), mid = ms.filter(m => !nk(m[1]).startsWith(q) && nk(m[1]).includes(q));
-  return optList([...pre, ...mid].map(m => ({v: m[1], t: m[1]})), it.brand || "", pre.length + mid.length ? `「${q}」で ${pre.length + mid.length}件` : `「${q}」は見つかりません`); }
+/* メーカーはアルファベット（オークネットの見出し：主なメーカー・A・B…）を選んでから選ぶ。
+   主なメーカー（CHANELなど）はオークネットでは「主なメーカー」にだけあるので、頭文字のアルファベットにも先頭に入れる */
+function aumGroups(){ if(AUM.grp) return AUM.grp; const g = {}, order = []; let cur0 = "";
+  AUM.makers.forEach(m => { if(m[0] === "="){ cur0 = m[1]; order.push(cur0); g[cur0] = []; } else g[cur0].push(m[1]); });
+  const main = g["主なメーカー"] || [];
+  [...main].reverse().forEach(n => { const L = n.normalize("NFKC").charAt(0).toUpperCase(); if(g[L] && !g[L].includes(n)) g[L].unshift(n); });
+  AUM.gOrder = order; AUM.grp = g; AUM.gOf = {}; order.forEach(k => g[k].forEach(n => { if(!AUM.gOf[n] || k !== "主なメーカー") AUM.gOf[n] = k; }));
+  main.forEach(n => { const L = n.normalize("NFKC").charAt(0).toUpperCase(); if(g[L]) AUM.gOf[n] = "主なメーカー"; }); return g; }
+function grpOpts(sel){ aumGroups(); return AUM.gOrder.map(k => `<option value="${esc(k)}"${k === sel ? " selected" : ""}>${esc(k)}（${AUM.grp[k].length}）</option>`).join(""); }
+function makerOpts(it, grp){ const g = aumGroups(); grp = grp || AUM.gOf[it.brand] || "主なメーカー";
+  const list = g[grp] || [], val = list.includes(it.brand) ? it.brand : (grp === (AUM.gOf[it.brand] || "主なメーカー") ? it.brand || "" : "");
+  return optList(list.map(n => ({v: n, t: n})), val, `${grp}から選ぶ`); }
 function lineOpts(it){ return optList(aumLines(it).map(l => ({v: l[1], t: l[1]})), it.line || "", it.makerCd ? "ライン/タイプを選ぶ" : "先にメーカー"); }
 function shapeOpts(it){ const g = aumGenre(it); return optList(g ? g[1].map(x => ({v: x, t: x})) : [], it.shape || "", g ? "形状を選ぶ" : "先にライン/タイプ"); }
 function accHtml(it){ const g = aumGenre(it); if(!g) return `<div class="agacc dim">付属品：ライン/タイプを選ぶと、そのジャンルの項目が出ます</div>`;
@@ -403,7 +409,7 @@ function aucGrid(L){
   const row = (it, i) => { const g = aumGenre(it); return `<div class="ag" data-ai="${i}">
     <div class="agh"><b>No.${i + 1}</b><span class="uk ${it.uke ? "ok" : ""}">受付番号 <input data-k="uke" value="${v(it, "uke")}" placeholder="未登録" inputmode="numeric" autocomplete="off"></span><button class="btn sm del" data-adel="${i}">削除</button></div>
     <div class="agb">
-      <label class="w">メーカー名<span class="mq"><input data-mq placeholder="頭文字で探す（例：ch）" autocomplete="off" autocapitalize="off"></span><select data-k="brand">${makerOpts(it)}</select></label>
+      <label class="w">メーカー名<span class="mq"><select data-mq>${grpOpts(AUM.gOf && it.brand ? (aumGroups(), AUM.gOf[it.brand]) : (aumGroups(), "主なメーカー"))}</select><select data-k="brand">${makerOpts(it)}</select></span></label>
       <label class="w">ライン/タイプ${g ? `<span class="gen">ジャンル：${esc(g[0])}</span>` : ""}<select data-k="line">${lineOpts(it)}</select></label>
       <label>形状<select data-k="shape">${shapeOpts(it)}</select></label>
       <label>指値（円）<input data-k="price" value="${v(it, "price")}" placeholder="30000" inputmode="numeric" autocomplete="off"></label>
@@ -419,8 +425,7 @@ function agAdd(){ cur.items = cur.items || []; cur.items.push({accyn: "無"}); m
 const agEditing = () => !!(cur && document.activeElement && document.activeElement.closest && document.activeElement.closest("#main .ag"));
 let agPending = false;
 $("main").addEventListener("input", e => { const r = e.target.closest(".ag"); if(!r || !cur) return; const it = cur.items[+r.dataset.ai]; if(!it) return;
-  if(e.target.matches("[data-mq]")){ const sel = r.querySelector('[data-k="brand"]'), it2 = it; sel.innerHTML = makerOpts(it2, e.target.value);
-    const opts = [...sel.options].filter(o => o.value); if(e.target.value && opts.length === 1 && it2.brand !== opts[0].value){ sel.value = opts[0].value; sel.dispatchEvent(new Event("input", {bubbles: true})); } return; }
+  if(e.target.matches("[data-mq]")){ r.querySelector('[data-k="brand"]').innerHTML = makerOpts(it, e.target.value); return; }
   const ac = e.target.closest("[data-acc]");
   if(ac){ it.acc2 = it.acc2 || {}; it.acc2[ac.dataset.acc] = ac.value; accSum(it); markDirty(cur); return; }
   const f = e.target.closest("[data-k]"); if(!f) return; const k = f.dataset.k;
