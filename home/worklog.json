@@ -256,6 +256,30 @@
    "title": "下見・指値：指値登録済にしても戻る件を修正（AI登録分のID重複）",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "10:40",
+   "cat": "eBay",
+   "title": "再出品で下書きに残っていたSpeedy 25を出品（最低オファーと同額で止まっていた分）",
+   "owner": false,
+   "src": "chat"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "11:35",
+   "cat": "eBay",
+   "title": "再出品済みのSpeedy 30の下書きを削除・管理番号の重複なしを確認",
+   "owner": false,
+   "src": "chat"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "12:00",
+   "cat": "eBay",
+   "title": "eBay販促：Cyber Week・Early BFの結果を集計し、販促結果PDFをドライブへ保存",
+   "owner": true,
+   "src": "chat"
   }
  ]
 }
