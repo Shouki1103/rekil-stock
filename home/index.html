@@ -53,7 +53,7 @@ h3{font-size:13px;color:var(--muted);margin:16px 2px 8px;font-weight:700}
 .ebar button{margin:0 6px 6px 0}
 .hint{font-size:12px;color:var(--muted)}.erow{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}.erow .en{flex:1;min-width:0}.erow button,.erow select,.ebar button{font:inherit;font-size:14px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 10px}.erow select{max-width:130px}.ebar{margin-top:14px}#edit{border:1px solid var(--line);border-radius:8px;padding:4px 10px}
 .tk{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.tk:first-of-type{border-top:0}.tk input{width:20px;height:20px;accent-color:var(--accent);flex:0 0 auto}.tk.done span{opacity:.45;text-decoration:line-through}.tk small{color:var(--danger);font-size:11px;margin-left:auto;flex:0 0 auto}.tk small.cdone{color:var(--accent)}
-#today summary,#todo summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}#today summary::-webkit-details-marker,#todo summary::-webkit-details-marker{display:none}#today summary::after,#todo summary::after{content:"▾ 開く";font-size:12px;color:var(--muted)}#today[open] summary::after,#todo[open] summary::after{content:"▴ 閉じる"}#today summary h2,#todo summary h2{margin:0}#today[open] summary,#todo[open] summary{margin-bottom:6px}
+#today summary,#todo summary,#wl summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}#today summary::-webkit-details-marker,#todo summary::-webkit-details-marker,#wl summary::-webkit-details-marker{display:none}#today summary::after,#todo summary::after,#wl summary::after{content:"▾ 開く";font-size:12px;color:var(--muted)}#today[open] summary::after,#todo[open] summary::after,#wl[open] summary::after{content:"▴ 閉じる"}#today summary h2,#todo summary h2,#wl summary h2{margin:0}#today[open] summary,#todo[open] summary,#wl[open] summary{margin-bottom:6px}
 header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-items:center;gap:6px;min-width:0}.hctl .sync{white-space:nowrap}
 .tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 612px)/2)) 0;background:var(--bg)}.tabs button{flex:1;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted)}.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
 .lk{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);color:var(--fg);text-decoration:none}.lk:first-of-type{border-top:0}.lk .t{flex:1;min-width:0}.lk .t b{color:var(--fg);display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk .t small{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk em{font-style:normal;font-size:10.5px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto}.lk em.claude{color:#c9a7ff}.lk em.sheet{color:#7fd38a}.lk .cp{font:inherit;font-size:12px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}
@@ -99,7 +99,7 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-
 </main>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-07-6";
+const APP_VERSION = "2026-12-07-7";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -303,6 +303,33 @@ async function call(url, pass, action="list"){
   const j = await res.json(); if(!j.ok) throw new Error(j.error||"error"); return j;
 }
 const SHITAMI_JK_URL = "https://script.google.com/macros/s/AKfycbzWNH9z2gJj6pvI0n33_r9ifXWg1r_st6YkElTX_I-hW9K3wtTjqVfWa488TsgE4HJ2TA/exec"; /* 下見条件・下見依頼のApps Script（shitami/joken-apps-script.gs）のURL */
+const HAIKI_API = "https://script.google.com/macros/s/AKfycbxkxy7ZrqL9cnVaCq6ROX0OMRfYMeDVoYT7C_U-H1D2ENsS3nax-hfNFT7dDMOsItiHTQ/exec";
+const haikiQ = () => { try{ return JSON.parse(localStorage.getItem("haiki-pending")||"[]"); }catch(_){ return []; } };
+/* 廃棄記録の送信待ちをホームから送る（写真→保存の順。混み合いは最大3回まで送り直し、電波なし・暗証番号はやめて次回へ）。
+   送っている間は "haiki-q-lock" を立て、廃棄記録アプリ側が同じ分を二重に送らないようにする */
+let haikiFlushing = false;
+async function flushHaiki(){
+  if(haikiFlushing) return; let q = haikiQ(); if(!q.length) return;
+  const pass = (()=>{ try{ return localStorage.getItem("rekil-haiki-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){ return ""; } })(); if(!pass) return;
+  haikiFlushing = true; const lock = () => { try{ localStorage.setItem("haiki-q-lock", String(Date.now())); }catch(_){} };
+  const post = async body => { const r = await fetch(HAIKI_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({pass, ...body})}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j.result; };
+  try{
+    for(const t of q.slice()){
+      lock(); let ok = false;
+      for(let n = 0; n < 3 && !ok; n++){
+        try{
+          for(const ph of (t.photosData||[])){ if(ph.id || !ph.data) continue; const r = await post({action:"photo", image: ph.data.split(",")[1]}); ph.id = r.id; delete ph.data; }
+          if(t.photosData){ let k = 0; t.rec.photos = (t.rec.photos||[]).map(x=> typeof x==="object" ? (t.photosData[k++]||{}).id : x).filter(Boolean); t.photosData = null; }
+          await post({action:"save", record: t.rec, removedPhotos: t.removed||[]}); ok = true;
+        }catch(e){ if(e.message==="passcode" || e instanceof TypeError) break; await new Promise(r=>setTimeout(r, 700*(n+1))); }
+      }
+      /* 送れた分だけ端末の送信待ちから外す（アプリ側で増えた分は残す） */
+      const cur = haikiQ(); const rest = ok ? cur.filter(x=>!(x.rec && x.rec.key===t.rec.key)) : cur.map(x=> x.rec && x.rec.key===t.rec.key ? t : x);
+      try{ localStorage.setItem("haiki-pending", JSON.stringify(rest)); }catch(_){}
+      if(!ok) break;
+    }
+  }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
+}
 const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", shikin:"資金繰り", shuppin:"出品データ"};
 const failed = [];
 const SRC = {
@@ -353,8 +380,13 @@ const SRC = {
     return {n: a+b+c, items: out};
   },
   haiki: async () => {
-    const j = await call("https://script.google.com/macros/s/AKfycbxkxy7ZrqL9cnVaCq6ROX0OMRfYMeDVoYT7C_U-H1D2ENsS3nax-hfNFT7dDMOsItiHTQ/exec", needPass("rekil-haiki-pass"));
-    const n = ((j.data||{}).items||[]).filter(i=>i.inSheet!==false && !((i.photos||[]).length && String(i.reason||"").trim())).length;
+    /* 廃棄記録アプリで「保存」を押してまだ送り終わっていない分（端末に残っている送信待ち）があれば、先にホームから送り切る */
+    await flushHaiki();
+    const j = await call(HAIKI_API, needPass("rekil-haiki-pass"));
+    /* 判定は廃棄記録アプリと同じ：理由あり＋（写真あり／「写真なし」で登録済み／紛失） */
+    const pend = {}; haikiQ().forEach(t=>{ if(t.rec && t.rec.key) pend[t.rec.key] = t.rec; });
+    const done = it => { const r = String(it.reason||"").trim(); return r!=="" && ((it.photos||[]).length>0 || r.includes("（写真なし）") || r.includes("紛失")); };
+    const n = ((j.data||{}).items||[]).map(i=> pend[i.key] ? {...i, ...pend[i.key]} : i).filter(i=>i.inSheet!==false && !done(i)).length;
     return {n, items: n ? [{t:"廃棄記録の写真・理由が未登録", v:`${n}件`, u:"../haiki/"}] : []};
   },  shikin: async () => {
     /* 資金繰り（代表専用）：代表ログイン済みで、資金繰りの暗証番号が入っている端末だけ確認する */
@@ -537,7 +569,7 @@ try{history.scrollRestoration="manual"}catch(_){}
 let touched=false; addEventListener("touchstart",()=>{touched=true},{passive:true});
 function toTop(){ if(touched) return; try{ const a=document.activeElement; if(a&&a!==document.body&&a.blur) a.blur(); }catch(_){} window.scrollTo(0,0); document.documentElement.scrollTop=0; document.body.scrollTop=0; const m=document.querySelector("main"); if(m) m.scrollTop=0; }
 function fixTop(){ touched=false; toTop(); requestAnimationFrame(toTop); [60,250,600].forEach(t=>setTimeout(toTop,t)); }
-addEventListener("pageshow",fixTop); addEventListener("load",fixTop);
+addEventListener("pageshow",e=>{ fixTop(); if(e.persisted){ refresh(); renderToday(); loadDone(); loadWL(); } }); addEventListener("load",fixTop);
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") fixTop(); });
 if(window.visualViewport){ const vv=()=>{ if(visualViewport.offsetTop>0 || window.scrollY>0){ const a=document.activeElement; if(!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) window.scrollTo(0,0); } }; visualViewport.addEventListener("resize",vv); visualViewport.addEventListener("scroll",vv); }
 </script>

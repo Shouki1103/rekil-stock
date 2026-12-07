@@ -165,7 +165,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbxkxy7ZrqL9cnVaCq6ROX0OMRfYMeDVoYT7C_U-H1D2ENsS3nax-hfNFT7dDMOsItiHTQ/exec";
-const APP_VERSION = "2026-12-07-2";
+const APP_VERSION = "2026-12-07-3";
 const CACHE = "haiki-data";
 const REASONS = ["破損", "汚れ・シミ", "劣化（ベタつき・剥がれ）", "カビ・臭い", "偽物の疑い", "修理不可", "売れ残り", "紛失"];
 const LOST = "紛失"; /* 紛失は写真が撮れないので、理由に「紛失」があれば写真なしでも登録済みにする */
@@ -196,7 +196,9 @@ async function api(action, params={}){
    ・押した瞬間に一覧へ反映して閉じる。送信は裏で最大3件ずつ並行
    ・混み合いなどで失敗したら少し待って最大3回まで送り直す（電波なし・暗証番号はすぐ止めて知らせる）
    ・写真のない保存は未送信のまま端末に残し、電波が戻ったら自動で送る */
-const qKeep = () => { try{ localStorage.setItem(QKEY, JSON.stringify(Q.filter(t=>!t.photosData))); }catch(_){} };
+/* 写真付きの分も端末に残す（途中でホームへ戻っても、次に開いたとき・ホーム側で送り切る）。容量が足りないときだけ写真付きを外す */
+const qKeep = () => { const plain = Q.map(t=>({rec:{...t.rec, photos:(t.rec.photos||[]).map(x=> typeof x==="object" ? {} : x)}, removed:t.removed, photosData:t.photosData, tries:0})); /* 写真データは photosData に1回だけ持つ */ try{ localStorage.setItem(QKEY, JSON.stringify(plain)); }catch(_){ try{ localStorage.setItem(QKEY, JSON.stringify(plain.filter(t=>!t.photosData))); }catch(_){} } };
+const qLocked = () => { try{ const l = +localStorage.getItem("haiki-q-lock")||0; return l && Date.now()-l < 90000; }catch(_){ return false; } };
 function qStatus(){ sync(); const el=$("#qst"); if(el) el.textContent = Q.length ? `送信中 ${Q.length}件` + (qFail?`（${qFail}件 失敗・あとで再送）`:"") : ""; }
 function applyLocal(rec){ rec = {...rec, photos:(rec.photos||[]).map(x=> typeof x==="object" ? (x.id||"__pending") : x)}; const i = items.findIndex(x=>x.key===rec.key); const merged = {...(i>=0?items[i]:{}), ...rec}; if(i>=0) items[i]=merged; else items.push(merged); keep(); }
 function enqueue(rec, removed, photosData){
@@ -205,11 +207,12 @@ function enqueue(rec, removed, photosData){
 async function sendOne(t){
   if(t.photosData && t.photosData.length){ // 写真を先に送ってIDに置き換える
     for(const ph of t.photosData){ if(ph.id) continue; const r = await api("photo", {image: ph.data.split(",")[1]}); ph.id = r.id; delete ph.data; }
-    t.rec.photos = t.rec.photos.map(x=> typeof x==="object" ? x.id : x); t.photosData = null;
+    let k = 0; t.rec.photos = t.rec.photos.map(x=> typeof x==="object" ? (t.photosData[k++]||{}).id : x).filter(Boolean); t.photosData = null; /* 端末に残した分から読み直しても順番で対応させる */
   }
   await api("save", {record: t.rec, removedPhotos: t.removed});
 }
 async function pump(){
+  if(qLocked()){ /* ホームが送信待ちを送っている最中：終わってから端末の最新を読み直す */ clearTimeout(pump.t); pump.t = setTimeout(()=>{ try{ Q = JSON.parse(localStorage.getItem(QKEY)||"[]"); }catch(_){} qStatus(); pump(); }, 3000); return; }
   while(qRunning < 3){
     const t = Q.find(x=>!x.busy && !x.wait); if(!t) break;
     t.busy = true; qRunning++;
