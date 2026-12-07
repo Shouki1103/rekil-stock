@@ -165,17 +165,20 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbxkxy7ZrqL9cnVaCq6ROX0OMRfYMeDVoYT7C_U-H1D2ENsS3nax-hfNFT7dDMOsItiHTQ/exec";
-const APP_VERSION = "2026-12-07-1";
+const APP_VERSION = "2026-12-07-2";
 const CACHE = "haiki-data";
 const REASONS = ["破損", "汚れ・シミ", "劣化（ベタつき・剥がれ）", "カビ・臭い", "偽物の疑い", "修理不可", "売れ残り", "紛失"];
 const LOST = "紛失"; /* 紛失は写真が撮れないので、理由に「紛失」があれば写真なしでも登録済みにする */
 let items = [], query = "";
+const QKEY = "haiki-pending";
+let Q = (()=>{ try{ return JSON.parse(localStorage.getItem(QKEY)||"[]"); }catch(_){ return []; } })(), qRunning = 0, qFail = 0;
+
 let pass = ""; try{ pass = localStorage.getItem("rekil-haiki-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
 try{ const c = JSON.parse(localStorage.getItem(CACHE)||"null"); if(c) items = c.items||[]; }catch(_){}
 let busy = 0, online = false;
 class ApiError extends Error{ constructor(c){ super(c); this.code = c; } }
 function keep(){ try{ localStorage.setItem(CACHE, JSON.stringify({items})); }catch(_){} }
-function sync(){ const el=$("#sync"); if(el) el.textContent = (!API_URL?"未設定":busy?"保存中…":online?"接続済み":"未接続")+"  ver "+APP_VERSION.slice(5); }
+function sync(){ const el=$("#sync"); const q = Q.length ? `送信待ち ${Q.length}件` : ""; if(el) el.textContent = (!API_URL?"未設定":q?q:busy?"更新中…":online?"接続済み":"未接続")+"  ver "+APP_VERSION.slice(5); }
 async function api(action, params={}){
   if(!API_URL) throw new ApiError("no_api");
   busy++; sync();
@@ -185,10 +188,46 @@ async function api(action, params={}){
     catch(_){ throw new ApiError("network"); }
     let j; try{ j = await res.json(); }catch(_){ throw new ApiError("bad_response"); }
     if(!j.ok){ if(j.error==="passcode") showLock(); throw new ApiError(j.error||"error"); }
-    if(j.data && action!=="photo"){ items = j.data.items||[]; keep(); draw(); }
+    if(j.data && action!=="photo" && !Q.length && !qRunning){ items = j.data.items||[]; keep(); draw(); }
     online = true; return j.result;
   }finally{ busy--; sync(); }
 }
+/* ---------- 保存はその場で画面に反映し、裏で順番に送る（サクサク登録）----------
+   ・押した瞬間に一覧へ反映して閉じる。送信は裏で最大3件ずつ並行
+   ・混み合いなどで失敗したら少し待って最大3回まで送り直す（電波なし・暗証番号はすぐ止めて知らせる）
+   ・写真のない保存は未送信のまま端末に残し、電波が戻ったら自動で送る */
+const qKeep = () => { try{ localStorage.setItem(QKEY, JSON.stringify(Q.filter(t=>!t.photosData))); }catch(_){} };
+function qStatus(){ sync(); const el=$("#qst"); if(el) el.textContent = Q.length ? `送信中 ${Q.length}件` + (qFail?`（${qFail}件 失敗・あとで再送）`:"") : ""; }
+function applyLocal(rec){ rec = {...rec, photos:(rec.photos||[]).map(x=> typeof x==="object" ? (x.id||"__pending") : x)}; const i = items.findIndex(x=>x.key===rec.key); const merged = {...(i>=0?items[i]:{}), ...rec}; if(i>=0) items[i]=merged; else items.push(merged); keep(); }
+function enqueue(rec, removed, photosData){
+  applyLocal(rec); Q = Q.filter(t=>t.rec.key!==rec.key || t.photosData); Q.push({rec, removed:removed||[], photosData:photosData||null, tries:0}); qKeep(); draw(); qStatus(); pump();
+}
+async function sendOne(t){
+  if(t.photosData && t.photosData.length){ // 写真を先に送ってIDに置き換える
+    for(const ph of t.photosData){ if(ph.id) continue; const r = await api("photo", {image: ph.data.split(",")[1]}); ph.id = r.id; delete ph.data; }
+    t.rec.photos = t.rec.photos.map(x=> typeof x==="object" ? x.id : x); t.photosData = null;
+  }
+  await api("save", {record: t.rec, removedPhotos: t.removed});
+}
+async function pump(){
+  while(qRunning < 3){
+    const t = Q.find(x=>!x.busy && !x.wait); if(!t) break;
+    t.busy = true; qRunning++;
+    (async ()=>{
+      try{ await sendOne(t); Q = Q.filter(x=>x!==t); }
+      catch(err){
+        const code = err && err.code || "";
+        if(code==="network" || code==="passcode" || code==="no_api"){ t.wait = true; qFail++; toast(code==="network" ? "電波が弱いため未送信の分があります。電波が戻ると自動で送ります" : "暗証番号を入れ直してください（未送信の分は残しています）"); }
+        else if(++t.tries < 3){ await new Promise(r=>setTimeout(r, 700*t.tries)); }
+        else { t.wait = true; qFail++; toast(`保存できなかった分があります（${code||"error"}）。あとで自動で送り直します`); }
+      }finally{ t.busy = false; qRunning--; qKeep(); qStatus(); if(Q.some(x=>!x.wait)) pump(); else if(!qRunning && !Q.length){ qFail = 0; qStatus(); refreshQuiet(); } }
+    })();
+  }
+}
+function retryWaiting(){ if(!Q.length) return; Q.forEach(t=>{ t.wait=false; }); qFail = 0; qStatus(); pump(); }
+async function refreshQuiet(){ try{ await api("list"); }catch(_){} }
+window.addEventListener("online", retryWaiting);
+
 function toast(msg){ const r=$("#toast-root"); r.innerHTML=`<div class="toast">${esc(msg)}</div>`; clearTimeout(toast.t); toast.t=setTimeout(()=>r.innerHTML="",2200); }
 function setStatus(t){ $("#status").textContent=t; }
 
@@ -251,7 +290,7 @@ function withMonths(list){
 
 function card(it){
   const ph = it.photos||[];
-  const img = ph.length ? `<img src="${thumb(ph[0])}" alt="" loading="lazy"><span class="n">${ph.length}</span>` : "写真なし";
+  const img = ph.length && ph[0]==="__pending" ? `<span class="n">送信中</span>` : ph.length ? `<img src="${thumb(ph[0])}" alt="" loading="lazy"><span class="n">${ph.length}</span>` : "写真なし";
   const need = [];
   if(!ph.length && !String(it.reason||"").includes(NOPH) && !String(it.reason||"").includes(LOST)) need.push(`<span class="tag miss">写真なし</span>`);
   if(!String(it.reason||"").trim()) need.push(`<span class="tag miss">理由なし</span>`);
@@ -312,14 +351,13 @@ function bulkSheet(){
   const bc=$("#bchips"); if(bc) bc.addEventListener("click", e=>{ const r=e.target.dataset.r; if(!r) return; const ta=$("#breason"); const v=ta.value.trim(); ta.value = v ? (v.split(/[、\n]/).includes(r)?v:v+"、"+r) : r; });
   $("#bsave").onclick = async ()=>{
     const r0 = noR ? $("#breason").value.trim() : ""; if(noR && !r0){ toast("理由を選ぶか入力してください"); return; }
-    const btn=$("#bsave"); btn.disabled=true; let ok=0, ng=0;
-    for(let k=0;k<list.length;k++){ const it=list[k]; btn.textContent=`保存中… ${k+1}/${list.length}`;
+    for(const it of list){
       let reason = String(it.reason||"").trim() || r0; if(!(it.photos||[]).length && !reason.includes(NOPH) && !reason.includes(LOST)) reason += NOPH;
-      const rec = {key:it.key, no:it.no, name:it.name, cost:it.cost, supplier:it.supplier, buyDate:it.buyDate, haikiDate:it.haikiDate, memo:it.memo, reason, photos:(it.photos||[]).slice()};
-      try{ await api("save", {record: rec, removedPhotos: []}); ok++; sel.delete(it.key); }catch(_){ ng++; }
+      enqueue({key:it.key, no:it.no, name:it.name, cost:it.cost, supplier:it.supplier, buyDate:it.buyDate, haikiDate:it.haikiDate, memo:it.memo, reason, photos:(it.photos||[]).slice()}, []);
+      sel.delete(it.key);
     }
-    closeSheet(); if(!sel.size) selecting=false; draw();
-    toast(ng ? `${ok}件を登録済みにしました。${ng}件は保存できませんでした（選んだまま残しています）` : `${ok}件を登録済みにしました`);
+    closeSheet(); selecting=false; draw();
+    toast(`${list.length}件を登録済みにしました（裏で送信中）`);
   };
 }
 $("#q").addEventListener("input", e=>{ query=e.target.value; draw(); });
@@ -354,6 +392,7 @@ function openViewer(srcs, i){
 /* ---------- 登録画面 ---------- */
 function closeSheet(){ $("#sheet-root").innerHTML=""; }
 function openEditor(it){
+  if((it.photos||[]).includes("__pending") || Q.some(t=>t.rec.key===it.key && t.photosData)){ toast("写真を送信中です。数秒待ってから開いてください"); return; }
   /* photos: {id} は保存済み、{data} はこれから送る写真 */
   let photos = (it.photos||[]).map(id=>({id}));
   const removed = [];
@@ -395,25 +434,15 @@ function openEditor(it){
   $("#chips").addEventListener("click", e=>{ const r=e.target.dataset.r; if(!r) return; const ta=$("#reason"); const v=ta.value.trim(); ta.value = v ? (v.split(/[、\n]/).includes(r)?v:v+"、"+r) : r; ta.focus(); });
   $("#close").onclick = closeSheet;
   $("#scrim").addEventListener("click", e=>{ if(e.target.id==="scrim") closeSheet(); });
-  $("#save").onclick = async ()=>{
+  $("#save").onclick = ()=>{
     if(!API_URL){ toast("データ側がまだ設定されていません"); return; }
-    const btn=$("#save"); btn.disabled=true;
-    try{
-      const pending = photos.filter(p=>p.data);
-      for(let k=0;k<pending.length;k++){
-        btn.textContent=`写真を送信中… ${k+1}/${pending.length}`;
-        const r = await api("photo", {image: pending[k].data.split(",")[1]});
-        pending[k].id = r.id; delete pending[k].data;
-      }
-      btn.textContent="保存中…";
-      const rec = {key:it.key, no:it.no, name:it.name, cost:it.cost, supplier:it.supplier, buyDate:it.buyDate, haikiDate:it.haikiDate, memo:it.memo,
-        reason: $("#reason").value.trim(), photos: photos.map(p=>p.id)};
-      await api("save", {record: rec, removedPhotos: removed});
-      closeSheet(); toast(isDone(rec) ? "保存しました" : "保存しました（写真と理由がそろうと登録済みに移ります）");
-    }catch(err){
-      btn.disabled=false; btn.textContent="保存"; drawPh();
-      toast(err.code==="network" ? "通信できず保存できませんでした。電波を確認してもう一度押してください" : `保存できませんでした（${err.code||"error"}）`);
-    }
+    const pend = photos.filter(p=>p.data).map(p=>({data:p.data}));
+    let pi = 0; const ph = photos.map(p=> p.data ? pend[pi++] : p.id);   // 新しい写真は送信後にIDへ置き換わる
+    const rec = {key:it.key, no:it.no, name:it.name, cost:it.cost, supplier:it.supplier, buyDate:it.buyDate, haikiDate:it.haikiDate, memo:it.memo,
+      reason: $("#reason").value.trim(), photos: ph};
+    closeSheet();
+    enqueue(rec, removed, pend.length ? pend : null);
+    toast(pend.length ? `保存しました（写真${pend.length}枚を裏で送信中。アプリは閉じないでください）` : (isDone(rec) ? "保存しました" : "保存しました（写真と理由がそろうと登録済みに移ります）"));
   };
 }
 
@@ -543,14 +572,14 @@ async function checkUpdate(){ try{
   if(m && m[1]!==APP_VERSION && (busy || $("#sheet-root").innerHTML)){ setTimeout(checkUpdate,3000); return; }
   if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1]));
 }catch(_){} }
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ checkUpdate(); refresh(); } });
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ checkUpdate(); refresh(); retryWaiting(); } });
 setInterval(()=>{ if(document.visibilityState==="visible") refresh(); }, 60000);
 
 /* ---------- boot ---------- */
 draw(); sync();
 if(!API_URL) setStatus("データ側（Apps Script）の設定待ちです。設定が終わると使えるようになります。");
 else if(!pass){ setStatus(""); showLock(); }
-else { setStatus(items.length ? "" : "読み込み中…"); checkUpdate(); refresh(); }
+else { setStatus(items.length ? "" : "読み込み中…"); checkUpdate(); refresh(); if(Q.length) setTimeout(retryWaiting, 1500); }
 })();
 </script>
 <script>try{history.scrollRestoration="manual"}catch(_){}addEventListener("pageshow",()=>scrollTo(0,0));</script>
