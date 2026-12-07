@@ -280,6 +280,14 @@
    "title": "eBay販促：Cyber Week・Early BFの結果を集計し、販促結果PDFをドライブへ保存",
    "owner": true,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-07",
+   "time": "12:25",
+   "cat": "アプリ",
+   "title": "eBay販促管理：金額に円の目安（その日の為替で換算）も表示",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }

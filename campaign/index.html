@@ -50,6 +50,8 @@ h2{font-size:14px;color:var(--sub);margin:16px 0 8px;font-weight:700}
 .cell span{display:block;font-size:11px;color:var(--sub)}
 .cell b{font-size:15px}
 .cell.cb b{color:var(--ok)}
+.yen{display:block;font-size:11px;font-weight:normal;color:var(--sub)}
+.ysum .yen{font-size:10px}
 .bar{height:6px;background:var(--field);border-radius:99px;margin-top:12px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--ok)}
 .steps{margin-top:8px}
@@ -112,6 +114,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div id="list"><div class="empty">読み込み中…</div></div>
   <h2 id="totalTitle">キャッシュバック合計</h2>
   <div class="grid" id="total"></div>
+  <div class="meta" id="fxNote" style="margin-top:6px"></div>
   <h2>年ごとの結果</h2>
   <div id="ytable"></div>
 </main>
@@ -167,7 +170,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby3F-MYmPDbMyj3CC4sR2WC2KwtC73femnvFT4XG67PgCpaQjw9Z5Dp6qRk_KgknGrc/exec";
-const APP_VERSION = "2026-12-07-2";
+const APP_VERSION = "2026-12-07-3";
 
 const $=id=>document.getElementById(id);
 const C_FIELDS=["id","name","status","apply_deadline","start_jst","end_jst","coupon_code","offer","cashback_rate","cashback_cap_usd","budget_usd","min_price_usd","target_items","excluded_items","conditions","cashback_due","inquiry_tag","orders","sales_usd","discount_usd","fees_usd","cashback_expected_usd","cashback_received_usd","cashback_received_date","note","result_pdf"];
@@ -185,6 +188,14 @@ const dt=s=>{if(!s)return"";const t=String(s).slice(11,16);return md(s)+(t?" "+t
 const days=d=>Math.round((Date.parse(String(d).slice(0,10)+"T00:00:00Z")-Date.parse(today()+"T00:00:00Z"))/864e5);
 const usd=v=>v===""||v==null?"—":"$"+Number(v).toLocaleString("en-US",{maximumFractionDigits:2});
 const num=v=>v===""||v==null?"—":Number(v).toLocaleString("ja-JP");
+/* 円の目安（表示だけ。保存はしない）。前回のレートですぐ表示し、最新のレートは裏で取る */
+let FX={rate:155,date:""};try{const f=JSON.parse(localStorage.getItem("campaign-fx")||"null");if(f&&f.rate)FX=f}catch(e){}
+const yen=v=>v===""||v==null||isNaN(Number(v))?"":"約"+Math.round(Number(v)*FX.rate).toLocaleString("ja-JP")+"円";
+const usdY=v=>{const y=yen(v);return usd(v)+(y?`<small class="yen">${y}</small>`:"")};
+async function loadFx(){if(FX.date===today())return;
+  const tries=[["https://open.er-api.com/v6/latest/USD",j=>j&&j.rates&&j.rates.JPY],["https://api.frankfurter.app/latest?from=USD&to=JPY",j=>j&&j.rates&&j.rates.JPY]];
+  for(const [u,pick] of tries){try{const ctl=new AbortController();const t=setTimeout(()=>ctl.abort(),6000);const r=await fetch(u,{cache:"no-store",signal:ctl.signal});clearTimeout(t);const v=pick(await r.json());
+    if(v>50&&v<500){FX={rate:Math.round(v*100)/100,date:today()};try{localStorage.setItem("campaign-fx",JSON.stringify(FX))}catch(e){}render();return}}catch(e){}}}
 function toast(m){const t=$("toast");t.textContent=m;t.style.display="block";clearTimeout(t._h);t._h=setTimeout(()=>t.style.display="none",2200)}
 
 /* データ側から日時が「2026-11-18T15:00:00.000Z」の形で来たら、日本時間の日付に直す */
@@ -240,10 +251,11 @@ function render(){
   const ycs=campaigns.filter(inYear);
   const sum=k=>ycs.reduce((t,c)=>t+(Number(c[k])||0),0);
   const sumCb=cs=>cs.reduce((t,c)=>t+(Number(cbExp(c))||0),0);
-  $("total").innerHTML=`<div class="cell"><span>売上</span><b>${usd(sum("sales_usd"))}</b></div><div class="cell cb"><span>CB見込</span><b>${usd(sumCb(ycs))}</b></div><div class="cell cb"><span>CB入金済み</span><b>${usd(sum("cashback_received_usd"))}</b></div>`;
+  $("total").innerHTML=`<div class="cell"><span>売上</span><b>${usdY(sum("sales_usd"))}</b></div><div class="cell cb"><span>CB見込</span><b>${usdY(sumCb(ycs))}</b></div><div class="cell cb"><span>CB入金済み</span><b>${usdY(sum("cashback_received_usd"))}</b></div>`;
+  $("fxNote").textContent=`円は 1ドル＝${FX.rate}円${FX.date?"（"+md(FX.date)+"時点）":"（目安）"} で換算した目安です。実際の入金額は入金時の為替で変わります。`;
   $("totalTitle").textContent=year?`${year}年の合計（${ycs.length}件）`:`全期間の合計（${ycs.length}件）`;
   const ysum=(y,k)=>campaigns.filter(c=>yOf(c)===y).reduce((t,c)=>t+(Number(c[k])||0),0);
-  $("ytable").innerHTML=years.length?`<table class="ysum"><tr><th>年</th><th>件数</th><th>注文</th><th>売上</th><th>CB見込</th><th>CB入金</th></tr>${years.map(y=>`<tr><td>${y}年</td><td>${campaigns.filter(c=>yOf(c)===y).length}</td><td>${num(ysum(y,"orders"))}</td><td>${usd(ysum(y,"sales_usd"))}</td><td>${usd(sumCb(campaigns.filter(c=>yOf(c)===y)))}</td><td>${usd(ysum(y,"cashback_received_usd"))}</td></tr>`).join("")}</table>`:'<div class="empty">まだありません</div>';
+  $("ytable").innerHTML=years.length?`<table class="ysum"><tr><th>年</th><th>件数</th><th>注文</th><th>売上</th><th>CB見込</th><th>CB入金</th></tr>${years.map(y=>`<tr><td>${y}年</td><td>${campaigns.filter(c=>yOf(c)===y).length}</td><td>${num(ysum(y,"orders"))}</td><td>${usdY(ysum(y,"sales_usd"))}</td><td>${usdY(sumCb(campaigns.filter(c=>yOf(c)===y)))}</td><td>${usdY(ysum(y,"cashback_received_usd"))}</td></tr>`).join("")}</table>`:'<div class="empty">まだありません</div>';
 }
 function card(c){
   const st=stepsOf(c.id),d=st.filter(isDone).length,pct=st.length?Math.round(d/st.length*100):0;
@@ -254,10 +266,10 @@ function card(c){
   <div class="meta">${esc(c.offer||"")}</div>
   ${c.coupon_code?`<div class="code">${esc(c.coupon_code)}<button data-copy="${esc(c.coupon_code)}">コピー</button></div>`:""}
   <div class="grid">${cell("対象点数",num(c.target_items))}${cell("除外点数",num(c.excluded_items))}${cell("最低価格",usd(c.min_price_usd))}
-  ${cell("注文数",num(c.orders))}${cell("売上",usd(c.sales_usd))}${cell("割引額",usd(c.discount_usd))}
-  ${cell("手数料",usd(c.fees_usd))}${cell("CB見込"+(nz(c.cashback_expected_usd)||cbExp(c)===""?"":"（計算）"),usd(cbExp(c)),"cb")}${cell("CB入金",usd(c.cashback_received_usd)+(c.cashback_received_date?`<br><small style="font-size:11px;color:var(--sub)">${md(c.cashback_received_date)}</small>`:""),"cb")}</div>
+  ${cell("注文数",num(c.orders))}${cell("売上",usdY(c.sales_usd))}${cell("割引額",usdY(c.discount_usd))}
+  ${cell("手数料",usdY(c.fees_usd))}${cell("CB見込"+(nz(c.cashback_expected_usd)||cbExp(c)===""?"":"（計算）"),usdY(cbExp(c)),"cb")}${cell("CB入金",usdY(c.cashback_received_usd)+(c.cashback_received_date?`<br><small style="font-size:11px;color:var(--sub)">${md(c.cashback_received_date)}</small>`:""),"cb")}</div>
   ${(()=>{const k=calcState(c);const net=nz(c.discount_usd)&&cbExp(c)!==""?Number(c.discount_usd)-cbExp(c):"";const avg=nz(c.orders)&&Number(c.orders)>0&&nz(c.sales_usd)?Number(c.sales_usd)/Number(c.orders):"";
-    return `<div class="meta calc ${k.cls}">🧮 ${esc(k.t)}</div>`+(avg!==""||net!==""?`<div class="meta">${avg!==""?"1注文あたり "+usd(Math.round(avg)):""}${net!==""?"　実質の割引負担（割引額−CB） "+usd(Math.round(net*100)/100):""}</div>`:"");})()}
+    return `<div class="meta calc ${k.cls}">🧮 ${esc(k.t)}</div>`+(avg!==""||net!==""?`<div class="meta">${avg!==""?"1注文あたり "+usd(Math.round(avg))+"（"+yen(Math.round(avg))+"）":""}${net!==""?"　実質の割引負担（割引額−CB） "+usd(Math.round(net*100)/100)+"（"+yen(net)+"）":""}</div>`:"");})()}
   <div class="bar"><i style="width:${pct}%"></i></div>
   <div class="meta">進捗 ${d}/${st.length}（${pct}%）${c.cashback_due?`　CB入金予定：${esc(c.cashback_due)}`:""}</div>
   <details><summary>条件・メモを見る</summary>
@@ -335,7 +347,7 @@ async function refresh(){if(!pass||busy||!API_URL)return;try{await api("list")}c
 async function checkUpdate(){try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/const APP_VERSION = "([^"]+)"/);if(m&&m[1]!==APP_VERSION&&busy){setTimeout(checkUpdate,2000);return}if(m&&m[1]!==APP_VERSION)location.replace(location.pathname+"?v="+encodeURIComponent(m[1]))}catch(_){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();refresh()}});
 setInterval(()=>{if(document.visibilityState==="visible"&&!document.querySelector(".sheet.open"))refresh()},60000);
-render();setSync();
+render();setSync();loadFx();
 if(!API_URL){$("list").innerHTML='<div class="empty">データ側（Apps Script）の設定待ちです。</div>'}
 else if(!pass)showLock();else{checkUpdate();refresh()}
 </script>
