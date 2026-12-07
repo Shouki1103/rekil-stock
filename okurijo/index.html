@@ -214,7 +214,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbwa-V3TqAAmz3S1-zreAI3Jkp0d4f0aGikswIQnTdmxsgFpggUxE0bjl1-sR0DZumSwsQ/exec";
-const APP_VERSION = "2026-12-07-3";
+const APP_VERSION = "2026-12-07-4";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -495,7 +495,9 @@ function parseLabel(text){
   const SENDER = /櫻井|祥貴|ReKiL|依頼主|^Re$/i;
   const NOISE = /(TEL|Unit|evtn|Rapid|東京都|大田区|平和島|静岡|島田|東町|ヤマト|運輸|午前中|午後|時|お届け|受付|送り状|問い合わせ|衣料|服飾|品名|発店|宅急便|発払|配達|貼付|控|BW2|〒|\d{3}-\d{4}|\d{5,})/i;
   const clean = s=>String(s||"").replace(/^.*C\s*\/\s*O\s*/i,"").replace(/[様樣]/g,"").replace(/\s+/g," ").replace(/^[^A-Za-z0-9\u3040-\u30ff\u4e00-\u9fff]+|[^A-Za-z0-9\u3040-\u30ff\u4e00-\u9fff.]+$/g,"").trim();
-  const ok = s=>{ const c = clean(s); return c.length>=2 && c.length<=40 && !SENDER.test(c) && !NOISE.test(c) && /[A-Za-z぀-ヿ一-鿿]/.test(c); };
+  // 送り状に印刷されている案内の文字（給紙方向など）は名前にしない。OCRで字の間に空白が入っても判定できるよう空白を詰めて見る
+  const PRINTED = /(給紙|紙方|方向|この面|上向|下向|印字|印刷|プリン|用紙|切り?取|ミシン|はがし|剥が|取扱|ワレモノ|下積|天地無用|精密|生もの|コレクト|代金|着払|元払|保険|個数|重量|サイズ|運賃|料金|伝票|出荷|発行|指定|ご依頼|お客様|記事|備考|コード|バーコード|ネコポス|コンパクト|クール|冷蔵|冷凍)/;
+  const ok = s=>{ const c = clean(s), z = c.replace(/\s/g,""); return c.length>=2 && c.length<=40 && !SENDER.test(c) && !NOISE.test(c) && !PRINTED.test(z) && /[A-Za-z぀-ヿ一-鿿]/.test(c); };
   const names = [];
   const push = s=>{ const c = clean(s); if(ok(c) && !names.includes(c)) names.push(c); };
   // 1) C/O の後ろ〜「様」まで
