@@ -252,7 +252,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-52";
+const APP_VERSION = "2026-12-07-53";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -389,8 +389,9 @@ function aumGroups(){ if(AUM.grp) return AUM.grp; const g = {}, order = []; let 
   [...main].reverse().forEach(n => { const L = n.normalize("NFKC").charAt(0).toUpperCase(); if(g[L] && !g[L].includes(n)) g[L].unshift(n); });
   AUM.gOrder = order; AUM.grp = g; AUM.gOf = {}; order.forEach(k => g[k].forEach(n => { if(!AUM.gOf[n] || k !== "主なメーカー") AUM.gOf[n] = k; }));
   main.forEach(n => { const L = n.normalize("NFKC").charAt(0).toUpperCase(); if(g[L]) AUM.gOf[n] = "主なメーカー"; }); return g; }
-function grpOpts(sel){ aumGroups(); return AUM.gOrder.map(k => `<option value="${esc(k)}"${k === sel ? " selected" : ""}>${esc(k)}（${AUM.grp[k].length}）</option>`).join(""); }
+function grpOpts(sel){ aumGroups(); return `<option value="__all"${sel === "__all" ? " selected" : ""}>すべて（${AUM.makers.filter(m => m[0] !== "=").length}）</option>` + AUM.gOrder.map(k => `<option value="${esc(k)}"${k === sel ? " selected" : ""}>${esc(k)}（${AUM.grp[k].length}）</option>`).join(""); }
 function makerOpts(it, grp){ const g = aumGroups(); grp = grp || AUM.gOf[it.brand] || "主なメーカー";
+  if(grp === "__all") return optList(AUM.makers.map(m => m[0] === "=" ? {group: m[1]} : {v: m[1], t: m[1]}), it.brand || "", "すべてのメーカーから選ぶ");
   const list = g[grp] || [], val = list.includes(it.brand) ? it.brand : (grp === (AUM.gOf[it.brand] || "主なメーカー") ? it.brand || "" : "");
   return optList(list.map(n => ({v: n, t: n})), val, `${grp}から選ぶ`); }
 function lineOpts(it){ return optList(aumLines(it).map(l => ({v: l[1], t: l[1]})), it.line || "", it.makerCd ? "ライン/タイプを選ぶ" : "先にメーカー"); }
