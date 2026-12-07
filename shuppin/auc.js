@@ -49,7 +49,7 @@ function primeBrand(b){
 }
 
 const AUC = [
-  { id: "jds", name: "JDS", file: "tpl/jds.xlsx", ext: "xlsx", sheet: "出品商品_テンプレート", first: 2,
+  { id: "jds", name: "JDS", hp: "JDS", file: "tpl/jds.xlsx", ext: "xlsx", sheet: "出品商品_テンプレート", first: 2,
     clear: [["出品商品_テンプレート", "A", "Z", 2, 2000]],
     fields: ["rank", "model", "acc", "damage", "kanri"], boxes: "箱番（予約した番号。例：231,233）",
     mail: "", subject: L => `${md(L.date)}開催分 出品リスト`,
@@ -58,7 +58,7 @@ const AUC = [
     row: (it, i, L, b) => { return { A: 1062, C: b.box, D: b.eda, G: S(it.brand).toUpperCase() || (it.set ? "SET" : ""),
       H: join(it.name, it.model, accTxt(it.acc), it.damage), I: S(it.rank), S: num(it.price), U: S(it.kanri) }; } },
 
-  { id: "jwa", name: "JWA", file: "tpl/jwa.xlsx", ext: "xlsx", sheet: "データ用", first: 7,
+  { id: "jwa", name: "JWA", hp: "JWAオークション", file: "tpl/jwa.xlsx", ext: "xlsx", sheet: "データ用", first: 7,
     clear: [["データ用", "A", "Q", 7, 2000]],
     fields: ["model", "material", "serial", "acc", "betten"], boxes: "箱番号（例：31）",
     mail: "info@jwa29.jp", subject: L => `${md(L.date)} JWAブランド大会 出品リスト`,
@@ -69,7 +69,7 @@ const AUC = [
     row: (it, i, L, b) => { return { A: b.box, B: b.eda, C: S(it.brand), D: S(it.model),
       G: join(it.name, it.material, it.serial, it.damage), H: S(it.acc).replace(/[、,，・\s]+/g, "/"), L: num(it.price), O: it.betten ? "希望" : "" }; } },
 
-  { id: "apre", name: "アプレ", file: "tpl/apre.xlsm", ext: "xlsm", sheet: "入力欄 (3)", first: 6, max: 500,
+  { id: "apre", name: "アプレ", hp: "アプレ", file: "tpl/apre.xlsm", ext: "xlsm", sheet: "入力欄 (3)", first: 6, max: 500,
     clear: [["入力欄 (3)", "E", "L", 6, 505], ["入力欄 (3)", "N", "N", 6, 505], ["入力欄 (2)", "E", "L", 6, 505], ["入力欄 (2)", "N", "N", 6, 505]],
     fields: ["rank", "line", "model", "color", "material", "acc", "damage", "hold"], boxes: "区分＋先頭箱番（例：B195）",
     mail: "", subject: L => `${md(L.date)} アプレオークション 出品リスト`,
@@ -82,7 +82,7 @@ const AUC = [
     row: it => ({ E: S(it.brand), F: S(it.line), G: S(it.name), H: S(it.model), I: S(it.color), J: S(it.material),
       K: S(it.rank) === "ジャンク品" ? "ジャンク" : S(it.rank), L: join(accTxt(it.acc), it.damage), M: it.hold === "否" ? "否" : "可", N: num(it.price) }) },
 
-  { id: "prime", name: "プライム", file: "tpl/prime.xlsx", ext: "xlsx", sheet: "ブランド", first: 9,
+  { id: "prime", name: "プライム", hp: "プライムオークション", file: "tpl/prime.xlsx", ext: "xlsx", sheet: "ブランド", first: 9,
     clear: [["ブランド", "B", "P", 9, 9716]],
     fields: ["rank", "line", "model", "serial", "material", "color", "acc", "damage", "kanri"], boxes: "箱番（例：166,167）",
     mail: "", subject: L => `${md(L.date)} プライムオークション 出品リスト`,
@@ -93,7 +93,7 @@ const AUC = [
       E: pb.other ? join(it.brand, it.name) : S(it.name), F: S(it.line), G: S(it.model), H: S(it.serial), I: S(it.material), J: S(it.color),
       K: S(it.acc), L: S(it.damage), M: S(it.rank), O: num(it.price), P: S(it.kanri) }; } },
 
-  { id: "ecooku", name: "エコオク（ブランド市）", file: "tpl/ecooku.xlsx", ext: "xlsx", sheet: "委託者入力シート", first: 20,
+  { id: "ecooku", name: "エコオク（ブランド市）", hp: "エコリング", relist: {every: 7, max: 2}, file: "tpl/ecooku.xlsx", ext: "xlsx", sheet: "委託者入力シート", first: 20,
     clear: [["委託者入力シート", "B", "E", 20, 1019], ["委託者入力シート", "C", "C", 10, 12]],
     fields: ["model", "acc", "damage", "kanri"], tracking: true,
     mail: "", subject: L => `${md(L.date)} エコリング ブランド市 委託出品依頼書`,
@@ -101,7 +101,7 @@ const AUC = [
     head: (sh, L) => { sh.set("C10", XLd(today())); sh.set("C11", S(L.tracking)); if(L.date) sh.set("C12", XLd(L.date)); },
     row: it => ({ B: ecoSafe(join(it.brand, it.name, it.model, accTxt(it.acc))), C: num(it.price), D: ecoSafe(it.damage), E: ecoSafe(it.kanri) }) },
 
-  { id: "ecotre", name: "エコトレ（道具市）", file: "tpl/ecotre.xlsx", ext: "xlsx", sheet: "委託者入力シート", first: 20,
+  { id: "ecotre", name: "エコトレ（道具市）", hp: "エコリング", relist: {every: 7, max: 2}, file: "tpl/ecotre.xlsx", ext: "xlsx", sheet: "委託者入力シート", first: 20,
     clear: [["委託者入力シート", "B", "E", 20, 1019], ["委託者入力シート", "C", "C", 10, 13]],
     fields: ["model", "acc", "damage", "kanri"], tracking: true, area: true,
     mail: "", subject: L => `${md(L.date)} エコリング 道具市 委託出品依頼書`,

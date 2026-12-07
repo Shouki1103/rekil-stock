@@ -83,7 +83,7 @@ function request_(L, items, back){
     const subj = back ? "【出品データ】出品リストの手直しをお願いします：" + d + " " + name : "【出品データ】出品リストの作成をお願いします：" + d + " " + name;
     const body = (back ? "祥貴から出品リストが戻されました。直して、終わったらもう一度「入力おわり → 祥貴へ渡す」を押してください。\n\n"
                        : "祥貴から出品リストの作成依頼です。商品を入れて、終わったら「入力おわり → 祥貴へ渡す」を押してください（指値は空のままでOK）。\n\n") +
-      "オークション：" + name + "\n開催日：" + d + "\n" + (L.boxes ? "箱番：" + L.boxes + "\n" : "") + (L.tracking ? "追跡番号：" + L.tracking + "\n" : "") + (L.due ? "★荷物の用意の締切：" + (+L.due.slice(5,7)) + "/" + (+L.due.slice(8,10)) + "\n" : "") +
+      "オークション：" + name + "\n開催日：" + d + "\n" + (L.boxes ? "箱番：" + L.boxes + "\n" : "") + (L.tracking ? "追跡番号：" + L.tracking + "\n" : "") + ((L.relist || []).length ? "再出品日：" + L.relist.map(x => (+x.slice(5,7)) + "/" + (+x.slice(8,10))).join("・") + "\n" : "") + (L.due ? "★荷物の用意の締切：" + (+L.due.slice(5,7)) + "/" + (+L.due.slice(8,10)) + "\n" : "") +
       (L.memo ? "メモ・依頼内容：" + L.memo + "\n" : "") + (items.length ? "今入っている商品：" + items.length + "点\n" : "") + "\n開く：" + url;
     MailApp.sendEmail(SHUN_TO, subj, body);
   }catch(err){ console.error(err); }
