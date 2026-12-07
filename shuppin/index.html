@@ -293,7 +293,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-08-18";
+const APP_VERSION = "2026-12-08-19";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -573,7 +573,7 @@ function tCell(a, k, it){ const v = esc(it[k] ?? "");
   if(k === "acc") return `<div class="tacc"><input data-tk="acc" value="${v}" autocomplete="off" placeholder="タップで選ぶ"><button type="button" class="taccb" data-accpick>▼</button></div>`;
   return `<input data-tk="${k}" value="${v}"${k === "price" ? ' inputmode="numeric"' : ""} autocomplete="off">`; }
 /* 付属品の候補（タップで付け外し。「箱/保存袋」の形で入る） */
-const ACC_LIST = ["保存袋","箱","ギャランティカード","保証書","ストラップ","ショルダーストラップ","鍵","カデナ","クロシェット","ネームタグ","チャーム","ポーチ","ミラー","レインカバー","ショップ袋","布袋","説明書","冊子","替えベルト","コマ","クッション","ケース","付属品なし"];
+const ACC_LIST = ["保存袋","箱","ギャランティカード","保証書","ストラップ","ショルダーストラップ","鍵","カデナ","クロシェット","ネームタグ","チャーム","ポーチ","ミラー","レインカバー","ショップ袋","布袋","説明書","冊子","替えベルト","コマ","クッション","ケース"];
 let accRow = null;
 function openAccPick(input){ accRow = input; const cur0 = String(input.value || "").split(/[\/／、,，・\s]+/).filter(Boolean);
   const pk = $("accPick"); pk.innerHTML = `<div class="apk"><div class="apkh"><b>付属品を選ぶ</b><span class="hint" style="margin:0">タップで付け外し</span></div><div class="achips">${ACC_LIST.map(n => `<label class="achip${cur0.includes(n) ? " on" : ""}"><input type="checkbox" data-accn="${n}"${cur0.includes(n) ? " checked" : ""}>${n}</label>`).join("")}</div>
