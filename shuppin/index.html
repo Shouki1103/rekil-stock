@@ -121,8 +121,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div id="lBoxW"><label id="lBoxL">箱番</label><input id="lBox" autocomplete="off"></div>
   <div id="lTrW"><label>配送業者の追跡番号（必須）</label><input id="lTr" inputmode="numeric" autocomplete="off" placeholder="あとから入れてもOK"></div>
   <div id="lArW"><label>販売希望エリア</label><select id="lAr"><option>関東</option><option>関西</option></select></div>
-  <label>メモ（自分用）</label><input id="lMemo" autocomplete="off">
-  <div class="foot"><button class="btn" data-close>キャンセル</button><button class="btn main" id="lSave">保存</button></div>
+  <label>メモ・依頼内容（俊輔への依頼メールにも入ります）</label><input id="lMemo" autocomplete="off" placeholder="例：1Fラックの赤札の分">
+  <div class="foot"><button class="btn" data-close>キャンセル</button><button class="btn" id="lSave">保存</button><button class="btn main" id="lReq">保存して俊輔に依頼</button></div>
 </div></div>
 
 <!-- 商品の追加・編集 -->
@@ -202,7 +202,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-07-3";
+const APP_VERSION = "2026-12-07-4";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -303,7 +303,7 @@ function renderDetail(){
       <button class="btn" data-act="edit">リストの設定</button><button class="btn" data-act="copy">別のオークションにコピー</button>
       ${L.status === "done" ? `<button class="btn" data-act="reopen">作成中に戻す</button>` : ""}<button class="btn del" data-act="del">削除</button></div>
     ${L.status !== "done" ? `<div class="acts"><button class="btn" data-act="fin" style="flex:1;border-color:var(--done);color:var(--done);font-weight:700">✓ 登録済みにする（業者への登録まで完了）</button></div>${L.outAt ? `<p class="hint">Excel出力：${esc(L.outAt)}</p>` : ""}` : `<div class="okbox">登録済み${L.finAt ? `（${esc(L.finAt)}）` : ""}${L.outAt ? `　Excel出力：${esc(L.outAt)}` : ""}</div>`}
-    ${stOf(L) === "draft" ? `<div class="acts"><button class="btn main" data-act="pass" style="flex:1;background:#6aa9ff;border-color:#6aa9ff">入力おわり → 祥貴へ渡す（指値入力）</button></div>`
+    ${stOf(L) === "draft" ? `<p class="hint">${L.reqAt ? `📨 俊輔に依頼済み（${esc(L.reqAt)}）` : "まだ俊輔に依頼していません"}　<button class="btn sm" data-act="req">${L.reqAt ? "もう一度依頼メールを送る" : "俊輔に作成を依頼（メール）"}</button></p><div class="acts"><button class="btn main" data-act="pass" style="flex:1;background:#6aa9ff;border-color:#6aa9ff">入力おわり → 祥貴へ渡す（指値入力）</button></div>`
       : stOf(L) === "sashine" ? `<div class="okbox" style="background:#16233a;border-color:#2d4d7a;color:#cfe0ff">祥貴の指値入力待ち${L.passAt ? `（${esc(L.passAt)} に渡した）` : ""}。指値が空の商品：${its.filter(i => !pnum(i.price) && String(i.price ?? "") === "").length}点<br>指値を入れ終わったら「Excelを作る」で出力し、業者への登録が終わったら「登録済みにする」を押してください。</div>
         <div class="acts"><button class="btn" data-act="back">俊輔に戻す</button></div>` : ""}
     ${w.length && its.length ? `<div class="warnbox">${w.map(esc).join("<br>")}</div>` : ""}
@@ -335,7 +335,8 @@ const ACT = {
     if(!confirm(`${n}点の入力を終わりにして、祥貴へ渡しますか？\n（rekil.usedclothing@gmail.com にお知らせメールが届きます）`)) return;
     const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "sashine"; cur.passAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16);
     markDirty(cur); render(); toast("祥貴へ渡しました（メールでお知らせします）"); },
-  back: () => { if(!confirm("俊輔の作成中に戻しますか？")) return; cur.status = "draft"; markDirty(cur); render(); },
+  back: () => { if(!confirm("俊輔の作成中に戻しますか？\n（俊輔にメールでお知らせします。直してほしい内容は「リストの設定」のメモに書いておくとメールに入ります）")) return; cur.status = "draft"; cur.backId = String(Date.now()); markDirty(cur); render(); toast("俊輔に戻しました（メールが届きます）"); },
+  req: () => { if(!confirm("俊輔に出品リストの作成依頼メールを送りますか？")) return; reqStamp(cur); markDirty(cur); render(); toast("俊輔に作成を依頼しました（メールが届きます）"); },
   del: async () => { if(!confirm(`この出品リスト（${(cur.items||[]).length}点）を削除しますか？`)) return;
     const id = cur.id; lists = lists.filter(l => l.id !== id); dirty.delete(id); cur = null; cache(); render();
     if(API_URL) api("remove", {id}).then(render).catch(e => toast(`削除を送れませんでした（${e.code}）`)); },
@@ -361,13 +362,18 @@ function openList(L){
   syncListForm(); open("lsh");
 }
 $("lAuc").onchange = syncListForm;
-$("lSave").onclick = () => {
+$("lReq").onclick = () => saveList(true);
+$("lSave").onclick = () => saveList(false);
+function reqStamp(L){ const d = new Date(Date.now()+9*3600e3).toISOString(); L.reqId = String(Date.now()); L.reqAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); if(L.status !== "done") L.status = "draft"; }
+function saveList(req){
   const v = {auction: $("lAuc").value, date: $("lDate").value, boxes: $("lBox").value.trim(), tracking: $("lTr").value.trim(), area: $("lAr").value, memo: $("lMemo").value.trim()};
   if(!v.date && !confirm("開催日が空です。このまま保存しますか？")) return;
   try{ localStorage.setItem("shuppin-lastAuc", v.auction); }catch(_){}
-  if(editingList){ Object.assign(editingList, v); markDirty(editingList); }
-  else{ const L = {id: uid(), status: "draft", created: today(), items: [], ...v}; lists.push(L); cur = L; markDirty(L); }
-  close("lsh"); render();
+  let L;
+  if(editingList){ L = editingList; Object.assign(L, v); }
+  else{ L = {id: uid(), status: "draft", created: today(), items: [], ...v}; lists.push(L); cur = L; }
+  if(req) reqStamp(L);
+  markDirty(L); close("lsh"); render(); if(req) toast("俊輔に作成を依頼しました（メールが届きます）");
 };
 
 /* ---- 商品 ---- */

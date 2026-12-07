@@ -51,7 +51,10 @@ function saveList_(ls, is, L){
   const row = [L.id, L.auction || "", L.date || "", L.status || "draft", items.length, sum, new Date(), JSON.stringify(meta)];
   const lr = rows_(ls, LIST_HEAD.length); const k = lr.findIndex(r => String(r[0]) === L.id);
   const prev = k >= 0 ? String(lr[k][3]) : "";
+  let pm = {}; if(k >= 0){ try{ pm = JSON.parse(lr[k][7]) || {}; }catch(_){} }
   if(L.status === "sashine" && prev !== "sashine") notify_(L, items);
+  if(L.reqId && L.reqId !== pm.reqId) request_(L, items, false);
+  if(L.backId && L.backId !== pm.backId) request_(L, items, true);
   if(k >= 0) ls.getRange(k + 2, 1, 1, LIST_HEAD.length).setValues([row]); else ls.appendRow(row);
   const keep = rows_(is, ITEM_HEAD.length).filter(r => String(r[0]) !== L.id);
   items.forEach((it, i) => keep.push([L.id, i + 1, it.kanri || "", it.brand || "", it.name || "", it.price || "", JSON.stringify(it)]));
@@ -69,6 +72,20 @@ function notify_(L, items){
     MailApp.sendEmail(MAIL_TO, "【出品データ】指値の入力をお願いします：" + d + " " + name + "（" + items.length + "点）",
       "俊輔の出品リストの入力が終わりました。指値を入れてください。\n\n" + d + " " + name + "　" + items.length + "点（指値が未入力 " + empty + "点）\n" + (L.memo ? "メモ：" + L.memo + "\n" : "") +
       "\n開く：" + url + "\n\n" + lines.join("\n") + "\n\n指値を入れ終わったら「Excelを作る」で出力し、業者への登録が終わったら「登録済みにする」を押してください。");
+  }catch(err){ console.error(err); }
+}
+/* 祥貴→俊輔：出品リストの作成依頼（「俊輔に戻す」ときも俊輔に送る） */
+const SHUN_TO = "saku02233@gmail.com";
+function request_(L, items, back){
+  try{
+    const d = L.date ? (+L.date.slice(5,7)) + "/" + (+L.date.slice(8,10)) : "開催日なし", name = AUC_NAME[L.auction] || L.auction;
+    const url = "https://shouki1103.github.io/rekil-stock/shuppin/?open=" + encodeURIComponent(L.id);
+    const subj = back ? "【出品データ】出品リストの手直しをお願いします：" + d + " " + name : "【出品データ】出品リストの作成をお願いします：" + d + " " + name;
+    const body = (back ? "祥貴から出品リストが戻されました。直して、終わったらもう一度「入力おわり → 祥貴へ渡す」を押してください。\n\n"
+                       : "祥貴から出品リストの作成依頼です。商品を入れて、終わったら「入力おわり → 祥貴へ渡す」を押してください（指値は空のままでOK）。\n\n") +
+      "オークション：" + name + "\n開催日：" + d + "\n" + (L.boxes ? "箱番：" + L.boxes + "\n" : "") + (L.tracking ? "追跡番号：" + L.tracking + "\n" : "") +
+      (L.memo ? "メモ・依頼内容：" + L.memo + "\n" : "") + (items.length ? "今入っている商品：" + items.length + "点\n" : "") + "\n開く：" + url;
+    MailApp.sendEmail(SHUN_TO, subj, body);
   }catch(err){ console.error(err); }
 }
 function removeList_(ls, is, id){
