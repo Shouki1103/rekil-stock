@@ -20,6 +20,8 @@ body{font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","BIZ UDPGothic","Me
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--steel)}
 header{position:relative;flex:0 0 auto;z-index:5;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px}
+.askc{margin:0 auto;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:700;color:#0d1014;background:#6aa8ff;border-radius:14px;padding:4px 8px;letter-spacing:-.03em;text-decoration:none;line-height:1.2;flex:0 0 auto}
+@media (max-width:420px){.askc .askl{display:none}.askc{padding:4px 9px}}
 .brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
 .sync{font-size:12px;color:var(--muted);background:none;border:0;cursor:pointer;font:inherit;font-size:12px}
 main{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 612px)/2)) calc(24px + env(safe-area-inset-bottom,0px))}
@@ -128,7 +130,7 @@ a.app:hover{background:#ffffff10}
 </main>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-08-03";
+const APP_VERSION = "2026-12-08-04";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -647,6 +649,6 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 if(window.visualViewport){ const vv=()=>{ if(visualViewport.offsetTop>0 || window.scrollY>0){ const a=document.activeElement; if(!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) window.scrollTo(0,0); } }; visualViewport.addEventListener("resize",vv); visualViewport.addEventListener("scroll",vv); }
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.onclick=()=>{try{const a=document.activeElement;if(a&&a.blur)a.blur();scrollTo(0,0)}catch(_){}};b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
-<script>/* Claude相談ボタン（代表のみ） */try{if(localStorage.getItem("rekil-kyuyo-pass")){const c=document.createElement("a");c.href="https://claude.ai/artifact/NLKGXfJbL6VnFzfj1eidju";c.target="_blank";c.rel="noopener";c.textContent="💬";c.title="Claudeに相談";c.setAttribute("aria-label","Claudeに相談");c.style.cssText="position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:70;width:40px;height:40px;border-radius:20px;background:#6aa8ffcc;color:#0d1014;font-size:19px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 3px 10px #0007";document.body.appendChild(c)}}catch(_){}</script>
+<script>/* Claude相談ボタン（代表のみ）：ヘッダーの「ReKiL ホーム」と時刻の間に小さく置く */try{if(localStorage.getItem("rekil-kyuyo-pass")){const c=document.createElement("a");c.href="https://claude.ai/artifact/NLKGXfJbL6VnFzfj1eidju";c.target="_blank";c.rel="noopener";c.className="askc";c.innerHTML='💬<span class="askl">チャットで</span>指示';c.title="Claudeに相談";const h=document.querySelector("header"),k=h&&h.querySelector(".hctl");if(h&&k)h.insertBefore(c,k)}}catch(_){}</script>
 </body>
 </html>

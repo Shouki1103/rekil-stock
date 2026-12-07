@@ -939,6 +939,14 @@
    "title": "ReKiLホーム：変えたアプリ名を全端末に反映、「Claudeに相談」ボタンを小さく",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-08",
+   "time": "02:10",
+   "cat": "アプリ",
+   "title": "ReKiLホーム：Claudeに相談ボタンを上のバー（ReKiLホームと時刻の間）へ移動",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }
