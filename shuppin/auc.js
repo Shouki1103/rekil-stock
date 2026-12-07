@@ -4,8 +4,8 @@
 const S = v => String(v ?? "").trim();
 const num = v => { const n = +String(v ?? "").replace(/[,，円\s]/g, "").normalize("NFKC"); return isFinite(n) && String(v ?? "").trim() !== "" ? n : ""; };
 const join = (...a) => a.map(S).filter(Boolean).join(" ");
-/* 付属品「箱/保存袋」→「/箱/保存袋付属」 */
-const accTxt = a => { const t = S(a).split(/[\/／、,，・\s]+/).filter(Boolean); return t.length ? "/" + t.join("/") + "付属" : ""; };
+/* 付属品「保存袋/箱」→ 品名のあとに「保存袋/箱付属」（例：バッグ 保存袋/箱付属） */
+const accTxt = a => { const t = S(a).split(/[\/／、,，・\s]+/).filter(Boolean); return t.length ? t.join("/") + "付属" : ""; };
 /* エコリングはカンマ・ダブルクォート・＆・改行が使えない */
 const ecoSafe = v => S(v).replace(/[\r\n]+/g, " ").replace(/[,，]/g, " ").replace(/["＂]/g, "").replace(/[＆&]/g, "and").replace(/\s{2,}/g, " ");
 const md = d => { if(!d) return ""; const x = new Date(d + "T00:00:00"); return `${x.getMonth()+1}月${x.getDate()}日`; };
