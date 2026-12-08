@@ -1035,6 +1035,14 @@
    "title": "出品データ：JWAのExcelで大会日を開催日から入れ、会員No.・会社名・交渉担当者・TELを固定",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-09",
+   "time": "01:35",
+   "cat": "アプリ",
+   "title": "出品データ：表で入力のページにボタン1つでExcelを出力する「⬇ Excelを出力」を追加",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }
