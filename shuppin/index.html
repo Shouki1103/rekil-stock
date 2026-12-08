@@ -295,7 +295,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-08-27";
+const APP_VERSION = "2026-12-09-1";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -318,7 +318,7 @@ function dueTxt(L){ if(!L.due) return ""; const n = daysTo(L.due), near = L.stat
 /* 発送先は代表の指定どおり15件（2026-12-07）。label＝一覧に出る名前、name＝荷札に印刷する宛名 */
 const YAMATO_DESTS = [
   {id:"Y_jds_shinjuku", auc:"jds", label:"JDS【新宿】", name:"JDSオークション出品新宿", zip:"160-0023", addr:"東京都新宿区西新宿4-5-6 西新宿IKビル6F", tel:"03-6300-0895", memo:"ヤマトのお届け先コード 5"},
-  {id:"Y_jds_osaka", auc:"jds_osaka", label:"JDS【大阪】", name:"JDSオークション出品大阪", zip:"530-0001", addr:"大阪府大阪市北区梅田1-3-1 大阪駅前第1ビル3F10号室", tel:"06-6342-9111", memo:""},
+  {id:"Y_jds_osaka", auc:"jds_osaka", label:"JDS【大阪】", name:"JDSオークション出品大阪", zip:"530-0047", addr:"大阪府大阪市北区西天満2-11-8 アメリカンビル8階 株式会社LUCE", tel:"06-6342-9111", memo:"2026-12 大阪会場移転後の住所"},
   {id:"Y_jwa", auc:"jwa", label:"JWA", name:"JWA 後校商品 事務局", zip:"105-0013", addr:"東京都港区浜松町2-1-5 クレイイシビル5F", tel:"03-6432-4926", memo:"ヤマトの登録名のまま（出品用の宛名か要確認）"},
   {id:"Y_apre", auc:"apre", label:"アプレ", name:"アプレオークション出品係", zip:"110-0005", addr:"東京都台東区上野5-23-14 A-RISE御徒町4F", tel:"03-5817-8140", memo:""},
   {id:"Y_prime", auc:"prime", label:"プライム", name:"PRIMEオーク出品", zip:"270-0034", addr:"千葉県松戸市新松戸1-483 新松戸駅前ビル3F", tel:"047-375-8733", memo:""},
