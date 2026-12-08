@@ -130,7 +130,7 @@ a.app:hover{background:#ffffff10}
 </main>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-08-04";
+const APP_VERSION = "2026-12-08-05";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -435,7 +435,7 @@ const SRC = {
     const all = (j.data||{}).tasks||[], ids = new Set(all.map(x=>x.id)), ld = ym => { const [y,m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0,10); };
     /* メルカリ・ヤフオクは毎月最終日に1か月分（記録がまだ無ければ俊輔の入力待ち） */
     const nx = ym => new Date(Date.UTC(+ym.slice(0,4), +ym.slice(5,7), 1)).toISOString().slice(0,7);
-    const due = x => x.site==="eBay" ? nx(x.date.slice(0,7))+"-14" : x.date;   /* eBayは翌月14日に前月分 */
+    const due = x => x.site==="eBay" ? nx(x.date.slice(0,7))+"-05" : x.date;   /* eBayは翌月5日に前月分（2026/12/08 14日→5日） */
     for(let ym = "2026-11"; ld(ym) <= t; ym = nx(ym))
       [["mercari","メルカリ"],["yahoo","ヤフオク"],["ebay","eBay"]].forEach(([k,n])=>{ const id = `mon-${k}-${ym}`; if(!ids.has(id)) all.push({id, kind:"月次", date:ld(ym), site:n, status:"俊輔の入力待ち"}); });
     const ts = all.filter(x=>x.kind!=="メルカリ" && (x.kind==="月次" ? due(x) <= t : (x.status!=="俊輔の入力待ち" || add3(x.date) <= t)));

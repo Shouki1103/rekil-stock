@@ -193,7 +193,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec";
-const APP_VERSION = "2026-12-07-3";
+const APP_VERSION = "2026-12-08-1";
 const CACHE = "uriage-data";
 const ST = {todo:"俊輔の入力待ち", ask:"祥貴の確認待ち", done:"済み"};
 let tasks = [];
@@ -294,8 +294,8 @@ const yen = n => (n<0?"-":"")+"¥"+Math.abs(Number(n)||0).toLocaleString("ja-JP"
 const num = v => { const s=String(v??"").replace(/[^\d-]/g,""); return s===""||s==="-" ? "" : Number(s); };
 const addD = (d,n) => new Date(Date.parse(d+"T00:00:00Z")+n*864e5).toISOString().slice(0,10);
 /* オークションは開催日の3日後から。メルカリ・ヤフオクは毎月最終日に1か月分を1件ずつ（2026/11〜） */
-/* eBayは翌月14日に前月分を1件 */
-const MONTHLY_SITES = [["mercari","メルカリ",0],["yahoo","ヤフオク",0],["ebay","eBay",14]], MONTHLY_FROM = "2026-11";
+/* eBayは翌月5日に前月分を1件（2026/12/08 14日→5日） */
+const MONTHLY_SITES = [["mercari","メルカリ",0],["yahoo","ヤフオク",0],["ebay","eBay",5]], MONTHLY_FROM = "2026-11";
 const lastDay = ym => { const [y,m] = ym.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0,10); };
 const nextYm = ym => new Date(Date.UTC(+ym.slice(0,4), +ym.slice(5,7), 1)).toISOString().slice(0,7);
 const dueOf = t => { if(t.kind!==MONTHLY) return t.date; const s = MONTHLY_SITES.find(x=>x[1]===t.site); return s && s[2] ? `${nextYm(t.date.slice(0,7))}-${String(s[2]).padStart(2,"0")}` : t.date; };
