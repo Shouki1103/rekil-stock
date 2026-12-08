@@ -158,7 +158,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbymxFtpBAd8KiZMjoAyHEl8Tz8GQRjaVLlpAZfm3KGTeOa4Ifz4IHGjO_PZpiTJfx31/exec";
-const APP_VERSION = "2026-12-06-3";
+const APP_VERSION = "2026-12-08-1";
 const CACHE = "saisun-data";
 let items = [], tpls = [], query = "";
 let pass = ""; try{ pass = localStorage.getItem("rekil-saisun-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
@@ -232,6 +232,8 @@ function render(tpl, it){
   TEXT_FIELDS.forEach(f=>{ map[f.label] = String(it[f.key]??"").trim(); });
   // 付属品は「、」区切りで保存し、出品文では1行に1つずつ改行で並べる
   map["付属品"] = String(map["付属品"]||"").split(/[、,，\n]+/).map(x=>x.trim()).filter(Boolean).join("\n") || "なし";
+  // ギミックも「、」区切りで入力し、出品文では1行に1つずつ改行で並べる（2026/12/08）
+  map["ギミック"] = String(map["ギミック"]||"").split(/[、,，\n]+/).map(x=>x.trim()).filter(Boolean).join("\n");
   map["状態"] = it.condition ?? "目立った傷や汚れなし";
   map["管理番号"] = String(it.kanri??"").trim();
   const empty = new Set();
@@ -296,7 +298,7 @@ function pickInner(k, d){
     + (k==="accessories" ? `<div class="row" style="padding:0 10px 10px;gap:6px"><input data-padd="${k}" placeholder="その他の付属品（例：替えボタン）" style="flex:1;min-width:0"><button class="btn sm" data-paddbtn="${k}">＋ 追加</button></div>` : "");
 }
 const TEXT_FIELDS = [
-  {key:"gimmick", label:"ギミック", ph:"例：内ポケット×2、マグネット開閉"},
+  {key:"gimmick", label:"ギミック", ph:"例：ジップで開閉、ノバチェック（「、」で区切ると出品文では1行ずつ）"},
   {key:"accessories", label:"付属品", ph:"空欄なら「なし」になります"},
   {key:"material", label:"素材", ph:"例：PVC×レザー"},
   {key:"color", label:"カラー", ph:"例：ブラウン"},
