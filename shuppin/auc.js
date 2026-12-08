@@ -65,6 +65,8 @@ const AUC = [
   { id: "jwa", name: "JWA", hp: "JWAオークション", file: "tpl/jwa.xlsx", ext: "xlsx", sheet: "データ用", first: 7,
     clear: [["データ用", "A", "Q", 7, 2000]],
     fields: ["model", "material", "serial", "acc", "betten"], boxes: "箱番号（例：31）",
+    /* 表で入力：品名とシリアルの列は出さず、素材の列を「詳細・素材・シリアル」にする（代表の指示 2026-12-09。Excelの雛形の列に合わせる） */
+    tableHide: ["name", "serial"], tableLabel: {material: "詳細・素材・シリアル"},
     mail: "info@jwa29.jp", subject: L => `${md(L.date)} JWAブランド大会 出品リスト`,
     send: {how: "PDFにせずExcelのまま、メールか公式LINEで送ってください。"},
     note: "指値は50,000円以上が目安。高額・大型・壊れやすいものは別展。",
