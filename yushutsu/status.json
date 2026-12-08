@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-07",
+ "updated": "2026-12-08",
  "rows": [
   {
    "month": "26年10月分",
@@ -78,18 +78,18 @@
    "carrier": "eBay【真贋商品】",
    "req": true,
    "reqAt": "2026/12/05",
-   "got": false,
-   "gotAt": "",
-   "memo": "eBayポータルから11/1〜11/30分のDHL追跡番号一覧を問い合わせ送信（12/5 2:23頃）。回答待ち"
+   "got": true,
+   "gotAt": "2026/12/07",
+   "memo": "eBayポータルから11/1〜11/30分のDHL追跡番号一覧を問い合わせ（12/5）。12/7にDHL追跡番号一覧（45件・ハンドバッグのみ）をxlsxで受領"
   },
   {
    "month": "26年11月分",
    "carrier": "DHL【真贋商品】",
-   "req": false,
-   "reqAt": "",
+   "req": true,
+   "reqAt": "2026/12/07",
    "got": false,
    "gotAt": "",
-   "memo": ""
+   "memo": "rekil.usedclothing@gmail.com から jpcqhandling@dhl.com へDHL45件の輸出許可書をメール依頼（12/7 20:3x）。DHLからの輸出許可書待ち"
   },
   {
    "month": "26年12月分",
