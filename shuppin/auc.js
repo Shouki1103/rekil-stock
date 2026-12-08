@@ -68,10 +68,12 @@ const AUC = [
     /* 表で入力：品名とシリアルの列は出さず、素材の列を「詳細・素材・シリアル」にする（代表の指示 2026-12-09。Excelの雛形の列に合わせる） */
     tableHide: ["name", "serial"], tableLabel: {material: "詳細・素材・シリアル"},
     mail: "info@jwa29.jp", subject: L => `${md(L.date)} JWAブランド大会 出品リスト`,
-    send: {how: "PDFにせずExcelのまま、メールか公式LINEで送ってください。"},
+    send: {how: "データ入力後、PDFにせずExcelファイルのまま info@jwa29.jp 宛にメール、または公式LINEで送ってください。"},
     note: "指値は50,000円以上が目安。高額・大型・壊れやすいものは別展。",
-    head: (sh, L) => { const d = new Date(L.date + "T00:00:00");
-      sh.set("A2", `大会日：　　　　${String(d.getFullYear()).slice(2)}年　　　　${d.getMonth()+1}月　　${d.getDate()}日　　　　`); },
+    /* 大会日＝出品リストの開催日（オークション出品日）。会員No.・会社名・交渉担当者・交渉担当TELは固定（代表の指示 2026-12-09） */
+    head: (sh, L) => { if(L.date){ const d = new Date(L.date + "T00:00:00");
+        sh.set("A2", `大会日：　　　　${String(d.getFullYear()).slice(2)}年　　　　${d.getMonth()+1}月　　${d.getDate()}日　　　　`); }
+      sh.set("A3", "会員Ｎo.400301713"); sh.set("G3", "合同会社ReKiL"); sh.set("D3", "櫻井"); sh.set("D4", "09075150197"); },
     row: (it, i, L, b) => { return { A: b.box, B: b.eda, C: S(it.brand), D: S(it.model),
       G: join(it.name, it.material, it.serial, it.damage), H: S(it.acc).replace(/[、,，・\s]+/g, "/"), L: num(it.price), O: it.betten ? "希望" : "" }; } },
 
