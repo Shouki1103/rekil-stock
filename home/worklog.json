@@ -955,6 +955,30 @@
    "title": "楽天STAY（Rakuten STAY）のまとめPDFを作成",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-08",
+   "time": "11:47",
+   "cat": "eBay",
+   "title": "eBay再出品（毎日5件） 完了（5件）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-08",
+   "time": "11:47",
+   "cat": "eBay",
+   "title": "eBay関税案内メッセージ（対象なし）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-08",
+   "time": "11:47",
+   "cat": "eBay",
+   "title": "eBayフィードバック依頼（3人に送信済み）",
+   "owner": false,
+   "src": "auto"
   }
  ]
 }
