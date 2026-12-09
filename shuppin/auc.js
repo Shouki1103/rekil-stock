@@ -49,6 +49,9 @@ const PRIME_BRANDS = ["ルイヴィトン(LOUIS VUITTON)","シャネル(CHANEL)"
 const key = s => S(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 function primeBrand(b){
   const k = key(b); if(!k) return {brand: "", other: false};
+  /* プライムの一覧から選んだ名前はそのまま。「その他(other)」を選んだときは商品名にブランドを書いてもらう */
+  const ex = PRIME_BRANDS.find(x => x.normalize("NFKC") === S(b).normalize("NFKC")); if(ex) return {brand: ex, other: false};
+  if(/^その他/.test(S(b))) return {brand: "その他(other)", other: false};
   const alias = {LOUISVUITTON:"LOUISVUITTON", VUITTON:"LOUISVUITTON", LV:"LOUISVUITTON", DIOR:"CHRISTIANDIOR", YSL:"YVESSAINTLAURENT", SAINTLAURENTPARIS:"SAINTLAURENT", FERRAGAMO:"SALVATOREFERRAGAMO", BOTTEGA:"BOTTEGAVENETA", LOUBOUTIN:"CHRISTIANLOUBOUTIN", VALENTINOGARAVANI:"VALENTINO"};
   const want = alias[k] || k;
   const hit = PRIME_BRANDS.find(x => key((/\(([^)]*)\)/.exec(x) || [])[1]) === want);
@@ -123,9 +126,13 @@ const AUC = [
   { id: "prime", name: "プライム", hp: "プライムオークション", file: "tpl/prime.xlsx", ext: "xlsx", sheet: "ブランド", first: 9,
     clear: [["ブランド", "B", "P", 9, 9716]],
     fields: ["rank", "line", "model", "serial", "material", "color", "acc", "damage", "kanri"], boxes: "箱番（例：166,167）",
+    /* 表はプライムの雛形と同じ項目・同じ並び（代表の指示 2026-12-09）：箱番・枝番・ブランド・モデル/商品名・ライン・型番・シリアル・素材・カラー・付属品・その他・ランク・指値(円)・管理番号 */
+    tableOrder: ["brand", "name", "line", "model", "serial", "material", "color", "acc", "damage", "rank", "price", "kanri"],
+    tableLabel: {brand: "ブランド", name: "モデル/商品名", model: "型番", damage: "その他", rank: "ランク", price: "指値(円)"},
+    brandList: ["その他(other)"].concat(PRIME_BRANDS), tableWidth: {brand: 250},
     mail: "", subject: L => `${md(L.date)} プライムオークション 出品リスト`,
     send: {line: true, how: "スマホは「共有」→ LINE を選ぶと、ファイルをそのままプライムのトークに送れます。PCはダウンロードしてLINEに添付してください。"},
-    note: "ブランドはプライムの一覧にあるものはそのまま、ないものは「その他」になり商品名の先頭にブランド名が入ります。",
+    note: "ブランドはプライムの一覧から選べます（タップで候補）。一覧にないブランドを打つと「その他(other)」になり、モデル/商品名の先頭にブランド名が入ります。",
     head: (sh, L) => { if(L.date) sh.set("D5", `${md(L.date)}　ブランド大会`); },
     row: (it, i, L, b) => { const pb = primeBrand(it.brand); return { B: b.box, C: b.eda, D: pb.brand,
       E: pb.other ? join(it.brand, it.name) : S(it.name), F: S(it.line), G: S(it.model), H: S(it.serial), I: S(it.material), J: S(it.color),
@@ -211,6 +218,6 @@ function check(L, items){
   if(a.max && items.length > a.max) w.push(`この雛形は${a.max}点までです`);
   return w;
 }
-const API = {apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+const API = {PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);
