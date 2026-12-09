@@ -26,6 +26,11 @@ const boxVal = v => { const s = S(v).normalize("NFKC").toUpperCase(); return num
 /* アプレの箱番は「B165」と入れても数字（165）として扱う */
 const bvOf = L => L && L.auction === "apre" ? v => boxVal(S(v).normalize("NFKC").replace(/^[A-Za-z]+/, "")) : boxVal;
 const slotKey = (b, e) => String(b) + "-" + e;
+/* 箱番のないオークションで、各商品を表の何行目に置くか。it.row（表で入力した行）があればその行、無いものは空いている行に上から順に */
+function posOf(items){ const used = new Set(), out = [];
+  items.forEach((it, j) => { const r = Number(it.row); if(Number.isInteger(r) && r >= 0 && !used.has(r)){ out[j] = r; used.add(r); } });
+  let p = 0; items.forEach((it, j) => { if(out[j] !== undefined) return; while(used.has(p)) p++; out[j] = p; used.add(p); });
+  return out; }
 function assign(L, items, per = PER){
   const bv = bvOf(L), list = boxList(L.boxes).map(bv), used = new Set(), out = [];
   items.forEach((it, i) => { const b = bv(it.box), e = +S(it.eda).normalize("NFKC");
@@ -208,9 +213,15 @@ async function build(L, items, env, tplData){
     let r = a.first; for(const bx of boxList(L.boxes).map(boxVal)) for(let e = 1; e <= PER; e++){ for(const [c, v] of Object.entries(a.blankRow(bx, e))) sh.set(c + r, v, {keepFormula: true}); r++; }
     return book; }
   if(a.split && apreBoxes(L).length){ await a.split(book, sh, L, items); return book; }
-  const slots = assign(L, items), idx = canFix(a) ? order(L, items, slots) : items.map((_, i) => i);
-  idx.forEach((j, i) => { const r = a.first + i; const cells = a.row(items[j], i, L, slots[j]);
-    for(const [c, v] of Object.entries(cells)) sh.set(c + r, v, {keepFormula: !(a.overwrite || []).includes(c)}); });
+  /* 入力した位置のまま出す（間の行を詰めない。代表の指示 2026-12-09「1-3に入れたら2は空けて3に」）
+     箱番のあるオークション：箱ごとに10行（枝番1〜10）の決まった行に入れる。箱番のないオークション：表の行（it.row）のまま */
+  const slots = assign(L, items), put = (j, p) => { const r = a.first + p; const cells = a.row(items[j], p, L, slots[j]);
+    for(const [c, v] of Object.entries(cells)) sh.set(c + r, v, {keepFormula: !(a.overwrite || []).includes(c)}); };
+  if(canFix(a)){ const list = boxList(L.boxes).map(bvOf(L)), rest = [];
+    if(a.blankRow) list.forEach((bx, k) => { for(let e = 1; e <= PER; e++) for(const [c, v] of Object.entries(a.blankRow(bx, e))) sh.set(c + (a.first + k * PER + e - 1), v, {keepFormula: true}); });
+    order(L, items, slots).forEach(j => { const s = slots[j], k = list.indexOf(s.box); if(k >= 0 && s.eda >= 1 && s.eda <= PER) put(j, k * PER + s.eda - 1); else rest.push(j); });
+    rest.forEach((j, n) => put(j, list.length * PER + n)); }
+  else posOf(items).forEach((p, j) => put(j, p));
   return book;
 }
 /* 出す前の確認 */
@@ -233,6 +244,6 @@ function check(L, items){
   if(a.max && items.length > a.max) w.push(`この雛形は${a.max}点までです`);
   return w;
 }
-const API = {PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+const API = {posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);

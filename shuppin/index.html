@@ -296,11 +296,11 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
-<script src="auc.js?v=2026-12-09-28"></script>
+<script src="auc.js?v=2026-12-09-29"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-28";
+const APP_VERSION = "2026-12-09-29";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -576,7 +576,8 @@ function tCols(a){ if(a.tableOrder) return a.tableOrder; const f = new Set(a.fie
   const hide = new Set(a.tableHide || []);
   return order.filter(k => !hide.has(k) && (["brand","name","price"].includes(k) || f.has(k))); }
 function tRows(L){ const a = aOf(L.auction), its = L.items || [];
-  if(!canFix(a)) return its.map((it, i) => ({i, slot: null})).concat(Array.from({length: Math.max(5, 20 - its.length)}, () => ({i: -1, slot: null})));
+  if(!canFix(a)){ /* 入力した行のまま並べる（間を詰めない） */ const ps = AUCS.posOf(its), n = Math.max(20, (ps.length ? Math.max(...ps) + 1 : 0) + 5), rows = Array.from({length: n}, () => ({i: -1, slot: null}));
+    ps.forEach((p, j) => { rows[p] = {i: j, slot: null}; }); return rows; }
   const sl = assign(L, its), rows = order(L, its, sl).map(i => ({i, slot: sl[i]})), used = new Set(sl.filter(x => x.box !== "").map(x => slotKey(x.box, x.eda)));
   for(const bx of boxList(L).map(boxVal)) for(let e = 1; e <= PER; e++) if(!used.has(slotKey(bx, e))) rows.push({i: -1, slot: {box: bx, eda: e}});
   const rk = b => { const l = boxList(L).map(boxVal), k = l.indexOf(b); return k < 0 ? 1e9 : k; };
@@ -675,7 +676,7 @@ function closeTable(){ const box = $("tb"); try{ localStorage.removeItem("shuppi
 $("tb").addEventListener("input", e => { const f = e.target.closest("[data-tk]"), tr = e.target.closest("[data-tr]"); if(!f || !tr || !cur) return;
   const r = tbRows[+tr.dataset.tr]; if(!r) return; const k = f.dataset.tk;
   let it = r.i >= 0 ? cur.items[r.i] : null;
-  if(!it){ it = {hold: "可"}; if(r.slot){ it.box = String(r.slot.box); it.eda = String(r.slot.eda); } cur.items = cur.items || []; cur.items.push(it); r.i = cur.items.length - 1; tr.classList.remove("empty"); }
+  if(!it){ it = {hold: "可"}; if(r.slot){ it.box = String(r.slot.box); it.eda = String(r.slot.eda); } else it.row = +tr.dataset.tr; cur.items = cur.items || []; cur.items.push(it); r.i = cur.items.length - 1; tr.classList.remove("empty"); }
   it[k] = k === "betten" ? f.checked : k === "price" ? (f.value.trim() ? String(pnum(f.value)) : "") : f.value;
   markDirty(cur); tCount(); });
 $("tb").addEventListener("click", e => { const br = e.target.closest("[data-brpick]"); if(br){ openBrPick(br); return; } const b = e.target.closest("[data-accpick]"); if(b){ openAccPick(b.querySelector("input")); } });
