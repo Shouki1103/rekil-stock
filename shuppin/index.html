@@ -296,7 +296,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-9";
+const APP_VERSION = "2026-12-09-10";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && (canFix(a) || a.seqBox));
@@ -597,6 +597,11 @@ function accApply(){ if(!accRow) return; const pk = $("accPick"); const sel = [.
   const others = String($("accOther").value || "").split(/[\/／、,，・\s]+/).filter(Boolean);
   accRow.value = sel.concat(others).join("/"); accRow.dispatchEvent(new Event("input", {bubbles: true})); pk.hidden = true; accRow = null; }
 let tbRows = [];
+/* 箱番を足す（「186,187」「186 187」のように複数OK）。同じ番号は足さない。足した数を返す */
+function addBoxes(v){ const num0 = x => String(x).normalize("NFKC").replace(/^[A-Za-z]+/, "").toUpperCase();
+  const have = boxList(cur).map(String), hk = have.map(num0), add = [...new Set(boxList({boxes: v}).map(String))].filter(x => !hk.includes(num0(x)));
+  if(!add.length){ toast(String(v || "").trim() ? "新しい箱番がありません（同じ番号はすでに入っています）" : "箱番号を入れてください"); return 0; }
+  cur.boxes = have.concat(add).join(","); markDirty(cur); toast(`箱番 ${add.join("・")} を追加しました`); return add.length; }
 /* アプレ：先頭箱番（数字）から並び順で箱番号（B195…）と行番1〜10 */
 const seqTd = (L, n) => `<td class="c bx">${apreBox(L, n)}</td><td class="c ed">${n % 10 + 1}</td>`;
 function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows = tRows(L); const box = $("tb");
@@ -605,12 +610,15 @@ function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows
     <p class="hint" style="margin:4px 2px 8px">Excelの雛形と同じ並びです。入れたそばからアプリに保存されます（保存ボタン不要）。${canFix(a) && boxList(L).length ? "箱番ごとに枝番1〜10の行が並んでいます。" : ""}${a.id === "jds" || a.id === "jds_osaka" ? "出品者ID 1062 はExcelに自動で入ります。" : ""}</p>
     <div class="tbw"><table class="tbt"><thead><tr><th class="c">${a.seqBox ? "通し番号" : "No."}</th>${canFix(a) ? `<th class="c">箱番</th><th class="c">枝番</th>` : a.seqBox ? `<th class="c">箱番号</th><th class="c">行番</th>` : ""}${cols.map(k => `<th style="min-width:${TCOL[k][1]}px">${a.tableLabel && a.tableLabel[k] ? a.tableLabel[k] : k === "rank" && a.ranks ? "商品状態" : k === "name" && a.id.startsWith("eco") ? "商品名" : TCOL[k][0]}</th>`).join("")}</tr></thead>
     <tbody>${tbRows.map((r, n) => { const it = r.i >= 0 ? L.items[r.i] : {}; return `<tr data-tr="${n}" class="${r.i >= 0 ? "" : "empty"}${(r.slot && r.slot.eda === 1) || (a.seqBox && n % 10 === 0) ? " bxtop" : ""}"><td class="c no">${n + 1}</td>${canFix(a) ? `<td class="c bx">${r.slot ? esc(r.slot.box) : ""}</td><td class="c ed">${r.slot ? r.slot.eda : ""}</td>` : a.seqBox ? seqTd(L, n) : ""}${cols.map(k => `<td>${tCell(a, k, it)}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>
-    <button class="btn" id="tbMore" style="margin:10px 0">${a.seqBox ? "＋ 新規追加（1箱分・10行）" : "＋ 新規追加（行を5つ）"}</button>
+    ${canAddBox(a) ? `<div id="tbAddBox" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0"><b>＋ 新規の箱番号</b><input id="tbBoxIn" inputmode="numeric" autocomplete="off" placeholder="例：186,187（複数OK）" style="flex:1;min-width:180px;max-width:320px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:16px"><button class="btn main" id="tbBoxGo">追加</button><span class="hint" style="margin:0">今の箱：${esc(boxList(L).join("・") || "なし")}</span></div>` : `<button class="btn" id="tbMore" style="margin:10px 0">＋ 新規追加（行を5つ）</button>`}
     <h3 class="tlh">入力した商品（写真を付ける）</h3><p class="hint" style="margin:0 2px 6px">表に入れた商品がここに並びます。📷をタップして商品ごとに写真を1枚付けられます（売上入力のときに見分ける用。オークションには登録しません）。</p>
     <div id="tbList"></div>`;
   box.hidden = false; box.scrollTop = 0; tCount(); tList();
   $("tbBack").onclick = closeTable;
-  if($("tbBox")) $("tbBox").onclick = () => { const n = (cur.boxes || ""); ACT.addbox(); if((cur.boxes || "") !== n){ const y = $("tb").querySelector(".tbw").scrollTop; openTable(); $("tb").querySelector(".tbw").scrollTop = y; } }; $("tbXl").onclick = () => { closeTable(); openOut(); };
+  if($("tbBox")) $("tbBox").onclick = () => { const i = $("tbBoxIn"); i.scrollIntoView({block: "center", behavior: "smooth"}); setTimeout(() => i.focus(), 250); };
+  if($("tbBoxGo")){ const go = () => { const v = $("tbBoxIn").value; if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      if(addBoxes(v)){ openTable(); const w = $("tb").querySelector(".tbw"); w.scrollTop = w.scrollHeight; } };
+    $("tbBoxGo").onclick = go; $("tbBoxIn").onkeydown = e => { if(e.key === "Enter"){ e.preventDefault(); go(); } }; } $("tbXl").onclick = () => { closeTable(); openOut(); };
   /* 表のページからボタン1つでExcelを出力（代表の希望 2026-12-09）。空の行は入れない */
   $("tbDl").onclick = async e => { const b = e.currentTarget; if(b.disabled) return; b.disabled = true; const t0 = b.textContent; b.textContent = "作成中…";
     try{ const its = (cur.items || []).filter(hasData); if(!its.length){ toast("商品が入っていません"); return; }
@@ -619,7 +627,7 @@ function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows
       doneOut(); toast(`${f.name} を保存しました`); }
     catch(err){ console.error(err); toast("ファイルを作れませんでした（" + (err.message || err) + "）"); }
     finally{ b.disabled = false; b.textContent = t0; } };
-  $("tbMore").onclick = () => { const tb = box.querySelector("tbody"); for(let n = 0; n < (a.seqBox ? 10 : 5); n++){ tbRows.push({i: -1, slot: null}); const m = tbRows.length - 1;
+  if($("tbMore")) $("tbMore").onclick = () => { const tb = box.querySelector("tbody"); for(let n = 0; n < (a.seqBox ? 10 : 5); n++){ tbRows.push({i: -1, slot: null}); const m = tbRows.length - 1;
     tb.insertAdjacentHTML("beforeend", `<tr data-tr="${m}" class="empty${a.seqBox && m % 10 === 0 ? " bxtop" : ""}"><td class="c no">${m + 1}</td>${canFix(a) ? "<td></td><td></td>" : a.seqBox ? seqTd(L, m) : ""}${cols.map(k => `<td>${tCell(a, k, {})}</td>`).join("")}</tr>`); } };
 }
 /* 表の下の「入力した商品」：表の並び順で、写真枠付き */
@@ -728,10 +736,7 @@ function renderDetail(){
 const ACT = {
   table: () => openTable(),
   /* あとから追加で予約した箱番を足す（今の割り当ては変わらず、空いている商品が新しい箱に入る） */
-  addbox: () => { const v = prompt(`追加で予約した箱番を入れてください（複数なら「234,235」のように）\n今の箱番：${cur.boxes || "なし"}`); if(v == null) return;
-    const have = boxList(cur).map(String), add = [...new Set(boxList({boxes: v}).map(String))].filter(x => !have.includes(x));
-    if(!add.length){ toast("新しい箱番がありません（同じ番号はすでに入っています）"); return; }
-    cur.boxes = have.concat(add).join(","); markDirty(cur); render(); toast(`箱番 ${add.join("・")} を追加しました`); },
+  addbox: () => { const v = prompt(`追加で予約した箱番を入れてください（複数なら「234,235」のように）\n今の箱番：${cur.boxes || "なし"}`); if(v == null) return; addBoxes(v); render(); },
   hp: () => syncHP(cur), out: openOut, pdf: () => openPrint([cur]), label: () => openLabel(cur),
   copyaddr: async () => { const d = destOf(cur); if(!d) return; const t = `〒${d.zip || ""}\n${d.addr || ""}\n${d.name || ""}${d.tel ? "\nTEL " + d.tel : ""}`;
     try{ await navigator.clipboard.writeText(t); toast("住所をコピーしました"); }catch(_){ prompt("コピーしてください", t); } }, bulk: () => { $("bTx").value = ""; $("bPrev").textContent = ""; open("bsh"); setTimeout(() => $("bTx").focus(), 50); },
