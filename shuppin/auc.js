@@ -80,14 +80,16 @@ const AUC = [
   { id: "apre", name: "アプレ", hp: "アプレ", file: "tpl/apre.xlsm", ext: "xlsm", sheet: "入力欄 (3)", first: 6, max: 500,
     clear: [["入力欄 (3)", "E", "L", 6, 505], ["入力欄 (3)", "N", "N", 6, 505], ["入力欄 (2)", "E", "L", 6, 505], ["入力欄 (2)", "N", "N", 6, 505]],
     /* 実際の書き方に合わせる（代表の指示 2026-12-09）：商品名に「品名＋型番＋ダメージ＋/付属品付属」をまとめ、付属品・備考の欄に管理番号。ランク・ライン・カラー・素材は空欄 */
-    fields: ["model", "acc", "damage", "kanri", "hold"], boxes: "区分＋先頭箱番（例：B195）",
+    fields: ["model", "acc", "damage", "kanri", "hold"], boxes: "先頭箱番（区分はB固定。数字だけ 例：195）", month: true,
     mail: "", subject: L => `${md(L.date)} アプレオークション 出品リスト`,
     send: {url: "https://auction.apre-g.com/form/apre_up.php", label: "アプレの送信フォームを開く", how: "ダウンロードしたファイルを、アプレの送信フォームで対象日を選んで送ってください。"},
-    note: "箱番は先頭箱番から10点ずつ自動で振られます。商品名の欄に品名・型番・ダメージ・付属品（例：/箱付属）がまとめて入り、付属品・備考の欄には管理番号が入ります。",
-    head: (sh, L, n) => { const m = /^([A-Za-zＡ-Ｚａ-ｚ]*)\s*(\d+)/.exec(S(L.boxes).normalize("NFKC"));
-      if(m){ if(m[1]) sh.set("C3", m[1].toUpperCase()); sh.set("D3", +m[2]); }
+    note: "区分はB固定です。箱番は先頭箱番（数字）から10点ずつ自動で振られます（B195・B196…）。出品月は選んだ月（未選択なら開催日の月）が入ります。商品名の欄に品名・型番・ダメージ・付属品（例：/箱付属）がまとめて入り、付属品・備考の欄には管理番号が入ります。",
+    /* 区分はB固定。出品月は選んだ出品月（未選択なら開催日の月）（代表の指示 2026-12-09） */
+    head: (sh, L, n) => { const m = /(\d+)/.exec(S(L.boxes).normalize("NFKC"));
+      sh.set("C3", "B"); if(m) sh.set("D3", +m[1]);
       sh.set("F3", Math.max(1, Math.ceil(n / 10)));
-      if(L.date) sh.set("I3", `${new Date(L.date + "T00:00:00").getMonth()+1}月`); },
+      const mo = S(L.month) || (L.date ? `${new Date(L.date + "T00:00:00").getMonth()+1}月` : "");
+      if(mo) sh.set("I3", mo); },
     row: it => { const ac = accTxt(it.acc); return { E: S(it.brand), G: join(it.name, it.line, it.model, it.color, it.material, it.damage, ac ? "/" + ac : ""),
       L: num(it.kanri) !== "" ? num(it.kanri) : S(it.kanri), M: it.hold === "否" ? "否" : "可", N: num(it.price) }; } },
 
