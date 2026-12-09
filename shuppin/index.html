@@ -140,6 +140,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .card.gone{border-left-color:#666;opacity:.8;cursor:default}.pill.gone{background:#444;color:#ddd}
 .tabs .tab{white-space:nowrap;font-size:12px;padding-inline:2px;min-width:0}
 .undo{width:max-content}.undo span{flex:1;min-width:0}.undo .btn{white-space:nowrap;flex:none}
+.feebox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}.feebox .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--card)}details.fee summary{cursor:pointer;line-height:1.5}details.fee summary span{color:var(--sub);font-size:13px}details.fee ul{margin:6px 0 4px 18px;padding:0;font-size:13px;line-height:1.6}details.fee a{color:var(--acc)}.fsure{font-style:normal;font-size:11px;background:#5a4512;color:#ffd77a;border-radius:6px;padding:1px 6px}
 </style>
 </head>
 <body>
@@ -147,7 +149,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>/* rekil-common */try{const K="rekil-shuppin-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
 
 <header>
-  <h1><span id="hTitle">出品データ</span> <small><span id="sync"></span><button class="btn ghost sm" id="destBtn">📦 発送先</button><button class="btn ghost sm" id="backBtn" hidden>← 一覧</button></small></h1>
+  <h1><span id="hTitle">出品データ</span> <small><span id="sync"></span><button class="btn ghost sm" id="feeBtn">💴 手数料</button><button class="btn ghost sm" id="destBtn">📦 発送先</button><button class="btn ghost sm" id="backBtn" hidden>← 一覧</button></small></h1>
   <div class="tabs" id="tabs">
     <div class="tab" data-f="draft"><b id="cDraft">0</b>作成中</div>
     <div class="tab" data-f="sashine"><b id="cSashine">0</b>指値待ち</div>
@@ -274,6 +276,13 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="foot"><button class="btn" data-close>キャンセル</button><button class="btn main" id="cGo">コピーする</button></div>
 </div></div>
 
+<!-- 各オークションの手数料（売る側） -->
+<div class="sheet" id="fsh"><div class="panel">
+  <h2>各オークションの手数料（売る側）</h2>
+  <p class="hint">各社の公式サイト・規約で調べた、出品者にかかる手数料です。「要確認」は公式に載っていない部分があるものです。</p>
+  <div id="fList"></div>
+  <div class="foot"><button class="btn" data-close>閉じる</button></div>
+</div></div>
 <!-- 発送先の一覧・登録 -->
 <div class="sheet" id="dsh"><div class="panel">
   <h2>発送先（業者ごと）</h2>
@@ -304,10 +313,11 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
 <script src="auc.js?v=2026-12-09-33"></script>
+<script src="fees.js?v=2026-12-09-36"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-35";
+const APP_VERSION = "2026-12-09-36";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -753,6 +763,17 @@ function destCard(L){ const d = destOf(L);
   if(!d) return `<div class="dest">発送先：未設定　<button class="btn sm" data-act="edit">リストの設定で選ぶ</button></div>`;
   return `<div class="dest">発送先：<b>${esc(dName(d))}</b>${d.name ? `（宛名：${esc(d.name)}）` : ""}<br>〒${esc(d.zip || "")} ${esc(d.addr || "")}${d.tel ? `<br>TEL ${esc(d.tel)}` : ""}${d.memo ? `<br><span style="color:var(--warn)">${esc(d.memo)}</span>` : ""}
     <div class="acts"><button class="btn sm main" data-act="label">🖨 荷札（宛先）を印刷</button><button class="btn sm" data-act="copyaddr">住所をコピー</button></div></div>`; }
+/* 手数料（売る側）。fees.js の内容を表示 */
+function feeCard(id, open1){ const F = window.FEES && FEES.FEES[id]; if(!F) return ""; const a = aOf(id);
+  return `<details class="fee" data-fee="${esc(id)}"${open1 ? " open" : ""}><summary><b>${esc(a.name)}</b>　<span>${esc(F.head)}</span>${F.sure !== "公式" ? ` <em class="fsure">${esc(F.sure)}</em>` : ""}</summary>
+    <ul>${F.sell.map(s => `<li>${esc(s)}</li>`).join("")}</ul>${F.other.length ? `<p class="hint">${F.other.map(esc).join("<br>")}</p>` : ""}
+    <p class="hint">出典：${F.src.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("／")}（${esc(FEES.CHECKED.replace(/-/g, "/"))} 確認）</p></details>`; }
+function feeBox(L){ const F = window.FEES && FEES.FEES[L.auction]; if(!F) return "";
+  const e = FEES.estimate(L.auction, (L.items || []).map(i => pnum(i.price) || 0));
+  return `<div class="feebox"><div class="row"><span>💴 手数料（売る側）：${esc(F.head)}</span><button class="btn sm" data-act="fees">詳しく</button></div>${e ? `<div class="meta">指値どおり${e.n}点売れた場合の手数料の目安：<b>${e.fee < 0 ? "−" : "約"}${yen(Math.abs(e.fee))}円</b>${e.fee < 0 ? "（キャッシュバックで受け取りが増える）" : ""}（税別）${e.note ? `<br>${esc(e.note)}` : ""}</div>` : ""}</div>`; }
+function drawFees(id){ const ids = AUCS.AUC.map(a => a.id).filter(x => window.FEES && FEES.FEES[x] && x !== "jds_osaka");
+  $("fList").innerHTML = ids.map(x => feeCard(x, x === id || (id === "jds_osaka" && x === "jds"))).join("") || "<p class='hint'>手数料の情報を読み込めませんでした。開き直してください。</p>";
+  if(id){ const el = $("fList").querySelector("details[open]"); if(el) setTimeout(() => el.scrollIntoView({block: "start"}), 50); } }
 function renderDetail(){
   const L = cur, a = aOf(L.auction), its = L.items || [];
   $("hTitle").textContent = `${dayLabel(L.date)} ${a.name}`; $("backBtn").hidden = false; $("tabs").hidden = true; $("flt").hidden = true; $("fab").textContent = a.aucnet ? `＋ No.${its.length + 1} を追加` : "＋ 商品を追加";
@@ -760,6 +781,7 @@ function renderDetail(){
   let h = `<div class="dhead"><div class="dttl">${L.date ? `${esc(dayLabel(L.date))} 開催` : "開催日 未設定"}　<span class="dauc">${esc(a.name)}</span></div><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円</div>
     <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}${canAddBox(a) ? `　<button class="btn sm" data-act="addbox">＋ 箱番を追加</button>` : ""}` : ""}${a.tracking ? `　追跡番号：${esc(L.tracking || "未入力")}` : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}${L.due ? `<br>${dueTxt(L)}` : ""}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}${L.driveUrl ? `<br>📁 ドライブに保存済み（${esc(L.driveAt || "")}）：<a href="${esc(L.driveUrl)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(L.driveName || "開く")}</a>` : ""}</div>
     ${destCard(L)}
+    ${feeBox(L)}
     <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="table">表で入力・Excel</button><button class="btn" data-act="out">Excelを出力</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button>${a.aucnet ? "" : `<button class="btn" data-act="bulk">まとめて追加</button>`}
       <button class="btn" data-act="edit">リストの設定</button><button class="btn" data-act="copy">別のオークションにコピー</button>
       ${L.status === "done" ? `<button class="btn" data-act="reopen">作成中に戻す</button>` : ""}<button class="btn del" data-act="del">削除</button></div>
@@ -818,6 +840,7 @@ const ACT = {
   back: () => { if(!confirm("俊輔の作成中に戻しますか？\n（俊輔にメールでお知らせします。直してほしい内容は「リストの設定」のメモに書いておくとメールに入ります）")) return; cur.status = "draft"; cur.backId = String(Date.now()); markDirty(cur); render(); toast("俊輔に戻しました（メールが届きます）"); },
   req: () => { if(!confirm("俊輔に出品リストの作成依頼メールを送りますか？")) return; reqStamp(cur); markDirty(cur); render(); toast("俊輔に作成を依頼しました（メールが届きます）"); },
   del: () => { delQuick(cur.id); scrollTo(0, 0); },
+  fees: () => { drawFees(cur.auction); open("fsh"); },
 };
 
 /* ---- シート開閉 ---- */
@@ -1097,6 +1120,7 @@ let editDest = null;
 function drawDests(){ const ds = allDests();
   $("dList").innerHTML = ds.map((d, n) => `<div class="dl" data-d="${esc(d.id)}"><b>${n + 1}. ${esc(dName(d))}</b>${d.name ? ` <small class="meta">宛名：${esc(d.name)}</small>` : ""}<div class="meta" style="margin-top:2px">${d.addr ? `〒${esc(d.zip || "")} ${esc(d.addr)}` : ""}${d.memo ? (d.addr ? "<br>" : "") + esc(d.memo) : ""}</div></div>`).join(""); }
 $("destBtn").onclick = () => { drawDests(); open("dsh"); };
+$("feeBtn").onclick = () => { drawFees(cur && cur.auction); open("fsh"); };
 $("dList").onclick = e => { const x = e.target.closest("[data-d]"); if(x) openDest(allDests().find(d => d.id === x.dataset.d)); };
 function openDest(d){ if(!d) return; editDest = d; $("eTitle").textContent = "発送先を直す：" + dName(d); fillAuc($("eAuc"), d.auc); $("eAuc").disabled = true;
   $("eLabel").value = d ? d.label || "" : ""; $("eName").value = d ? d.name || "" : ""; $("eZip").value = d ? d.zip || "" : ""; $("eTel").value = d ? d.tel || "" : ""; $("eAddr").value = d ? d.addr || "" : ""; $("eMemo").value = d ? d.memo || "" : "";
