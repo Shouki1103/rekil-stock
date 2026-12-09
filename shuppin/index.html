@@ -76,8 +76,8 @@ main{padding:12px 14px 120px;max-width:760px;margin:0 auto}
 .it .phbox{width:46px;height:46px;margin-right:8px!important}.ag.col{padding:8px 10px}.ag.col .agh{margin:0}.ag .sum{flex:1;min-width:0;cursor:pointer;display:flex;flex-direction:column;line-height:1.3}.ag .sum span{font-size:14px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ag .sum small{font-size:11.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ag:not(.col) .agh{flex-wrap:wrap}.uk{white-space:nowrap}.agbtns{margin-left:auto;display:flex;gap:6px}.ag:not(.col) .agbtns{width:100%;justify-content:flex-end}.agbtns .btn{white-space:nowrap}.agh .del{margin-left:0}
 .iphw{display:flex;gap:12px;align-items:center;margin:6px 0}.iphw .phbox{width:84px;height:84px}
-.pht img{width:64px;height:64px;object-fit:cover;border-radius:4px;display:block;margin:0 auto}
-@media print{.pht img{width:22mm;height:22mm}#pv tr{break-inside:avoid}}
+.pht img{width:90px;height:90px;object-fit:cover;border-radius:4px;display:block;margin:0 auto}
+@media print{.pht img{width:30mm;height:30mm}#pv tr{break-inside:avoid}}
 .achips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 6px}.achip{display:inline-flex!important;align-items:center;gap:6px;margin:0!important;padding:8px 12px;border:1px solid var(--line);border-radius:20px;background:var(--field);color:var(--ink);font-size:14px!important;cursor:pointer}.achip input{display:none}.achip.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}.achip.on::before{content:"✓"}
 .mlist{max-height:58vh;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px}.mlist .gh{position:sticky;top:0;background:var(--card);font-weight:700;padding:6px 0 4px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}.mlist label{display:flex;align-items:center;gap:10px;margin:0;padding:7px 0;font-size:15px;color:var(--ink);border-bottom:1px solid var(--line)}.mlist .kn{margin-left:auto;font-size:12px;color:var(--sub)}.mlist label.off{color:var(--sub);text-decoration:line-through}.mlist input{width:20px;height:20px}
 .mq{display:grid;grid-template-columns:38% 1fr;gap:6px}
@@ -292,12 +292,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </form></div>
 
 <script src="../lib/jszip.min.js"></script>
-<script src="xl.js?v=2026-12-09-18"></script>
-<script src="auc.js?v=2026-12-09-18"></script>
+<script src="xl.js?v=2026-12-09-19"></script>
+<script src="auc.js?v=2026-12-09-19"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-18";
+const APP_VERSION = "2026-12-09-19";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -978,12 +978,12 @@ function openPrint(ls){
     idx.forEach((i, n) => { const it = its[i], b = sl[i];
       let no = String(n + 1);
       if(fx && b.box !== ""){ no = `${bxLabel(a, b.box)}-${b.eda}`; if(b.box !== last){ rows += `<tr class="bx"><td colspan="9">箱 ${esc(bxLabel(a, b.box))}</td></tr>`; last = b.box; } }
-      rows += `<tr><td class="c">${n+1}</td><td class="c pht">${phSrc(it) ? `<img src="${esc(phSrc(it))}">` : ""}</td><td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td><td>${esc(it.brand)}</td><td>${esc([it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}</td>
+      rows += `<tr><td class="c">${n+1}</td><td class="c pht">${phSrc(it) ? `<a href="${it.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(it.photoId)}/view` : esc(phSrc(it))}" target="_blank" rel="noopener"><img src="${esc(it.photoId ? thumbUrl(it.photoId).replace("sz=w400", "sz=w800") : phSrc(it))}" alt="写真"></a>` : ""}</td><td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td><td>${esc(it.brand)}</td><td>${esc([it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}</td>
         <td class="c">${esc(it.rank || "")}</td><td>${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</td><td class="r">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : ""}</td><td>${esc(it.kanri || "")}</td></tr>`; });
     return `<h2>${dayLabel(L.date)} ${esc(a.name)} 出品リスト</h2><div class="pvm">${its.length}点・指値合計 ${yen(sumOf(L))}円${L.boxes ? "・箱 " + esc(L.boxes) : ""}${L.tracking ? "・追跡番号 " + esc(L.tracking) : ""}${L.due ? "・着荷締切 " + dayLabel(L.due) : ""}${(L.relist || []).length ? "・再出品日 " + L.relist.map(dayLabel).join("・") : ""}${destOf(L) ? "・発送先 " + esc(dName(destOf(L))) : ""}${L.memo ? "・" + esc(L.memo) : ""}</div>
       <div class="tw"><table><thead><tr><th>No</th><th>写真</th><th>箱-枝／受付</th><th>ブランド</th><th>商品名</th><th>ランク</th><th>付属・ダメージ</th><th>指値</th><th>管理番号</th></tr></thead><tbody>${rows || `<tr><td colspan="9">商品がありません</td></tr>`}</tbody></table></div>`; }).join("");
   box.innerHTML = `<div class="pvbar"><button class="btn" id="pvClose">← 閉じる</button><button class="btn main" id="pvPrint">PDFに保存・印刷</button></div>
-    <p class="pvm">「PDFに保存・印刷」→ 印刷画面で「PDFに保存」を選ぶとPDFになります（iPhoneは印刷画面で共有→「ファイルに保存」）。</p>${body || `<p>該当する出品リストがありません。</p>`}`;
+    <p class="pvm">写真を付けた商品は写真も載ります（タップで大きく表示）。「PDFに保存・印刷」→ 印刷画面で「PDFに保存」を選ぶとPDFになります（iPhoneは印刷画面で共有→「ファイルに保存」）。</p>${body || `<p>該当する出品リストがありません。</p>`}`;
   box.hidden = false; box.scrollTop = 0;
   $("pvClose").onclick = () => { box.hidden = true; pvWant = null; if(location.search.includes("pdf=")) history.replaceState(null, "", location.pathname); };
   $("pvPrint").onclick = async () => { const ims = [...box.querySelectorAll("img")].filter(im => !im.complete);
