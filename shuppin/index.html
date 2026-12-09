@@ -58,6 +58,7 @@ main{padding:12px 14px 120px;max-width:760px;margin:0 auto}
 /* 詳細 */
 .dhead{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
 .dhead .t{font-size:18px;font-weight:800}
+.dhead .dttl{font-size:20px;font-weight:800;margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)}.dhead .dauc{color:var(--acc)}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .it{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px;cursor:pointer}
 .it .no{flex:none;min-width:46px;text-align:center;font-size:12px;color:var(--sub);background:var(--field);border-radius:8px;padding:4px 2px;line-height:1.3}
@@ -291,12 +292,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </form></div>
 
 <script src="../lib/jszip.min.js"></script>
-<script src="xl.js?v=2026-12-09-17"></script>
-<script src="auc.js?v=2026-12-09-17"></script>
+<script src="xl.js?v=2026-12-09-18"></script>
+<script src="auc.js?v=2026-12-09-18"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-17";
+const APP_VERSION = "2026-12-09-18";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -699,7 +700,7 @@ function renderDetail(){
   const L = cur, a = aOf(L.auction), its = L.items || [];
   $("hTitle").textContent = `${dayLabel(L.date)} ${a.name}`; $("backBtn").hidden = false; $("tabs").hidden = true; $("flt").hidden = true; $("fab").textContent = a.aucnet ? `＋ No.${its.length + 1} を追加` : "＋ 商品を追加";
   const w = check(L, its);
-  let h = `<div class="dhead"><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円</div>
+  let h = `<div class="dhead"><div class="dttl">${L.date ? `${esc(dayLabel(L.date))} 開催` : "開催日 未設定"}　<span class="dauc">${esc(a.name)}</span></div><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円</div>
     <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}${canAddBox(a) ? `　<button class="btn sm" data-act="addbox">＋ 箱番を追加</button>` : ""}` : ""}${a.tracking ? `　追跡番号：${esc(L.tracking || "未入力")}` : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}${L.due ? `<br>${dueTxt(L)}` : ""}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}${L.driveUrl ? `<br>📁 ドライブに保存済み（${esc(L.driveAt || "")}）：<a href="${esc(L.driveUrl)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(L.driveName || "開く")}</a>` : ""}</div>
     ${destCard(L)}
     <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="table">表で入力・Excel</button><button class="btn" data-act="out">Excelを出力</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button>${a.aucnet ? "" : `<button class="btn" data-act="bulk">まとめて追加</button>`}
