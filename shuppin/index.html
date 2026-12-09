@@ -291,12 +291,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </form></div>
 
 <script src="../lib/jszip.min.js"></script>
-<script src="xl.js?v=2026-12-09-13"></script>
-<script src="auc.js?v=2026-12-09-13"></script>
+<script src="xl.js?v=2026-12-09-14"></script>
+<script src="auc.js?v=2026-12-09-14"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-13";
+const APP_VERSION = "2026-12-09-14";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -563,7 +563,7 @@ $("main").addEventListener("click", e => { const ao = e.target.closest("[data-ao
 /* ---- 表で入力（Excelの雛形と同じ並びの表。入れたそばからアプリに保存され、ここからExcelも作れる） ---- */
 const TCOL = {brand:["ブランド名",150], name:["品名",220], model:["型番",110], rank:["商品状態",120], line:["ライン",110], color:["カラー",90], material:["素材",160], serial:["シリアル",100],
   acc:["付属品",120], damage:["ダメージ・備考",160], price:["指値",110], kanri:["管理番号",100], hold:["保留交渉",70], betten:["別展示",60]};
-function tCols(a){ if(a.tableOrder) return a.tableOrder; const f = new Set(a.fields); const order = ["brand","name","model","line","color","material","serial","rank","acc","damage","price","kanri","hold","betten"];
+function tCols(a){ if(a.tableOrder) return a.tableOrder; const f = new Set(a.fields); const order = ["brand","name","model","line","color","material","serial","rank","acc","damage","price","hold","betten","kanri"];  /* 管理番号は全オークションで表の一番右（自社管理用。代表の指示 2026-12-09） */
   const hide = new Set(a.tableHide || []);
   return order.filter(k => !hide.has(k) && (["brand","name","price"].includes(k) || f.has(k))); }
 function tRows(L){ const a = aOf(L.auction), its = L.items || [];
@@ -607,7 +607,7 @@ function addBoxes(v){ const num0 = x => String(x).normalize("NFKC").replace(/^[A
 function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows = tRows(L); const box = $("tb");
   box.innerHTML = `<div class="tbbar"><button class="btn" id="tbBack">← 保存して戻る</button><b>${esc(dayLabel(L.date))} ${esc(a.name)}　表で入力</b><span class="hint" id="tbN"></span>${canAddBox(a) ? `<button class="btn" id="tbBox">＋ 箱番を追加</button>` : ""}<button class="btn main" id="tbDl">⬇ Excelを出力</button><button class="btn" id="tbXl">送り方・共有</button></div>
     ${canAddBox(a) ? `<div class="hint" style="margin:0 2px">箱：<b style="color:var(--ink)">${esc(boxList(L).join("・") || "未入力")}</b></div>` : ""}
-    <p class="hint" style="margin:4px 2px 8px">Excelの雛形と同じ並びです。入れたそばからアプリに保存されます（保存ボタン不要）。${canFix(a) && boxList(L).length ? "箱番ごとに${a.seqBox ? "行番" : "枝番"}1〜10の行が並んでいます。" : ""}${a.id === "jds" || a.id === "jds_osaka" ? "出品者ID 1062 はExcelに自動で入ります。" : ""}</p>
+    <p class="hint" style="margin:4px 2px 8px">Excelの雛形と同じ並びです。入れたそばからアプリに保存されます（保存ボタン不要）。${canFix(a) && boxList(L).length ? `箱番ごとに${a.seqBox ? "行番" : "枝番"}1〜10の行が並んでいます。` : ""}${a.id === "jds" || a.id === "jds_osaka" ? "出品者ID 1062 はExcelに自動で入ります。" : ""}</p>
     <div class="tbw"><table class="tbt"><thead><tr><th class="c">${a.seqBox ? "通し番号" : "No."}</th>${canFix(a) ? `<th class="c">${a.seqBox ? "箱番号" : "箱番"}</th><th class="c">${a.seqBox ? "行番" : "枝番"}</th>` : ""}${cols.map(k => `<th style="min-width:${TCOL[k][1]}px">${a.tableLabel && a.tableLabel[k] ? a.tableLabel[k] : k === "rank" && a.ranks ? "商品状態" : k === "name" && a.id.startsWith("eco") ? "商品名" : TCOL[k][0]}</th>`).join("")}</tr></thead>
     <tbody>${tbRows.map((r, n) => { const it = r.i >= 0 ? L.items[r.i] : {}; return `<tr data-tr="${n}" class="${r.i >= 0 ? "" : "empty"}${r.slot && r.slot.eda === 1 ? " bxtop" : ""}"><td class="c no">${n + 1}</td>${canFix(a) ? `<td class="c bx">${r.slot ? esc(bxLabel(a, r.slot.box)) : ""}</td><td class="c ed">${r.slot ? r.slot.eda : ""}</td>` : ""}${cols.map(k => `<td>${tCell(a, k, it)}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>
     ${canAddBox(a) ? `<div id="tbAddBox" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0"><b>＋ 新規の箱番号</b><input id="tbBoxIn" inputmode="numeric" autocomplete="off" placeholder="例：186,187（複数OK）" style="flex:1;min-width:180px;max-width:320px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:16px"><button class="btn main" id="tbBoxGo">追加</button><span class="hint" style="margin:0">今の箱：${esc(boxList(L).join("・") || "なし")}</span></div>` : `<button class="btn" id="tbMore" style="margin:10px 0">＋ 新規追加（行を5つ）</button>`}

@@ -71,7 +71,7 @@ const AUC = [
 
   { id: "jwa", name: "JWA", hp: "JWAオークション", file: "tpl/jwa.xlsx", ext: "xlsx", sheet: "データ用", first: 7,
     clear: [["データ用", "A", "Q", 7, 2000]],
-    fields: ["model", "material", "serial", "acc", "betten"], boxes: "箱番号（例：31）",
+    fields: ["model", "material", "serial", "acc", "betten", "kanri"], boxes: "箱番号（例：31）",
     /* 表で入力：品名とシリアルの列は出さず、素材の列を「詳細・素材・シリアル」にする（代表の指示 2026-12-09。Excelの雛形の列に合わせる） */
     tableHide: ["name", "serial"], tableLabel: {material: "詳細・素材・シリアル"},
     mail: "info@jwa29.jp", subject: L => `${md(L.date)} JWAブランド大会 出品リスト`,
@@ -88,7 +88,7 @@ const AUC = [
     clear: [["入力欄 (3)", "E", "L", 6, 505], ["入力欄 (3)", "N", "N", 6, 505], ["入力欄 (2)", "E", "L", 6, 505], ["入力欄 (2)", "N", "N", 6, 505]],
     /* 実際の書き方に合わせる（代表の指示 2026-12-09）：商品名に「品名＋型番＋ダメージ＋/付属品付属」をまとめ、付属品・備考の欄に管理番号。ランク・ライン・カラー・素材は空欄 */
     /* 表は 通し番号・箱番号・行番・ブランド名・商品名・付属品・備考・保留交渉可否（可で固定）・指値。ライン・品番・カラー・素材・ランクは表に出さずExcelでは空欄（代表の指示 2026-12-09） */
-    fields: ["acc"], tableOrder: ["brand", "name", "acc", "hold", "price"], seqBox: true, holdFixed: true, tableLabel: {name: "商品名", acc: "付属品・備考", hold: "保留交渉可否", price: "指値"}, boxes: "箱番（区分はB固定。数字だけ。複数なら 例：165,185）", month: true,
+    fields: ["acc", "kanri"], tableOrder: ["brand", "name", "acc", "hold", "price", "kanri"], seqBox: true, holdFixed: true, tableLabel: {name: "商品名", acc: "付属品・備考", hold: "保留交渉可否", price: "指値"}, boxes: "箱番（区分はB固定。数字だけ。複数なら 例：165,185）", month: true,
     mail: "", subject: L => `${md(L.date)} アプレオークション 出品リスト`,
     send: {url: "https://auction.apre-g.com/form/apre_up.php", label: "アプレの送信フォームを開く", how: "ダウンロードしたファイルを、アプレの送信フォームで対象日を選んで送ってください。"},
     note: "区分はB固定です。表で箱番の行に入れた商品は、その箱のシートのその行番に入ります。箱番が連番でないときは、Excelで連番ごとにシートを分けます（入力欄 (3)・入力欄 (2)・入力欄 (4)…、それぞれに先頭箱番と申請箱数）。出品月は選んだ月（未選択なら開催日の月）が入ります。付属品・備考の欄に付属品（例：箱/保存袋付属）、保留交渉は「可」で固定です。",
