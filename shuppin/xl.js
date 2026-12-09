@@ -33,9 +33,17 @@ class Book{
     const doc = P.parseFromString(ser.serializeToString(await this._xml(sp)), "application/xml");
     for(const v of Array.from(doc.getElementsByTagName("sheetView"))) v.removeAttribute("tabSelected");
     for(const v of Array.from(doc.getElementsByTagName("sheetPr"))) v.removeAttribute("codeName");
+    /* 複製元と同じ識別子（xr:uid）が重なるとExcelが修復を求めるので外す */
+    for(const el of Array.from(doc.getElementsByTagName("*"))) for(const at of Array.from(el.attributes)) if(at.localName === "uid") el.removeAttributeNode(at);
     this.docs[np] = doc;
     const rp = sp.replace(/worksheets\/(sheet\d+\.xml)$/, "worksheets/_rels/$1.rels");
-    if(this.zip.file(rp)) this.zip.file(`xl/worksheets/_rels/sheet${n}.xml.rels`, await this.zip.file(rp).async("string"));
+    /* 印刷設定などの付属ファイルは別名で複製してつなぐ（同じファイルを2つのシートで共有しない） */
+    if(this.zip.file(rp)){ let t = await this.zip.file(rp).async("string");
+      for(const m of [...t.matchAll(/Target="\.\.\/printerSettings\/(printerSettings\d+)\.bin"/g)]){
+        const k = Math.max(0, ...Object.keys(this.zip.files).map(f => +((/printerSettings(\d+)\.bin$/.exec(f) || [0, 0])[1]))) + 1;
+        this.zip.file(`xl/printerSettings/printerSettings${k}.bin`, await this.zip.file(`xl/printerSettings/${m[1]}.bin`).async("uint8array"));
+        t = t.replace(m[0], `Target="../printerSettings/printerSettings${k}.bin"`); }
+      this.zip.file(`xl/worksheets/_rels/sheet${n}.xml.rels`, t); }
     const rels = await this._xml("xl/_rels/workbook.xml.rels"), RL = rels.documentElement;
     const ids = Array.from(rels.getElementsByTagName("Relationship")).map(r => +(/(\d+)$/.exec(r.getAttribute("Id")) || [0, 0])[1]);
     const rid = "rId" + (Math.max(0, ...ids) + 1);
@@ -61,6 +69,10 @@ class Book{
     let cp = wb.getElementsByTagName("calcPr")[0];
     if(!cp){ cp = wb.createElementNS(NS, "calcPr"); wb.documentElement.appendChild(cp); }
     cp.setAttribute("fullCalcOnLoad", "1");
+    /* 計算順の記録（calcChain）を消す。式のセルに値を入れると記録と合わなくなり、Excelで「一部の内容に問題」になるため（開くとExcelが作り直す） */
+    if(this.zip.file("xl/calcChain.xml")){ this.zip.remove("xl/calcChain.xml");
+      const rels = await this._xml("xl/_rels/workbook.xml.rels"); for(const r of Array.from(rels.getElementsByTagName("Relationship"))) if(/calcChain/.test(r.getAttribute("Target") || "")) r.parentNode.removeChild(r);
+      const ct = await this._xml("[Content_Types].xml"); for(const o of Array.from(ct.getElementsByTagName("Override"))) if(/calcChain/.test(o.getAttribute("PartName") || "")) o.parentNode.removeChild(o); }
     const ser = new this.env.XMLSerializer();
     for(const [p, d] of Object.entries(this.docs)) this.zip.file(p, ser.serializeToString(d));
     return this.zip.generateAsync({type, compression: "DEFLATE"});
