@@ -113,7 +113,8 @@ class Sheet{
     }else{
       el.setAttribute("t", "inlineStr");
       const is = this.doc.createElementNS(NS, "is"), t = this.doc.createElementNS(NS, "t");
-      t.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve"); t.textContent = String(v); is.appendChild(t); el.appendChild(is);
+      /* XMLに使えない制御文字（コピーした文字に混ざるもの）があるとExcelが修復を求めるので取り除く */
+      t.setAttributeNS("http://www.w3.org/XML/1998/namespace", "xml:space", "preserve"); t.textContent = String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "").slice(0, 32000); is.appendChild(t); el.appendChild(is);
     }
   }
   /* 範囲の値を空にする（式は残す） */
