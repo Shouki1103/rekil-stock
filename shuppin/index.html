@@ -133,6 +133,7 @@ label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px}
 #pv tr.bx td{background:#f6f6f6;font-weight:700}
 @media print{#pv table{min-width:0}#pv .tw{overflow:visible}body>*:not(#pv){display:none!important}body{background:#fff;padding:0}body::before{display:none}#pv{position:static;padding:0;overflow:visible}#pv .pvbar{display:none}@page{size:A4 landscape;margin:10mm}}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+.tbsv{font-size:12px;color:#3fd18b;white-space:nowrap}.tbsv.wait{color:#f2c230}
 </style>
 </head>
 <body>
@@ -299,7 +300,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-25";
+const APP_VERSION = "2026-12-09-26";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -362,7 +363,9 @@ function cache(){ try{ localStorage.setItem("shuppin-data", JSON.stringify({list
 
 /* ---- データ側との通信 ---- */
 class ApiError extends Error{ constructor(c){ super(c); this.code = c; } }
-function setSync(){ $("sync").textContent = !API_URL ? "この端末に保存" : busy ? "同期中…" : dirty.size ? `未送信${dirty.size}` : online ? "同期済み" : "未接続"; }
+function setSync(){ $("sync").textContent = !API_URL ? "この端末に保存" : busy ? "同期中…" : dirty.size ? `未送信${dirty.size}` : online ? "同期済み" : "未接続";
+  /* 表で入力の上に、自動保存の状態を出す（2026-12-09 代表の希望「常時保存」） */
+  const s = document.getElementById("tbSv"); if(s){ const d = cur && dirty.has(cur.id); s.textContent = !d ? "✓ 自動保存済み" : busy ? "保存中…" : "✓ この端末に保存済み（送信待ち）"; s.className = "tbsv" + (d ? " wait" : ""); } }
 async function api(action, params = {}){
   if(!API_URL) throw new ApiError("no_api");
   busy++; setSync();
@@ -384,10 +387,13 @@ async function api(action, params = {}){
 let flushT = null;
 function markDirty(L){ L.updated = Date.now(); if(L.auction && L.auction !== "cfg") L.aucName = aOf(L.auction).name; dirty.add(L.id); cache(); setSync(); clearTimeout(flushT); flushT = setTimeout(flush, 700); }
 async function flush(){
-  if(!API_URL || !dirty.size || busy) return;
+  if(!API_URL || !dirty.size) return;
+  if(busy){ clearTimeout(flushT); flushT = setTimeout(flush, 900); return; }   // ほかの通信中は少し待って必ず送る
   const ids = [...dirty]; const send = lists.filter(l => ids.includes(l.id)); const t0 = Date.now();
   try{ await api("save", {lists: send}); ids.forEach(id => { const l = lists.find(x => x.id === id); if(!l || (l.updated || 0) <= t0) dirty.delete(id); }); }
-  catch(e){ if(e.code === "network") return; toast(`保存できませんでした（${e.code}）`); return; }
+  catch(e){ if(e.code === "network"){ clearTimeout(flushT); flushT = setTimeout(flush, 5000); return; }   // 電波が戻ったら送る（端末には保存済み）
+    if(e.code !== "passcode" && !flush.err){ flush.err = 1; clearTimeout(flushT); flushT = setTimeout(() => { flush.err = 0; flush(); }, 3000); return; }
+    flush.err = 0; toast(`保存できませんでした（${e.code}）`); return; }
   finally{ cache(); setSync(); }
   render();
 }
@@ -624,7 +630,8 @@ function addBoxes(v){ const num0 = x => String(x).normalize("NFKC").replace(/^[A
   cur.boxes = have.concat(add).join(","); markDirty(cur); toast(`箱番 ${add.join("・")} を追加しました`); return add.length; }
 /* アプレ：先頭箱番（数字）から並び順で箱番号（B195…）と行番1〜10 */
 function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows = tRows(L); const box = $("tb");
-  box.innerHTML = `<div class="tbbar"><button class="btn" id="tbBack">← 保存して戻る</button><b>${esc(dayLabel(L.date))} ${esc(a.name)}　表で入力</b><span class="hint" id="tbN"></span>${canAddBox(a) ? `<button class="btn" id="tbBox">＋ 箱番を追加</button>` : ""}<button class="btn main" id="tbDl">⬇ Excelを出力</button><button class="btn" id="tbXl">送り方・共有</button></div>
+  try{ localStorage.setItem("shuppin-tb", L.id); }catch(_){}   /* アプリを閉じても、次に開くとこの表から続けられる */
+  box.innerHTML = `<div class="tbbar"><button class="btn" id="tbBack">← 一覧へ戻る</button><b>${esc(dayLabel(L.date))} ${esc(a.name)}　表で入力</b><span class="hint" id="tbN"></span><span class="tbsv" id="tbSv"></span>${canAddBox(a) ? `<button class="btn" id="tbBox">＋ 箱番を追加</button>` : ""}<button class="btn main" id="tbDl">⬇ Excelを出力</button><button class="btn" id="tbXl">送り方・共有</button></div>
     ${canAddBox(a) ? `<div class="hint" style="margin:0 2px">箱：<b style="color:var(--ink)">${esc(boxList(L).join("・") || "未入力")}</b></div>` : ""}
     <p class="hint" style="margin:4px 2px 8px">Excelの雛形と同じ並びです。入れたそばからアプリに保存されます（保存ボタン不要）。${canFix(a) && boxList(L).length ? `箱番ごとに${a.seqBox ? "行番" : "枝番"}1〜10の行が並んでいます。` : ""}${a.id === "jds" || a.id === "jds_osaka" ? "出品者ID 1062 はExcelに自動で入ります。" : ""}</p>
     <div class="tbw"><table class="tbt"><thead><tr><th class="c">${a.seqBox ? "通し番号" : "No."}</th>${canFix(a) ? `<th class="c">${a.seqBox ? "箱番号" : "箱番"}</th><th class="c">${a.seqBox ? "行番" : "枝番"}</th>` : ""}${cols.map(k => `<th style="min-width:${(a.tableWidth && a.tableWidth[k]) || TCOL[k][1]}px">${a.tableLabel && a.tableLabel[k] ? a.tableLabel[k] : k === "rank" && a.ranks ? "商品状態" : k === "name" && a.id.startsWith("eco") ? "商品名" : TCOL[k][0]}</th>`).join("")}</tr></thead>
@@ -658,9 +665,9 @@ function tList(){ const el = $("tbList"); if(!el || !cur) return; const a = aOf(
     : `<p class="hint" style="margin:6px 2px">まだ商品がありません。上の表に入力するとここに出ます。</p>`; }
 function tListLater(){ clearTimeout(tListT); tListT = setTimeout(tList, 400); }
 $("tb").addEventListener("change", e => { const f = e.target.closest("[data-ph]"); if(!f || !cur || !f.files || !f.files[0]) return; const it = cur.items[+f.dataset.ph]; if(it) setPhoto(cur, it, f.files[0]); f.value = ""; });
-function tCount(){ const n = (cur.items || []).length; const e = $("tbN"); if(e) e.textContent = `${n}点・指値合計 ${yen(sumOf(cur))}円`; tListLater(); }
+function tCount(){ setSync(); const n = (cur.items || []).length; const e = $("tbN"); if(e) e.textContent = `${n}点・指値合計 ${yen(sumOf(cur))}円`; tListLater(); }
 const hasData = it => String(it.brand || "").trim() || String(it.name || "").trim() || String(it.material || "").trim() || String(it.price || "").trim() || it.photoId;
-function closeTable(){ const box = $("tb"); if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+function closeTable(){ const box = $("tb"); try{ localStorage.removeItem("shuppin-tb"); }catch(_){} if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   /* 何も入っていない行（ブランド・品名・指値が空）は商品から外す */
   const keep = (cur.items || []).filter(hasData);
   if(keep.length !== (cur.items || []).length){ cur.items = keep; markDirty(cur); }
@@ -1079,8 +1086,13 @@ document.addEventListener("focusout", e => { const f = e.target; if(f && f.match
 /* ---- 更新チェック ---- */
 async function checkUpdate(){ try{ const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}); const t = await r.text(); const m = t.match(/const APP_VERSION = "([^"]+)"/);
   if(m && m[1] !== APP_VERSION){ if(busy || anyOpen() || dirty.size || !$("pv").hidden){ setTimeout(checkUpdate, 4000); return; } location.replace(location.pathname + "?v=" + encodeURIComponent(m[1])); } }catch(_){} }
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible"){ checkUpdate(); refresh(); } else { if($("ish").classList.contains("open") && itemDirty()) autoSaveItem(); clearTimeout(flushT); flush(); } });
-window.addEventListener("pagehide", () => { clearTimeout(flushT); flush(); });
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible"){ checkUpdate(); refresh(); } else { if($("ish").classList.contains("open") && itemDirty()) autoSaveItem(); clearTimeout(flushT); cache(); flush(); } });
+/* 表の入力中にアプリ・ページを閉じた場合は、次に開いたときに同じ表を開き直す（入力は1文字ごとに端末へ保存済み） */
+try{ const id = localStorage.getItem("shuppin-tb"), L = id && lists.find(l => l.id === id); if(L && L.auction && !aOf(L.auction).noXl){ cur = L; openTable(); toast("前回入力していた表を開きました（自動保存済み）"); } else if(id) localStorage.removeItem("shuppin-tb"); }catch(err){ console.error("reopen", err); }
+window.addEventListener("pagehide", () => { clearTimeout(flushT); cache(); keepFlush(); });
+/* アプリやページを閉じた瞬間も送る（keepalive。届かなくても端末には保存済みで、次に開いたときに自動で送る） */
+function keepFlush(){ try{ if(!API_URL || !dirty.size || !pass) return; const send = lists.filter(l => dirty.has(l.id)); const body = JSON.stringify({action: "save", pass, lists: send});
+  if(body.length < 60000) fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body, keepalive: true}).catch(() => {}); else flush(); }catch(_){ } }
 setInterval(() => { if(document.visibilityState === "visible"){ if(dirty.size) flush(); checkUpdate(); } }, 30000);
 
 render(); showWanted();
