@@ -292,11 +292,11 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-07-31"></script>
-<script src="auc.js?v=2026-12-09-7"></script>
+<script src="auc.js?v=2026-12-09-8"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-7";
+const APP_VERSION = "2026-12-09-8";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER} = AUCS;
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
@@ -558,11 +558,12 @@ $("main").addEventListener("click", e => { const ao = e.target.closest("[data-ao
 
 /* ---- 表で入力（Excelの雛形と同じ並びの表。入れたそばからアプリに保存され、ここからExcelも作れる） ---- */
 const TCOL = {brand:["ブランド名",150], name:["品名",220], model:["型番",110], rank:["商品状態",120], line:["ライン",110], color:["カラー",90], material:["素材",160], serial:["シリアル",100],
-  acc:["付属品",120], damage:["ダメージ・備考",160], price:["指値",90], kanri:["管理番号",100], hold:["保留交渉",70], betten:["別展示",60]};
-function tCols(a){ const f = new Set(a.fields); const order = ["brand","name","model","line","color","material","serial","rank","acc","damage","price","kanri","hold","betten"];
+  acc:["付属品",120], damage:["ダメージ・備考",160], price:["指値",110], kanri:["管理番号",100], hold:["保留交渉",70], betten:["別展示",60]};
+function tCols(a){ if(a.tableOrder) return a.tableOrder; const f = new Set(a.fields); const order = ["brand","name","model","line","color","material","serial","rank","acc","damage","price","kanri","hold","betten"];
   const hide = new Set(a.tableHide || []);
   return order.filter(k => !hide.has(k) && (["brand","name","price"].includes(k) || f.has(k))); }
 function tRows(L){ const a = aOf(L.auction), its = L.items || [];
+  if(a.seqBox){ let t = Math.max(10, Math.ceil(its.length / 10) * 10); if(t - its.length < 5) t += 10; return its.map((it, i) => ({i, slot: null})).concat(Array.from({length: t - its.length}, () => ({i: -1, slot: null}))); }
   if(!canFix(a)) return its.map((it, i) => ({i, slot: null})).concat(Array.from({length: Math.max(5, 20 - its.length)}, () => ({i: -1, slot: null})));
   const sl = assign(L, its), rows = order(L, its, sl).map(i => ({i, slot: sl[i]})), used = new Set(sl.filter(x => x.box !== "").map(x => slotKey(x.box, x.eda)));
   for(const bx of boxList(L).map(boxVal)) for(let e = 1; e <= PER; e++) if(!used.has(slotKey(bx, e))) rows.push({i: -1, slot: {box: bx, eda: e}});
@@ -572,29 +573,38 @@ function tRows(L){ const a = aOf(L.auction), its = L.items || [];
 function tCell(a, k, it){ const v = esc(it[k] ?? "");
   if(k === "rank" && a.ranks) return `<select data-tk="rank"><option value=""></option>${a.ranks.map(([c, t]) => `<option value="${c}"${it.rank === c ? " selected" : ""}>${c} ${t}</option>`).join("")}</select>`;
   if(k === "rank") return `<select data-tk="rank"><option value=""></option>${RANKS.map(c => `<option${it.rank === c ? " selected" : ""}>${c}</option>`).join("")}</select>`;
+  if(k === "hold" && a.holdFixed) return `<span style="display:block;text-align:center;padding:9px 6px;font-size:15px">可</span>`;
   if(k === "hold") return `<select data-tk="hold"><option${it.hold === "否" ? "" : " selected"}>可</option><option${it.hold === "否" ? " selected" : ""}>否</option></select>`;
   if(k === "betten") return `<input type="checkbox" data-tk="betten"${it.betten ? " checked" : ""}>`;
   if(k === "acc") return `<div class="tacc" data-accpick><input data-tk="acc" value="${v}" autocomplete="off" placeholder="タップで選ぶ" readonly><button type="button" class="taccb">▼</button></div>`;
-  if(k === "price") return `<input data-tk="price" data-money value="${it.price ? yen(pnum(it.price)) : ""}" inputmode="numeric" autocomplete="off">`;
+  if(k === "price") return `<input data-tk="price" data-money value="${it.price ? yen(pnum(it.price)) + "円" : ""}" inputmode="numeric" autocomplete="off">`;
   return `<input data-tk="${k}" value="${v}" autocomplete="off">`; }
 /* 付属品の候補（タップで付け外し。「箱/保存袋」の形で入る） */
-const ACC_LIST = ["保存袋","箱","ギャランティカード","保証書","ストラップ","ショルダーストラップ","鍵","カデナ","クロシェット","ネームタグ","チャーム","ポーチ","ミラー","レインカバー","ショップ袋","布袋","説明書","冊子","替えベルト","コマ","クッション","ケース"];
+const ACC_LIST = ["保存袋","箱","外箱","内箱","ギャランティカード","保証書","冊子","説明書","カード","ストラップ","ショルダーストラップ","チェーンストラップ","ハンドル","鍵","カデナ","クロシェット","ネームタグ","チャーム","キーリング","ポーチ","ミラー","レインカバー","ショップ袋","布袋","保存ケース","ケース","クッション","替えベルト","コマ","替えヒール","シューキーパー","替え紐","タグ","レシート"];
+/* 「＋ 新規追加」で足した付属品（この端末に保存）と、今までのリストで使った付属品も候補に出す（全オークション共通） */
+function accExtra(){ let x = []; try{ x = JSON.parse(localStorage.getItem("shuppin-acc-extra") || "[]"); }catch(_){}
+  const seen = new Set(ACC_LIST); (lists || []).forEach(L => (L.items || []).forEach(it => String(it.acc || "").split(/[\/／、,，・\s]+/).forEach(v => { v = v.trim(); if(v && !seen.has(v) && !x.includes(v)) x.push(v); })));
+  return x.filter(v => !seen.has(v)); }
+function accAll(){ return ACC_LIST.concat(accExtra()); }
 let accRow = null;
-function openAccPick(input){ accRow = input; const cur0 = String(input.value || "").split(/[\/／、,，・\s]+/).filter(Boolean);
-  const pk = $("accPick"); pk.innerHTML = `<div class="apk"><div class="apkh"><b>付属品を選ぶ</b><span class="hint" style="margin:0">タップで付け外し</span></div><div class="achips">${ACC_LIST.map(n => `<label class="achip${cur0.includes(n) ? " on" : ""}"><input type="checkbox" data-accn="${n}"${cur0.includes(n) ? " checked" : ""}>${n}</label>`).join("")}</div>
-    <label style="margin:10px 0 0">一覧にない付属品（自由入力）</label><input id="accOther" value="${esc(cur0.filter(x => !ACC_LIST.includes(x)).join("/"))}" placeholder="例：替えチェーン" autocomplete="off" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:16px">
+function openAccPick(input, keep){ accRow = input; const cur0 = keep || String(input.value || "").split(/[\/／、,，・\s]+/).filter(Boolean); const AL = accAll();
+  const pk = $("accPick"); pk.innerHTML = `<div class="apk"><div class="apkh"><b>付属品を選ぶ</b><span class="hint" style="margin:0">タップで付け外し</span></div><div class="achips">${AL.map(n => `<label class="achip${cur0.includes(n) ? " on" : ""}"><input type="checkbox" data-accn="${n}"${cur0.includes(n) ? " checked" : ""}>${n}</label>`).join("")}<button type="button" class="achip" data-accnew style="border-style:dashed;color:var(--acc)">＋ 新規追加</button></div>
+    <label style="margin:10px 0 0">一覧にない付属品（自由入力）</label><input id="accOther" value="${esc(cur0.filter(x => !AL.includes(x)).join("/"))}" placeholder="例：替えチェーン" autocomplete="off" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:16px">
     <div class="foot" style="position:static"><button class="btn" data-accclr>全部はずす</button><button class="btn main" data-accok>決定</button></div></div>`; pk.hidden = false; }
 function accApply(){ if(!accRow) return; const pk = $("accPick"); const sel = [...pk.querySelectorAll("[data-accn]:checked")].map(x => x.dataset.accn);
   const others = String($("accOther").value || "").split(/[\/／、,，・\s]+/).filter(Boolean);
   accRow.value = sel.concat(others).join("/"); accRow.dispatchEvent(new Event("input", {bubbles: true})); pk.hidden = true; accRow = null; }
 let tbRows = [];
+/* アプレ：先頭箱番（数字）から並び順で箱番号（B195…）と行番1〜10 */
+const seqStart = L => { const m = /(\d+)/.exec(String(L.boxes || "").normalize("NFKC")); return m ? +m[1] : null; };
+const seqTd = (L, n) => { const s = seqStart(L); return `<td class="c bx">${s === null ? "" : "B" + (s + Math.floor(n / 10))}</td><td class="c ed">${n % 10 + 1}</td>`; };
 function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows = tRows(L); const box = $("tb");
   box.innerHTML = `<div class="tbbar"><button class="btn" id="tbBack">← 保存して戻る</button><b>${esc(dayLabel(L.date))} ${esc(a.name)}　表で入力</b><span class="hint" id="tbN"></span>${canFix(a) ? `<button class="btn" id="tbBox">＋ 箱番を追加</button>` : ""}<button class="btn main" id="tbDl">⬇ Excelを出力</button><button class="btn" id="tbXl">送り方・共有</button></div>
     ${canFix(a) ? `<div class="hint" style="margin:0 2px">箱：<b style="color:var(--ink)">${esc(boxList(L).join("・") || "未入力")}</b></div>` : ""}
     <p class="hint" style="margin:4px 2px 8px">Excelの雛形と同じ並びです。入れたそばからアプリに保存されます（保存ボタン不要）。${canFix(a) && boxList(L).length ? "箱番ごとに枝番1〜10の行が並んでいます。" : ""}${a.id === "jds" || a.id === "jds_osaka" ? "出品者ID 1062 はExcelに自動で入ります。" : ""}</p>
-    <div class="tbw"><table class="tbt"><thead><tr><th class="c">No.</th>${canFix(a) ? `<th class="c">箱番</th><th class="c">枝番</th>` : ""}${cols.map(k => `<th style="min-width:${TCOL[k][1]}px">${a.tableLabel && a.tableLabel[k] ? a.tableLabel[k] : k === "rank" && a.ranks ? "商品状態" : k === "name" && a.id.startsWith("eco") ? "商品名" : TCOL[k][0]}</th>`).join("")}</tr></thead>
-    <tbody>${tbRows.map((r, n) => { const it = r.i >= 0 ? L.items[r.i] : {}; return `<tr data-tr="${n}" class="${r.i >= 0 ? "" : "empty"}${r.slot && r.slot.eda === 1 ? " bxtop" : ""}"><td class="c no">${n + 1}</td>${canFix(a) ? `<td class="c bx">${r.slot ? esc(r.slot.box) : ""}</td><td class="c ed">${r.slot ? r.slot.eda : ""}</td>` : ""}${cols.map(k => `<td>${tCell(a, k, it)}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>
-    <button class="btn" id="tbMore" style="margin:10px 0">＋ 行を5つ追加</button>
+    <div class="tbw"><table class="tbt"><thead><tr><th class="c">${a.seqBox ? "通し番号" : "No."}</th>${canFix(a) ? `<th class="c">箱番</th><th class="c">枝番</th>` : a.seqBox ? `<th class="c">箱番号</th><th class="c">行番</th>` : ""}${cols.map(k => `<th style="min-width:${TCOL[k][1]}px">${a.tableLabel && a.tableLabel[k] ? a.tableLabel[k] : k === "rank" && a.ranks ? "商品状態" : k === "name" && a.id.startsWith("eco") ? "商品名" : TCOL[k][0]}</th>`).join("")}</tr></thead>
+    <tbody>${tbRows.map((r, n) => { const it = r.i >= 0 ? L.items[r.i] : {}; return `<tr data-tr="${n}" class="${r.i >= 0 ? "" : "empty"}${(r.slot && r.slot.eda === 1) || (a.seqBox && n % 10 === 0) ? " bxtop" : ""}"><td class="c no">${n + 1}</td>${canFix(a) ? `<td class="c bx">${r.slot ? esc(r.slot.box) : ""}</td><td class="c ed">${r.slot ? r.slot.eda : ""}</td>` : a.seqBox ? seqTd(L, n) : ""}${cols.map(k => `<td>${tCell(a, k, it)}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>
+    <button class="btn" id="tbMore" style="margin:10px 0">${a.seqBox ? "＋ 新規追加（1箱分・10行）" : "＋ 新規追加（行を5つ）"}</button>
     <h3 class="tlh">入力した商品（写真を付ける）</h3><p class="hint" style="margin:0 2px 6px">表に入れた商品がここに並びます。📷をタップして商品ごとに写真を1枚付けられます（売上入力のときに見分ける用。オークションには登録しません）。</p>
     <div id="tbList"></div>`;
   box.hidden = false; box.scrollTop = 0; tCount(); tList();
@@ -608,8 +618,8 @@ function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows
       doneOut(); toast(`${f.name} を保存しました`); }
     catch(err){ console.error(err); toast("ファイルを作れませんでした（" + (err.message || err) + "）"); }
     finally{ b.disabled = false; b.textContent = t0; } };
-  $("tbMore").onclick = () => { const tb = box.querySelector("tbody"); for(let n = 0; n < 5; n++){ tbRows.push({i: -1, slot: null}); const m = tbRows.length - 1;
-    tb.insertAdjacentHTML("beforeend", `<tr data-tr="${m}" class="empty"><td class="c no">${m + 1}</td>${canFix(a) ? "<td></td><td></td>" : ""}${cols.map(k => `<td>${tCell(a, k, {})}</td>`).join("")}</tr>`); } };
+  $("tbMore").onclick = () => { const tb = box.querySelector("tbody"); for(let n = 0; n < (a.seqBox ? 10 : 5); n++){ tbRows.push({i: -1, slot: null}); const m = tbRows.length - 1;
+    tb.insertAdjacentHTML("beforeend", `<tr data-tr="${m}" class="empty${a.seqBox && m % 10 === 0 ? " bxtop" : ""}"><td class="c no">${m + 1}</td>${canFix(a) ? "<td></td><td></td>" : a.seqBox ? seqTd(L, m) : ""}${cols.map(k => `<td>${tCell(a, k, {})}</td>`).join("")}</tr>`); } };
 }
 /* 表の下の「入力した商品」：表の並び順で、写真枠付き */
 let tListT = 0;
@@ -637,6 +647,10 @@ $("tb").addEventListener("click", e => { const b = e.target.closest("[data-accpi
 $("accPick").addEventListener("click", e => { const pk = $("accPick"); if(e.target === pk){ accApply(); return; }
   const c = e.target.closest("[data-accn]"); if(c){ c.closest("label").classList.toggle("on", c.checked); return; }
   if(e.target.closest("[data-accclr]")){ pk.querySelectorAll("[data-accn]").forEach(x => { x.checked = false; x.closest("label").classList.remove("on"); }); return; }
+  if(e.target.closest("[data-accnew]")){ const v = (prompt("追加する付属品の名前（次からも候補に出ます）") || "").trim().replace(/[\/／、,，・\s]+/g, ""); if(!v) return;
+    let x = []; try{ x = JSON.parse(localStorage.getItem("shuppin-acc-extra") || "[]"); }catch(_){} if(!x.includes(v)){ x.push(v); try{ localStorage.setItem("shuppin-acc-extra", JSON.stringify(x)); }catch(_){} }
+    const sel = [...pk.querySelectorAll("[data-accn]:checked")].map(c => c.dataset.accn).concat(String($("accOther").value || "").split(/[\/／、,，・\s]+/).filter(Boolean)); if(!sel.includes(v)) sel.push(v);
+    openAccPick(accRow, sel); toast(`「${v}」を付属品の候補に追加しました`); return; }
   if(e.target.closest("[data-accok]")) accApply(); });
 $("tb").addEventListener("change", e => { if(e.target.matches("select[data-tk], input[type=checkbox][data-tk]")) e.target.dispatchEvent(new Event("input", {bubbles: true})); });
 
@@ -1034,7 +1048,7 @@ $("eDel").onclick = () => { if(!editDest || !confirm("この発送先を削除�
 
 /* 日付の欄は、カレンダーのアイコンだけでなく欄のどこを押してもカレンダーを出す */
 document.addEventListener("click", e => { const d = e.target.closest('input[type="date"]'); if(d && d.showPicker){ try{ d.showPicker(); }catch(_){} } });
-document.addEventListener("focusout", e => { const f = e.target; if(f && f.matches && f.matches("input[data-money]")){ const t = f.value.trim(); if(t){ const n = pnum(t); f.value = n ? yen(n) : t; } } });
+document.addEventListener("focusout", e => { const f = e.target; if(f && f.matches && f.matches("input[data-money]")){ const t = f.value.trim(); if(t){ const n = pnum(t); f.value = n ? yen(n) + (f.closest(".tbt") ? "円" : "") : t; } } });
 /* ---- 更新チェック ---- */
 async function checkUpdate(){ try{ const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}); const t = await r.text(); const m = t.match(/const APP_VERSION = "([^"]+)"/);
   if(m && m[1] !== APP_VERSION){ if(busy || anyOpen() || dirty.size || !$("pv").hidden){ setTimeout(checkUpdate, 4000); return; } location.replace(location.pathname + "?v=" + encodeURIComponent(m[1])); } }catch(_){} }
