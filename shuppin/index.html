@@ -137,6 +137,9 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .ldel{border:0;background:none;font-size:18px;padding:2px 4px 2px 10px;cursor:pointer;opacity:.75;line-height:1}.ldel:active{opacity:1}
 .undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:80;display:flex;gap:12px;align-items:center;background:#e8ebee;color:#14181d;border-radius:12px;padding:10px 12px 10px 16px;font-size:14px;box-shadow:0 6px 20px #0008;max-width:92vw}
 .undo .btn{background:#14181d;color:#fff;border-color:#14181d}
+.card.gone{border-left-color:#666;opacity:.8;cursor:default}.pill.gone{background:#444;color:#ddd}
+.tabs .tab{white-space:nowrap;font-size:12px;padding-inline:2px;min-width:0}
+.undo{width:max-content}.undo span{flex:1;min-width:0}.undo .btn{white-space:nowrap;flex:none}
 </style>
 </head>
 <body>
@@ -150,6 +153,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
     <div class="tab" data-f="sashine"><b id="cSashine">0</b>指値待ち</div>
     <div class="tab" data-f="done"><b id="cDone">0</b>登録済み</div>
     <div class="tab" data-f="all"><b id="cAll">0</b>すべて</div>
+    <div class="tab del" data-f="deleted"><b id="cDel">0</b>削除済み</div>
   </div>
   <div class="flt" id="flt"><select id="fY" aria-label="年"></select><select id="fM" aria-label="月"></select><select id="fA" aria-label="業者"></select>
     <input id="fQ" type="search" placeholder="🔍 ブランド・商品名・管理番号・メモで探す" autocomplete="off"></div>
@@ -303,7 +307,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-34";
+const APP_VERSION = "2026-12-09-35";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -360,7 +364,8 @@ try{ const c = JSON.parse(localStorage.getItem("shuppin-data") || "null"); if(c)
 try{ filter = localStorage.getItem("shuppin-filter") || "draft"; }catch(_){}
 /* "__cfg" は設定（発送先）用の行。一覧には出さない */
 const CFG_ID = "__cfg";
-const RL = () => lists.filter(l => l.id !== CFG_ID);
+const RL = () => lists.filter(l => l.id !== CFG_ID && l.status !== "deleted");
+const RD = () => lists.filter(l => l.id !== CFG_ID && l.status === "deleted");
 function cfg(){ let c = lists.find(l => l.id === CFG_ID); if(!c){ c = {id: CFG_ID, auction: "cfg", status: "cfg", dests: []}; lists.push(c); } c.dests = c.dests || []; return c; }
 function cache(){ try{ localStorage.setItem("shuppin-data", JSON.stringify({lists, dirty:[...dirty]})); }catch(_){} }
 
@@ -413,22 +418,25 @@ function render(){
   setSync();
   if(agEditing()){ agPending = true; return; }
   const c = {draft: 0, sashine: 0, done: 0}; RL().forEach(l => c[stOf(l)]++);
-  $("cDraft").textContent = c.draft; $("cSashine").textContent = c.sashine; $("cDone").textContent = c.done; $("cAll").textContent = RL().length;
+  $("cDraft").textContent = c.draft; $("cSashine").textContent = c.sashine; $("cDone").textContent = c.done; $("cAll").textContent = RL().length; $("cDel").textContent = RD().length;
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.f === filter));
   if(cur) return renderDetail();
   $("hTitle").textContent = "出品データ"; $("backBtn").hidden = true; $("tabs").hidden = false; $("flt").hidden = false; drawFlt(); $("fab").textContent = "＋ 新しい出品リスト";
   const q = $("fQ").value.trim().normalize("NFKC").toUpperCase();
-  const ls = RL().filter(l => (filter === "all" || stOf(l) === filter) && (!F.y || String(l.date || "").slice(0,4) === F.y) && (!F.m || String(l.date || "").slice(5,7) === F.m) && (!F.a || l.auction === F.a)
+  const ls = (filter === "deleted" ? RD() : RL()).filter(l => (filter === "all" || filter === "deleted" || stOf(l) === filter) && (!F.y || String(l.date || "").slice(0,4) === F.y) && (!F.m || String(l.date || "").slice(5,7) === F.m) && (!F.a || l.auction === F.a)
       && (!q || JSON.stringify([l.memo, l.boxes, (l.items || []).map(i => [i.brand, i.name, i.model, i.kanri])]).normalize("NFKC").toUpperCase().includes(q)))
     .sort((a, b) => (a.status === "done") - (b.status === "done") || (filter === "done" ? String(b.date).localeCompare(a.date) : String(a.date || "9").localeCompare(b.date || "9")));
   const fOn = F.y || F.m || F.a || q;
   const head = ls.length ? `<div class="sumline">${fOn ? "絞り込み中：" : ""}${ls.length}リスト・${ls.reduce((x, l) => x + (l.items || []).length, 0)}点・指値合計 ${yen(ls.reduce((x, l) => x + sumOf(l), 0))}円${fOn ? `　<a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : ""}</div>` : "";
   $("main").innerHTML = head + (ls.length ? ls.map(l => { const a = aOf(l.auction), n = (l.items || []).length;
     const st = stOf(l);
+    if(l.status === "deleted") return `<div class="card gone"><div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill gone">削除済み${l.delAt ? " " + esc(l.delAt.slice(5).replace("-", "/")) : ""}</span></div>
+      <div class="meta">${n}点・指値合計 ${yen(sumOf(l))}円${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}</div>
+      <div class="acts" style="margin-top:8px"><button class="btn" data-lrest="${esc(l.id)}">↩ 元に戻す</button><button class="btn del" data-lpurge="${esc(l.id)}">完全に削除</button></div></div>`;
     return `<div class="card ${st}" data-open="${esc(l.id)}">
       <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${st}">${l.status === "toroku" ? "オークネット登録待ち" : ST_NAME[st]}</span><button class="ldel" data-ldel="${esc(l.id)}" aria-label="この出品リストを削除">🗑</button></div>
       <div class="meta">${dueTxt(l) ? dueTxt(l) + "<br>" : ""}${n}点・指値合計 ${yen(sumOf(l))}円${(l.relist || []).length ? `・再出品 ${l.relist.length}回` : ""}${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>Excel出力 ${esc(l.outAt)}` : ""}${l.finAt ? `　登録済み ${esc(l.finAt)}` : ""}</div></div>`; }).join("")
-    : `<div class="empty">${fOn ? `条件に合うリストがありません<br><a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`);
+    : `<div class="empty">${fOn ? `条件に合うリストがありません<br><a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : filter === "deleted" ? "削除済みのリストはありません" : filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`);
 }
 /* ---- 写真（商品ごとに1枚。売上入力のときに見分けるため。オークションには登録しない） ---- */
 const thumbUrl = id => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w400`;
@@ -567,17 +575,18 @@ function mCount(){ const n = $("mList").querySelectorAll("input:checked").length
 $("mList").addEventListener("change", e => { const c = e.target.closest("[data-mk]"); if(c){ c.closest("label").classList.toggle("off", c.checked); mCount(); } });
 $("mNone").onclick = () => { $("mList").querySelectorAll("input:checked").forEach(c => { c.checked = false; c.closest("label").classList.remove("off"); }); mCount(); };
 $("mSave").onclick = () => { const c = cfg(); c.hideMakers = [...$("mList").querySelectorAll("input:checked")].map(x => x.dataset.mk); markDirty(c); close("msh"); render(); toast(`使わないメーカー ${c.hideMakers.length}件を保存しました`); };
-/* 一覧からワンタッチで削除（代表の希望 2026-12-09）。押した瞬間に一覧から消し、6秒間は「元に戻す」で取り消せる。取り消さなければデータ側からも削除 */
-let delPend = null;
-function delQuick(id){ const L = lists.find(l => l.id === id); if(!L) return;
-  if(delPend) delPend.go();   // 前の削除は確定
-  const i = lists.indexOf(L), wasDirty = dirty.has(id); lists.splice(i, 1); dirty.delete(id); if(cur && cur.id === id) cur = null; cache(); render();
-  const bar = document.createElement("div"); bar.className = "undo"; bar.innerHTML = `<span>${esc(dayLabel(L.date) + " " + aOf(L.auction).name)}（${(L.items || []).length}点）を削除しました</span><button class="btn sm">元に戻す</button>`; document.body.appendChild(bar);
-  const t = setTimeout(() => p.go(), 6000);
-  const p = delPend = { go(){ clearTimeout(t); bar.remove(); if(delPend === p) delPend = null; if(API_URL) api("remove", {id}).then(render).catch(e => toast(`削除を送れませんでした（${e.code}）`)); },
-    undo(){ clearTimeout(t); bar.remove(); if(delPend === p) delPend = null; lists.splice(Math.min(i, lists.length), 0, L); if(wasDirty) dirty.add(id); cache(); render(); toast("元に戻しました"); } };
-  bar.querySelector("button").onclick = () => p.undo(); }
-window.addEventListener("pagehide", () => { if(delPend) delPend.go(); });
+/* 一覧からワンタッチで削除（代表の希望 2026-12-09）。消すのではなく「削除済み」に移す（すべての横の「削除済み」タブで見られ、元に戻せる）。
+   押した直後は下の「元に戻す」でも取り消せる。完全に消すのは削除済みタブの「完全に削除」だけ */
+let undoBar = null;
+function delQuick(id){ const L = lists.find(l => l.id === id); if(!L || L.status === "deleted") return;
+  L.prevStatus = L.status || "draft"; L.status = "deleted"; L.delAt = new Date(Date.now()+9*3600e3).toISOString().slice(0,16).replace("T", " "); markDirty(L); if(cur && cur.id === id) cur = null; render();
+  if(undoBar) undoBar.remove(); const bar = undoBar = document.createElement("div"); bar.className = "undo";
+  bar.innerHTML = `<span>${esc(dayLabel(L.date) + " " + aOf(L.auction).name)}（${(L.items || []).length}点）を「削除済み」に移しました</span><button class="btn sm">元に戻す</button>`; document.body.appendChild(bar);
+  const t = setTimeout(() => { bar.remove(); if(undoBar === bar) undoBar = null; }, 6000);
+  bar.querySelector("button").onclick = () => { clearTimeout(t); bar.remove(); if(undoBar === bar) undoBar = null; restoreList(id); }; }
+function restoreList(id){ const L = lists.find(l => l.id === id); if(!L) return; L.status = L.prevStatus && L.prevStatus !== "deleted" ? L.prevStatus : "draft"; delete L.delAt; markDirty(L); render(); toast("元に戻しました"); }
+function purgeList(id){ const L = lists.find(l => l.id === id); if(!L || !confirm(`${dayLabel(L.date)} ${aOf(L.auction).name}（${(L.items || []).length}点）を完全に削除しますか？\n元に戻せなくなります。`)) return;
+  lists = lists.filter(l => l.id !== id); dirty.delete(id); cache(); render(); if(API_URL) api("remove", {id}).then(render).catch(e => toast(`削除を送れませんでした（${e.code}）`)); }
 $("main").addEventListener("click", e => { const ao = e.target.closest("[data-aopen]"); if(ao){ agOpen.add(+ao.dataset.aopen); agRe(); return; }
   const ac2 = e.target.closest("[data-aclose]"); if(ac2){ agOpen.delete(+ac2.dataset.aclose); agRe(); return; }
   const pd = e.target.closest("[data-phdel]"); if(pd){ const it = cur.items[+pd.dataset.phdel]; if(it) delPhoto(cur, it); return; } if(e.target.closest("[data-amk]")){ openMk(); return; } if(e.target.closest("[data-aadd]")){ agAdd(); return; }
@@ -726,6 +735,8 @@ $("tabs").onclick = e => { const t = e.target.closest(".tab"); if(!t) return; fi
 $("main").addEventListener("click", e => {
   if(e.target.closest("[data-clr]")){ e.preventDefault(); F.y = F.m = F.a = ""; $("fQ").value = ""; try{ localStorage.removeItem("shuppin-flt"); }catch(_){} render(); return; }
   const dl = e.target.closest("[data-ldel]"); if(dl){ e.stopPropagation(); delQuick(dl.dataset.ldel); return; }
+  const lr = e.target.closest("[data-lrest]"); if(lr){ restoreList(lr.dataset.lrest); return; }
+  const lp = e.target.closest("[data-lpurge]"); if(lp){ purgeList(lp.dataset.lpurge); return; }
   const o = e.target.closest("[data-open]"); if(o){ cur = lists.find(l => l.id === o.dataset.open); scrollTo(0,0); render(); return; }
   const a = e.target.closest("[data-act]"); if(a){ ACT[a.dataset.act](); return; }
   if(e.target.closest(".phbox")) return;  /* 写真の枠は写真を選ぶだけ */
@@ -806,9 +817,7 @@ const ACT = {
     markDirty(cur); render(); toast("祥貴へ渡しました（メールでお知らせします）"); },
   back: () => { if(!confirm("俊輔の作成中に戻しますか？\n（俊輔にメールでお知らせします。直してほしい内容は「リストの設定」のメモに書いておくとメールに入ります）")) return; cur.status = "draft"; cur.backId = String(Date.now()); markDirty(cur); render(); toast("俊輔に戻しました（メールが届きます）"); },
   req: () => { if(!confirm("俊輔に出品リストの作成依頼メールを送りますか？")) return; reqStamp(cur); markDirty(cur); render(); toast("俊輔に作成を依頼しました（メールが届きます）"); },
-  del: async () => { if(!confirm(`この出品リスト（${(cur.items||[]).length}点）を削除しますか？`)) return;
-    const id = cur.id; lists = lists.filter(l => l.id !== id); dirty.delete(id); cur = null; cache(); render();
-    if(API_URL) api("remove", {id}).then(render).catch(e => toast(`削除を送れませんでした（${e.code}）`)); },
+  del: () => { delQuick(cur.id); scrollTo(0, 0); },
 };
 
 /* ---- シート開閉 ---- */
