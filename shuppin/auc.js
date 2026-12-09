@@ -134,7 +134,8 @@ const AUC = [
     mail: "", subject: L => `${md(L.date)} プライムオークション 出品リスト`,
     send: {line: true, how: "スマホは「共有」→ LINE を選ぶと、ファイルをそのままプライムのトークに送れます。PCはダウンロードしてLINEに添付してください。"},
     note: "ブランドはプライムの一覧から選べます（タップで候補）。一覧にないブランドを打つと「その他(other)」になり、モデル/商品名の先頭にブランド名が入ります。",
-    head: (sh, L) => { if(L.date) sh.set("D5", `${md(L.date)}　ブランド大会`); },
+    /* 大会名の日付＝オークション出品日（リストの開催日）。雛形に残っている前回の日付は使わない（代表の指示 2026-12-09） */
+    head: (sh, L) => { sh.set("D5", L.date ? `${md(L.date)}　ブランド大会` : "　月　日　ブランド大会"); },
     row: (it, i, L, b) => { const pb = primeBrand(it.brand); return { B: b.box, C: b.eda, D: pb.brand,
       E: pb.other ? join(it.brand, it.name) : S(it.name), F: S(it.line), G: S(it.model), H: S(it.serial), I: S(it.material), J: S(it.color),
       K: S(it.acc), L: S(it.damage), M: S(it.rank), O: num(it.price), P: S(it.kanri) }; } },
