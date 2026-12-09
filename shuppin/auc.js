@@ -7,6 +7,8 @@ const join = (...a) => a.map(S).filter(Boolean).join(" ");
 /* 付属品「保存袋/箱」→ 品名のあとに「保存袋/箱付属」（例：バッグ 保存袋/箱付属） */
 const accTxt = a => { const t = S(a).split(/[\/／、,，・\s]+/).filter(Boolean); return t.length ? t.join("/") + "付属" : ""; };
 /* エコリングはカンマ・ダブルクォート・＆・改行が使えない */
+/* エコリングの商品名：商品名の後に半角スペース、その後に付属品をまとめて（例：LOUIS VUITTONバッグ 箱/保存袋付属） */
+const ecoName = it => { const nm = join(it.brand, it.name, it.model), ac = accTxt(it.acc); return nm && ac ? nm + " " + ac : nm || ac; };
 const ecoSafe = v => S(v).replace(/[\r\n]+/g, " ").replace(/[,，]/g, " ").replace(/["＂]/g, "").replace(/[＆&]/g, "and").replace(/\s{2,}/g, " ");
 /* 最初に作成依頼した日（yyyy-mm-dd）。無ければリストを作った日、それも無ければ今日 */
 const reqDay = L => { if(!L) return today(); if(L.reqFirst) return L.reqFirst;
@@ -148,20 +150,24 @@ const AUC = [
   { id: "ecooku", name: "エコオク【ブランド】", hp: "エコリング", relist: {every: 7, max: 2}, file: "tpl/ecooku.xlsx", ext: "xlsx", sheet: "委託者入力シート", first: 20,
     clear: [["委託者入力シート", "B", "E", 20, 1019], ["委託者入力シート", "C", "C", 10, 12]],
     fields: ["model", "acc", "damage", "kanri"], tracking: true,
+    /* 表：商品NO・商品名・付属品・指値・ダメージ・備考・管理番号（管理番号は表だけ。Excelのメモ欄には入れない）（代表の指示 2026-12-09） */
+    tableOrder: ["name", "acc", "price", "damage", "kanri"], noLabel: "商品NO",
     mail: "", subject: L => `${md(L.date)} エコリング ブランド市 委託出品依頼書`,
-    note: "カンマ・ダブルクォート・＆・改行は自動で取り除きます。管理番号はメモ欄（下見画面に出ない欄）に入ります。追跡番号は入れればExcelに反映、空ならExcelに手入力。年月日は最初に作成依頼した日、ご希望開催日は出品日が入ります。",
+    note: "カンマ・ダブルクォート・＆・改行は自動で取り除きます。付属品は商品名の後ろに「箱/保存袋付属」の形で付きます。管理番号は表だけ（Excelには入りません）。追跡番号は入れればExcelに反映、空ならExcelに手入力。年月日は最初に作成依頼した日、ご希望開催日は出品日が入ります。",
     /* 会社名・業者ID・評価額サービスは固定。年月日＝最初に作成依頼した日、追跡番号＝アプリに入れたもの（空なら手入力用に空欄）、ご希望開催日＝出品日（代表の指示 2026-12-09） */
     head: (sh, L) => { sh.set("C7", "合同会社ReKiL"); sh.set("C8", 10992); sh.set("C9", "なし");
       sh.set("C10", XLd(reqDay(L))); { const t = S(L.tracking).replace(/[-\s]/g, ""); if(t) sh.set("C11", /^\d{1,15}$/.test(t) ? Number(t) : S(L.tracking)); } if(L.date) sh.set("C12", XLd(L.date)); },
-    row: it => ({ B: ecoSafe(join(it.brand, it.name, it.model, accTxt(it.acc))), C: num(it.price), D: ecoSafe(it.damage), E: ecoSafe(it.kanri) }) },
+    row: it => ({ B: ecoSafe(ecoName(it)), C: num(it.price), D: ecoSafe(it.damage) }) },
 
   { id: "ecotre", name: "エコトレ【道具】", hp: "エコリング", relist: {every: 7, max: 2}, file: "tpl/ecotre.xlsx", ext: "xlsx", sheet: "委託者入力シート", first: 20,
     clear: [["委託者入力シート", "B", "E", 20, 1019], ["委託者入力シート", "C", "C", 10, 13]],
     fields: ["model", "acc", "damage", "kanri"], tracking: true, area: true,
+    /* 表：商品NO・商品名・付属品・指値・ダメージ・備考・管理番号（管理番号は表だけ。Excelのメモ欄には入れない）（代表の指示 2026-12-09） */
+    tableOrder: ["name", "acc", "price", "damage", "kanri"], noLabel: "商品NO",
     mail: "", subject: L => `${md(L.date)} エコリング 道具市 委託出品依頼書`,
     note: "販売希望エリア（関東／関西）を選んでください。カンマ・＆・改行は自動で取り除きます。追跡番号は必須。",
     head: (sh, L) => { sh.set("C10", ymdJa(today())); sh.set("C11", L.area || "関東"); sh.set("C12", S(L.tracking)); if(L.date) sh.set("C13", XLd(L.date)); },
-    row: it => ({ B: ecoSafe(join(it.brand, it.name, it.model, accTxt(it.acc))), C: num(it.price), D: ecoSafe(it.damage), E: ecoSafe(it.kanri) }) },
+    row: it => ({ B: ecoSafe(ecoName(it)), C: num(it.price), D: ecoSafe(it.damage) }) },
 ];
 /* Googleドライブの保存先（仕入/各業者/出品依頼）とファイル名（今までの名前の付け方に合わせる）。c=作成日YYMMDD、k=開催日YYMMDD */
 const DRIVE = {
