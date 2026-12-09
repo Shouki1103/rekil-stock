@@ -291,12 +291,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </form></div>
 
 <script src="../lib/jszip.min.js"></script>
-<script src="xl.js?v=2026-12-07-31"></script>
-<script src="auc.js?v=2026-12-09-9"></script>
+<script src="xl.js?v=2026-12-09-11"></script>
+<script src="auc.js?v=2026-12-09-11"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-10";
+const APP_VERSION = "2026-12-09-11";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && (canFix(a) || a.seqBox));
@@ -1056,7 +1056,7 @@ $("eDel").onclick = () => { if(!editDest || !confirm("この発送先を削除�
 document.addEventListener("click", e => { const d = e.target.closest('input[type="date"]'); if(d && d.showPicker){ try{ d.showPicker(); }catch(_){} } });
 document.addEventListener("focusout", e => { const f = e.target; if(f && f.matches && f.matches("input[data-money]")){ const t = f.value.trim(); if(t){ const n = pnum(t); f.value = n ? yen(n) + (f.closest(".tbt") ? "円" : "") : t; } } });
 /* ---- 更新チェック ---- */
-async function checkUpdate(){ try{ const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}); const t = await r.text(); const m = t.match(/const APP_VERSION = "([^"]+)"/);
+async function checkUpdate(){ try{ const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}); const t = await r.text(); const m = t.match(/const APP_VERSION = "2026-12-09-11"]+)"/);
   if(m && m[1] !== APP_VERSION){ if(busy || anyOpen() || dirty.size || !$("pv").hidden){ setTimeout(checkUpdate, 4000); return; } location.replace(location.pathname + "?v=" + encodeURIComponent(m[1])); } }catch(_){} }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible"){ checkUpdate(); refresh(); } else { if($("ish").classList.contains("open") && itemDirty()) autoSaveItem(); clearTimeout(flushT); flush(); } });
 window.addEventListener("pagehide", () => { clearTimeout(flushT); flush(); });

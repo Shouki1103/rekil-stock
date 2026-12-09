@@ -24,6 +24,35 @@ class Book{
       this.sheets[s.getAttribute("name")] = "xl/" + t;
     }
   }
+  /* シートを丸ごと複製して一番後ろに足す（アプレの飛び番の箱番用）。複製したシートを返す */
+  async copySheet(src, name, after){
+    const sp = this.sheets[src]; if(!sp) throw new Error("シートがありません：" + src);
+    const ser = new this.env.XMLSerializer(), P = new this.env.DOMParser();
+    const nums = Object.keys(this.zip.files).concat(Object.keys(this.docs)).map(f => (/^xl\/worksheets\/sheet(\d+)\.xml$/.exec(f) || [])[1]).filter(Boolean).map(Number);
+    const n = Math.max(0, ...nums) + 1, np = `xl/worksheets/sheet${n}.xml`;
+    const doc = P.parseFromString(ser.serializeToString(await this._xml(sp)), "application/xml");
+    for(const v of Array.from(doc.getElementsByTagName("sheetView"))) v.removeAttribute("tabSelected");
+    for(const v of Array.from(doc.getElementsByTagName("sheetPr"))) v.removeAttribute("codeName");
+    this.docs[np] = doc;
+    const rp = sp.replace(/worksheets\/(sheet\d+\.xml)$/, "worksheets/_rels/$1.rels");
+    if(this.zip.file(rp)) this.zip.file(`xl/worksheets/_rels/sheet${n}.xml.rels`, await this.zip.file(rp).async("string"));
+    const rels = await this._xml("xl/_rels/workbook.xml.rels"), RL = rels.documentElement;
+    const ids = Array.from(rels.getElementsByTagName("Relationship")).map(r => +(/(\d+)$/.exec(r.getAttribute("Id")) || [0, 0])[1]);
+    const rid = "rId" + (Math.max(0, ...ids) + 1);
+    const rel = rels.createElementNS(RL.namespaceURI, "Relationship"); rel.setAttribute("Id", rid);
+    rel.setAttribute("Type", "http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet"); rel.setAttribute("Target", `worksheets/sheet${n}.xml`); RL.appendChild(rel);
+    const wb = await this._xml("xl/workbook.xml"), sheets = wb.getElementsByTagName("sheets")[0];
+    const sid = Math.max(0, ...Array.from(wb.getElementsByTagName("sheet")).map(x => +x.getAttribute("sheetId"))) + 1;
+    const sh = wb.createElementNS(NS, "sheet"); sh.setAttribute("name", name); sh.setAttribute("sheetId", String(sid)); sh.setAttributeNS(RNS, "r:id", rid);
+    /* after のシートのすぐ後ろに入れる（印刷範囲などのシート番号 localSheetId もずらす） */
+    const list = Array.from(sheets.getElementsByTagName("sheet")), at = after ? list.findIndex(x => x.getAttribute("name") === after) : -1;
+    if(at >= 0 && at < list.length - 1){ sheets.insertBefore(sh, list[at + 1]);
+      for(const d of Array.from(wb.getElementsByTagName("definedName"))){ const k = d.getAttribute("localSheetId"); if(k !== null && +k > at) d.setAttribute("localSheetId", String(+k + 1)); } }
+    else sheets.appendChild(sh);
+    const ct = await this._xml("[Content_Types].xml"), CT = ct.documentElement;
+    const ov = ct.createElementNS(CT.namespaceURI, "Override"); ov.setAttribute("PartName", "/" + np); ov.setAttribute("ContentType", "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"); CT.appendChild(ov);
+    this.sheets[name] = np; return new Sheet(doc);
+  }
   async sheet(name){ const p = this.sheets[name]; if(!p) throw new Error("シートがありません：" + name); return new Sheet(await this._xml(p)); }
   async sharedStrings(){ return this.zip.file("xl/sharedStrings.xml") ? await this._xml("xl/sharedStrings.xml") : null; }
   async save(type){

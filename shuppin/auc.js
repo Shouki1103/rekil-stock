@@ -36,6 +36,8 @@ function order(L, items, slots){
 }
 /* アプレの箱番：雛形の式（先頭箱番から連番）は飛び番に合わないので、各箱の1行目に箱番号を直接入れる。入力した箱番（例：165,185）を上から10行ずつ。区分はB固定。箱番が足りない行は空 */
 const apreBoxes = L => boxList(L.boxes).map(x => { const m = /(\d+)/.exec(x); return m ? +m[1] : null; }).filter(x => x !== null);
+/* 箱番を連番ごとのかたまりに分ける（165,185,186 → [165] [185,186]）。アプレは連番でないとエラーになるので、かたまりごとに別シートにする */
+const runs = list => { const out = []; list.forEach(b => { const g = out[out.length - 1]; if(g && b === g[g.length - 1] + 1) g.push(b); else out.push([b]); }); return out; };
 const apreBox = (L, n) => { const b = apreBoxes(L)[Math.floor(n / PER)]; return b === undefined ? "" : "B" + b; };
 /* 箱番を個別に指定できるオークション（アプレは並び順で決まるので対象外） */
 const canFix = a => !!(a && a.boxes && a.id !== "apre");
@@ -87,7 +89,7 @@ const AUC = [
     fields: ["acc"], tableOrder: ["brand", "name", "acc", "hold", "price"], seqBox: true, holdFixed: true, tableLabel: {name: "商品名", acc: "付属品・備考", hold: "保留交渉可否", price: "指値"}, boxes: "箱番（区分はB固定。数字だけ。複数なら 例：165,185）", month: true,
     mail: "", subject: L => `${md(L.date)} アプレオークション 出品リスト`,
     send: {url: "https://auction.apre-g.com/form/apre_up.php", label: "アプレの送信フォームを開く", how: "ダウンロードしたファイルを、アプレの送信フォームで対象日を選んで送ってください。"},
-    note: "区分はB固定です。入力した箱番（例：165,185）に上から10点ずつ入ります（B165の1〜10→B185の1〜10）。出品月は選んだ月（未選択なら開催日の月）が入ります。付属品・備考の欄に付属品（例：箱/保存袋付属）、保留交渉は「可」で固定です。",
+    note: "区分はB固定です。入力した箱番（例：165,185）に上から10点ずつ入ります（B165の1〜10→B185の1〜10）。箱番が連番でないときは、Excelで連番ごとにシートを分けます（入力欄 (3)・入力欄 (2)・入力欄 (4)…、それぞれに先頭箱番と申請箱数）。出品月は選んだ月（未選択なら開催日の月）が入ります。付属品・備考の欄に付属品（例：箱/保存袋付属）、保留交渉は「可」で固定です。",
     /* 区分はB固定。出品月は選んだ出品月（未選択なら開催日の月）（代表の指示 2026-12-09） */
     head: (sh, L, n) => { const bx = apreBoxes(L);
       sh.set("C3", "B"); if(bx.length) sh.set("D3", bx[0]);
@@ -95,6 +97,19 @@ const AUC = [
       const mo = S(L.month) || (L.date ? `${new Date(L.date + "T00:00:00").getMonth()+1}月` : "");
       if(mo) sh.set("I3", mo); },
     /* 箱番号は飛び番（165,185）にも合うよう、各行に直接入れる */
+    /* 箱番が連番でないときは、連番のかたまりごとにシートを分ける。1つ目＝入力欄 (3)、2つ目＝入力欄 (2)、3つ目からは入力欄 (4)…を複製して作る。
+       それぞれのシートに先頭箱番・申請箱数（そのシートの箱の数）・出品月を入れる（代表の指示 2026-12-09・アプレだけ） */
+    split: async (book, sh0, L, items) => { const gs = runs(apreBoxes(L)), mo = S(L.month) || (L.date ? `${new Date(L.date + "T00:00:00").getMonth()+1}月` : "");
+      /* 先に空の雛形のままシートを用意してから書く（書いた後に複製すると前のシートの箱番が残るため） */
+      const shs = [sh0]; for(let g = 1; g < gs.length; g++) shs.push(g === 1 ? await book.sheet("入力欄 (2)") : await book.copySheet("入力欄 (3)", `入力欄 (${g + 2})`, g === 2 ? "入力欄 (2)" : `入力欄 (${g + 1})`));
+      let off = 0;
+      for(let g = 0; g < gs.length; g++){ const bx = gs[g], last = g === gs.length - 1, sh = shs[g];
+        const its = last ? items.slice(off) : items.slice(off, off + bx.length * PER); off += bx.length * PER;
+        sh.set("C3", "B"); sh.set("D3", bx[0]); sh.set("F3", bx.length); if(mo) sh.set("I3", mo);
+        its.forEach((it, i) => { const r = 6 + i, k = Math.floor(i / PER);
+          const cells = { D: i % PER + 1, E: S(it.brand), G: join(it.name, it.line, it.model, it.color, it.material, it.damage), L: accTxt(it.acc), M: "可", N: num(it.price) };
+          if(i % PER === 0) sh.set("C" + r, bx[k] !== undefined ? "B" + bx[k] : "");
+          for(const [c, v] of Object.entries(cells)) sh.set(c + r, v, {keepFormula: true}); }); } },
     overwrite: ["C"], row: (it, i, L) => ({ ...(i % PER === 0 ? {C: apreBox(L, i)} : {}), D: i % PER + 1, E: S(it.brand), G: join(it.name, it.line, it.model, it.color, it.material, it.damage), L: accTxt(it.acc), M: "可", N: num(it.price) }) },
 
   { id: "prime", name: "プライム", hp: "プライムオークション", file: "tpl/prime.xlsx", ext: "xlsx", sheet: "ブランド", first: 9,
@@ -162,6 +177,7 @@ async function build(L, items, env, tplData){
   if(!items.length && canFix(a) && boxList(L.boxes).length && a.blankRow){
     let r = a.first; for(const bx of boxList(L.boxes).map(boxVal)) for(let e = 1; e <= PER; e++){ for(const [c, v] of Object.entries(a.blankRow(bx, e))) sh.set(c + r, v, {keepFormula: true}); r++; }
     return book; }
+  if(a.split && apreBoxes(L).length){ await a.split(book, sh, L, items); return book; }
   const slots = assign(L, items), idx = canFix(a) ? order(L, items, slots) : items.map((_, i) => i);
   idx.forEach((j, i) => { const r = a.first + i; const cells = a.row(items[j], i, L, slots[j]);
     for(const [c, v] of Object.entries(cells)) sh.set(c + r, v, {keepFormula: !(a.overwrite || []).includes(c)}); });
