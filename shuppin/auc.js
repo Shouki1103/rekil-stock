@@ -8,6 +8,10 @@ const join = (...a) => a.map(S).filter(Boolean).join(" ");
 const accTxt = a => { const t = S(a).split(/[\/／、,，・\s]+/).filter(Boolean); return t.length ? t.join("/") + "付属" : ""; };
 /* エコリングはカンマ・ダブルクォート・＆・改行が使えない */
 const ecoSafe = v => S(v).replace(/[\r\n]+/g, " ").replace(/[,，]/g, " ").replace(/["＂]/g, "").replace(/[＆&]/g, "and").replace(/\s{2,}/g, " ");
+/* 最初に作成依頼した日（yyyy-mm-dd）。無ければリストを作った日、それも無ければ今日 */
+const reqDay = L => { if(!L) return today(); if(L.reqFirst) return L.reqFirst;
+  const m = /^(\d{2})\/(\d{2})/.exec(S(L.reqAt)); if(m && L.created) return `${L.created.slice(0,4)}-${m[1]}-${m[2]}`;   // 前からある依頼（日付だけ記録）
+  return L.created || today(); };
 const md = d => { if(!d) return ""; const x = new Date(d + "T00:00:00"); return `${x.getMonth()+1}月${x.getDate()}日`; };
 const ymdJa = d => { const x = new Date(d + "T00:00:00"); return `${x.getFullYear()}年${String(x.getMonth()+1).padStart(2,"0")}月${String(x.getDate()).padStart(2,"0")}日`; };
 const today = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0,10);
@@ -145,8 +149,10 @@ const AUC = [
     clear: [["委託者入力シート", "B", "E", 20, 1019], ["委託者入力シート", "C", "C", 10, 12]],
     fields: ["model", "acc", "damage", "kanri"], tracking: true,
     mail: "", subject: L => `${md(L.date)} エコリング ブランド市 委託出品依頼書`,
-    note: "カンマ・ダブルクォート・＆・改行は自動で取り除きます。管理番号はメモ欄（下見画面に出ない欄）に入ります。追跡番号は必須。",
-    head: (sh, L) => { sh.set("C10", XLd(today())); sh.set("C11", S(L.tracking)); if(L.date) sh.set("C12", XLd(L.date)); },
+    note: "カンマ・ダブルクォート・＆・改行は自動で取り除きます。管理番号はメモ欄（下見画面に出ない欄）に入ります。追跡番号は入れればExcelに反映、空ならExcelに手入力。年月日は最初に作成依頼した日、ご希望開催日は出品日が入ります。",
+    /* 会社名・業者ID・評価額サービスは固定。年月日＝最初に作成依頼した日、追跡番号＝アプリに入れたもの（空なら手入力用に空欄）、ご希望開催日＝出品日（代表の指示 2026-12-09） */
+    head: (sh, L) => { sh.set("C7", "合同会社ReKiL"); sh.set("C8", 10992); sh.set("C9", "なし");
+      sh.set("C10", XLd(reqDay(L))); { const t = S(L.tracking).replace(/[-\s]/g, ""); if(t) sh.set("C11", /^\d{1,15}$/.test(t) ? Number(t) : S(L.tracking)); } if(L.date) sh.set("C12", XLd(L.date)); },
     row: it => ({ B: ecoSafe(join(it.brand, it.name, it.model, accTxt(it.acc))), C: num(it.price), D: ecoSafe(it.damage), E: ecoSafe(it.kanri) }) },
 
   { id: "ecotre", name: "エコトレ【道具】", hp: "エコリング", relist: {every: 7, max: 2}, file: "tpl/ecotre.xlsx", ext: "xlsx", sheet: "委託者入力シート", first: 20,
@@ -209,7 +215,7 @@ function check(L, items){
   if(a.aucnet){ const nu = items.filter(i => !S(i.uke)).length; if(nu && items.length && L.status === "toroku") w.push(`オークネットの受付番号が未入力の商品が${nu}件あります`);
     const nl = items.filter(i => !S(i.line) || !S(i.shape)).length; if(nl) w.push(`ライン/タイプか形状が空の商品が${nl}件あります`); }
   const nb = items.filter(i => !S(i.brand)).length; if(nb) w.push(`ブランドが空の商品が${nb}件あります`);
-  if(a.tracking && !S(L.tracking)) w.push("配送業者の追跡番号が入っていません（必須）");
+  if(a.tracking && !S(L.tracking)) w.push(a.id === "ecooku" ? "追跡番号がまだ入っていません（Excelの追跡番号欄は空欄で作るので、手で入れてください）" : "配送業者の追跡番号が入っていません（必須）");
   if(canFix(a) && items.length){ const sl = assign(L, items), list = boxList(L.boxes).map(bvOf(L));
     const nb = sl.filter(x => x.box === "").length; if(list.length && nb) w.push(`箱番が足りません（${nb}点に箱番が付いていません。箱番を追加してください）`);
     const seen = new Map(), dup = new Set(); sl.forEach(x => { if(x.box === "") return; const k = slotKey(x.box, x.eda); if(seen.has(k)) dup.add(`${x.box}-${x.eda}`); seen.set(k, 1); });

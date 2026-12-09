@@ -296,11 +296,11 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
-<script src="auc.js?v=2026-12-09-25"></script>
+<script src="auc.js?v=2026-12-09-27"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-26";
+const APP_VERSION = "2026-12-09-27";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -847,7 +847,7 @@ $("lAuc").onchange = () => { lDestSel = null; syncListForm(); };
 $("lDate").onchange = () => { const k = $("lDate").value; if(k){ calYm = ymOf(k); [...relSel].forEach(d => { if(d <= k) relSel.delete(d); }); } drawCal(); };
 $("lReq").onclick = () => saveList(true);
 $("lSave").onclick = () => saveList(false);
-function reqStamp(L){ const d = new Date(Date.now()+9*3600e3).toISOString(); L.reqId = String(Date.now()); L.reqAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); if(L.status !== "done") L.status = "draft"; }
+function reqStamp(L){ const d = new Date(Date.now()+9*3600e3).toISOString(); if(!L.reqFirst) L.reqFirst = d.slice(0,10); L.reqId = String(Date.now()); L.reqAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); if(L.status !== "done") L.status = "draft"; }
 function saveList(req){
   const v = {auction: $("lAuc").value, date: $("lDate").value, boxes: $("lBox").value.trim(), tracking: $("lTr").value.trim(), area: $("lAr").value, month: $("lMo").value, memo: $("lMemo").value.trim(), due: $("lDue").value, dest: $("lDest").value,
     relist: [...relSel].sort()};
