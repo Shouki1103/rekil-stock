@@ -106,6 +106,11 @@ const AUC = [
     split: async (book, sh0, L, items) => { const all = runs(apreBoxes(L)), sl = assign(L, items), mo = S(L.month) || (L.date ? `${new Date(L.date + "T00:00:00").getMonth()+1}月` : "");
       const used = new Set(sl.map(x => x.box).filter(b => b !== "")), gs = all.filter(g => g.some(b => used.has(b)));
       const shs = [sh0]; for(let g = 1; g < gs.length; g++) shs.push(g === 1 ? await book.sheet("入力欄 (2)") : await book.copySheet("入力欄 (3)", `入力欄 (${g + 2})`, g === 2 ? "入力欄 (2)" : `入力欄 (${g + 1})`));
+      /* 雛形に残っている箱番号（式で出る B166… や入力欄 (2) の前回分）は全部消し、今回登録した箱番号だけを書く（代表の指示 2026-12-09） */
+      const wipe = sh => { for(let r = 6; r <= 505; r += PER) sh.set("C" + r, ""); };
+      for(const sh of shs) wipe(sh);
+      if(gs.length < 2){ const s2 = await book.sheet("入力欄 (2)"); wipe(s2); for(const c of ["C3", "D3", "F3", "I3"]) s2.set(c, ""); }
+      if(!gs.length){ for(const c of ["D3", "F3"]) sh0.set(c, ""); }
       gs.forEach((bx, g) => { const sh = shs[g];
         sh.set("C3", "B"); sh.set("D3", bx[0]); sh.set("F3", bx.length); if(mo) sh.set("I3", mo);
         bx.forEach((b, p) => sh.set("C" + (6 + p * PER), "B" + b)); });
