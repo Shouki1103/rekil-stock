@@ -79,16 +79,17 @@ const AUC = [
 
   { id: "apre", name: "アプレ", hp: "アプレ", file: "tpl/apre.xlsm", ext: "xlsm", sheet: "入力欄 (3)", first: 6, max: 500,
     clear: [["入力欄 (3)", "E", "L", 6, 505], ["入力欄 (3)", "N", "N", 6, 505], ["入力欄 (2)", "E", "L", 6, 505], ["入力欄 (2)", "N", "N", 6, 505]],
-    fields: ["rank", "line", "model", "color", "material", "acc", "damage", "hold"], boxes: "区分＋先頭箱番（例：B195）",
+    /* 実際の書き方に合わせる（代表の指示 2026-12-09）：商品名に「品名＋型番＋ダメージ＋/付属品付属」をまとめ、付属品・備考の欄に管理番号。ランク・ライン・カラー・素材は空欄 */
+    fields: ["model", "acc", "damage", "kanri", "hold"], boxes: "区分＋先頭箱番（例：B195）",
     mail: "", subject: L => `${md(L.date)} アプレオークション 出品リスト`,
     send: {url: "https://auction.apre-g.com/form/apre_up.php", label: "アプレの送信フォームを開く", how: "ダウンロードしたファイルを、アプレの送信フォームで対象日を選んで送ってください。"},
-    note: "箱番は先頭箱番から10点ずつ自動で振られます。ランクは N・S・SA・A・AB・B・BC・C・ジャンク。",
+    note: "箱番は先頭箱番から10点ずつ自動で振られます。商品名の欄に品名・型番・ダメージ・付属品（例：/箱付属）がまとめて入り、付属品・備考の欄には管理番号が入ります。",
     head: (sh, L, n) => { const m = /^([A-Za-zＡ-Ｚａ-ｚ]*)\s*(\d+)/.exec(S(L.boxes).normalize("NFKC"));
       if(m){ if(m[1]) sh.set("C3", m[1].toUpperCase()); sh.set("D3", +m[2]); }
       sh.set("F3", Math.max(1, Math.ceil(n / 10)));
       if(L.date) sh.set("I3", `${new Date(L.date + "T00:00:00").getMonth()+1}月`); },
-    row: it => ({ E: S(it.brand), F: S(it.line), G: S(it.name), H: S(it.model), I: S(it.color), J: S(it.material),
-      K: S(it.rank) === "ジャンク品" ? "ジャンク" : S(it.rank), L: join(accTxt(it.acc), it.damage), M: it.hold === "否" ? "否" : "可", N: num(it.price) }) },
+    row: it => { const ac = accTxt(it.acc); return { E: S(it.brand), G: join(it.name, it.line, it.model, it.color, it.material, it.damage, ac ? "/" + ac : ""),
+      L: num(it.kanri) !== "" ? num(it.kanri) : S(it.kanri), M: it.hold === "否" ? "否" : "可", N: num(it.price) }; } },
 
   { id: "prime", name: "プライム", hp: "プライムオークション", file: "tpl/prime.xlsx", ext: "xlsx", sheet: "ブランド", first: 9,
     clear: [["ブランド", "B", "P", 9, 9716]],
