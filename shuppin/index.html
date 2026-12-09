@@ -313,11 +313,11 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
 <script src="auc.js?v=2026-12-09-33"></script>
-<script src="fees.js?v=2026-12-09-36"></script>
+<script src="fees.js?v=2026-12-09-38"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-37";
+const APP_VERSION = "2026-12-09-38";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -594,7 +594,7 @@ function delQuick(id){ const L = lists.find(l => l.id === id); if(!L || L.status
   bar.innerHTML = `<span>${esc(dayLabel(L.date) + " " + aOf(L.auction).name)}（${(L.items || []).length}点）を「削除済み」に移しました</span><button class="btn sm">元に戻す</button>`; document.body.appendChild(bar);
   const t = setTimeout(() => { bar.remove(); if(undoBar === bar) undoBar = null; }, 6000);
   bar.querySelector("button").onclick = () => { clearTimeout(t); bar.remove(); if(undoBar === bar) undoBar = null; restoreList(id); }; }
-function restoreList(id){ const L = lists.find(l => l.id === id); if(!L) return; L.status = L.prevStatus && L.prevStatus !== "deleted" ? L.prevStatus : "draft"; delete L.delAt; markDirty(L); render(); if(L.date) syncHP(L, true); toast("元に戻しました"); }
+function restoreList(id){ const L = lists.find(l => l.id === id); if(!L) return; L.status = L.prevStatus && L.prevStatus !== "deleted" ? L.prevStatus : "draft"; delete L.delAt; markDirty(L); render(); if(L.status === "done") syncHP(L, true); toast("元に戻しました"); }
 function purgeList(id){ const L = lists.find(l => l.id === id); if(!L || !confirm(`${dayLabel(L.date)} ${aOf(L.auction).name}（${(L.items || []).length}点）を完全に削除しますか？\n元に戻せなくなります。`)) return;
   (L.hpIds || []).forEach(x => hpRemove(x).catch(() => {}));
   lists = lists.filter(l => l.id !== id); dirty.delete(id); cache(); render(); if(API_URL) api("remove", {id}).then(render).catch(e => toast(`削除を送れませんでした（${e.code}）`)); }
@@ -908,7 +908,7 @@ function saveList(req){
   else{ L = {id: uid(), status: "draft", created: today(), items: [], ...v}; lists.push(L); cur = L; }
   if(req) reqStamp(L);
   markDirty(L); close("lsh"); render();
-  if(L.status === "done" || JSON.stringify([L.date, L.relist || []]) !== (L.hpKey || "") || (!L.date && (L.hpIds || []).length)) syncHP(L, L.status !== "done");
+  if(L.status === "done") syncHP(L);
   if(req) toast("俊輔に作成を依頼しました（メールが届きます）");
 };
 
@@ -1088,7 +1088,7 @@ async function hpSave(item){
     catch(e){ if(e.code === "passcode" || i === 2 || (e.code === undefined && !navigator.onLine)) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
   }
 }
-/* 開催日・再出品日を決めた時点で載せる（2026-12-09 代表の依頼：出品データで決めた出品日・再出品日を、保留交渉の案内・売上入力メールに反映）。
+/* 一覧に載せるのは「登録済み」にしたリストだけ（2026-12-09 代表）。登録済みのリストの開催日・再出品日を変えたら追従し、外した再出品日・削除したリストは一覧から外す。
    利用者がそのリストを保存・登録済み・削除・元に戻したときだけ、そのリストの分だけ送る（裏でまとめて書き直す処理は入れない） */
 async function hpRemove(id){
   for(let i = 0; i < 3; i++){
