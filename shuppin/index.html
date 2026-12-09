@@ -317,7 +317,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-36";
+const APP_VERSION = "2026-12-09-37";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -589,13 +589,14 @@ $("mSave").onclick = () => { const c = cfg(); c.hideMakers = [...$("mList").quer
    押した直後は下の「元に戻す」でも取り消せる。完全に消すのは削除済みタブの「完全に削除」だけ */
 let undoBar = null;
 function delQuick(id){ const L = lists.find(l => l.id === id); if(!L || L.status === "deleted") return;
-  L.prevStatus = L.status || "draft"; L.status = "deleted"; L.delAt = new Date(Date.now()+9*3600e3).toISOString().slice(0,16).replace("T", " "); markDirty(L); if(cur && cur.id === id) cur = null; render();
+  L.prevStatus = L.status || "draft"; L.status = "deleted"; L.delAt = new Date(Date.now()+9*3600e3).toISOString().slice(0,16).replace("T", " "); markDirty(L); if(cur && cur.id === id) cur = null; render(); if((L.hpIds || []).length) syncHP(L, true);
   if(undoBar) undoBar.remove(); const bar = undoBar = document.createElement("div"); bar.className = "undo";
   bar.innerHTML = `<span>${esc(dayLabel(L.date) + " " + aOf(L.auction).name)}（${(L.items || []).length}点）を「削除済み」に移しました</span><button class="btn sm">元に戻す</button>`; document.body.appendChild(bar);
   const t = setTimeout(() => { bar.remove(); if(undoBar === bar) undoBar = null; }, 6000);
   bar.querySelector("button").onclick = () => { clearTimeout(t); bar.remove(); if(undoBar === bar) undoBar = null; restoreList(id); }; }
-function restoreList(id){ const L = lists.find(l => l.id === id); if(!L) return; L.status = L.prevStatus && L.prevStatus !== "deleted" ? L.prevStatus : "draft"; delete L.delAt; markDirty(L); render(); toast("元に戻しました"); }
+function restoreList(id){ const L = lists.find(l => l.id === id); if(!L) return; L.status = L.prevStatus && L.prevStatus !== "deleted" ? L.prevStatus : "draft"; delete L.delAt; markDirty(L); render(); if(L.date) syncHP(L, true); toast("元に戻しました"); }
 function purgeList(id){ const L = lists.find(l => l.id === id); if(!L || !confirm(`${dayLabel(L.date)} ${aOf(L.auction).name}（${(L.items || []).length}点）を完全に削除しますか？\n元に戻せなくなります。`)) return;
+  (L.hpIds || []).forEach(x => hpRemove(x).catch(() => {}));
   lists = lists.filter(l => l.id !== id); dirty.delete(id); cache(); render(); if(API_URL) api("remove", {id}).then(render).catch(e => toast(`削除を送れませんでした（${e.code}）`)); }
 $("main").addEventListener("click", e => { const ao = e.target.closest("[data-aopen]"); if(ao){ agOpen.add(+ao.dataset.aopen); agRe(); return; }
   const ac2 = e.target.closest("[data-aclose]"); if(ac2){ agOpen.delete(+ac2.dataset.aclose); agRe(); return; }
@@ -906,7 +907,8 @@ function saveList(req){
   if(editingList){ L = editingList; Object.assign(L, v); }
   else{ L = {id: uid(), status: "draft", created: today(), items: [], ...v}; lists.push(L); cur = L; }
   if(req) reqStamp(L);
-  markDirty(L); close("lsh"); render(); if(L.status === "done") syncHP(L);
+  markDirty(L); close("lsh"); render();
+  if(L.status === "done" || JSON.stringify([L.date, L.relist || []]) !== (L.hpKey || "") || (!L.date && (L.hpIds || []).length)) syncHP(L, L.status !== "done");
   if(req) toast("俊輔に作成を依頼しました（メールが届きます）");
 };
 
@@ -1086,18 +1088,37 @@ async function hpSave(item){
     catch(e){ if(e.code === "passcode" || i === 2 || (e.code === undefined && !navigator.onLine)) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
   }
 }
-async function syncHP(L){
-  if(!L.date){ toast("開催日が無いので、オークション出品一覧には載せませんでした"); return; }
+/* 開催日・再出品日を決めた時点で載せる（2026-12-09 代表の依頼：出品データで決めた出品日・再出品日を、保留交渉の案内・売上入力メールに反映）。
+   利用者がそのリストを保存・登録済み・削除・元に戻したときだけ、そのリストの分だけ送る（裏でまとめて書き直す処理は入れない） */
+async function hpRemove(id){
+  for(let i = 0; i < 3; i++){
+    try{ const r = await fetch(HP_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({action: "remove", pass, table: "shuppin", id})});
+      const j = await r.json(); if(j.ok || j.error === "not_found") return; if(j.error === "passcode") throw new ApiError("passcode"); throw new ApiError(j.error || "error"); }
+    catch(e){ if(e.code === "passcode" || i === 2 || (e.code === undefined && !navigator.onLine)) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
+  }
+}
+function hpRows(L){
   const a = aOf(L.auction), n = (L.items || []).length, sub = a.id === "ecooku" ? "ブランド市" : a.id === "ecotre" ? "道具市" : "";
   const base = `${sub ? sub + "　" : ""}出品データより：${n}点・指値合計 ${yen(sumOf(L))}円${L.boxes ? "・箱 " + L.boxes : ""}${L.tracking ? "・追跡 " + L.tracking : ""}`;
-  const rows = [{id: `sd-${L.id}-0`, kaisai: L.date, auction: a.hp || a.name, count: String(n), item: base + (L.relist && L.relist.length ? `\n再出品日：${L.relist.map(dayLabel).join("・")}` : "")}]
+  return [{id: `sd-${L.id}-0`, kaisai: L.date, auction: a.hp || a.name, count: String(n), item: base + (L.relist && L.relist.length ? `\n再出品日：${L.relist.map(dayLabel).join("・")}` : "")}]
     .concat((L.relist || []).map((d, i) => ({id: `sd-${L.id}-${i+1}`, kaisai: d, auction: a.hp || a.name, count: "", item: `${sub ? sub + "　" : ""}再出品${i+1}回目（${dayLabel(L.date)}開催で流れた分）`})));
-  toast("オークション出品一覧に載せています…", 4000);
-  const done = new Set(L.hpIds || []);
-  try{ for(const r of rows){ await hpSave(done.has(r.id) ? r : {...r, status: "出品予定", created: new Date().toISOString()}); done.add(r.id); L.hpIds = [...done]; }
-    const d = new Date(Date.now()+9*3600e3).toISOString(); L.hpAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(L); render();
-    toast(`登録済みにして、オークション出品一覧に${rows.length}件（開催日${rows.length > 1 ? "＋再出品日" : ""}）載せました`, 3500); }
-  catch(e){ toast(`オークション出品一覧に載せられませんでした（${e.code || e.message}）。もう一度「登録済みにする」を押してください`, 5000); }
+}
+const hpBusy = new Set();
+async function syncHP(L, quiet){
+  if(!API_URL || !pass) return;
+  if(hpBusy.has(L.id)){ L.hpAgain = true; return; } hpBusy.add(L.id);
+  try{
+    const gone = L.status === "deleted" || !L.date, rows = gone ? [] : hpRows(L), want = new Set(rows.map(r => r.id));
+    if(!gone && !quiet) toast("オークション出品一覧に載せています…", 4000);
+    const done = new Set(L.hpIds || []);
+    for(const id of [...done]) if(!want.has(id)){ await hpRemove(id); done.delete(id); L.hpIds = [...done]; }
+    for(const r of rows){ await hpSave(done.has(r.id) ? r : {...r, status: "出品予定", created: new Date().toISOString()}); done.add(r.id); L.hpIds = [...done]; }
+    L.hpKey = gone ? "" : JSON.stringify([L.date, L.relist || []]);
+    if(!gone){ const d = new Date(Date.now()+9*3600e3).toISOString(); L.hpAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); }
+    markDirty(L); render();
+    if(!quiet && !gone) toast(`オークション出品一覧に${rows.length}件（開催日${rows.length > 1 ? "＋再出品日" : ""}）載せました`, 3500);
+  }catch(e){ if(!quiet) toast(`オークション出品一覧に載せられませんでした（${e.code || e.message}）。もう一度押してください`, 5000); else L.hpKey = "";
+  }finally{ hpBusy.delete(L.id); if(L.hpAgain){ delete L.hpAgain; syncHP(L, true); } }
 }
 
 /* ---- 荷札（宛先）印刷：箱ごとに1枚（A4に2枚ずつ） ---- */
