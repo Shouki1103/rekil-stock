@@ -129,7 +129,7 @@ label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px}
 #pv table:last-of-type{page-break-after:auto}
 #pv .tw{overflow-x:auto}#pv table{min-width:640px}
 #pv th,#pv td{border:1px solid #bbb;padding:4px 5px;vertical-align:top;text-align:left}
-#pv th{background:#eee;white-space:nowrap}#pv td.r{text-align:right;white-space:nowrap}#pv td.c{text-align:center;white-space:nowrap}
+#pv th{background:#eee;white-space:nowrap;text-align:center;vertical-align:middle}#pv td.r{text-align:right;white-space:nowrap}#pv td.c{text-align:center;white-space:nowrap}
 #pv tr.bx td{background:#f6f6f6;font-weight:700}
 @media print{#pv table{min-width:0}#pv .tw{overflow:visible}body>*:not(#pv){display:none!important}body{background:#fff;padding:0}body::before{display:none}#pv{position:static;padding:0;overflow:visible}#pv .pvbar{display:none}@page{size:A4 landscape;margin:10mm}}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
@@ -296,11 +296,11 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
-<script src="auc.js?v=2026-12-09-30"></script>
+<script src="auc.js?v=2026-12-09-31"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-30";
+const APP_VERSION = "2026-12-09-31";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -1006,15 +1006,15 @@ function openPrint(ls){
   const box = $("pv");
   const body = ls.map(L => { const a = aOf(L.auction), its = L.items || [], fx = canFix(a), sl = assign(L, its), ps = fx ? null : AUCS.posOf(its), idx = fx ? order(L, its, sl) : its.map((_, i) => i).sort((x, y) => ps[x] - ps[y]);
     /* オークションごとにPDFで出さない列（エコオク・エコトレは箱-枝／受付・ランクなし。代表の指示 2026-12-09） */
-    const hd = new Set(a.pdfHide || []), sb = !hd.has("box"), sr = !hd.has("rank"), nc = 7 + (sb ? 1 : 0) + (sr ? 1 : 0);
+    const hd = new Set(a.pdfHide || []), sb = !hd.has("box"), sr = !hd.has("rank"), sbr = !hd.has("brand"), nc = 6 + (sb ? 1 : 0) + (sr ? 1 : 0) + (sbr ? 1 : 0);
     let last = null, rows = "";
     idx.forEach((i, n) => { const it = its[i], b = sl[i];
       let no = String(n + 1);
       if(fx && b.box !== ""){ no = `${bxLabel(a, b.box)}-${b.eda}`; if(b.box !== last){ rows += `<tr class="bx"><td colspan="${nc}">箱 ${esc(bxLabel(a, b.box))}</td></tr>`; last = b.box; } }
-      rows += `<tr><td class="c">${fx ? n + 1 : ps[i] + 1}</td><td class="c pht">${phSrc(it) ? `<a href="${it.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(it.photoId)}/view` : esc(phSrc(it))}" target="_blank" rel="noopener"><img src="${esc(it.photoId ? thumbUrl(it.photoId).replace("sz=w400", "sz=w800") : phSrc(it))}" alt="写真"></a>` : ""}</td>${sb ? `<td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td>` : ""}<td>${esc(it.brand)}</td><td>${esc([it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}</td>
+      rows += `<tr><td class="c">${fx ? n + 1 : ps[i] + 1}</td><td class="c pht">${phSrc(it) ? `<a href="${it.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(it.photoId)}/view` : esc(phSrc(it))}" target="_blank" rel="noopener"><img src="${esc(it.photoId ? thumbUrl(it.photoId).replace("sz=w400", "sz=w800") : phSrc(it))}" alt="写真"></a>` : ""}</td>${sb ? `<td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td>` : ""}${sbr ? `<td>${esc(it.brand)}</td>` : ""}<td>${esc([sbr ? "" : it.brand, it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}</td>
         ${sr ? `<td class="c">${esc(it.rank || "")}</td>` : ""}<td>${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</td><td class="r">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : ""}</td><td>${esc(it.kanri || "")}</td></tr>`; });
     return `<h2>${dayLabel(L.date)} ${esc(a.name)} 出品リスト</h2><div class="pvm">${its.length}点・指値合計 ${yen(sumOf(L))}円${L.boxes ? "・箱 " + esc(L.boxes) : ""}${L.tracking ? "・追跡番号 " + esc(L.tracking) : ""}${L.due ? "・着荷締切 " + dayLabel(L.due) : ""}${(L.relist || []).length ? "・再出品日 " + L.relist.map(dayLabel).join("・") : ""}${destOf(L) ? "・発送先 " + esc(dName(destOf(L))) : ""}${L.memo ? "・" + esc(L.memo) : ""}</div>
-      <div class="tw"><table><thead><tr><th>No</th><th>写真</th>${sb ? "<th>箱-枝／受付</th>" : ""}<th>ブランド</th><th>商品名</th>${sr ? "<th>ランク</th>" : ""}<th>付属・ダメージ</th><th>指値</th><th>管理番号</th></tr></thead><tbody>${rows || `<tr><td colspan="${nc}">商品がありません</td></tr>`}</tbody></table></div>`; }).join("");
+      <div class="tw"><table><thead><tr><th>No</th><th>写真</th>${sb ? "<th>箱-枝／受付</th>" : ""}${sbr ? "<th>ブランド</th>" : ""}<th>商品名</th>${sr ? "<th>ランク</th>" : ""}<th>付属・ダメージ</th><th>指値</th><th>管理番号</th></tr></thead><tbody>${rows || `<tr><td colspan="${nc}">商品がありません</td></tr>`}</tbody></table></div>`; }).join("");
   box.innerHTML = `<div class="pvbar"><button class="btn" id="pvClose">← 閉じる</button><button class="btn main" id="pvPrint">PDFに保存・印刷</button></div>
     <p class="pvm">写真を付けた商品は写真も載ります（タップで大きく表示）。「PDFに保存・印刷」→ 印刷画面で「PDFに保存」を選ぶとPDFになります（iPhoneは印刷画面で共有→「ファイルに保存」）。</p>${body || `<p>該当する出品リストがありません。</p>`}`;
   box.hidden = false; box.scrollTop = 0;
