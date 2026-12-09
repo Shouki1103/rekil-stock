@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-08",
+ "updated": "2026-12-09",
  "rows": [
   {
    "month": "26年10月分",
@@ -87,9 +87,9 @@
    "carrier": "DHL【真贋商品】",
    "req": true,
    "reqAt": "2026/12/07",
-   "got": false,
-   "gotAt": "",
-   "memo": "rekil.usedclothing@gmail.com から jpcqhandling@dhl.com へDHL45件の輸出許可書をメール依頼（12/7 20:3x）。DHLからの輸出許可書待ち"
+   "got": true,
+   "gotAt": "2026/12/09",
+   "memo": "rekil.usedclothing@gmail.com から jpcqhandling@dhl.com へDHL45件の輸出許可書をメール依頼（12/7）。12/9 DHLから45件（45ページ）のPDFが届き、輸出許可書/2611/DHL【真贋保証分】に 2611_DHL真贋保証分_輸出許可書_45件.pdf で保存"
   },
   {
    "month": "26年12月分",
