@@ -296,11 +296,11 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
-<script src="auc.js?v=2026-12-09-31"></script>
+<script src="auc.js?v=2026-12-09-33"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-31";
+const APP_VERSION = "2026-12-09-33";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -976,7 +976,7 @@ async function makeFile(L){ L = L || cur;
   const book = await build(L, L.items || [], {JSZip, DOMParser, XMLSerializer, XL}, await tpl(a));
   const type = a.ext === "xlsm" ? "application/vnd.ms-excel.sheet.macroEnabled.12" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const blob = await book.save("blob");
-  const dv = AUCS.DRIVE[a.id], name = dv ? `${dv.name(yymmdd(today()), yymmdd(L.date))}.${a.ext}` : `${yymmdd(L.date)}_${a.name.replace(/（.*?）/g, "")}_出品リスト.${a.ext}`;
+  const dv = AUCS.DRIVE[a.id], name = dv ? `${dv.name(yymmdd(a.id.startsWith("eco") ? AUCS.reqDay(L) : today()), yymmdd(L.date))}.${a.ext}` : `${yymmdd(L.date)}_${a.name.replace(/（.*?）/g, "")}_出品リスト.${a.ext}`;
   return new File([blob], name, {type});
 }
 /* 出力しても状態は変えない（出力した日時だけ残す）。完了は「登録済みにする」で自分で移す */

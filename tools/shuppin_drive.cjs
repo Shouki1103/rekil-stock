@@ -33,7 +33,7 @@ const yy = d => String(d || jst).slice(2, 10).replace(/-/g, "");
     const tpl = fs.readFileSync(path.join(root, a.file));
     const book = await A.build(L, L.items, {JSZip, DOMParser, XMLSerializer, XL}, tpl);
     const buf = await book.save("nodebuffer");
-    const name = `${dv.name(yy(jst), yy(L.date))}.${a.ext}`, file = path.join(outDir, `${L.id}.${a.ext}`);
+    const name = `${dv.name(yy(a.id.startsWith("eco") ? A.reqDay(L) : jst), yy(L.date))}.${a.ext}`, file = path.join(outDir, `${L.id}.${a.ext}`);
     fs.writeFileSync(file, buf);
     man.push({id: L.id, row: L._row, file: path.resolve(file), name, folder: dv.folder,
       mime: a.ext === "xlsm" ? "application/vnd.ms-excel.sheet.macroEnabled.12" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});

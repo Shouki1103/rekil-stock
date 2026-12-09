@@ -170,8 +170,10 @@ const AUC = [
     /* 表：商品NO・商品名・付属品・指値・ダメージ・備考・管理番号（管理番号は表だけ。Excelのメモ欄には入れない）（代表の指示 2026-12-09） */
     tableOrder: ["name", "acc", "price", "damage", "kanri"], noLabel: "商品NO", pdfHide: ["box", "rank", "brand"], noBrand: true,
     mail: "", subject: L => `${md(L.date)} エコリング 道具市 委託出品依頼書`,
-    note: "販売希望エリア（関東／関西）を選んでください。カンマ・＆・改行は自動で取り除きます。追跡番号は必須。",
-    head: (sh, L) => { sh.set("C10", ymdJa(today())); sh.set("C11", L.area || "関東"); sh.set("C12", S(L.tracking)); if(L.date) sh.set("C13", XLd(L.date)); },
+    note: "販売希望エリア（関東／関西）を選んでください。カンマ・＆・改行は自動で取り除きます。付属品は商品名の後ろに「箱/保存袋付属」の形で付きます。管理番号は表だけ（Excelには入りません）。追跡番号は入れればExcelに反映、空ならExcelに手入力。年月日は最初に作成依頼した日、ご希望開催日は出品日が入ります。",
+    /* エコオクと同じ：会社名・業者IDは固定、年月日＝最初に作成依頼した日、追跡番号＝アプリに入れたもの（空なら手入力用に空欄）、ご希望開催日＝出品日（代表の指示 2026-12-09） */
+    head: (sh, L) => { sh.set("C8", "合同会社ReKiL"); sh.set("C9", 10992); sh.set("C10", ymdJa(reqDay(L))); sh.set("C11", L.area || "関東");
+      { const t = S(L.tracking).replace(/[-\s]/g, ""); if(t) sh.set("C12", /^\d{1,15}$/.test(t) ? Number(t) : S(L.tracking)); } if(L.date) sh.set("C13", XLd(L.date)); },
     row: it => ({ B: ecoSafe(ecoName(it)), C: num(it.price), D: ecoSafe(it.damage) }) },
 ];
 /* Googleドライブの保存先（仕入/各業者/出品依頼）とファイル名（今までの名前の付け方に合わせる）。c=作成日YYMMDD、k=開催日YYMMDD */
@@ -232,7 +234,7 @@ function check(L, items){
   if(a.aucnet){ const nu = items.filter(i => !S(i.uke)).length; if(nu && items.length && L.status === "toroku") w.push(`オークネットの受付番号が未入力の商品が${nu}件あります`);
     const nl = items.filter(i => !S(i.line) || !S(i.shape)).length; if(nl) w.push(`ライン/タイプか形状が空の商品が${nl}件あります`); }
   const nb = items.filter(i => !S(i.brand)).length; if(nb && !a.noBrand) w.push(`ブランドが空の商品が${nb}件あります`);
-  if(a.tracking && !S(L.tracking)) w.push(a.id === "ecooku" ? "追跡番号がまだ入っていません（Excelの追跡番号欄は空欄で作るので、手で入れてください）" : "配送業者の追跡番号が入っていません（必須）");
+  if(a.tracking && !S(L.tracking)) w.push(a.id.startsWith("eco") ? "追跡番号がまだ入っていません（Excelの追跡番号欄は空欄で作るので、手で入れてください）" : "配送業者の追跡番号が入っていません（必須）");
   if(canFix(a) && items.length){ const sl = assign(L, items), list = boxList(L.boxes).map(bvOf(L));
     const nb = sl.filter(x => x.box === "").length; if(list.length && nb) w.push(`箱番が足りません（${nb}点に箱番が付いていません。箱番を追加してください）`);
     const seen = new Map(), dup = new Set(); sl.forEach(x => { if(x.box === "") return; const k = slotKey(x.box, x.eda); if(seen.has(k)) dup.add(`${x.box}-${x.eda}`); seen.set(k, 1); });
@@ -244,6 +246,6 @@ function check(L, items){
   if(a.max && items.length > a.max) w.push(`この雛形は${a.max}点までです`);
   return w;
 }
-const API = {posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+const API = {reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);
