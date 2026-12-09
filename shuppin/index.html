@@ -134,6 +134,9 @@ label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px}
 @media print{#pv table{min-width:0}#pv .tw{overflow:visible}body>*:not(#pv){display:none!important}body{background:#fff;padding:0}body::before{display:none}#pv{position:static;padding:0;overflow:visible}#pv .pvbar{display:none}@page{size:A4 landscape;margin:10mm}}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
 .tbsv{font-size:12px;color:#3fd18b;white-space:nowrap}.tbsv.wait{color:#f2c230}
+.ldel{border:0;background:none;font-size:18px;padding:2px 4px 2px 10px;cursor:pointer;opacity:.75;line-height:1}.ldel:active{opacity:1}
+.undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:80;display:flex;gap:12px;align-items:center;background:#e8ebee;color:#14181d;border-radius:12px;padding:10px 12px 10px 16px;font-size:14px;box-shadow:0 6px 20px #0008;max-width:92vw}
+.undo .btn{background:#14181d;color:#fff;border-color:#14181d}
 </style>
 </head>
 <body>
@@ -300,7 +303,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-33";
+const APP_VERSION = "2026-12-09-34";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -423,7 +426,7 @@ function render(){
   $("main").innerHTML = head + (ls.length ? ls.map(l => { const a = aOf(l.auction), n = (l.items || []).length;
     const st = stOf(l);
     return `<div class="card ${st}" data-open="${esc(l.id)}">
-      <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${st}">${l.status === "toroku" ? "オークネット登録待ち" : ST_NAME[st]}</span></div>
+      <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${st}">${l.status === "toroku" ? "オークネット登録待ち" : ST_NAME[st]}</span><button class="ldel" data-ldel="${esc(l.id)}" aria-label="この出品リストを削除">🗑</button></div>
       <div class="meta">${dueTxt(l) ? dueTxt(l) + "<br>" : ""}${n}点・指値合計 ${yen(sumOf(l))}円${(l.relist || []).length ? `・再出品 ${l.relist.length}回` : ""}${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>Excel出力 ${esc(l.outAt)}` : ""}${l.finAt ? `　登録済み ${esc(l.finAt)}` : ""}</div></div>`; }).join("")
     : `<div class="empty">${fOn ? `条件に合うリストがありません<br><a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`);
 }
@@ -564,6 +567,17 @@ function mCount(){ const n = $("mList").querySelectorAll("input:checked").length
 $("mList").addEventListener("change", e => { const c = e.target.closest("[data-mk]"); if(c){ c.closest("label").classList.toggle("off", c.checked); mCount(); } });
 $("mNone").onclick = () => { $("mList").querySelectorAll("input:checked").forEach(c => { c.checked = false; c.closest("label").classList.remove("off"); }); mCount(); };
 $("mSave").onclick = () => { const c = cfg(); c.hideMakers = [...$("mList").querySelectorAll("input:checked")].map(x => x.dataset.mk); markDirty(c); close("msh"); render(); toast(`使わないメーカー ${c.hideMakers.length}件を保存しました`); };
+/* 一覧からワンタッチで削除（代表の希望 2026-12-09）。押した瞬間に一覧から消し、6秒間は「元に戻す」で取り消せる。取り消さなければデータ側からも削除 */
+let delPend = null;
+function delQuick(id){ const L = lists.find(l => l.id === id); if(!L) return;
+  if(delPend) delPend.go();   // 前の削除は確定
+  const i = lists.indexOf(L), wasDirty = dirty.has(id); lists.splice(i, 1); dirty.delete(id); if(cur && cur.id === id) cur = null; cache(); render();
+  const bar = document.createElement("div"); bar.className = "undo"; bar.innerHTML = `<span>${esc(dayLabel(L.date) + " " + aOf(L.auction).name)}（${(L.items || []).length}点）を削除しました</span><button class="btn sm">元に戻す</button>`; document.body.appendChild(bar);
+  const t = setTimeout(() => p.go(), 6000);
+  const p = delPend = { go(){ clearTimeout(t); bar.remove(); if(delPend === p) delPend = null; if(API_URL) api("remove", {id}).then(render).catch(e => toast(`削除を送れませんでした（${e.code}）`)); },
+    undo(){ clearTimeout(t); bar.remove(); if(delPend === p) delPend = null; lists.splice(Math.min(i, lists.length), 0, L); if(wasDirty) dirty.add(id); cache(); render(); toast("元に戻しました"); } };
+  bar.querySelector("button").onclick = () => p.undo(); }
+window.addEventListener("pagehide", () => { if(delPend) delPend.go(); });
 $("main").addEventListener("click", e => { const ao = e.target.closest("[data-aopen]"); if(ao){ agOpen.add(+ao.dataset.aopen); agRe(); return; }
   const ac2 = e.target.closest("[data-aclose]"); if(ac2){ agOpen.delete(+ac2.dataset.aclose); agRe(); return; }
   const pd = e.target.closest("[data-phdel]"); if(pd){ const it = cur.items[+pd.dataset.phdel]; if(it) delPhoto(cur, it); return; } if(e.target.closest("[data-amk]")){ openMk(); return; } if(e.target.closest("[data-aadd]")){ agAdd(); return; }
@@ -711,6 +725,7 @@ let fqT; $("fQ").oninput = () => { clearTimeout(fqT); fqT = setTimeout(render, 1
 $("tabs").onclick = e => { const t = e.target.closest(".tab"); if(!t) return; filter = t.dataset.f; try{ localStorage.setItem("shuppin-filter", filter); }catch(_){} render(); };
 $("main").addEventListener("click", e => {
   if(e.target.closest("[data-clr]")){ e.preventDefault(); F.y = F.m = F.a = ""; $("fQ").value = ""; try{ localStorage.removeItem("shuppin-flt"); }catch(_){} render(); return; }
+  const dl = e.target.closest("[data-ldel]"); if(dl){ e.stopPropagation(); delQuick(dl.dataset.ldel); return; }
   const o = e.target.closest("[data-open]"); if(o){ cur = lists.find(l => l.id === o.dataset.open); scrollTo(0,0); render(); return; }
   const a = e.target.closest("[data-act]"); if(a){ ACT[a.dataset.act](); return; }
   if(e.target.closest(".phbox")) return;  /* 写真の枠は写真を選ぶだけ */
