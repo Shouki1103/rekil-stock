@@ -17,10 +17,12 @@ const boxOf = (L, i, per = 10) => { const b = boxList(L.boxes); const k = Math.f
 /* 箱番・枝番の割り当て。商品に箱番（it.box・it.eda）を指定したものはそのまま、残りは空いている所に順に入れる（重複しない） */
 const PER = 10;
 const boxVal = v => { const s = S(v).normalize("NFKC").toUpperCase(); return num(s) !== "" ? num(s) : s; };
+/* アプレの箱番は「B165」と入れても数字（165）として扱う */
+const bvOf = L => L && L.auction === "apre" ? v => boxVal(S(v).normalize("NFKC").replace(/^[A-Za-z]+/, "")) : boxVal;
 const slotKey = (b, e) => String(b) + "-" + e;
 function assign(L, items, per = PER){
-  const list = boxList(L.boxes).map(boxVal), used = new Set(), out = [];
-  items.forEach((it, i) => { const b = boxVal(it.box), e = +S(it.eda).normalize("NFKC");
+  const bv = bvOf(L), list = boxList(L.boxes).map(bv), used = new Set(), out = [];
+  items.forEach((it, i) => { const b = bv(it.box), e = +S(it.eda).normalize("NFKC");
     if(b !== "" && e >= 1){ out[i] = {box: b, eda: e, fixed: true}; used.add(slotKey(b, e)); } });
   let k = 0, e = 1; const step = () => { e++; if(e > per){ k++; e = 1; } };
   items.forEach((it, i) => { if(out[i]) return;
@@ -30,7 +32,7 @@ function assign(L, items, per = PER){
 }
 /* 箱番順（入力した箱番の順→そのほか→箱番なし）の並び。返り値は items の番号の配列 */
 function order(L, items, slots){
-  const list = boxList(L.boxes).map(boxVal), rk = b => { if(b === "") return 1e9; const k = list.indexOf(b); return k >= 0 ? k : 1e6; };
+  const list = boxList(L.boxes).map(bvOf(L)), rk = b => { if(b === "") return 1e9; const k = list.indexOf(b); return k >= 0 ? k : 1e6; };
   return items.map((_, i) => i).sort((x, y) => { const a = slots[x], b = slots[y];
     return rk(a.box) - rk(b.box) || (rk(a.box) === 1e6 ? String(a.box).localeCompare(String(b.box), "ja", {numeric: true}) : 0) || (a.eda || 0) - (b.eda || 0) || x - y; });
 }
@@ -39,8 +41,8 @@ const apreBoxes = L => boxList(L.boxes).map(x => { const m = /(\d+)/.exec(x); re
 /* 箱番を連番ごとのかたまりに分ける（165,185,186 → [165] [185,186]）。アプレは連番でないとエラーになるので、かたまりごとに別シートにする */
 const runs = list => { const out = []; list.forEach(b => { const g = out[out.length - 1]; if(g && b === g[g.length - 1] + 1) g.push(b); else out.push([b]); }); return out; };
 const apreBox = (L, n) => { const b = apreBoxes(L)[Math.floor(n / PER)]; return b === undefined ? "" : "B" + b; };
-/* 箱番を個別に指定できるオークション（アプレは並び順で決まるので対象外） */
-const canFix = a => !!(a && a.boxes && a.id !== "apre");
+/* 箱番を個別に指定できるオークション（アプレも：表で箱番の行に入れた商品はその箱に入る） */
+const canFix = a => !!(a && a.boxes);
 
 /* プライムのブランドは決められた一覧から選ぶ（ない場合は「その他(other)」にして商品名の先頭にブランド名） */
 const PRIME_BRANDS = ["ルイヴィトン(LOUIS VUITTON)","シャネル(CHANEL)","エルメス(Hermès)","グッチ(GUCCI)","セリーヌ(CELINE)","バレンシアガ(BALENCIAGA)","コーチ(Coach)","プラダ(PRADA)","ディオール(Dior)","クリスチャン ディオール(Christian Dior)","フェンディ(FENDI)","ロエベ(LOEWE)","サンローラン(Saint Laurent)","イヴ・サンローラン(Yves Saint Laurent)","ジバンシィ(GIVENCHY)","ボッテガヴェネタ(BOTTEGA VENETA)","クロエ(chloe)","サルヴァトーレ フェラガモ(Salvatore Ferragamo)","クリスチャン ルブタン(Christian Louboutin)","ヴァレンティノ(Valentino)","ベルルッティ(Berluti)","ゴヤール(GOYARD)","ミュウミュウ(MiuMiu)"];
@@ -89,7 +91,7 @@ const AUC = [
     fields: ["acc"], tableOrder: ["brand", "name", "acc", "hold", "price"], seqBox: true, holdFixed: true, tableLabel: {name: "商品名", acc: "付属品・備考", hold: "保留交渉可否", price: "指値"}, boxes: "箱番（区分はB固定。数字だけ。複数なら 例：165,185）", month: true,
     mail: "", subject: L => `${md(L.date)} アプレオークション 出品リスト`,
     send: {url: "https://auction.apre-g.com/form/apre_up.php", label: "アプレの送信フォームを開く", how: "ダウンロードしたファイルを、アプレの送信フォームで対象日を選んで送ってください。"},
-    note: "区分はB固定です。入力した箱番（例：165,185）に上から10点ずつ入ります（B165の1〜10→B185の1〜10）。箱番が連番でないときは、Excelで連番ごとにシートを分けます（入力欄 (3)・入力欄 (2)・入力欄 (4)…、それぞれに先頭箱番と申請箱数）。出品月は選んだ月（未選択なら開催日の月）が入ります。付属品・備考の欄に付属品（例：箱/保存袋付属）、保留交渉は「可」で固定です。",
+    note: "区分はB固定です。表で箱番の行に入れた商品は、その箱のシートのその行番に入ります。箱番が連番でないときは、Excelで連番ごとにシートを分けます（入力欄 (3)・入力欄 (2)・入力欄 (4)…、それぞれに先頭箱番と申請箱数）。出品月は選んだ月（未選択なら開催日の月）が入ります。付属品・備考の欄に付属品（例：箱/保存袋付属）、保留交渉は「可」で固定です。",
     /* 区分はB固定。出品月は選んだ出品月（未選択なら開催日の月）（代表の指示 2026-12-09） */
     head: (sh, L, n) => { const bx = apreBoxes(L);
       sh.set("C3", "B"); if(bx.length) sh.set("D3", bx[0]);
@@ -99,17 +101,18 @@ const AUC = [
     /* 箱番号は飛び番（165,185）にも合うよう、各行に直接入れる */
     /* 箱番が連番でないときは、連番のかたまりごとにシートを分ける。1つ目＝入力欄 (3)、2つ目＝入力欄 (2)、3つ目からは入力欄 (4)…を複製して作る。
        それぞれのシートに先頭箱番・申請箱数（そのシートの箱の数）・出品月を入れる（代表の指示 2026-12-09・アプレだけ） */
-    split: async (book, sh0, L, items) => { const gs = runs(apreBoxes(L)), mo = S(L.month) || (L.date ? `${new Date(L.date + "T00:00:00").getMonth()+1}月` : "");
-      /* 先に空の雛形のままシートを用意してから書く（書いた後に複製すると前のシートの箱番が残るため） */
+    /* 表で箱番の行に入れた商品は、その箱のシートのその行番に入れる（B165の行→B165のシート、B185の行→B185のシート）。
+       商品が1点もない箱のかたまりはシートに書かない。箱番の付かない商品は書かない（出す前に知らせる）（代表の指示 2026-12-09） */
+    split: async (book, sh0, L, items) => { const all = runs(apreBoxes(L)), sl = assign(L, items), mo = S(L.month) || (L.date ? `${new Date(L.date + "T00:00:00").getMonth()+1}月` : "");
+      const used = new Set(sl.map(x => x.box).filter(b => b !== "")), gs = all.filter(g => g.some(b => used.has(b)));
       const shs = [sh0]; for(let g = 1; g < gs.length; g++) shs.push(g === 1 ? await book.sheet("入力欄 (2)") : await book.copySheet("入力欄 (3)", `入力欄 (${g + 2})`, g === 2 ? "入力欄 (2)" : `入力欄 (${g + 1})`));
-      let off = 0;
-      for(let g = 0; g < gs.length; g++){ const bx = gs[g], last = g === gs.length - 1, sh = shs[g];
-        const its = last ? items.slice(off) : items.slice(off, off + bx.length * PER); off += bx.length * PER;
+      gs.forEach((bx, g) => { const sh = shs[g];
         sh.set("C3", "B"); sh.set("D3", bx[0]); sh.set("F3", bx.length); if(mo) sh.set("I3", mo);
-        its.forEach((it, i) => { const r = 6 + i, k = Math.floor(i / PER);
-          const cells = { D: i % PER + 1, E: S(it.brand), G: join(it.name, it.line, it.model, it.color, it.material, it.damage), L: accTxt(it.acc), M: "可", N: num(it.price) };
-          if(i % PER === 0) sh.set("C" + r, bx[k] !== undefined ? "B" + bx[k] : "");
-          for(const [c, v] of Object.entries(cells)) sh.set(c + r, v, {keepFormula: true}); }); } },
+        bx.forEach((b, p) => sh.set("C" + (6 + p * PER), "B" + b)); });
+      items.forEach((it, i) => { const b = sl[i]; if(b.box === "") return; const g = gs.findIndex(x => x.includes(b.box)); if(g < 0) return;
+        const p = gs[g].indexOf(b.box), r = 6 + p * PER + (b.eda - 1);
+        const cells = { E: S(it.brand), G: join(it.name, it.line, it.model, it.color, it.material, it.damage), L: accTxt(it.acc), M: "可", N: num(it.price) };
+        for(const [c, v] of Object.entries(cells)) shs[g].set(c + r, v, {keepFormula: true}); }); },
     overwrite: ["C"], row: (it, i, L) => ({ ...(i % PER === 0 ? {C: apreBox(L, i)} : {}), D: i % PER + 1, E: S(it.brand), G: join(it.name, it.line, it.model, it.color, it.material, it.damage), L: accTxt(it.acc), M: "可", N: num(it.price) }) },
 
   { id: "prime", name: "プライム", hp: "プライムオークション", file: "tpl/prime.xlsx", ext: "xlsx", sheet: "ブランド", first: 9,
@@ -192,7 +195,7 @@ function check(L, items){
     const nl = items.filter(i => !S(i.line) || !S(i.shape)).length; if(nl) w.push(`ライン/タイプか形状が空の商品が${nl}件あります`); }
   const nb = items.filter(i => !S(i.brand)).length; if(nb) w.push(`ブランドが空の商品が${nb}件あります`);
   if(a.tracking && !S(L.tracking)) w.push("配送業者の追跡番号が入っていません（必須）");
-  if(canFix(a) && items.length){ const sl = assign(L, items), list = boxList(L.boxes).map(boxVal);
+  if(canFix(a) && items.length){ const sl = assign(L, items), list = boxList(L.boxes).map(bvOf(L));
     const nb = sl.filter(x => x.box === "").length; if(list.length && nb) w.push(`箱番が足りません（${nb}点に箱番が付いていません。箱番を追加してください）`);
     const seen = new Map(), dup = new Set(); sl.forEach(x => { if(x.box === "") return; const k = slotKey(x.box, x.eda); if(seen.has(k)) dup.add(`${x.box}-${x.eda}`); seen.set(k, 1); });
     if(dup.size) w.push(`箱番が重複しています：${[...dup].join("・")}`);
@@ -200,7 +203,6 @@ function check(L, items){
     const over = sl.filter(x => x.fixed && x.eda > PER).length; if(over) w.push(`枝番が${PER}を超えている商品が${over}件あります`); }
   if(a.id === "jwa"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < 50000).length; if(lo) w.push(`指値が50,000円未満の商品が${lo}件あります（JWAは50,000円以上が目安）`); }
   if(a.id === "prime"){ const o = items.filter(i => S(i.brand) && primeBrand(i.brand).other).map(i => S(i.brand)); if(o.length) w.push(`プライムの一覧にないブランドは「その他」で出します：${[...new Set(o)].join("・")}`); }
-  if(a.seqBox && items.length){ const nb = apreBoxes(L).length; if(!nb) w.push("箱番が入っていません"); else if(items.length > nb * PER) w.push(`箱番が足りません（${items.length - nb * PER}点に箱番が付きません。箱番を追加してください）`); }
   if(a.max && items.length > a.max) w.push(`この雛形は${a.max}点までです`);
   return w;
 }

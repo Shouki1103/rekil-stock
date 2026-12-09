@@ -291,15 +291,17 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </form></div>
 
 <script src="../lib/jszip.min.js"></script>
-<script src="xl.js?v=2026-12-09-12"></script>
-<script src="auc.js?v=2026-12-09-12"></script>
+<script src="xl.js?v=2026-12-09-13"></script>
+<script src="auc.js?v=2026-12-09-13"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-12";
+const APP_VERSION = "2026-12-09-13";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
-const canAddBox = a => !!(a && (canFix(a) || a.seqBox));
+const canAddBox = a => !!(a && canFix(a));
+/* 箱番の表示（アプレは B を付ける） */
+const bxLabel = (a, b) => a && a.seqBox && b !== "" && b != null ? "B" + String(b).normalize("NFKC").replace(/^[A-Za-z]+/, "") : String(b ?? "");
 const RANKS = ["N","S","SA","A","AB","B","BC","C","ジャンク"];
 const BRANDS = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","Christian Dior","CELINE","FENDI","LOEWE","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","MIU MIU","BURBERRY","Salvatore Ferragamo","COACH","Chloe","GIVENCHY","VALENTINO","CELINE","Cartier","BVLGARI","MONCLER","CANADA GOOSE","TATRAS","THE NORTH FACE","patagonia","COMME des GARCONS","ARMANI","MCM","Vivienne Westwood","TORY BURCH","FURLA","Kate Spade","MICHAEL KORS","ANYA HINDMARCH","Christian Louboutin","Berluti","dunhill","ETRO","LONGCHAMP","SET"];
 const $ = id => document.getElementById(id);
@@ -565,13 +567,12 @@ function tCols(a){ if(a.tableOrder) return a.tableOrder; const f = new Set(a.fie
   const hide = new Set(a.tableHide || []);
   return order.filter(k => !hide.has(k) && (["brand","name","price"].includes(k) || f.has(k))); }
 function tRows(L){ const a = aOf(L.auction), its = L.items || [];
-  if(a.seqBox){ let t = Math.max(10, apreBoxes(L).length * 10, Math.ceil(its.length / 10) * 10); if(t - its.length < 5) t += 10; return its.map((it, i) => ({i, slot: null})).concat(Array.from({length: t - its.length}, () => ({i: -1, slot: null}))); }
   if(!canFix(a)) return its.map((it, i) => ({i, slot: null})).concat(Array.from({length: Math.max(5, 20 - its.length)}, () => ({i: -1, slot: null})));
   const sl = assign(L, its), rows = order(L, its, sl).map(i => ({i, slot: sl[i]})), used = new Set(sl.filter(x => x.box !== "").map(x => slotKey(x.box, x.eda)));
   for(const bx of boxList(L).map(boxVal)) for(let e = 1; e <= PER; e++) if(!used.has(slotKey(bx, e))) rows.push({i: -1, slot: {box: bx, eda: e}});
   const rk = b => { const l = boxList(L).map(boxVal), k = l.indexOf(b); return k < 0 ? 1e9 : k; };
   rows.sort((x, y) => (x.slot && y.slot) ? (rk(x.slot.box) - rk(y.slot.box) || (x.slot.eda || 0) - (y.slot.eda || 0)) : 0);
-  for(let n = 0; n < 5; n++) rows.push({i: -1, slot: null}); return rows; }
+  if(!a.seqBox) for(let n = 0; n < 5; n++) rows.push({i: -1, slot: null}); return rows; }
 function tCell(a, k, it){ const v = esc(it[k] ?? "");
   if(k === "rank" && a.ranks) return `<select data-tk="rank"><option value=""></option>${a.ranks.map(([c, t]) => `<option value="${c}"${it.rank === c ? " selected" : ""}>${c} ${t}</option>`).join("")}</select>`;
   if(k === "rank") return `<select data-tk="rank"><option value=""></option>${RANKS.map(c => `<option${it.rank === c ? " selected" : ""}>${c}</option>`).join("")}</select>`;
@@ -603,13 +604,12 @@ function addBoxes(v){ const num0 = x => String(x).normalize("NFKC").replace(/^[A
   if(!add.length){ toast(String(v || "").trim() ? "新しい箱番がありません（同じ番号はすでに入っています）" : "箱番号を入れてください"); return 0; }
   cur.boxes = have.concat(add).join(","); markDirty(cur); toast(`箱番 ${add.join("・")} を追加しました`); return add.length; }
 /* アプレ：先頭箱番（数字）から並び順で箱番号（B195…）と行番1〜10 */
-const seqTd = (L, n) => `<td class="c bx">${apreBox(L, n)}</td><td class="c ed">${n % 10 + 1}</td>`;
 function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows = tRows(L); const box = $("tb");
   box.innerHTML = `<div class="tbbar"><button class="btn" id="tbBack">← 保存して戻る</button><b>${esc(dayLabel(L.date))} ${esc(a.name)}　表で入力</b><span class="hint" id="tbN"></span>${canAddBox(a) ? `<button class="btn" id="tbBox">＋ 箱番を追加</button>` : ""}<button class="btn main" id="tbDl">⬇ Excelを出力</button><button class="btn" id="tbXl">送り方・共有</button></div>
     ${canAddBox(a) ? `<div class="hint" style="margin:0 2px">箱：<b style="color:var(--ink)">${esc(boxList(L).join("・") || "未入力")}</b></div>` : ""}
-    <p class="hint" style="margin:4px 2px 8px">Excelの雛形と同じ並びです。入れたそばからアプリに保存されます（保存ボタン不要）。${canFix(a) && boxList(L).length ? "箱番ごとに枝番1〜10の行が並んでいます。" : ""}${a.id === "jds" || a.id === "jds_osaka" ? "出品者ID 1062 はExcelに自動で入ります。" : ""}</p>
-    <div class="tbw"><table class="tbt"><thead><tr><th class="c">${a.seqBox ? "通し番号" : "No."}</th>${canFix(a) ? `<th class="c">箱番</th><th class="c">枝番</th>` : a.seqBox ? `<th class="c">箱番号</th><th class="c">行番</th>` : ""}${cols.map(k => `<th style="min-width:${TCOL[k][1]}px">${a.tableLabel && a.tableLabel[k] ? a.tableLabel[k] : k === "rank" && a.ranks ? "商品状態" : k === "name" && a.id.startsWith("eco") ? "商品名" : TCOL[k][0]}</th>`).join("")}</tr></thead>
-    <tbody>${tbRows.map((r, n) => { const it = r.i >= 0 ? L.items[r.i] : {}; return `<tr data-tr="${n}" class="${r.i >= 0 ? "" : "empty"}${(r.slot && r.slot.eda === 1) || (a.seqBox && n % 10 === 0) ? " bxtop" : ""}"><td class="c no">${n + 1}</td>${canFix(a) ? `<td class="c bx">${r.slot ? esc(r.slot.box) : ""}</td><td class="c ed">${r.slot ? r.slot.eda : ""}</td>` : a.seqBox ? seqTd(L, n) : ""}${cols.map(k => `<td>${tCell(a, k, it)}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>
+    <p class="hint" style="margin:4px 2px 8px">Excelの雛形と同じ並びです。入れたそばからアプリに保存されます（保存ボタン不要）。${canFix(a) && boxList(L).length ? "箱番ごとに${a.seqBox ? "行番" : "枝番"}1〜10の行が並んでいます。" : ""}${a.id === "jds" || a.id === "jds_osaka" ? "出品者ID 1062 はExcelに自動で入ります。" : ""}</p>
+    <div class="tbw"><table class="tbt"><thead><tr><th class="c">${a.seqBox ? "通し番号" : "No."}</th>${canFix(a) ? `<th class="c">${a.seqBox ? "箱番号" : "箱番"}</th><th class="c">${a.seqBox ? "行番" : "枝番"}</th>` : ""}${cols.map(k => `<th style="min-width:${TCOL[k][1]}px">${a.tableLabel && a.tableLabel[k] ? a.tableLabel[k] : k === "rank" && a.ranks ? "商品状態" : k === "name" && a.id.startsWith("eco") ? "商品名" : TCOL[k][0]}</th>`).join("")}</tr></thead>
+    <tbody>${tbRows.map((r, n) => { const it = r.i >= 0 ? L.items[r.i] : {}; return `<tr data-tr="${n}" class="${r.i >= 0 ? "" : "empty"}${r.slot && r.slot.eda === 1 ? " bxtop" : ""}"><td class="c no">${n + 1}</td>${canFix(a) ? `<td class="c bx">${r.slot ? esc(bxLabel(a, r.slot.box)) : ""}</td><td class="c ed">${r.slot ? r.slot.eda : ""}</td>` : ""}${cols.map(k => `<td>${tCell(a, k, it)}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>
     ${canAddBox(a) ? `<div id="tbAddBox" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0"><b>＋ 新規の箱番号</b><input id="tbBoxIn" inputmode="numeric" autocomplete="off" placeholder="例：186,187（複数OK）" style="flex:1;min-width:180px;max-width:320px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:16px"><button class="btn main" id="tbBoxGo">追加</button><span class="hint" style="margin:0">今の箱：${esc(boxList(L).join("・") || "なし")}</span></div>` : `<button class="btn" id="tbMore" style="margin:10px 0">＋ 新規追加（行を5つ）</button>`}
     <h3 class="tlh">入力した商品（写真を付ける）</h3><p class="hint" style="margin:0 2px 6px">表に入れた商品がここに並びます。📷をタップして商品ごとに写真を1枚付けられます（売上入力のときに見分ける用。オークションには登録しません）。</p>
     <div id="tbList"></div>`;
@@ -627,8 +627,8 @@ function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows
       doneOut(); toast(`${f.name} を保存しました`); }
     catch(err){ console.error(err); toast("ファイルを作れませんでした（" + (err.message || err) + "）"); }
     finally{ b.disabled = false; b.textContent = t0; } };
-  if($("tbMore")) $("tbMore").onclick = () => { const tb = box.querySelector("tbody"); for(let n = 0; n < (a.seqBox ? 10 : 5); n++){ tbRows.push({i: -1, slot: null}); const m = tbRows.length - 1;
-    tb.insertAdjacentHTML("beforeend", `<tr data-tr="${m}" class="empty${a.seqBox && m % 10 === 0 ? " bxtop" : ""}"><td class="c no">${m + 1}</td>${canFix(a) ? "<td></td><td></td>" : a.seqBox ? seqTd(L, m) : ""}${cols.map(k => `<td>${tCell(a, k, {})}</td>`).join("")}</tr>`); } };
+  if($("tbMore")) $("tbMore").onclick = () => { const tb = box.querySelector("tbody"); for(let n = 0; n < 5; n++){ tbRows.push({i: -1, slot: null}); const m = tbRows.length - 1;
+    tb.insertAdjacentHTML("beforeend", `<tr data-tr="${m}" class="empty"><td class="c no">${m + 1}</td>${canFix(a) ? "<td></td><td></td>" : ""}${cols.map(k => `<td>${tCell(a, k, {})}</td>`).join("")}</tr>`); } };
 }
 /* 表の下の「入力した商品」：表の並び順で、写真枠付き */
 let tListT = 0;
@@ -719,10 +719,8 @@ function renderDetail(){
   let lastBox = null;
   idx.forEach((i, n) => { const it = its[i];
     let no = `<b>${n+1}</b>`;
-    if(a.id === "apre"){ const bb = apreBox(L, n); if(bb) no = `<b>${bb}</b>${n%10+1}`;
-      if(n % 10 === 0 && its.length > 10) h += `<div class="boxsep">${n+1}〜${Math.min(n+10, its.length)}点目</div>`; }
-    else if(usesBox){ const b = slots[i]; if(b.box !== "") no = `<b>${esc(b.box)}</b>${b.eda}${b.fixed ? "📌" : ""}`;
-      if(boxList(L).length && b.box !== lastBox){ const c = slots.filter(x => x.box === b.box).length; h += `<div class="boxsep">${b.box === "" ? "箱番なし" : `箱 ${esc(b.box)}`}（${c}点）</div>`; lastBox = b.box; } }
+    if(usesBox){ const b = slots[i]; if(b.box !== "") no = `<b>${esc(bxLabel(a, b.box))}</b>${b.eda}${b.fixed ? "📌" : ""}`;
+      if(boxList(L).length && b.box !== lastBox){ const c = slots.filter(x => x.box === b.box).length; h += `<div class="boxsep">${b.box === "" ? "箱番なし" : `箱 ${esc(bxLabel(a, b.box))}`}（${c}点）</div>`; lastBox = b.box; } }
     const ng = !String(it.brand || "").trim() || (a.noXl ? a.aucnet && !String(it.uke || "").trim() && L.status === "toroku" : !pnum(it.price));
     h += `<div class="it ${ng ? "ng" : ""}" data-it="${i}"><div class="no">${no}</div>${phBox(i, it)}<div class="bd"><div class="br">${esc(it.brand || "ブランド未入力")}${it.rank ? "・" + esc(it.rank) : ""}${it.betten ? "・別展示" : ""}${a.aucnet ? [it.line, it.shape].filter(Boolean).map(x => "・" + esc(x)).join("") : ""}${it.kanri ? "・" + esc(it.kanri) : ""}${a.aucnet ? `　<b style="white-space:nowrap;color:${it.uke ? "var(--done)" : "var(--warn)"}">受付 ${esc(it.uke || "未")}</b>` : ""}</div>
       <div class="tx">${esc([it.name, it.model].filter(Boolean).join(" ") || "（商品名なし）")}</div>${it.acc || it.damage || (a.aucnet && it.accyn) || it.comment ? `<div class="br">${esc([a.aucnet ? "付属品：" + (it.accyn || "無") + (it.accyn === "有" && it.acc ? "（" + it.acc + "）" : "") : it.acc && "付属：" + it.acc, it.damage, it.comment].filter(Boolean).join("　"))}</div>` : ""}</div>
@@ -978,8 +976,7 @@ function openPrint(ls){
     let last = null, rows = "";
     idx.forEach((i, n) => { const it = its[i], b = sl[i];
       let no = String(n + 1);
-      if(a.id === "apre"){ const bb = apreBox(L, n); if(bb) no = `${bb}-${n%10+1}`; }
-      else if(fx && b.box !== ""){ no = `${b.box}-${b.eda}`; if(b.box !== last){ rows += `<tr class="bx"><td colspan="9">箱 ${esc(b.box)}</td></tr>`; last = b.box; } }
+      if(fx && b.box !== ""){ no = `${bxLabel(a, b.box)}-${b.eda}`; if(b.box !== last){ rows += `<tr class="bx"><td colspan="9">箱 ${esc(bxLabel(a, b.box))}</td></tr>`; last = b.box; } }
       rows += `<tr><td class="c">${n+1}</td><td class="c pht">${phSrc(it) ? `<img src="${esc(phSrc(it))}">` : ""}</td><td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td><td>${esc(it.brand)}</td><td>${esc([it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}</td>
         <td class="c">${esc(it.rank || "")}</td><td>${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</td><td class="r">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : ""}</td><td>${esc(it.kanri || "")}</td></tr>`; });
     return `<h2>${dayLabel(L.date)} ${esc(a.name)} 出品リスト</h2><div class="pvm">${its.length}点・指値合計 ${yen(sumOf(L))}円${L.boxes ? "・箱 " + esc(L.boxes) : ""}${L.tracking ? "・追跡番号 " + esc(L.tracking) : ""}${L.due ? "・着荷締切 " + dayLabel(L.due) : ""}${(L.relist || []).length ? "・再出品日 " + L.relist.map(dayLabel).join("・") : ""}${destOf(L) ? "・発送先 " + esc(dName(destOf(L))) : ""}${L.memo ? "・" + esc(L.memo) : ""}</div>
@@ -1026,7 +1023,7 @@ async function syncHP(L){
 function openLabel(L){
   const d = destOf(L); if(!d){ toast("発送先を選んでください"); return; }
   const a = aOf(L.auction), bx = boxList(L), n = (L.items || []).length;
-  const boxes = a.seqBox ? (apreBoxes(L).length ? apreBoxes(L).map(b => "B" + b) : [""]) : bx.length ? bx : [""];
+  const boxes = bx.length ? bx.map(b => bxLabel(a, b)) : [""];
   const one = (b, i) => `<div style="border:2px solid #111;border-radius:6px;padding:18px 22px;margin:0 0 14px;page-break-inside:avoid;min-height:120mm;display:flex;flex-direction:column;gap:10px">
     <div style="font-size:15px">〒${esc(d.zip || "")}</div><div style="font-size:24px;font-weight:700;line-height:1.4">${esc(d.addr || "")}</div>
     <div style="font-size:30px;font-weight:800">${esc(d.name || "")} 御中</div>${d.tel ? `<div style="font-size:15px">TEL ${esc(d.tel)}</div>` : ""}
