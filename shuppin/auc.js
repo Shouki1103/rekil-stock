@@ -130,7 +130,7 @@ const AUC = [
     /* 表ではライン・型番・シリアル・素材・カラー・その他・ランク・開始価格は出さない（Excelの列はそのまま。代表の指示 2026-12-09） */
     tableOrder: ["brand", "name", "acc", "price", "kanri"],
     tableLabel: {brand: "ブランド", name: "モデル/商品名", model: "型番", damage: "その他", rank: "ランク", price: "指値(円)"},
-    brandList: ["その他(other)"].concat(PRIME_BRANDS), tableWidth: {brand: 170, name: 300},
+    brandList: PRIME_BRANDS.slice(), tableWidth: {brand: 200, name: 300},
     mail: "", subject: L => `${md(L.date)} プライムオークション 出品リスト`,
     send: {line: true, how: "スマホは「共有」→ LINE を選ぶと、ファイルをそのままプライムのトークに送れます。PCはダウンロードしてLINEに添付してください。"},
     note: "ブランドはプライムの一覧から選べます（タップで候補）。一覧にないブランドを打つと「その他(other)」になり、モデル/商品名の先頭にブランド名が入ります。",

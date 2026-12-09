@@ -118,8 +118,8 @@ label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px}
 .tbt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0}.tbt td.c{text-align:center;padding:0 6px;color:var(--sub);white-space:nowrap}.tbt input:not([type=checkbox]),.tbt select{width:100%;border:0;background:transparent;color:var(--ink);padding:9px 6px;font-size:15px}.tbt input[type=checkbox]{width:20px;height:20px;margin:8px auto;display:block}.tbt input:focus,.tbt select:focus{outline:2px solid var(--acc);background:var(--field)}.tbt th{text-align:center!important}.tbt td.c.no,.tbt td.c.bx,.tbt td.c.ed{color:var(--ink);font-size:16px;font-weight:700;min-width:44px}.tbt td.c.bx{background:#1d2a33}.tbt td.c.ed{background:#18232b}.tbt tr.bxtop td{border-top:3px solid var(--acc)}
 .tbt input:not([type=checkbox]),.tbt select{text-align:center;text-align-last:center}.tbt tr.empty td.c.no{color:var(--sub)}
 .tacc{display:flex;align-items:stretch;cursor:pointer}.tacc input{cursor:pointer}.tacc input{flex:1}.taccb{border:0;background:var(--field);color:var(--acc);padding:0 10px;cursor:pointer}
-.tbr{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:40px;padding:4px 8px;cursor:pointer;line-height:1.25}.tbrj{font-size:15px;font-weight:700;color:var(--ink)}.tbre{font-size:11px;color:var(--sub)}.tbrph{font-weight:400;color:var(--sub)}
-.brl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px;max-height:52vh;overflow:auto;margin:6px 0}.brc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);text-align:left;cursor:pointer}.brc b{font-size:15px}.brc small{font-size:11px;color:var(--sub)}.brc.on{background:var(--acc);border-color:var(--acc);color:#fff}.brc.on small{color:#e8fff8}
+.tbr{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:40px;padding:4px 8px;cursor:pointer;line-height:1.25}.tbrj{font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap}.tbre{font-size:11px;color:var(--sub);white-space:nowrap}.tbrph{font-weight:400;color:var(--sub)}
+.brl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;max-height:52vh;overflow:auto;margin:6px 0}.brc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);text-align:left;cursor:pointer}.brc b{font-size:15px;white-space:nowrap}.brc small{white-space:nowrap}.brc small{font-size:11px;color:var(--sub)}.brc.on{background:var(--acc);border-color:var(--acc);color:#fff}.brc.on small{color:#e8fff8}
 #accPick{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}#accPick[hidden]{display:none}.apk{background:var(--card);width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}.apkh{display:flex;gap:10px;align-items:baseline;margin-bottom:8px}
 #pv{position:fixed;inset:0;z-index:30;background:#fff;color:#111;overflow:auto;padding:calc(12px + env(safe-area-inset-top,0px)) 14px 40px}
 #pv .pvbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
@@ -294,12 +294,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </form></div>
 
 <script src="../lib/jszip.min.js"></script>
-<script src="xl.js?v=2026-12-09-22"></script>
-<script src="auc.js?v=2026-12-09-22"></script>
+<script src="xl.js?v=2026-12-09-23"></script>
+<script src="auc.js?v=2026-12-09-23"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-22";
+const APP_VERSION = "2026-12-09-23";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -596,12 +596,13 @@ function accAll(){ return ACC_LIST.concat(accExtra()); }
 let accRow = null;
 /* ブランド選択（プライムなど一覧のあるオークション）：「ルイヴィトン(LOUIS VUITTON)」→ 日本語と英語に分けて見やすく */
 const brSplit = b => { const m = /^(.*?)[（(]([^）)]*)[）)]\s*$/.exec(String(b || "")); return m ? [m[1].trim(), m[2].trim()] : [String(b || ""), ""]; };
-const brShow = (a, v) => { const [jp, en] = brSplit(v); return v && !(a.brandList || []).includes(v) && !/^その他/.test(v) ? [v, "その他(other)で出します"] : [jp, en]; };
+/* 表の表示：上に英語（大きく）、下に日本語（小さく）。一覧にないブランドは打ったまま（Excelでは「その他(other)」で出す） */
+const brShow = (a, v) => { const [jp, en] = brSplit(v); return v && !(a.brandList || []).includes(v) ? [v, ""] : [en || jp, en ? jp : ""]; };
 let brCell = null;
 function openBrPick(cell){ brCell = cell; const a = aOf(cur.auction), now = cell.querySelector("input").value, list = a.brandList || [];
   const pk = $("accPick"); pk.innerHTML = `<div class="apk"><div class="apkh"><b>ブランドを選ぶ</b><span class="hint" style="margin:0">タップで決定</span></div>
-    <div class="brl">${list.map(b => { const [jp, en] = brSplit(b); return `<button type="button" class="brc${b === now ? " on" : ""}" data-brv="${esc(b)}"><b>${esc(jp)}</b><small>${esc(en)}</small></button>`; }).join("")}</div>
-    <label style="margin:10px 0 0">一覧にないブランド（打つと「その他(other)」で出し、商品名の先頭にブランド名が入ります）</label><div style="display:flex;gap:8px"><input id="brOther" value="${esc(list.includes(now) ? "" : now)}" placeholder="例：TATRAS" autocomplete="off" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:16px"><button class="btn main" data-brok>決定</button></div>
+    <div class="brl">${list.map(b => { const [jp, en] = brSplit(b); return `<button type="button" class="brc${b === now ? " on" : ""}" data-brv="${esc(b)}"><b>${esc(en || jp)}</b><small>${esc(en ? jp : "")}</small></button>`; }).join("")}</div>
+    <label style="margin:10px 0 0">一覧にないブランドは入力（表には入力したブランドで表示。Excelでは自動で「その他(other)」にして、商品名の先頭にブランド名を入れます）</label><div style="display:flex;gap:8px"><input id="brOther" value="${esc(list.includes(now) ? "" : now)}" placeholder="例：TATRAS" autocomplete="off" style="flex:1;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:16px"><button class="btn main" data-brok>決定</button></div>
     <div class="foot" style="position:static"><button class="btn" data-brclr>空にする</button><button class="btn" data-brx>閉じる</button></div></div>`; pk.hidden = false; }
 function brSet(v){ if(!brCell) return; const inp = brCell.querySelector("input"); inp.value = v; inp.dispatchEvent(new Event("input", {bubbles: true}));
   const [jp, en] = brShow(aOf(cur.auction), v); brCell.querySelector(".tbrj").innerHTML = jp ? esc(jp) : `<span class="tbrph">タップで選ぶ</span>`;
