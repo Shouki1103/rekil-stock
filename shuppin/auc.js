@@ -34,6 +34,9 @@ function order(L, items, slots){
   return items.map((_, i) => i).sort((x, y) => { const a = slots[x], b = slots[y];
     return rk(a.box) - rk(b.box) || (rk(a.box) === 1e6 ? String(a.box).localeCompare(String(b.box), "ja", {numeric: true}) : 0) || (a.eda || 0) - (b.eda || 0) || x - y; });
 }
+/* アプレの箱番：雛形の式（先頭箱番から連番）は飛び番に合わないので、各箱の1行目に箱番号を直接入れる。入力した箱番（例：165,185）を上から10行ずつ。区分はB固定。箱番が足りない行は空 */
+const apreBoxes = L => boxList(L.boxes).map(x => { const m = /(\d+)/.exec(x); return m ? +m[1] : null; }).filter(x => x !== null);
+const apreBox = (L, n) => { const b = apreBoxes(L)[Math.floor(n / PER)]; return b === undefined ? "" : "B" + b; };
 /* 箱番を個別に指定できるオークション（アプレは並び順で決まるので対象外） */
 const canFix = a => !!(a && a.boxes && a.id !== "apre");
 
@@ -81,17 +84,18 @@ const AUC = [
     clear: [["入力欄 (3)", "E", "L", 6, 505], ["入力欄 (3)", "N", "N", 6, 505], ["入力欄 (2)", "E", "L", 6, 505], ["入力欄 (2)", "N", "N", 6, 505]],
     /* 実際の書き方に合わせる（代表の指示 2026-12-09）：商品名に「品名＋型番＋ダメージ＋/付属品付属」をまとめ、付属品・備考の欄に管理番号。ランク・ライン・カラー・素材は空欄 */
     /* 表は 通し番号・箱番号・行番・ブランド名・商品名・付属品・備考・保留交渉可否（可で固定）・指値。ライン・品番・カラー・素材・ランクは表に出さずExcelでは空欄（代表の指示 2026-12-09） */
-    fields: ["acc"], tableOrder: ["brand", "name", "acc", "hold", "price"], seqBox: true, holdFixed: true, tableLabel: {name: "商品名", acc: "付属品・備考", hold: "保留交渉可否", price: "指値"}, boxes: "先頭箱番（区分はB固定。数字だけ 例：195）", month: true,
+    fields: ["acc"], tableOrder: ["brand", "name", "acc", "hold", "price"], seqBox: true, holdFixed: true, tableLabel: {name: "商品名", acc: "付属品・備考", hold: "保留交渉可否", price: "指値"}, boxes: "箱番（区分はB固定。数字だけ。複数なら 例：165,185）", month: true,
     mail: "", subject: L => `${md(L.date)} アプレオークション 出品リスト`,
     send: {url: "https://auction.apre-g.com/form/apre_up.php", label: "アプレの送信フォームを開く", how: "ダウンロードしたファイルを、アプレの送信フォームで対象日を選んで送ってください。"},
-    note: "区分はB固定です。箱番は先頭箱番（数字）から10点ずつ自動で振られます（B195・B196…）。出品月は選んだ月（未選択なら開催日の月）が入ります。付属品・備考の欄に付属品（例：箱/保存袋付属）、保留交渉は「可」で固定です。",
+    note: "区分はB固定です。入力した箱番（例：165,185）に上から10点ずつ入ります（B165の1〜10→B185の1〜10）。出品月は選んだ月（未選択なら開催日の月）が入ります。付属品・備考の欄に付属品（例：箱/保存袋付属）、保留交渉は「可」で固定です。",
     /* 区分はB固定。出品月は選んだ出品月（未選択なら開催日の月）（代表の指示 2026-12-09） */
-    head: (sh, L, n) => { const m = /(\d+)/.exec(S(L.boxes).normalize("NFKC"));
-      sh.set("C3", "B"); if(m) sh.set("D3", +m[1]);
-      sh.set("F3", Math.max(1, Math.ceil(n / 10)));
+    head: (sh, L, n) => { const bx = apreBoxes(L);
+      sh.set("C3", "B"); if(bx.length) sh.set("D3", bx[0]);
+      sh.set("F3", bx.length || Math.max(1, Math.ceil(n / 10)));
       const mo = S(L.month) || (L.date ? `${new Date(L.date + "T00:00:00").getMonth()+1}月` : "");
       if(mo) sh.set("I3", mo); },
-    row: it => ({ E: S(it.brand), G: join(it.name, it.line, it.model, it.color, it.material, it.damage), L: accTxt(it.acc), M: "可", N: num(it.price) }) },
+    /* 箱番号は飛び番（165,185）にも合うよう、各行に直接入れる */
+    overwrite: ["C"], row: (it, i, L) => ({ ...(i % PER === 0 ? {C: apreBox(L, i)} : {}), D: i % PER + 1, E: S(it.brand), G: join(it.name, it.line, it.model, it.color, it.material, it.damage), L: accTxt(it.acc), M: "可", N: num(it.price) }) },
 
   { id: "prime", name: "プライム", hp: "プライムオークション", file: "tpl/prime.xlsx", ext: "xlsx", sheet: "ブランド", first: 9,
     clear: [["ブランド", "B", "P", 9, 9716]],
@@ -160,7 +164,7 @@ async function build(L, items, env, tplData){
     return book; }
   const slots = assign(L, items), idx = canFix(a) ? order(L, items, slots) : items.map((_, i) => i);
   idx.forEach((j, i) => { const r = a.first + i; const cells = a.row(items[j], i, L, slots[j]);
-    for(const [c, v] of Object.entries(cells)) sh.set(c + r, v, {keepFormula: true}); });
+    for(const [c, v] of Object.entries(cells)) sh.set(c + r, v, {keepFormula: !(a.overwrite || []).includes(c)}); });
   return book;
 }
 /* 出す前の確認 */
@@ -180,9 +184,10 @@ function check(L, items){
     const over = sl.filter(x => x.fixed && x.eda > PER).length; if(over) w.push(`枝番が${PER}を超えている商品が${over}件あります`); }
   if(a.id === "jwa"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < 50000).length; if(lo) w.push(`指値が50,000円未満の商品が${lo}件あります（JWAは50,000円以上が目安）`); }
   if(a.id === "prime"){ const o = items.filter(i => S(i.brand) && primeBrand(i.brand).other).map(i => S(i.brand)); if(o.length) w.push(`プライムの一覧にないブランドは「その他」で出します：${[...new Set(o)].join("・")}`); }
+  if(a.seqBox && items.length){ const nb = apreBoxes(L).length; if(!nb) w.push("箱番が入っていません"); else if(items.length > nb * PER) w.push(`箱番が足りません（${items.length - nb * PER}点に箱番が付きません。箱番を追加してください）`); }
   if(a.max && items.length > a.max) w.push(`この雛形は${a.max}点までです`);
   return w;
 }
-const API = {AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+const API = {apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);
