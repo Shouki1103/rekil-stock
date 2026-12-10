@@ -168,7 +168,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <div class="sheet" id="lsh"><div class="panel">
   <h2 id="lTitle">新しい出品リスト</h2>
   <label>オークション</label><select id="lAuc"></select>
-  <p class="hint" id="lNote"></p>
+  <p class="hint" id="lNote"></p><div id="lLinks"></div>
   <label>開催日</label><input type="date" id="lDate">
   <div id="lBoxW"><label id="lBoxL">箱番</label><input id="lBox" autocomplete="off"></div>
   <div id="lTrW"><label>配送業者の追跡番号（必須）</label><input id="lTr" inputmode="numeric" autocomplete="off" placeholder="あとから入れてもOK"></div>
@@ -312,12 +312,12 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
-<script src="auc.js?v=2026-12-09-33"></script>
+<script src="auc.js?v=2026-12-10-34"></script>
 <script src="fees.js?v=2026-12-09-38"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-09-38";
+const APP_VERSION = "2026-12-10-39";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -781,6 +781,7 @@ function renderDetail(){
   const w = check(L, its);
   let h = `<div class="dhead"><div class="dttl">${L.date ? `${esc(dayLabel(L.date))} 開催` : "開催日 未設定"}　<span class="dauc">${esc(a.name)}</span></div><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円</div>
     <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}${canAddBox(a) ? `　<button class="btn sm" data-act="addbox">＋ 箱番を追加</button>` : ""}` : ""}${a.tracking ? `　追跡番号：${esc(L.tracking || "未入力")}` : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}${L.due ? `<br>${dueTxt(L)}` : ""}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}${L.driveUrl ? `<br>📁 ドライブに保存済み（${esc(L.driveAt || "")}）：<a href="${esc(L.driveUrl)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(L.driveName || "開く")}</a>` : ""}</div>
+    ${aucLinks(a)}
     ${destCard(L)}
     ${feeBox(L)}
     <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="table">表で入力・Excel</button><button class="btn" data-act="out">Excelを出力</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button>${a.aucnet ? "" : `<button class="btn" data-act="bulk">まとめて追加</button>`}
@@ -882,9 +883,10 @@ function drawCal(){
 $("rCal").addEventListener("click", e => { const c = e.target.closest("[data-cm]"); if(c){ calYm = addMonth(calYm, +c.dataset.cm); drawCal(); return; }
   const d = e.target.closest("[data-rd]"); if(!d) return; const v = d.dataset.rd; relSel.has(v) ? relSel.delete(v) : relSel.add(v); drawCal(); });
 $("rSel").addEventListener("click", e => { if(e.target.id === "rClr"){ e.preventDefault(); relSel.clear(); drawCal(); } });
+function aucLinks(a){ return (a.links || []).map(k => `<a class="btn" href="${esc(k.url)}" target="_blank" rel="noopener" style="display:block;text-align:center;padding:11px;margin:6px 0;border-color:var(--acc);color:var(--acc);font-weight:700">${esc(k.label)} ↗</a>`).join(""); }
 function syncListForm(){ const a = aOf($("lAuc").value); fillDest(); drawCal();
   $("lBoxW").hidden = !a.boxes; $("lBoxL").textContent = a.boxes || ""; $("lBox").placeholder = (a.boxes || "").replace(/^.*例：|）$/g, "");
-  $("lTrW").hidden = !a.tracking; $("lArW").hidden = !a.area; $("lMoW").hidden = !a.month; $("lNote").textContent = a.note || ""; }
+  $("lTrW").hidden = !a.tracking; $("lArW").hidden = !a.area; $("lMoW").hidden = !a.month; $("lNote").textContent = a.note || ""; $("lLinks").innerHTML = aucLinks(a); }
 function openList(L){
   editingList = L; $("lTitle").textContent = L ? "リストの設定" : "新しい出品リスト";
   let last = ""; try{ last = localStorage.getItem("shuppin-lastAuc") || ""; }catch(_){}
