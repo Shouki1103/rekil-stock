@@ -317,7 +317,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-10-41";
+const APP_VERSION = "2026-12-11-01";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -1105,6 +1105,12 @@ function hpRows(L){
   return [{id: `sd-${L.id}-0`, kaisai: L.date, auction: a.hp || a.name, count: String(n), item: base + (L.relist && L.relist.length ? `\n再出品日：${L.relist.map(dayLabel).join("・")}` : "")}]
     .concat((L.relist || []).map((d, i) => ({id: `sd-${L.id}-${i+1}`, kaisai: d, auction: a.hp || a.name, count: "", item: `${sub ? sub + "　" : ""}再出品${i+1}回目（${dayLabel(L.date)}開催で流れた分）`})));
 }
+/* 同じ開催日・同じオークションの行が業者出品の一覧にすでにあれば、新しい行を作らずその行に書き込む（2026-12-11 代表：12/8オークネットが2行になったため） */
+async function hpList(){
+  try{ const r = await fetch(HP_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({action: "list", pass})});
+    const j = await r.json(); return j.ok && j.data && j.data.shuppin || null; }catch(_){ return null; }
+}
+const hpAuc = s => String(s || "").replace(/【.*?】|\(.*?\)|（.*?）|オークション|\s/g, "").toLowerCase();
 const hpBusy = new Set();
 async function syncHP(L, quiet){
   if(!API_URL || !pass) return;
@@ -1112,9 +1118,20 @@ async function syncHP(L, quiet){
   try{
     const gone = L.status === "deleted" || !L.date, rows = gone ? [] : hpRows(L), want = new Set(rows.map(r => r.id));
     if(!gone && !quiet) toast("オークション出品一覧に載せています…", 4000);
-    const done = new Set(L.hpIds || []);
-    for(const id of [...done]) if(!want.has(id)){ await hpRemove(id); done.delete(id); L.hpIds = [...done]; }
-    for(const r of rows){ await hpSave(done.has(r.id) ? r : {...r, status: "出品予定", created: new Date().toISOString()}); done.add(r.id); L.hpIds = [...done]; }
+    const done = new Set(L.hpIds || []), adopt = L.hpAdopt || (L.hpAdopt = {});
+    const target = id => adopt[id] || id;
+    for(const id of [...done]) if(!want.has(id)){ if(!adopt[id]) await hpRemove(id); delete adopt[id]; done.delete(id); L.hpIds = [...done]; }
+    let list = null;
+    for(const r of rows){
+      if(!done.has(r.id) && !adopt[r.id]){
+        if(list === null) list = (await hpList()) || [];
+        const same = list.find(x => x.id !== r.id && !String(x.id || "").startsWith(`sd-${L.id}-`) && String(x.kaisai || "").slice(0,10) === r.kaisai && hpAuc(x.auction) === hpAuc(r.auction) && !Object.values(adopt).includes(x.id));
+        if(same) adopt[r.id] = same.id;
+      }
+      const tid = target(r.id);
+      await hpSave(adopt[r.id] ? {id: tid, count: r.count, item: r.item} : done.has(r.id) ? r : {...r, status: "出品予定", created: new Date().toISOString()});
+      done.add(r.id); L.hpIds = [...done];
+    }
     L.hpKey = gone ? "" : JSON.stringify([L.date, L.relist || []]);
     if(!gone){ const d = new Date(Date.now()+9*3600e3).toISOString(); L.hpAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); }
     markDirty(L); render();
