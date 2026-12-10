@@ -1403,6 +1403,14 @@
    "title": "eBay出品シートの配送説明（Delivery time）を全発送国向けの文に修正",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-11",
+   "time": "00:35",
+   "cat": "eBay",
+   "title": "eBay販促管理：Holiday Giftingの対象点数を実際のクーポン設定（188点）に合わせて修正",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }
