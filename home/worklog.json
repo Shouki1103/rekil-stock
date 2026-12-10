@@ -1411,6 +1411,22 @@
    "title": "eBay販促管理：Holiday Giftingの対象点数を実際のクーポン設定（188点）に合わせて修正",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-11",
+   "time": "00:55",
+   "cat": "eBay",
+   "title": "Holiday Giftingクーポン対象を照合（売り切れ21点を外し、漏れ1点を追加→168点）",
+   "owner": false,
+   "src": "chat"
+  },
+  {
+   "date": "2026-12-11",
+   "time": "00:50",
+   "cat": "eBay",
+   "title": "worldwide shippingの発送先に東欧EU・南欧4か国・マカオ・ブルネイの15か国を追加",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }
