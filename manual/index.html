@@ -46,7 +46,7 @@ h3{font-size:13px;color:var(--muted);margin:12px 0 4px}ol,ul{margin:0;padding-le
   <div id="guides"></div>
 </main>
 <script>
-const APP_VERSION = "2026-12-07-2";
+const APP_VERSION = "2026-12-11-sw4";
 const isOwner = () => { try{ return !!localStorage.getItem("rekil-kyuyo-pass"); }catch(_){ return false; } };
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -76,7 +76,7 @@ fetch("manuals.json?v="+Date.now(), {cache:"no-store"}).then(r=>r.json()).then(m
 $("#guides").addEventListener("click", e=>{ const b = e.target.closest("[data-gshare]"); if(b) share(b.dataset.name, BASE + b.dataset.gshare); });
 $("#list").addEventListener("click", e=>{ const b = e.target.closest("[data-share]"); if(b) share(`${b.dataset.name} 説明書`, BASE + "pdf/" + b.dataset.share + ".pdf"); });
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const mm=t.match(/const APP_VERSION = "([^"]+)"/); if(mm && mm[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(mm[1])); }catch(_){} }
-if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 </script>
 <script>if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.style.cssText="position:fixed;right:12px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008";document.body.appendChild(b)}}catch(_){}</script>
 </body>

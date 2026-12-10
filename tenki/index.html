@@ -63,7 +63,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 
 </main>
 <script>
-const APP_VERSION = "2026-11-27-11";
+const APP_VERSION = "2026-12-11-sw4";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -79,7 +79,7 @@ async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cach
 function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
   document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
-if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 
 
 const PREF = {"静岡":[34.98,138.38],"浜松":[34.71,137.73],"沼津":[35.10,138.86],"島田":[34.84,138.18],"神奈川":[35.45,139.64],"千葉":[35.61,140.12],"東京":[35.68,139.76],"町田":[35.55,139.45],"山梨":[35.66,138.57],"愛知":[35.18,136.91],"岐阜":[35.42,136.76],"三重":[34.73,136.51],"埼玉":[35.86,139.65],"長野":[36.65,138.18],"大阪":[34.69,135.50]};

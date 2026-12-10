@@ -74,7 +74,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/ocr.js"></script>
 <script>
-const APP_VERSION = "2026-11-27-11";
+const APP_VERSION = "2026-12-11-sw4";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -90,7 +90,7 @@ async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cach
 function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
   document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
-if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 
 
 const BRANDS = ["LOUIS VUITTON","ルイヴィトン","CHANEL","シャネル","HERMES","エルメス","GUCCI","グッチ","PRADA","プラダ","Dior","ディオール","CELINE","セリーヌ","BALENCIAGA","バレンシアガ","BOTTEGA VENETA","ボッテガ","FENDI","フェンディ","LOEWE","ロエベ","Saint Laurent","YSL","サンローラン","Chloe","クロエ","Ferragamo","フェラガモ","BURBERRY","バーバリー","COACH","コーチ","MIU MIU","ミュウミュウ","Valentino","ヴァレンティノ","Givenchy","ジバンシィ","Cartier","カルティエ","BVLGARI","ブルガリ","Tiffany","ティファニー","OMEGA","オメガ","ROLEX","ロレックス","TAG HEUER","タグホイヤー","MCM","Goyard","ゴヤール","Christian Louboutin","ルブタン","JIMMY CHOO","Salvatore Ferragamo","Vivienne Westwood","Maison Margiela","Moncler","モンクレール","Supreme","Off-White","Celine","Longchamp","ロンシャン","Tory Burch","Kate Spade","Michael Kors","Furla","フルラ","Anya Hindmarch","Marni","マルニ","Jil Sander","Acne Studios","ISSEY MIYAKE","イッセイミヤケ","COMME des GARCONS","Yohji Yamamoto","sacai"];
