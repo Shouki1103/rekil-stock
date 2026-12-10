@@ -63,6 +63,7 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-
 .lbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.lbar button{font:inherit;font-size:13px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 10px}.lbar button.del{border-color:#e5483a;color:#e5483a}.lbar .n{font-size:13px;font-weight:700;margin-right:auto}.lk input[type=checkbox]{width:22px;height:22px;flex:0 0 auto;accent-color:var(--accent)}.lk .vis{font:inherit;font-size:11.5px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}.lk .vis.own{border-color:var(--accent);color:var(--accent)}.lk .lock{font-size:11px;color:var(--accent);flex:0 0 auto}.lk .ed{font:inherit;font-size:11.5px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}#lDlg{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);width:min(92vw,420px);padding:14px}#lDlg::backdrop{background:#0008}#lDlg label{display:block;font-size:12px;color:var(--muted);margin:8px 0 0}#lDlg input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:15px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;margin-top:3px}#lDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#lDlg .row button{font:inherit;font-size:14px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 14px}#lDlg .row .go{background:var(--accent);border-color:var(--accent);color:#fff}
 .search{width:100%;font:inherit;font-size:16px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 12px;margin-bottom:6px}
 .fold{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:6px;width:58px;height:58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}.fold img,.fold span{width:100%;height:100%;border-radius:4px;object-fit:cover;background:var(--line)}
+#oldsheet{position:fixed;inset:0;z-index:61;background:#000a;display:flex;align-items:flex-end;justify-content:center}#oldsheet[hidden]{display:none}#oldsheet .box{background:var(--surface);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));width:min(720px,100%);max-height:86vh;overflow-y:auto;overscroll-behavior:contain}#oldsheet h4{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;align-items:center}#oldsheet h4 button{font:inherit;font-size:14px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 12px}#oldsheet details{border-top:1px solid var(--line);padding:8px 0}#oldsheet summary{cursor:pointer;font-weight:700;display:flex;justify-content:space-between;gap:8px;list-style:none}#oldsheet summary::-webkit-details-marker{display:none}#oldsheet summary small{color:var(--muted);font-weight:400}#oldsheet .oi{font-size:13.5px;padding:6px 0 6px 6px;border-top:1px dashed var(--line)}#oldsheet .oi .nm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#oldsheet .oi .sub{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}#oldsheet .oi .sub b{color:var(--fg);font-weight:600}#oldsheet .seg{display:flex;gap:6px;margin:8px 0}#oldsheet .seg button{font:inherit;font-size:12.5px;min-height:30px;border-radius:15px;border:1px solid var(--line);background:transparent;color:var(--muted);padding:0 12px}#oldsheet .seg button.on{background:var(--fg);color:#14181d;font-weight:700}
 #fsheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px}#fsheet[hidden]{display:none}#fsheet .box{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(360px,100%)}#fsheet h4{margin:0 0 12px;font-size:15px}
 .tk .who{color:var(--muted);font-size:11px;margin-left:6px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.kpis a{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-decoration:none;color:var(--fg)}.kpis span{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap}.kpis b{display:block;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.kpis b.neg{color:var(--danger)}
@@ -128,9 +129,10 @@ a.app:hover{background:#ffffff10}
   <div id="links"><span class="ok">読み込み中…</span></div>
  </div>
 </main>
+<div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-11-02";
+const APP_VERSION = "2026-12-11-03";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -611,11 +613,31 @@ function renderKpi(){
   const old = inv.filter(r=>{ const d = Date.parse(r[4]); return d && (t0-d)/864e5 >= 180; }).length;
   const man = v => Math.round(v).toLocaleString();   /* 売上・粗利・仕入とも同じ表示（例 1,710,000円）2026-12-11 代表 */
   $("#kpis").innerHTML = [["今月の売上", man(sale)+"円"],["今月の粗利", man(pf)+"円", pf<0],["今月の仕入", man(buy)+"円"],["今月の販売", sold.length+"点"],["在庫（出品中）", inv.length.toLocaleString()+"点"],["滞留180日超", old+"点", old>0]]
-    .map(([l,v,n])=>`<a href="../dash/"><span>${l}</span><b class="${n?"neg":""}">${v}</b></a>`).join("");
+    .map(([l,v,n])=>`<a href="../dash/"${l.startsWith("滞留")?' data-old="1"':""}><span>${l}</span><b class="${n?"neg":""}">${v}</b></a>`).join("");
   const at = c.at ? new Date(c.at) : null;
   $("#kpis").insertAdjacentHTML("beforeend", `<div style="grid-column:1/-1;font-size:11px;color:var(--muted);text-align:right">${at ? `在庫/売上管理シートの ${at.getMonth()+1}/${at.getDate()} ${at.getHours()}:${String(at.getMinutes()).padStart(2,"0")} 時点の数字` : "前回読み込んだ数字"}（↻で更新）</div>`);
   $("#kpis").hidden = false;
 }
+/* 滞留在庫：タップで仕入年ごとの点数と明細（2026-12-11 代表） */
+let oldDays = 180;
+function openOld(){
+  let c = null; try{ c = JSON.parse(localStorage.getItem("rekil-zaiko-cache")||"null"); }catch(_){}
+  if(!c || !c.result) return;
+  const t0 = Date.now(), list = c.result.filter(r=>r[6]==="出品中").map(r=>({no:r[0], name:r[1], cost:+r[2]||0, src:r[3], buy:String(r[4]||"").slice(0,10), d:Math.floor((t0-Date.parse(r[4]))/864e5)})).filter(x=>x.d>=oldDays && x.buy).sort((a,b)=>a.buy<b.buy?-1:1);
+  const by = {}; list.forEach(x=>{ (by[x.buy.slice(0,4)] = by[x.buy.slice(0,4)] || []).push(x); });
+  const yen = v => Math.round(v).toLocaleString()+"円", sum = a => a.reduce((t,x)=>t+x.cost,0);
+  $("#oldbox").innerHTML = `<h4>滞留在庫（${oldDays}日以上）<button type="button" id="oldClose">閉じる</button></h4>
+    <div class="seg">${[180,365,730].map(d=>`<button type="button" data-od="${d}" class="${d===oldDays?"on":""}">${d===180?"180日以上":d===365?"1年以上":"2年以上"}</button>`).join("")}</div>
+    <div style="font-size:13px;color:var(--muted);margin-bottom:6px">合計 ${list.length}点・仕入値 ${yen(sum(list))}（仕入年ごと。タップで明細）</div>`
+    + (Object.keys(by).sort().map(y=>{ const a = by[y]; return `<details><summary><span>${y}年仕入</span><span>${a.length}点 <small>${yen(sum(a))}</small></span></summary>${a.map(x=>`<div class="oi"><span class="nm">${esc(x.name)}</span><span class="sub"><span>No.${esc(x.no)}</span><span>${esc(x.src||"")}</span><span>${x.buy.replace(/-/g,"/")}仕入</span><span>${x.d}日</span><b>${yen(x.cost)}</b></span></div>`).join("")}</details>`; }).join("") || '<p class="hint">該当する在庫はありません</p>')
+    + `<p class="hint" style="margin-top:10px">在庫/売上管理シート（出品中）の数字です（${c.at?new Date(c.at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"前回読み込み"}時点）。</p>`;
+  $("#oldsheet").hidden = false;
+}
+document.addEventListener("click", e=>{
+  const k = e.target.closest("#kpis a[data-old]"); if(k){ e.preventDefault(); openOld(); return; }
+  const b = e.target.closest("[data-od]"); if(b){ oldDays = +b.dataset.od; openOld(); return; }
+  if(e.target.id==="oldClose" || e.target.id==="oldsheet") $("#oldsheet").hidden = true;
+});
 async function loadKpi(){ const p = getPass("rekil-zaiko-pass"); if(!p) return; try{ const r = await fetch(ZK_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"list", pass:p})}); const j = await r.json(); if(j.ok){ localStorage.setItem("rekil-zaiko-cache", JSON.stringify({at:j.at, result:j.result})); renderKpi(); } }catch(_){} }
 /* アプリの更新履歴（最新1件をホームに表示） */
 async function loadNews(){ try{ const r = await fetch("../koushin/changelog.json?v="+Date.now(), {cache:"no-store"}); const j = await r.json(); const x = (j.items||[])[0]; if(x){ $("#news").innerHTML = `<b>更新 ${esc(x.date.slice(5).replace("-","/"))}</b>${esc(x.title)}`; $("#news").hidden = false; } }catch(_){} }
