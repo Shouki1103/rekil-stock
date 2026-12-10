@@ -1467,6 +1467,14 @@
    "title": "ReKiLホーム：「今月の販売」を「今月の仕入/販売」（仕入点数/販売点数）に変更",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-11",
+   "time": "01:15",
+   "cat": "アプリ",
+   "title": "ReKiLホーム：滞留在庫の明細を最初から表示し、Excel・PDFで出力できるように",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }
