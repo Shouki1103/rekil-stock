@@ -59,6 +59,7 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 .toast.show{opacity:1}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.modes button{min-height:36px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-weight:700}.modes button.on{background:var(--accent);color:#111;border-color:transparent}
 .cmp{font-size:12px;color:var(--muted);display:block}
+.mtw{overflow-x:auto;padding:4px 8px}#mt td,#mt th{padding:7px 6px}#mt tr[data-m]{cursor:pointer}#mt tr.on td{background:#ffffff10}#mt tr.sum td{font-weight:800;border-top:2px solid var(--line)}#mt .py{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -76,6 +77,8 @@ th{color:var(--muted);font-weight:600;font-size:12px}
   <div class="card"><table id="ch"></table></div>
   <h2 id="trendTitle">直近12か月の推移（タップでその月へ）</h2>
   <div class="card"><div class="trend" id="trend"></div><div class="legend"><span><i style="background:var(--blue)"></i>売上</span><span><i style="background:var(--accent)"></i>粗利</span><span><i style="background:#4a525c"></i>前年売上</span></div></div>
+  <h2 id="mtTitle">各月の明細</h2>
+  <div class="card mtw"><table id="mt"></table></div>
   <h2>いまの在庫（出品中）</h2>
   <div class="kpis" id="stock"></div>
   <p class="note">在庫/売上管理シート（商品リスト）の数字です。売上・粗利は売却日、仕入は仕入日で月に振り分けています。粗利はシートの粗利（手数料・送料などを引いた額）です。</p>
@@ -85,7 +88,7 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 <script>
 /* データは「ReKiL 在庫」と同じ（在庫/売上管理シート） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ/exec";
-const APP_VERSION = "2026-12-07-1";
+const APP_VERSION = "2026-12-11-1";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen = v => "¥" + Math.round(v||0).toLocaleString("ja-JP");
@@ -150,6 +153,14 @@ function render(){
   const st = ms.map(m=>({m, ...stats(m), py: stats(addM(m,-12)).sale})), top = Math.max(1, ...st.map(x=>Math.max(x.sale, x.profit, x.py)));
   $("#trendTitle").textContent = mode==="m" ? "直近12か月の推移（タップでその月へ）" : "月別の推移（灰色＝前年の売上）";
   $("#trend").innerHTML = st.map(x=>`<div class="col ${x.m===ym&&mode==="m"?"on":""}" data-m="${x.m}" title="${mLabel(x.m)} 売上${yen(x.sale)} 粗利${yen(x.profit)} 前年売上${yen(x.py)}"><div class="bars"><div style="background:#4a525c;border-radius:3px 3px 0 0;height:${x.py/top*100}%"></div><div class="s" style="height:${x.sale/top*100}%"></div><div class="p" style="height:${Math.max(0,x.profit)/top*100}%"></div></div><span class="lbl">${+x.m.slice(5)}月</span></div>`).join("");
+  // 各月の明細（月：直近12か月／年：1〜12月／決算期：4〜3月）＋合計
+  $("#mtTitle").textContent = mode==="m" ? "各月の明細（直近12か月・タップでその月へ）" : `各月の明細（${periodLabel()}・タップでその月へ）`;
+  const tot = st.reduce((a,x)=>({sale:a.sale+x.sale, profit:a.profit+x.profit, n:a.n+x.n, buy:a.buy+x.buy, buyN:a.buyN+x.buyN, py:a.py+x.py}), {sale:0,profit:0,n:0,buy:0,buyN:0,py:0});
+  const yoy = (a,b) => b ? `<span class="${a>=b?"up":"dn"}">${a>=b?"+":""}${((a-b)/Math.abs(b)*100).toFixed(0)}%</span>` : "—";
+  const cur = now.toISOString().slice(0,7);
+  $("#mt").innerHTML = `<tr><th>月</th><th>売上</th><th>粗利</th><th>粗利率</th><th>販売</th><th>仕入額</th><th>仕入</th><th>前年売上</th><th>前年比</th></tr>`
+    + st.map(x=>`<tr data-m="${x.m}" class="${x.m===ym&&mode==="m"?"on":""}"><td>${+x.m.slice(5)}月${mode==="m"||x.m.slice(5)==="01"&&mode==="fy"?`<small class="py"> ${x.m.slice(2,4)}年</small>`:""}${x.m>cur?'<small class="py">（先）</small>':""}</td><td>${man(x.sale)}</td><td class="${x.profit<0?"dn":""}">${man(x.profit)}</td><td>${x.sale?x.rate.toFixed(1)+"%":"—"}</td><td>${x.n}点</td><td>${man(x.buy)}</td><td>${x.buyN}点</td><td class="py">${man(x.py)}</td><td>${yoy(x.sale,x.py)}</td></tr>`).join("")
+    + `<tr class="sum"><td>合計</td><td>${man(tot.sale)}</td><td class="${tot.profit<0?"dn":""}">${man(tot.profit)}</td><td>${tot.sale?(tot.profit/tot.sale*100).toFixed(1)+"%":"—"}</td><td>${tot.n}点</td><td>${man(tot.buy)}</td><td>${tot.buyN}点</td><td class="py">${man(tot.py)}</td><td>${yoy(tot.sale,tot.py)}</td></tr>`;
   // 在庫
   const inv = rows.filter(r=>r.st==="出品中"), t0 = Date.now();
   const old = inv.filter(r=>{ const d = Date.parse(r.buy); return d && (t0-d)/864e5 >= 180; });
@@ -159,6 +170,7 @@ function render(){
 const step = d => { if(mode==="m") ym = addM(ym,d); else if(mode==="y") yy += d; else fy = Math.max(1, fy+d); render(); };
 $("#prev").onclick = () => step(-1);
 $("#next").onclick = () => step(1);
+$("#mt").onclick = e => { const c = e.target.closest("tr[data-m]"); if(c){ ym = c.dataset.m; mode = "m"; try{ localStorage.setItem("rekil-dash-mode", mode); }catch(_){} render(); scrollTo(0,0); } };
 $("#trend").onclick = e => { const c = e.target.closest("[data-m]"); if(c){ ym = c.dataset.m; mode = "m"; render(); } };
 document.querySelector(".modes").onclick = e => { const b = e.target.closest("[data-mode]"); if(!b) return; mode = b.dataset.mode; try{ localStorage.setItem("rekil-dash-mode", mode); }catch(_){} if(mode==="y") yy = +ym.slice(0,4); if(mode==="fy") fy = fyOf(ym); render(); };
 
