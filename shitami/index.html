@@ -251,7 +251,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbw7kz9QQt6CMQvwIC4IhtSekntc4xGCUAWuop6U7LO_3U6FMRo--X6wKI0F6hSx3n3Vng/exec";
-const APP_VERSION = "2026-12-04-2";
+const APP_VERSION = "2026-12-10-1";
 let selMode=false,selected=new Set(),shownIds=[];
 const DEF_AUC=["オークネット","エコオク","エコオク【タイムリミット】","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const DEF_STAFF=["俊輔","祥貴"],DEF_WHO="俊輔";
@@ -350,10 +350,16 @@ async function api(action,params={}){
   if(!API_URL)throw new ApiError("no_api");
   busy++;setSync();
   try{
-    let res;try{res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,pass,...params})})}catch(e){throw new ApiError("network")}
+    // 返事が来ないときに「同期中…」のまま止まらないよう、30秒で打ち切る（読み込みは1回だけ自動でやり直す）
+    const send=async()=>{const ac=typeof AbortController!=="undefined"?new AbortController():null;const tm=ac?setTimeout(()=>ac.abort(),30000):0;
+      try{const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,pass,...params}),signal:ac?.signal});return r}
+      catch(e){throw new ApiError(e&&e.name==="AbortError"?"timeout":"network")}finally{clearTimeout(tm)}};
+    let res;try{res=await send()}catch(e){if(action==="list"&&e.code==="timeout"){res=await send()}else throw e}
     let j;try{j=await res.json()}catch(e){throw new ApiError("bad_response")}
     if(!j.ok){if(j.error==="passcode")showLock();throw new ApiError(j.error||"error")}
-    if(j.data){items=applyPending(j.data.items||[]);settings={auctions:(j.data.settings?.auctions?.length?j.data.settings.auctions:DEF_AUC.slice()),staff:(j.data.settings?.staff?.length?j.data.settings.staff:DEF_STAFF.slice())};try{localStorage.setItem("shitami-data",JSON.stringify({items,settings}))}catch(e){}}
+    // 受け取った一覧が空なのに端末には登録がある＝データ側の読み込み失敗の可能性 → 消さずにそのまま表示
+    if(j.data&&action==="list"&&!(j.data.items||[]).length&&items.length){console.warn("empty list ignored");j.data=null;toast("データ側の読み込みに失敗したため、前回の表示のままにしています")}
+    if(j.data){const seen=new Set();items=applyPending(j.data.items||[]).filter(i=>{const k=i.id+"|"+i.date+"|"+i.auction+"|"+i.doneAt;if(seen.has(k))return false;seen.add(k);return true});settings={auctions:(j.data.settings?.auctions?.length?j.data.settings.auctions:DEF_AUC.slice()),staff:(j.data.settings?.staff?.length?j.data.settings.staff:DEF_STAFF.slice())};try{localStorage.setItem("shitami-data",JSON.stringify({items,settings}))}catch(e){}}
     online=true;
     {let done=false;try{done=localStorage.getItem("mig-eco-tl")==="1"}catch(_){}
      if(!done&&j.data&&action!=="config"){try{localStorage.setItem("mig-eco-tl","1")}catch(_){}
@@ -498,7 +504,7 @@ $("selDel").onclick=()=>{if(!selected.size)return;delMany=[...selected];
 function handleErr(e){
   const c=e?.code;
   if(c==="passcode")return;
-  toast(c==="network"?"通信できませんでした。電波の良い場所でもう一度お試しください":c==="no_api"?"データ側がまだ設定されていません":`保存できませんでした（${c}）`);
+  toast(c==="timeout"?"データ側の返事がありません。少し待ってから開き直してください":c==="network"?"通信できませんでした。電波の良い場所でもう一度お試しください":c==="no_api"?"データ側がまだ設定されていません":`保存できませんでした（${c}）`);
 }
 $("list").onclick=e=>{
   const sc=e.target.closest("[data-sel]");if(selMode&&sc){const id=sc.dataset.sel;selected.has(id)?selected.delete(id):selected.add(id);render();return}
@@ -716,7 +722,7 @@ $("lockForm").addEventListener("submit",async e=>{
     else if(err.code!=="passcode")$("lockMsg").textContent=`データ側でエラーが起きました（${err.code}）`;}
   $("lockGo").disabled=false;$("lockGo").textContent="開く";
 });
-async function refresh(){jkRefresh();if(!pass||busy||!API_URL)return;try{await api("list")}catch(err){if(err.code==="network"){online=false;setSync()}}}
+async function refresh(){jkRefresh();if(!pass||busy||!API_URL)return;try{await api("list")}catch(err){if(err.code==="network"||err.code==="timeout"){online=false;setSync()}}}
 async function checkUpdate(){try{const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"});const t=await r.text();const m=t.match(/const APP_VERSION = "([^"]+)"/);
   if(m&&m[1]!==APP_VERSION&&busy){setTimeout(checkUpdate,2000);return}if(m&&m[1]!==APP_VERSION)location.replace(location.pathname+"?v="+encodeURIComponent(m[1]))}catch(_){}}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();refresh()}});
