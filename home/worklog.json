@@ -1475,6 +1475,14 @@
    "title": "ReKiLホーム：滞留在庫の明細を最初から表示し、Excel・PDFで出力できるように",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-11",
+   "time": "01:14",
+   "cat": "アプリ",
+   "title": "ReKiLホーム：上の数字の「今月の」をやめ、ブロックの上に「26年12月」と表示",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }
