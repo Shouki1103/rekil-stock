@@ -133,7 +133,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-11-09";
+const APP_VERSION = "2026-12-11-10";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -605,18 +605,26 @@ const renList = () => { const t = today(), me = renMe(); return REN.filter(x=>!x
 async function loadRenraku(){ const p = getPass("rekil-renraku-pass"); if(!p) return; try{ const r = await fetch(REN_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"list", pass:p})}); const j = await r.json(); if(j.ok){ REN = j.tasks||[]; try{ localStorage.setItem("renraku-tasks", JSON.stringify(REN)); }catch(_){} renderToday(); } }catch(_){} }
 /* 今月の数字（在庫/売上管理シートから）。在庫アプリの暗証番号がある端末だけ */
 const ZK_API = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ/exec";
+/* 期間の選択：年月の帯をタップ → 月／年／決算期と ‹ › で切り替え（2026-12-11 代表）。第N期＝(2024+N)年4月〜翌3月 */
+const KP = { mode:"m", ym:"", yy:0, fy:0, open:false };
+const kAddM = (m, d) => { const [y,mm] = m.split("-").map(Number); return new Date(Date.UTC(y, mm-1+d, 1)).toISOString().slice(0,7); };
+const kFyOf = m => (+m.slice(5,7) >= 4 ? +m.slice(0,4) : +m.slice(0,4)-1) - 2024;
+function kMonths(){ const out = []; if(KP.mode==="m") return [KP.ym];
+  const start = KP.mode==="y" ? `${KP.yy}-01` : `${2024+KP.fy}-04`; for(let i=0;i<12;i++) out.push(kAddM(start,i)); return out; }
+function kLabel(){ return KP.mode==="m" ? `${KP.ym.slice(2,4)}年${+KP.ym.slice(5,7)}月` : KP.mode==="y" ? `${KP.yy}年（1〜12月）` : `第${KP.fy}期（${String(2024+KP.fy).slice(2)}年4月〜${String(2025+KP.fy).slice(2)}年3月）`; }
 function renderKpi(){
   let c = null; try{ c = JSON.parse(localStorage.getItem("rekil-zaiko-cache")||"null"); }catch(_){}
   if(!c || !c.result){ $("#kpis").hidden = true; return; }
-  const ym = today().slice(0,7), rows = c.result, t0 = Date.now();
-  const sold = rows.filter(r=>r[6]==="売却済み" && String(r[7]||"").slice(0,7)===ym), inv = rows.filter(r=>r[6]==="出品中");
-  const sale = sold.reduce((s,r)=>s+(+r[8]||0),0), pf = sold.reduce((s,r)=>s+(+r[11]||0),0), buy = rows.filter(r=>String(r[4]||"").slice(0,7)===ym).reduce((s,r)=>s+(+r[2]||0),0);
+  if(!KP.ym){ KP.ym = today().slice(0,7); KP.yy = +KP.ym.slice(0,4); KP.fy = kFyOf(KP.ym); }
+  const MS = new Set(kMonths()), inM = v => MS.has(String(v||"").slice(0,7)), rows = c.result, t0 = Date.now();
+  const sold = rows.filter(r=>r[6]==="売却済み" && inM(r[7])), inv = rows.filter(r=>r[6]==="出品中"), bought = rows.filter(r=>inM(r[4]));
+  const sale = sold.reduce((s,r)=>s+(+r[8]||0),0), pf = sold.reduce((s,r)=>s+(+r[11]||0),0), buy = bought.reduce((s,r)=>s+(+r[2]||0),0);
   const old = inv.filter(r=>{ const d = Date.parse(r[4]); return d && (t0-d)/864e5 >= 180; }).length;
-  const ML = `${ym.slice(2,4)}年${+ym.slice(5,7)}月`;   /* 「今月」ではなく「26年12月」と年月で出す（2026-12-11 代表） */
+  const ML = kLabel();   /* 「今月」ではなく「26年12月」と年月で出す（2026-12-11 代表） */
   const man = v => Math.round(v).toLocaleString();   /* 売上・粗利・仕入とも同じ表示（例 1,710,000円）2026-12-11 代表 */
-  $("#kpis").innerHTML = [["売上", man(sale)+"円"],["粗利", man(pf)+"円", pf<0],["利益率", sale ? (pf/sale*100).toFixed(1)+"%" : "—", pf<0],["仕入", man(buy)+"円"],["仕入/販売", rows.filter(r=>String(r[4]||"").slice(0,7)===ym).length+"点/"+sold.length+"点"],["在庫（出品中）", inv.length.toLocaleString()+"点"],["在庫金額", man(inv.reduce((t,r)=>t+(+r[2]||0),0))+"円"],["滞留180日超", old+"点", old>0]]
+  $("#kpis").innerHTML = [["売上", man(sale)+"円"],["粗利", man(pf)+"円", pf<0],["利益率", sale ? (pf/sale*100).toFixed(1)+"%" : "—", pf<0],["仕入", man(buy)+"円"],["仕入/販売", bought.length+"点/"+sold.length+"点"],["在庫（出品中）", inv.length.toLocaleString()+"点"],["在庫金額", man(inv.reduce((t,r)=>t+(+r[2]||0),0))+"円"],["滞留180日超", old+"点", old>0]]
     .map(([l,v,n])=>`<a href="../dash/"${l.startsWith("滞留")?' data-old="1"':""}><span>${l}</span><b class="${n?"neg":""}">${v}</b></a>`).join("");
-  $("#kpis").insertAdjacentHTML("afterbegin", `<div style="grid-column:1/-1;text-align:center;padding:2px 0 0"><span style="display:inline-block;font-size:15px;font-weight:800;color:#14181d;background:var(--accent);border-radius:14px;padding:3px 16px;letter-spacing:.04em">${ML}</span></div>`);
+  $("#kpis").insertAdjacentHTML("afterbegin", `<div style="grid-column:1/-1;text-align:center;padding:2px 0 0"><button type="button" id="kpPill" style="font:inherit;display:inline-block;font-size:15px;font-weight:800;color:#14181d;background:var(--accent);border:0;border-radius:14px;padding:3px 16px;letter-spacing:.04em;cursor:pointer">${esc(ML)} ▾</button>${KP.open ? `<div style="display:flex;gap:6px;justify-content:center;margin:8px 0 2px">${[["m","月"],["y","年"],["fy","決算期"]].map(([k,t])=>`<button type="button" data-kpm="${k}" style="font:inherit;font-size:13px;min-height:32px;min-width:64px;border-radius:16px;border:1px solid var(--line);background:${KP.mode===k?"var(--fg)":"transparent"};color:${KP.mode===k?"#14181d":"var(--muted)"};font-weight:700">${t}</button>`).join("")}</div><div style="display:flex;gap:8px;justify-content:center;align-items:center"><button type="button" data-kps="-1" style="font:inherit;font-size:18px;min-width:44px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)">‹</button><button type="button" data-kps="0" style="font:inherit;font-size:12px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 10px">今月に戻す</button><button type="button" data-kps="1" style="font:inherit;font-size:18px;min-width:44px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)">›</button></div>` : ""}</div>`);
   const at = c.at ? new Date(c.at) : null;
   $("#kpis").insertAdjacentHTML("beforeend", `<div style="grid-column:1/-1;font-size:11px;color:var(--muted);text-align:right">${at ? `在庫/売上管理シートの ${at.getMonth()+1}/${at.getDate()} ${at.getHours()}:${String(at.getMinutes()).padStart(2,"0")} 時点の数字` : "前回読み込んだ数字"}（↻で更新）</div>`);
   $("#kpis").hidden = false;
@@ -664,6 +672,13 @@ function oldPdf(){
 }
 document.addEventListener("click", e=>{
   const k = e.target.closest("#kpis a[data-old]"); if(k){ e.preventDefault(); openOld(); return; }
+  if(e.target.closest("#kpPill")){ KP.open = !KP.open; renderKpi(); return; }
+  const km = e.target.closest("[data-kpm]"); if(km){ KP.mode = km.dataset.kpm; if(KP.mode==="y") KP.yy = +KP.ym.slice(0,4); if(KP.mode==="fy") KP.fy = kFyOf(KP.ym); renderKpi(); return; }
+  const ks = e.target.closest("[data-kps]"); if(ks){ const d = +ks.dataset.kps;
+    if(d===0){ KP.mode = "m"; KP.ym = today().slice(0,7); KP.yy = +KP.ym.slice(0,4); KP.fy = kFyOf(KP.ym); }
+    else if(KP.mode==="m"){ KP.ym = kAddM(KP.ym, d); KP.yy = +KP.ym.slice(0,4); KP.fy = kFyOf(KP.ym); }
+    else if(KP.mode==="y") KP.yy += d; else KP.fy = Math.max(1, KP.fy + d);
+    renderKpi(); return; }
   const b = e.target.closest("[data-od]"); if(b){ oldDays = +b.dataset.od; openOld(); return; }
   if(e.target.id==="oldOpenAll" || e.target.id==="oldCloseAll"){ const o = e.target.id==="oldOpenAll"; document.querySelectorAll("#oldbox details").forEach(d=>d.open=o); return; }
   if(e.target.id==="oldXlsx"){ oldXlsx(); return; }
