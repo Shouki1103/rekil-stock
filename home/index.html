@@ -130,7 +130,7 @@ a.app:hover{background:#ffffff10}
 </main>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-09-01";
+const APP_VERSION = "2026-12-11-01";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -201,13 +201,13 @@ function render(){
   }else if(!drag){
     $("#groups").classList.remove("cards");
     if(!gs.some(g=>g.name===HIDDEN)) gs.push({name:HIDDEN, ids:[]});
-    $("#groups").innerHTML = `<button type="button" id="doneEdit" class="donebtn">✓ 並べ替えを終わる</button><p class="hint">アプリを<b>長押しして、そのまま指を動かす</b>と好きな場所へ移動できます（別のグループへも移せます）。左上の「−」で非表示（「使わない」へ）、「使わない」の「＋」でホームに戻せます。右上の「✎」で<b>アプリの名前を変えられます</b>（空にすると元の名前。全端末に反映）。並びはこの端末に保存されます。終わったら上の「✓ 並べ替えを終わる」（または右上の「完了」）を押してください。</p>`
+    $("#groups").innerHTML = `<button type="button" id="doneEdit" class="donebtn">✓ 並べ替えを終わる</button><p class="hint">${matchMedia("(pointer:fine)").matches?"アプリを<b>マウスでつかんで（クリックしたまま）動かす</b>":"アプリを<b>長押しして、そのまま指を動かす</b>"}と好きな場所へ移動できます（別のグループへも移せます）。左上の「−」で非表示（「使わない」へ）、「使わない」の「＋」でホームに戻せます。右上の「✎」で<b>アプリの名前を変えられます</b>（空にすると元の名前。全端末に反映）。並び・非表示は<b>この端末だけ</b>に保存されます（PCで変えてもスマホは変わりません）。終わったら上の「✓ 並べ替えを終わる」（または右上の「完了」）を押してください。</p>`
       + gs.map(g=>`<h3>${esc(g.name)}</h3><div class="grid eg" data-g="${esc(g.name)}">${g.ids.map(id=>{ const a = A[id];
         return `<div class="app et" data-id="${esc(a.id)}">${g.name===HIDDEN?`<button type="button" class="hbtn show" data-show="${esc(a.id)}" aria-label="表示に戻す">＋</button>`:`<button type="button" class="hbtn" data-hide="${esc(a.id)}" aria-label="非表示にする">−</button>`}<button type="button" class="rbtn" data-rn="${esc(a.id)}" aria-label="名前を変える">✎</button>${tileImg(a)}<span class="n"${[...a.name].length>6?` style="font-size:${[...a.name].length>7?10:10.5}px;letter-spacing:-.04em"`:""}>${esc(a.name)}</span></div>`; }).join("")}</div>`).join("")
       + `<div class="ebar"><button id="newGrp" type="button">＋新しいグループ</button><button id="reset" type="button">最初の並びに戻す</button>${isOwner() ? `<button id="ownerOff" type="button">この端末のログインを解除</button>` : `<button id="ownerOn" type="button">代表ログイン</button>`}</div>`;
   }
   if(!isOwner()) editing = false;
-  $("#edit").textContent = !isOwner() ? "🔒" : editing ? "完了" : "並べ替え";
+  $("#edit").textContent = !isOwner() ? "🔒 並べ替え" : editing ? "完了" : "並べ替え・非表示";
   $("#edit").setAttribute("aria-label", isOwner() ? "並べ替え" : "代表ログイン");
   const list = Object.values(items).flat();
   { const n = list.reduce((s,x)=>s+(parseInt(x.v)||1),0); $("#todoTitle").innerHTML = list.length ? `未対応（${n}件）` : "未対応（なし）"; }
