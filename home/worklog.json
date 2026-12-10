@@ -1323,6 +1323,30 @@
    "title": "下見・指値：ID重複の再発防止（毎時の自動修正・重複行はボタンを止める）",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-10",
+   "time": "16:49",
+   "cat": "eBay",
+   "title": "eBay再出品（毎日5件）完了（再出品5件）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-10",
+   "time": "16:49",
+   "cat": "eBay",
+   "title": "eBay関税案内メッセージ 送信済み（1件）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-10",
+   "time": "16:49",
+   "cat": "eBay",
+   "title": "eBayフィードバック依頼 送信済み（2人）",
+   "owner": false,
+   "src": "auto"
   }
  ]
 }
