@@ -317,7 +317,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-10-39";
+const APP_VERSION = "2026-12-10-40";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -352,7 +352,7 @@ const YAMATO_DESTS = [
   {id:"Y_ecotre_kanto", auc:"ecotre", label:"エコトレ【道具】", name:"エコトレ関東出品", zip:"277-0882", addr:"千葉県柏市柏の葉5-4-12 サンケイロジ柏の葉 3F", tel:"050-1707-9176", memo:""},
   {id:"Y_auknet", auc:"auknet", label:"オークネット", name:"オークネットカスタマーセンター", zip:"143-0006", addr:"東京都大田区平和島3丁目3-8 ロジスティクスセンター401", tel:"050-5536-7430", memo:"ヤマトのお届け先コード 4"},
   {id:"Y_mono_brand", auc:"monobank", label:"モノバンク", name:"ものバンクオークション ブランド", zip:"750-0004", addr:"山口県下関市中之町11-7 5F", tel:"083-232-2822", memo:""},
-  {id:"Y_penguin", auc:"penguin", label:"ペンギン", name:"ペンギンオークション出品", zip:"564-0063", addr:"大阪府吹田市江坂町2-6-5 中司ビル1F Recore倉庫", tel:"050-1807-3217", memo:"ヤマトでは建物名のあとに担当者名あり"},
+  {id:"Y_penguin", auc:"penguin", label:"ペンギン", name:"株式会社RECORE ペンギンオークション出荷担当", zip:"564-0063", addr:"大阪府吹田市江坂町2-6-5 中司ビル1F", tel:"050-1807-3217", memo:""},
   {id:"Y_komehyo", auc:"komehyo", label:"コメ兵", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
   {id:"Y_starbuyers", auc:"starbuyers", label:"スターバイヤーズ", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
   {id:"Y_jba", auc:"jba", label:"JBA", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
