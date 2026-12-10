@@ -199,7 +199,9 @@ AUC.push(
   Object.assign({id: "penguin", name: "ペンギン", hp: "ペンギン",
     links: [{url: "https://box-reservation.penguintrade.app/mypage", label: "📦 ペンギンの箱番号を予約する"}]}, NOXL),
   Object.assign({id: "komehyo", name: "コメ兵", hp: "コメ兵"}, NOXL),
-  Object.assign({id: "starbuyers", name: "スターバイヤーズ", hp: "スターバイヤーズ"}, NOXL),
+  Object.assign({}, NOXL, {id: "starbuyers", name: "スターバイヤーズ", hp: "スターバイヤーズ",
+    note: "スターバイヤーズの出品の流れ：①オークションサイトで点数と到着日時を予約（目安の出品日が出る）→②事務局の承認メールが来たら、添付の出品リストかExcelに商品名（簡単でOK）・指値を書いてメールで送る（スタート値は事務局が決める）→③リストの番号と同じ番号のタグを商品に付ける（指値・希望がなければタグ不要。Excelに管理番号を書けば自社タグでも可）→④発送伝票に「委託出品〇月〇週目出品分（バッグ）」のように開催日とカテゴリを必ず書く（送料は自社負担・元日は受付なし）。出品基準：時計・バッグ・ブランドジュエリーは落札見込み3万円以上、アクセサリー小物・アパレル・靴・シルバーは1万円以上。財布・ケース類は「アクセサリー小物」、クロムハーツは服・財布・バッグも「シルバーブランド」（ゴローズ・コディサンダーソンは出品不可）。",
+    links: [{url: "docs/starbuyers_manual.pdf", label: "📄 スターバイヤーズ出品マニュアル（PDF）"}]}),
   Object.assign({id: "jba", name: "JBA", hp: "JBA"}, NOXL),
   Object.assign({id: "revauc", name: "リバオク", hp: "リバオク"}, NOXL),
   Object.assign({id: "trefac", name: "トレファク", hp: "トレファク"}, NOXL)
