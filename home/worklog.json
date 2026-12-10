@@ -1395,6 +1395,14 @@
    "title": "eBay再出品の定期タスクに追加発送国の反映確認（確認できるまで毎日）を追加",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-11",
+   "time": "00:12",
+   "cat": "eBay",
+   "title": "eBay出品シートの配送説明（Delivery time）を全発送国向けの文に修正",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }
