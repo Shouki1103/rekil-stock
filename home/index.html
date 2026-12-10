@@ -132,7 +132,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-11-04";
+const APP_VERSION = "2026-12-11-05";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -612,7 +612,7 @@ function renderKpi(){
   const sale = sold.reduce((s,r)=>s+(+r[8]||0),0), pf = sold.reduce((s,r)=>s+(+r[11]||0),0), buy = rows.filter(r=>String(r[4]||"").slice(0,7)===ym).reduce((s,r)=>s+(+r[2]||0),0);
   const old = inv.filter(r=>{ const d = Date.parse(r[4]); return d && (t0-d)/864e5 >= 180; }).length;
   const man = v => Math.round(v).toLocaleString();   /* 売上・粗利・仕入とも同じ表示（例 1,710,000円）2026-12-11 代表 */
-  $("#kpis").innerHTML = [["今月の売上", man(sale)+"円"],["今月の粗利", man(pf)+"円", pf<0],["今月の仕入", man(buy)+"円"],["今月の販売", sold.length+"点"],["在庫（出品中）", inv.length.toLocaleString()+"点"],["滞留180日超", old+"点", old>0]]
+  $("#kpis").innerHTML = [["今月の売上", man(sale)+"円"],["今月の粗利", man(pf)+"円", pf<0],["今月の仕入", man(buy)+"円"],["今月の仕入/販売", rows.filter(r=>String(r[4]||"").slice(0,7)===ym).length+"点/"+sold.length+"点"],["在庫（出品中）", inv.length.toLocaleString()+"点"],["滞留180日超", old+"点", old>0]]
     .map(([l,v,n])=>`<a href="../dash/"${l.startsWith("滞留")?' data-old="1"':""}><span>${l}</span><b class="${n?"neg":""}">${v}</b></a>`).join("");
   const at = c.at ? new Date(c.at) : null;
   $("#kpis").insertAdjacentHTML("beforeend", `<div style="grid-column:1/-1;font-size:11px;color:var(--muted);text-align:right">${at ? `在庫/売上管理シートの ${at.getMonth()+1}/${at.getDate()} ${at.getHours()}:${String(at.getMinutes()).padStart(2,"0")} 時点の数字` : "前回読み込んだ数字"}（↻で更新）</div>`);
