@@ -133,7 +133,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-12-2";
+const APP_VERSION = "2026-12-12-3";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -619,14 +619,14 @@ function kLabel(){ return KP.mode==="m" ? `${KP.ym.slice(2,4)}年${+KP.ym.slice(
 const SK_API = "https://script.google.com/macros/s/AKfycbwPEnxv2qxf7SGJ54_wfUQzZMecvQfv0EMmmatYxsqfmzIg1Utms_VCCayMEOSlZkWECA/exec";
 function loanTile(){
   if(!isOwner()) return "";
-  let s = null; try{ s = (JSON.parse(localStorage.getItem("rekil-shikin-cache")||"null")||{}).settings; }catch(_){}
+  let s = LOAN; if(!s){ try{ s = JSON.parse(localStorage.getItem("rekil-loan")||"null") || (JSON.parse(localStorage.getItem("rekil-shikin-cache")||"null")||{}).settings; }catch(_){} }
   const v = s && s.yakuinKariire;
   /* まだ読めていない端末（資金繰りの暗証番号が未入力）でも枠は出し、タップで暗証番号を入れて表示する（2026-12-12 代表「アプリに配置されてない」） */
   if(v===undefined || v===null || v==="") return `<a href="#" data-loan="1"><span>役員借入金</span><b style="font-size:13px">${loanBusy ? "読み込み中…" : "タップで表示"}</b></a>`;
   let at = ""; if(s.yakuinKariireAt){ const d = new Date(s.yakuinKariireAt); if(!isNaN(d)){ const j = new Date(d.getTime()+9*3600e3); at = `${j.getUTCMonth()+1}/${j.getUTCDate()}`; } }
   return `<a href="../shikin/"><span>役員借入金${at?`<small style="font-size:10px;margin-left:3px">${at}時点</small>`:""}</span><b>${Math.round(+v).toLocaleString()}円</b></a>`;
 }
-let loanBusy = false;
+let loanBusy = false, LOAN = null;   /* 端末の保存容量がいっぱいでも表示できるよう、読めた値はまずメモリに持つ（2026-12-12） */
 async function loadLoan(ask){ if(!isOwner()) return;
   let p = ""; try{ p = localStorage.getItem("rekil-bank-pass")||""; }catch(_){}
   const tries = p ? [p] : []; if(!p){ try{ const k = localStorage.getItem("rekil-kyuyo-pass"); if(k) tries.push(k); }catch(_){} }
@@ -634,9 +634,14 @@ async function loadLoan(ask){ if(!isOwner()) return;
   if(!tries.length) return;
   loanBusy = true; renderKpi();
   try{ for(const t of tries){ const r = await fetch(SK_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"list", pass:t})}); const j = await r.json();
-      if(j.ok && j.data){ localStorage.setItem("rekil-shikin-cache", JSON.stringify(j.data)); if(t !== p) localStorage.setItem("rekil-bank-pass", t); loanBusy = false; renderKpi(); return; } }
+      if(j.ok && j.data){ const st = j.data.settings || {}; LOAN = {yakuinKariire: st.yakuinKariire, yakuinKariireAt: st.yakuinKariireAt};
+        /* 資金繰りの全データではなく、役員借入金の2項目だけを小さく保存（在庫の保存分で容量がいっぱいの端末で失敗していたため） */
+        try{ localStorage.setItem("rekil-loan", JSON.stringify(LOAN)); }catch(_){}
+        try{ if(t !== p) localStorage.setItem("rekil-bank-pass", t); }catch(_){}
+        loanBusy = false; renderKpi(); return; }
+      if(j.error && j.error !== "passcode") throw new Error(j.error); }
     if(ask) alert("暗証番号が違います");
-  }catch(_){ if(ask) alert("読み込めませんでした（電波を確認してください）"); }
+  }catch(e){ if(ask) alert("読み込めませんでした（" + (e && e.message && !/fetch|network|Load failed/i.test(e.message) ? e.message : "電波を確認してください") + "）"); }
   loanBusy = false; renderKpi(); }
 function renderKpi(){
   let c = null; try{ c = JSON.parse(localStorage.getItem("rekil-zaiko-cache")||"null"); }catch(_){}
