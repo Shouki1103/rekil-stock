@@ -219,7 +219,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec";
-const APP_VERSION = "2026-12-11-nodeal";
+const APP_VERSION = "2026-12-11-fast";
 const CACHE = "uriage-data";
 const ST = {todo:"俊輔の入力待ち", ask:"祥貴の確認待ち", done:"済み"};
 let tasks = [];
@@ -292,6 +292,9 @@ async function addLst(files){
 class ApiError extends Error{ constructor(c){ super(c); this.code = c; } }
 function keep(){ try{ localStorage.setItem(CACHE, JSON.stringify({tasks})); }catch(_){} }
 function sync(){ const el=$("#sync"); if(el) el.textContent = (!API_URL?"未設定":busy?"保存中…":online?"接続済み":"未接続")+"  ver "+APP_VERSION.slice(5); }
+/* 押した操作は送信が終わるまで画面に残す（裏の読み込みで元に戻って見えないように。2026-12-11 代表「押してすぐ反映」） */
+const pend = {};
+function applyPend(){ for(const id in pend){ const i=tasks.findIndex(x=>x.id===id); if(i>=0) Object.assign(tasks[i], pend[id]); } }
 async function api(action, params={}){
   if(!API_URL) throw new ApiError("no_api");
   busy++; sync();
@@ -301,7 +304,7 @@ async function api(action, params={}){
     catch(_){ throw new ApiError("network"); }
     let j; try{ j = await res.json(); }catch(_){ throw new ApiError("bad_response"); }
     if(!j.ok){ if(j.error==="passcode") showLock(); throw new ApiError(j.error||"error"); }
-    if(j.data){ tasks = addMonthly(j.data.tasks||[]); keep(); draw(); }
+    if(j.data){ tasks = addMonthly(j.data.tasks||[]); applyPend(); keep(); draw(); }
     online = true; return j.result;
   }finally{ busy--; sync(); }
 }
@@ -367,6 +370,7 @@ const when = ms => ms ? new Date(ms).toLocaleString("ja-JP",{month:"numeric",day
 function card(t){
   const tags = [];
   if(t.kind!==MONTHLY && t.checkResult==="一致" && String(t.slipCount)==="0") tags.push(`<span class="tag ok">取引商品なし（全部引き）</span>`);
+  else if(t.checkResult==="照合中") tags.push(`<span class="tag">照合中…</span>`);
   else if(t.checkResult) tags.push(`<span class="tag ${t.checkResult==="一致"?"ok":"ng"}">照合${esc(t.checkResult)}${t.slipCount!==""&&t.slipCount!=null?` ${t.slipCount}点 ${yen(t.slipAmount)}`:""}</span>`);
   if(t.status!==ST.done){ const a = t.status===ST.ask ? Math.round((Date.now()-(t.askedAt||Date.now()))/864e5) : ago(dueOf(t))-(t.kind===MONTHLY?0:3);
     if(a>=3) tags.push(`<span class="tag late">${a}日経過</span>`); }
@@ -629,30 +633,45 @@ function openTask(t, lastCheck){
     const skip = to==="done" && noChk(t);   // メルカリ・ヤフオク・eBayは照合なしで済み
     if((to==="check"||(to==="done"&&!skip)) && (slipCount===""||slipAmount==="")){ toast("売上伝票の点数と金額を入れてください"); $(slipCount===""?"#sc":"#sa").focus(); return; }
     const status = to==="memo"||to==="check" ? t.status : to==="back" ? ST.todo : ST[to];
-    const btns=[...document.querySelectorAll(".btns .btn")]; btns.forEach(b=>b.disabled=true); e.target.textContent= to==="check"||(to==="done"&&!skip) ? "照合中…" : "保存中…";
     const base = {id:t.id, kind:t.kind, date:t.date, site:t.site, unknown, reply};
-    try{
-      if(to==="check"||(to==="done"&&!skip)){
-        let r;
-        try{ r = t.kind===MONTHLY ? await checkMonthly(t, slipCount, slipAmount) : await api("check", {task:Object.assign({}, base, {slipCount, slipAmount})}); }
-        catch(err){ if(err.code==="unknown_action") throw new ApiError("old_backend"); throw err; }
-        if(!r.ok || to==="check"){ openTask(tasks.find(x=>x.id===t.id)||keepT, r); toast(r.ok?"一致しました":noDeal?"管理シートにこの開催の売上が入っています。確認してください":"合っていません"); return; }
-      }
-      /* ここからは画面を先に更新して閉じ、保存は裏で送る（混み合いは最大3回まで自動で送り直す） */
-      const payload = {task:Object.assign({}, base, {status}, t.kind===MONTHLY && slipCount!=="" ? {slipCount, slipAmount} : {})};
-      const prevTasks = JSON.parse(JSON.stringify(tasks));
-      const ti = tasks.findIndex(x=>x.id===t.id); if(ti>=0){ Object.assign(tasks[ti], {unknown, reply, status}, slipCount!==""?{slipCount, slipAmount}:{}); keep(); draw(); }
-      closeSheet();
-      (async ()=>{ for(let i=0;;i++){ try{ await api("save", payload); return; }
-        catch(err){ if(i>=2 || ["network","passcode","not_checked","old_backend"].includes(err.code)){ tasks = prevTasks; keep(); draw();
-          toast(err.code==="network" ? "通信できず保存できませんでした。電波を確認してもう一度お願いします" : `保存できませんでした（${err.code||"error"}）。もう一度お願いします`); return; }
-          await new Promise(r=>setTimeout(r, 1200*(i+1))); } } })();
-      toast(to==="ask" ? "祥貴へ渡しました（メールでお知らせしました）" : to==="done" ? (skip ? "済みにしました" : noDeal ? "取引商品なしで済みにしました（照合済み）" : "一致したので済みにしました") : to==="todo" ? "入力待ちに戻しました" : to==="back" ? "俊輔に戻しました（メールでお知らせしました）" : "保存しました");
-    }catch(err){ openTask(keepT, lastCheck);
-      toast(err.code==="network" ? "通信できず保存できませんでした。もう一度押してください"
-        : err.code==="old_backend" ? "データ側（Apps Script）の更新がまだです。更新すると照合できます"
-        : err.code==="not_checked" ? "照合が一致していないので済みにできません"
-        : `保存できませんでした（${err.code||"error"}）`); }
+    const later = ms => new Promise(r=>setTimeout(r, ms));
+    const doCheck = async ()=>{ for(let i=0;;i++){ try{ return t.kind===MONTHLY ? await checkMonthly(t, slipCount, slipAmount) : await api("check", {task:Object.assign({}, base, {slipCount, slipAmount})}); }
+      catch(err){ if(err.code==="unknown_action") throw new ApiError("old_backend"); if(i>=2 || ["network","passcode"].includes(err.code)) throw err; await later(1200*(i+1)); } } };
+    const doSave = async payload=>{ for(let i=0;;i++){ try{ return await api("save", payload); }
+      catch(err){ if(i>=2 || ["network","passcode","not_checked","old_backend"].includes(err.code)) throw err; await later(1200*(i+1)); } } };
+    const errText = err => err.code==="network" ? "通信できず保存できませんでした。電波を確認してもう一度お願いします"
+      : err.code==="old_backend" ? "データ側（Apps Script）の更新がまだです。更新すると照合できます"
+      : err.code==="not_checked" ? "照合が一致していないので済みにできませんでした"
+      : `保存できませんでした（${err.code||"error"}）。もう一度お願いします`;
+    const payload = {task:Object.assign({}, base, {status}, t.kind===MONTHLY && slipCount!=="" ? {slipCount, slipAmount} : {})};
+    const prevTask = JSON.parse(JSON.stringify(tasks.find(x=>x.id===t.id)||t));
+    const back = r=>{ delete pend[t.id]; const i=tasks.findIndex(x=>x.id===t.id);
+      if(i>=0) Object.assign(tasks[i], {status:prevTask.status, doneAt:prevTask.doneAt||0, unknown, reply, slipCount, slipAmount, checkResult:"不一致", sheetCount:r.sheetCount, sheetAmount:r.sheetAmount}); keep(); draw(); };
+
+    /* 照合だけする：結果を見るための操作なので、その場で待つ */
+    if(to==="check"){
+      const btns=[...document.querySelectorAll(".btns .btn")]; btns.forEach(b=>b.disabled=true); e.target.textContent="照合中…";
+      try{ const r = await doCheck(); openTask(tasks.find(x=>x.id===t.id)||keepT, r); toast(r.ok?"一致しました":"合っていません"); }
+      catch(err){ openTask(keepT, lastCheck); toast(errText(err)); }
+      return;
+    }
+
+    /* それ以外（照合して済みにする も含む）：押した瞬間に画面へ反映して閉じ、照合・保存は裏で行う */
+    const withCheck = to==="done" && !skip;
+    pend[t.id] = Object.assign({unknown, reply, status}, slipCount!==""?{slipCount, slipAmount}:{}, withCheck?{checkResult:"照合中"}:{}, to==="done"?{doneAt:Date.now()}:{});
+    applyPend(); keep(); draw(); closeSheet();
+    toast(to==="ask" ? "祥貴へ渡しました（メールでお知らせしました）" : to==="done" ? (skip ? "済みにしました" : noDeal ? "取引商品なしで済みにしました（裏で照合中）" : "済みにしました（裏で照合中）") : to==="todo" ? "入力待ちに戻しました" : to==="back" ? "俊輔に戻しました（メールでお知らせしました）" : "保存しました");
+    (async ()=>{
+      try{
+        if(withCheck){
+          const r = await doCheck();
+          if(!r.ok){ back(r); toast(noDeal ? "⚠ 管理シートにこの開催の売上が入っていました。入力待ちに戻しました" : "⚠ 照合が合わなかったので入力待ちに戻しました（タップで確認）");
+            if(!$("#sheet-root").innerHTML) openTask(tasks.find(x=>x.id===t.id)||keepT, r); return; }
+          pend[t.id].checkResult = "一致"; applyPend(); keep(); draw();
+        }
+        await doSave(payload); delete pend[t.id]; applyPend(); keep(); draw();
+      }catch(err){ delete pend[t.id]; const i=tasks.findIndex(x=>x.id===t.id); if(i>=0) tasks[i]=prevTask; keep(); draw(); toast(errText(err)); }
+    })();
   });
 }
 

@@ -254,7 +254,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-11-fast";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -383,17 +383,27 @@ $("f").addEventListener("submit",async e=>{
     const first=miss.length?fieldWrap(miss[0]):fieldWrap("photo");if(first){first.scrollIntoView({behavior:"smooth",block:"center"});}
     toast("未入力が"+names.length+"項目あります（赤枠）");return;
   }
-  $("saveReq").disabled=true;msg("保存中…");
-  try{
-    const f=$("photo").files[0];const photoData=f?await toDataUrl(f):undefined;
-    await api("saveRequest",{rec:o,photoData});
-    msg(drafted?"「"+o.code+"」を修正待ちにしました。作成済みの下書きをこの内容で直します。":"「"+o.code+"」を保存しました。続けて次の商品を入力できます。","ok");
-    FIELDS.forEach(k=>$(k).value="");$("rank").value="B";$("presetSel").value="";$("photo").value="";$("photoPrev").hidden=true;
-    document.querySelectorAll(".inch").forEach(s=>s.textContent="");document.querySelectorAll(".pick").forEach(p=>p.setAttribute("aria-pressed","false"));
-    try{localStorage.removeItem("irai-draft");}catch(e){}
-    window.scrollTo({top:0});
-  }catch(err){msg("保存できませんでした。"+errText(err),"err");}
-  $("saveReq").disabled=false;
+  /* 押した瞬間にフォームを空けて一覧へ反映し、送信は裏で（失敗は最大3回まで送り直し、だめならフォームに戻す。2026-12-11 代表「押してすぐ反映」） */
+  const f=$("photo").files[0];
+  const optimistic={id,data:Object.assign({},prev?prev.data:{},o,{id,status:drafted?"revise":(prev?prev.data.status:"pending")},prev?{}:{createdAt:new Date().toISOString()})};
+  const bak=requests;requests=[optimistic,...requests.filter(r=>r.id!==id)];render();
+  msg(drafted?"「"+o.code+"」を修正待ちにしました。作成済みの下書きをこの内容で直します。":"「"+o.code+"」を保存しました。続けて次の商品を入力できます。","ok");
+  FIELDS.forEach(k=>$(k).value="");$("rank").value="B";$("presetSel").value="";$("photo").value="";$("photoPrev").hidden=true;
+  document.querySelectorAll(".inch").forEach(s=>s.textContent="");document.querySelectorAll(".pick").forEach(p=>p.setAttribute("aria-pressed","false"));
+  try{localStorage.removeItem("irai-draft");}catch(e){}
+  window.scrollTo({top:0});
+  (async()=>{
+    try{
+      const photoData=f?await toDataUrl(f):undefined;
+      for(let i=0;;i++){try{await api("saveRequest",{rec:o,photoData});break;}
+        catch(err){if(i>=2||["network","passcode","passcode_not_set","no_api"].includes(err.code))throw err;await new Promise(r=>setTimeout(r,1200*(i+1)));}}
+    }catch(err){
+      requests=bak;render();
+      fill(o);try{localStorage.setItem("irai-draft",JSON.stringify(o));}catch(e){}
+      if(f){try{const dt=new DataTransfer();dt.items.add(f);$("photo").files=dt.files;$("photo").dispatchEvent(new Event("change"));}catch(e){}}
+      msg("「"+(o.code||"")+"」を保存できませんでした。入力を戻したので、もう一度「保存」を押してください。"+errText(err),"err");toast("保存できませんでした");
+    }
+  })();
 });
 
 /* ---------- 一覧の表示 ---------- */
