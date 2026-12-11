@@ -142,6 +142,20 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .undo{width:max-content}.undo span{flex:1;min-width:0}.undo .btn{white-space:nowrap;flex:none}
 .feebox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}.feebox .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
 details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0;background:var(--card)}details.fee summary{cursor:pointer;line-height:1.5}details.fee summary span{color:var(--sub);font-size:13px}details.fee ul{margin:6px 0 4px 18px;padding:0;font-size:13px;line-height:1.6}details.fee a{color:var(--acc)}.fsure{font-style:normal;font-size:11px;background:#5a4512;color:#ffd77a;border-radius:6px;padding:1px 6px}
+#rs{position:fixed;inset:0;z-index:31;background:var(--bg);overflow:auto;padding:calc(10px + env(safe-area-inset-top,0px)) 10px 40px}
+.rsum{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 6px}.rsum>div{flex:1;min-width:72px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 8px;display:flex;flex-direction:column;line-height:1.3}.rsum b{font-size:18px}.rsum small{font-size:11px;color:var(--sub)}.rsum .g b{color:var(--done)}.rsum .w b{color:var(--warn)}.rsum .r b{color:var(--danger)}
+.rsi{display:flex;gap:8px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:8px;margin-bottom:6px}.rsi.sold{border-left-color:var(--done)}.rsi.back{border-left-color:var(--warn)}.rsi.relist{border-left-color:#6aa9ff}.rsi.got{background:#17271e;border-color:#2c5a3e;border-left-color:var(--done)}
+.rph{flex:none;width:52px;height:52px;border-radius:8px;background:var(--field);display:flex;align-items:center;justify-content:center;overflow:hidden;color:var(--sub)}.rph img{width:100%;height:100%;object-fit:cover}
+.rsb{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.35}.rsb>span{font-size:14px;word-break:break-all}.rsb small{font-size:11.5px;color:var(--sub)}
+.rsbt{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}.rb{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:8px;padding:7px 12px;font-size:14px;cursor:pointer}.rb.sold.on{background:var(--done);border-color:var(--done);color:#111;font-weight:700}.rb.back.on{background:var(--warn);border-color:var(--warn);color:#111;font-weight:700}.rb.relist.on{background:#6aa9ff;border-color:#6aa9ff;color:#111;font-weight:700}
+.rsbt input,.rsl input{width:120px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font-size:16px}
+.rck{flex:none;display:flex!important;flex-direction:column;align-items:center;gap:2px;margin:0!important;font-size:11px!important;color:var(--sub);cursor:pointer}.rck input{width:26px;height:26px;accent-color:var(--done)}.got .rck span{color:var(--done);font-weight:700}
+.rscnt{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-bottom:8px}.rscnt label{display:flex!important;align-items:center;gap:6px;margin:0!important;font-weight:700}.rscnt input{width:80px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font-size:18px;text-align:center}.rscnt span{font-size:13px;color:var(--sub)}
+.rsok{background:var(--done);color:#0c2416;border-radius:12px;padding:12px;text-align:center;font-size:26px;font-weight:900;margin:6px 0 10px}.rsok small{display:block;font-size:13px;font-weight:600}
+.rsng{background:#3a1d1b;border:1px solid #7a3a35;color:#ffc9c4;border-radius:10px;padding:10px;font-size:13px;line-height:1.6;margin:6px 0 10px}
+.rsd{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:10px}.rsd summary{cursor:pointer;font-weight:700}.rsl{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}.rsl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mlb{display:flex;flex-wrap:wrap;gap:6px}.btn.ml{border-color:#e64a4a;color:#ff8a80;font-weight:700;text-decoration:none}
+.pill.henso{background:#e0884a}.pill.okd{background:var(--done)}.card.henso{border-left-color:#e0884a}
 </style>
 </head>
 <body>
@@ -154,6 +168,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
     <div class="tab" data-f="draft"><b id="cDraft">0</b>作成中</div>
     <div class="tab" data-f="sashine"><b id="cSashine">0</b>指値待ち</div>
     <div class="tab" data-f="done"><b id="cDone">0</b>登録済み</div>
+    <div class="tab" data-f="henso"><b id="cHenso">0</b>返送待ち</div>
     <div class="tab" data-f="all"><b id="cAll">0</b>すべて</div>
     <div class="tab del" data-f="deleted"><b id="cDel">0</b>削除済み</div>
   </div>
@@ -209,6 +224,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
   <div data-f="acc"><label id="iAccL">付属品（「箱/保存袋」のように）</label><input id="iAcc" autocomplete="off"></div>
   <div data-f="comment"><label>セールスコメント（追加の記載事項があれば）</label><textarea id="iCmt" rows="2" autocomplete="off"></textarea></div>
   <div data-f="damage"><label>ダメージ・備考</label><input id="iDmg" autocomplete="off" placeholder="角スレ 破れ 金具不良 など"></div>
+  <label>メルカリのリンク（メルカリに出品中の商品なら貼り付け。戻ってきたらすぐ再出品できます）</label><div class="two"><div><input id="iMl" autocomplete="off" inputmode="url" placeholder="https://jp.mercari.com/item/m12345678901"></div><div style="flex:none"><a class="btn" id="iMlGo" target="_blank" rel="noopener" style="display:inline-block;padding:10px 12px;text-decoration:none">開く</a></div></div>
   <div data-f="hold"><label>保留交渉</label><select id="iHold"><option>可</option><option>否</option></select></div>
   <label class="chk" data-f="betten"><input type="checkbox" id="iBet"><span id="iBetL">別展を希望する</span></label>
   <div class="foot">
@@ -302,6 +318,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 </div></div>
 <div id="pv" hidden></div>
 <div id="tb" hidden></div>
+<div id="rs" hidden></div>
 <div id="accPick" hidden></div>
 <div id="lock" hidden><form id="lockForm">
   <h1>ReKiL 出品データ</h1>
@@ -317,7 +334,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-11-01";
+const APP_VERSION = "2026-12-11-02";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -428,13 +445,13 @@ function render(){
   setSync();
   if(agEditing()){ agPending = true; return; }
   const c = {draft: 0, sashine: 0, done: 0}; RL().forEach(l => c[stOf(l)]++);
-  $("cDraft").textContent = c.draft; $("cSashine").textContent = c.sashine; $("cDone").textContent = c.done; $("cAll").textContent = RL().length; $("cDel").textContent = RD().length;
+  $("cDraft").textContent = c.draft; $("cSashine").textContent = c.sashine; $("cDone").textContent = c.done; $("cAll").textContent = RL().length; $("cDel").textContent = RD().length; $("cHenso").textContent = RL().filter(isHenso).length;
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.f === filter));
   if(cur) return renderDetail();
   $("hTitle").textContent = "出品データ"; $("backBtn").hidden = true; $("tabs").hidden = false; $("flt").hidden = false; drawFlt(); $("fab").textContent = "＋ 新しい出品リスト";
   const q = $("fQ").value.trim().normalize("NFKC").toUpperCase();
-  const ls = (filter === "deleted" ? RD() : RL()).filter(l => (filter === "all" || filter === "deleted" || stOf(l) === filter) && (!F.y || String(l.date || "").slice(0,4) === F.y) && (!F.m || String(l.date || "").slice(5,7) === F.m) && (!F.a || l.auction === F.a)
-      && (!q || JSON.stringify([l.memo, l.boxes, (l.items || []).map(i => [i.brand, i.name, i.model, i.kanri])]).normalize("NFKC").toUpperCase().includes(q)))
+  const ls = (filter === "deleted" ? RD() : RL()).filter(l => (filter === "all" || filter === "deleted" || (filter === "henso" ? isHenso(l) : stOf(l) === filter)) && (!F.y || String(l.date || "").slice(0,4) === F.y) && (!F.m || String(l.date || "").slice(5,7) === F.m) && (!F.a || l.auction === F.a)
+      && (!q || JSON.stringify([l.memo, l.boxes, (l.items || []).map(i => [i.brand, i.name, i.model, i.kanri, i.mlink])]).normalize("NFKC").toUpperCase().includes(q)))
     .sort((a, b) => (a.status === "done") - (b.status === "done") || (filter === "done" ? String(b.date).localeCompare(a.date) : String(a.date || "9").localeCompare(b.date || "9")));
   const fOn = F.y || F.m || F.a || q;
   const head = ls.length ? `<div class="sumline">${fOn ? "絞り込み中：" : ""}${ls.length}リスト・${ls.reduce((x, l) => x + (l.items || []).length, 0)}点・指値合計 ${yen(ls.reduce((x, l) => x + sumOf(l), 0))}円${fOn ? `　<a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : ""}</div>` : "";
@@ -443,10 +460,11 @@ function render(){
     if(l.status === "deleted") return `<div class="card gone"><div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill gone">削除済み${l.delAt ? " " + esc(l.delAt.slice(5).replace("-", "/")) : ""}</span></div>
       <div class="meta">${n}点・指値合計 ${yen(sumOf(l))}円${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}</div>
       <div class="acts" style="margin-top:8px"><button class="btn" data-lrest="${esc(l.id)}">↩ 元に戻す</button><button class="btn del" data-lpurge="${esc(l.id)}">完全に削除</button></div></div>`;
-    return `<div class="card ${st}" data-open="${esc(l.id)}">
-      <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${st}">${l.status === "toroku" ? "オークネット登録待ち" : ST_NAME[st]}</span><button class="ldel" data-ldel="${esc(l.id)}" aria-label="この出品リストを削除">🗑</button></div>
-      <div class="meta">${dueTxt(l) ? dueTxt(l) + "<br>" : ""}${n}点・指値合計 ${yen(sumOf(l))}円${(l.relist || []).length ? `・再出品 ${l.relist.length}回` : ""}${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>Excel出力 ${esc(l.outAt)}` : ""}${l.finAt ? `　登録済み ${esc(l.finAt)}` : ""}</div></div>`; }).join("")
-    : `<div class="empty">${fOn ? `条件に合うリストがありません<br><a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : filter === "deleted" ? "削除済みのリストはありません" : filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`);
+    const hs = isHenso(l), rl = resLine(l);
+    return `<div class="card ${hs ? "henso" : st}" data-open="${esc(l.id)}">
+      <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${hs ? "henso" : l.okAt ? "okd" : st}">${l.status === "toroku" ? "オークネット登録待ち" : hs ? "返送待ち" : l.okAt ? "返送OK" : ST_NAME[st]}</span><button class="ldel" data-ldel="${esc(l.id)}" aria-label="この出品リストを削除">🗑</button></div>
+      <div class="meta">${dueTxt(l) ? dueTxt(l) + "<br>" : ""}${n}点・指値合計 ${yen(sumOf(l))}円${(l.relist || []).length ? `・再出品 ${l.relist.length}回` : ""}${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>Excel出力 ${esc(l.outAt)}` : ""}${l.finAt ? `　登録済み ${esc(l.finAt)}` : ""}${rl ? `<br><b style="color:${l.okAt ? "var(--done)" : "#e0884a"}">${esc(rl)}</b>` : ""}</div></div>`; }).join("")
+    : `<div class="empty">${fOn ? `条件に合うリストがありません<br><a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : filter === "deleted" ? "削除済みのリストはありません" : filter === "henso" ? "返送待ちのリストはありません。<br>登録済みのリストを開いて「オークション結果・返送チェック」から、結果を入れて返送待ちに入れます。" : filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`);
 }
 /* ---- 写真（商品ごとに1枚。売上入力のときに見分けるため。オークションには登録しない） ---- */
 const thumbUrl = id => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w400`;
@@ -541,7 +559,8 @@ function aucGrid(L){
       <label>管理番号<input data-k="kanri" value="${v(it, "kanri")}" autocomplete="off"></label>
       <label class="w">商品名（自分で考えた名前）<input data-k="name" value="${v(it, "name")}" autocomplete="off"><span class="zen">${it.name ? "オークネットには全角で：" + esc(toZen(it.name)) : "オークネットには全角に直して登録します"}</span></label>
       <div class="w agaccw">${accHtml(it)}</div>
-      <label class="w">セールスコメント（追加の記載事項）<textarea data-k="comment" rows="2">${v(it, "comment")}</textarea></label></div></div>`; };
+      <label class="w">セールスコメント（追加の記載事項）<textarea data-k="comment" rows="2">${v(it, "comment")}</textarea></label>
+      <label class="w">メルカリのリンク（メルカリに出品中なら。戻ってきたらすぐ再出品）<input data-k="mlink" value="${v(it, "mlink")}" inputmode="url" placeholder="https://jp.mercari.com/item/m…" autocomplete="off"></label></div></div>`; };
   const hn = (cfg().hideMakers || []).length;
   return `<div class="acts" style="margin:6px 0"><button class="btn sm" data-amk>メーカー一覧（使わないメーカーを外す）</button><span class="hint" style="margin:0;align-self:center">${hn ? `${hn}件を非表示中` : ""}</span></div>` + its.map(row).join("") + `<button class="btn main" data-aadd style="width:100%;margin:10px 0 90px;padding:14px">＋ No.${its.length + 1} を追加</button>`;
 }
@@ -605,8 +624,9 @@ $("main").addEventListener("click", e => { const ao = e.target.closest("[data-ao
 
 /* ---- 表で入力（Excelの雛形と同じ並びの表。入れたそばからアプリに保存され、ここからExcelも作れる） ---- */
 const TCOL = {brand:["ブランド名",150], name:["品名",220], model:["型番",110], rank:["商品状態",120], line:["ライン",110], color:["カラー",90], material:["素材",160], serial:["シリアル",100],
-  acc:["付属品",130], damage:["ダメージ・備考",160], price:["指値",110], kanri:["管理番号",100], hold:["保留交渉",70], betten:["別展示",60]};
-function tCols(a){ if(a.tableOrder) return a.tableOrder; const f = new Set(a.fields); const order = ["brand","name","model","line","color","material","serial","rank","acc","damage","price","hold","betten","kanri"];  /* 管理番号は全オークションで表の一番右（自社管理用。代表の指示 2026-12-09） */
+  acc:["付属品",130], damage:["ダメージ・備考",160], price:["指値",110], kanri:["管理番号",100], mlink:["メルカリのリンク",220], hold:["保留交渉",70], betten:["別展示",60]};
+function tCols(a){ return tCols0(a).filter(k => k !== "mlink").concat(["mlink"]); }  /* メルカリのリンクは表だけの欄（Excelには出さない。全オークション共通 2026-12-11） */
+function tCols0(a){ if(a.tableOrder) return a.tableOrder; const f = new Set(a.fields); const order = ["brand","name","model","line","color","material","serial","rank","acc","damage","price","hold","betten","kanri"];  /* 管理番号は全オークションで表の一番右（自社管理用。代表の指示 2026-12-09） */
   const hide = new Set(a.tableHide || []);
   return order.filter(k => !hide.has(k) && (["brand","name","price"].includes(k) || f.has(k))); }
 function tRows(L){ const a = aOf(L.auction), its = L.items || [];
@@ -626,6 +646,7 @@ function tCell(a, k, it){ const v = esc(it[k] ?? "");
   /* 付属品：▼は付けず、欄のどこをタップしても選べる。「タップで選択」は欠けずに全部見えるように（全オークション共通） */
   if(k === "acc") return `<div class="tacc" data-accpick><input data-tk="acc" value="${v}" autocomplete="off" placeholder="タップで選択" readonly></div>`;
   if(k === "brand" && a.brandList){ const [jp, en] = brShow(a, it.brand); return `<div class="tbr" data-brpick><input type="hidden" data-tk="brand" value="${v}"><span class="tbrj">${jp ? esc(jp) : `<span class="tbrph">タップで選択</span>`}</span>${en ? `<span class="tbre">${esc(en)}</span>` : ""}</div>`; }
+  if(k === "mlink") return `<input data-tk="mlink" value="${v}" inputmode="url" placeholder="メルカリの商品URL" autocomplete="off">`;
   if(k === "price") return `<input data-tk="price" data-money value="${it.price ? yen(pnum(it.price)) + "円" : ""}" inputmode="numeric" autocomplete="off">`;
   return `<input data-tk="${k}" value="${v}" autocomplete="off">`; }
 /* 付属品の候補（タップで付け外し。「箱/保存袋」の形で入る） */
@@ -787,7 +808,9 @@ function renderDetail(){
     <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="table">表で入力・Excel</button><button class="btn" data-act="out">Excelを出力</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button>${a.aucnet ? "" : `<button class="btn" data-act="bulk">まとめて追加</button>`}
       <button class="btn" data-act="edit">リストの設定</button><button class="btn" data-act="copy">別のオークションにコピー</button>
       ${L.status === "done" ? `<button class="btn" data-act="reopen">作成中に戻す</button>` : ""}<button class="btn del" data-act="del">削除</button></div>
-    ${L.status !== "done" ? `<div class="acts"><button class="btn" data-act="fin" style="flex:1;border-color:var(--done);color:var(--done);font-weight:700">✓ 登録済みにする（業者への登録まで完了）</button></div>${L.outAt ? `<p class="hint">Excel出力：${esc(L.outAt)}</p>` : ""}` : `<div class="okbox">登録済み${L.finAt ? `（${esc(L.finAt)}）` : ""}${L.outAt ? `　Excel出力：${esc(L.outAt)}` : ""}${L.hpAt ? "" : `<br>オークション出品一覧にまだ載っていません　<button class="btn sm" data-act="hp">載せる</button>`}</div>`}
+    ${L.status !== "done" ? `<div class="acts"><button class="btn" data-act="fin" style="flex:1;border-color:var(--done);color:var(--done);font-weight:700">✓ 登録済みにする（業者への登録まで完了）</button></div>${L.outAt ? `<p class="hint">Excel出力：${esc(L.outAt)}</p>` : ""}` : `<div class="okbox">登録済み${L.finAt ? `（${esc(L.finAt)}）` : ""}${L.outAt ? `　Excel出力：${esc(L.outAt)}` : ""}${L.hpAt ? "" : `<br>オークション出品一覧にまだ載っていません　<button class="btn sm" data-act="hp">載せる</button>`}</div>
+      ${resLine(L) ? `<div class="okbox" style="${L.okAt ? "" : "background:#2e2014;border-color:#7a4f2a;color:#ffd9b8"}">${esc(resLine(L))}</div>` : ""}
+      <div class="acts"><button class="btn main" data-act="res" style="flex:1;padding:13px;${isHenso(L) ? "background:#e0884a;border-color:#e0884a;color:#111" : ""}">${!L.endAt ? "📦 オークション結果を入れる（落札・戻り）" : L.okAt ? "📦 結果・返送チェックを見る" : "📦 返送チェック（戻ってきた商品の照合）"}</button></div>`}
     ${a.aucnet && L.status === "toroku" ? `<div class="okbox" style="background:#2a2414;border-color:#6b5520;color:#f3dca6">オークネット登録待ち（Claude）${L.torokuAt ? `（${esc(L.torokuAt)} に依頼）` : ""}<br>PCのChromeでオークネットを開いて、チャットで「オークネット登録して」と送ってください。Claudeが売りメニュー→商品登録で1点ずつ登録（指値ありは「オークション出品」で売却希望価格に指値、指値なしは在庫登録）し、各商品に受付番号を入れて「登録済み」にします。<br>受付番号：${its.filter(i => String(i.uke || "").trim()).length}/${its.length}点 入力済み</div>
         <div class="acts"><button class="btn main" data-act="req2" style="flex:1;background:var(--warn);border-color:var(--warn);color:#111">Claudeへの依頼文を出す（コピー）</button><button class="btn" data-act="tosashine">指値待ちに戻す</button></div>`
     : stOf(L) === "draft" ? `<p class="hint">${L.reqAt ? `📨 俊輔に依頼済み（${esc(L.reqAt)}）` : "まだ俊輔に依頼していません"}　<button class="btn sm" data-act="req">${L.reqAt ? "もう一度依頼メールを送る" : "俊輔に作成を依頼（メール）"}</button></p><div class="acts"><button class="btn main" data-act="pass" style="flex:1;background:#6aa9ff;border-color:#6aa9ff">入力おわり → 祥貴へ渡す（指値入力）</button></div>`
@@ -804,7 +827,7 @@ function renderDetail(){
     if(usesBox){ const b = slots[i]; if(b.box !== "") no = `<b>${esc(bxLabel(a, b.box))}</b>${b.eda}${b.fixed ? "📌" : ""}`;
       if(boxList(L).length && b.box !== lastBox){ const c = slots.filter(x => x.box === b.box).length; h += `<div class="boxsep">${b.box === "" ? "箱番なし" : `箱 ${esc(bxLabel(a, b.box))}`}（${c}点）</div>`; lastBox = b.box; } }
     const ng = !String(it.brand || "").trim() || (a.noXl ? a.aucnet && !String(it.uke || "").trim() && L.status === "toroku" : !pnum(it.price));
-    h += `<div class="it ${ng ? "ng" : ""}" data-it="${i}"><div class="no">${no}</div>${phBox(i, it)}<div class="bd"><div class="br">${esc(it.brand || "ブランド未入力")}${it.rank ? "・" + esc(it.rank) : ""}${it.betten ? "・別展示" : ""}${a.aucnet ? [it.line, it.shape].filter(Boolean).map(x => "・" + esc(x)).join("") : ""}${it.kanri ? "・" + esc(it.kanri) : ""}${a.aucnet ? `　<b style="white-space:nowrap;color:${it.uke ? "var(--done)" : "var(--warn)"}">受付 ${esc(it.uke || "未")}</b>` : ""}</div>
+    h += `<div class="it ${ng ? "ng" : ""}" data-it="${i}"><div class="no">${no}</div>${phBox(i, it)}<div class="bd"><div class="br">${esc(it.brand || "ブランド未入力")}${it.rank ? "・" + esc(it.rank) : ""}${it.betten ? "・別展示" : ""}${a.aucnet ? [it.line, it.shape].filter(Boolean).map(x => "・" + esc(x)).join("") : ""}${it.kanri ? "・" + esc(it.kanri) : ""}${it.mlink ? `・<span style="color:#ff8a80">🛍メルカリ</span>` : ""}${it.res ? `・<b style="color:${it.res === "sold" ? "var(--done)" : it.res === "back" ? "var(--warn)" : "#6aa9ff"}">${RES_NAME[it.res]}${it.res === "sold" && it.sold ? " " + yen(pnum(it.sold)) + "円" : ""}${it.res === "back" && it.got ? "（届いた）" : ""}</b>` : ""}${a.aucnet ? `　<b style="white-space:nowrap;color:${it.uke ? "var(--done)" : "var(--warn)"}">受付 ${esc(it.uke || "未")}</b>` : ""}</div>
       <div class="tx">${esc([it.name, it.model].filter(Boolean).join(" ") || "（商品名なし）")}</div>${it.acc || it.damage || (a.aucnet && it.accyn) || it.comment ? `<div class="br">${esc([a.aucnet ? "付属品：" + (it.accyn || "無") + (it.accyn === "有" && it.acc ? "（" + it.acc + "）" : "") : it.acc && "付属：" + it.acc, it.damage, it.comment].filter(Boolean).join("　"))}</div>` : ""}</div>
       <div class="pr">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : "—"}</div></div>`;
   });
@@ -815,6 +838,7 @@ function renderDetail(){
 }
 const ACT = {
   table: () => openTable(),
+  res: () => openRes(),
   /* あとから追加で予約した箱番を足す（今の割り当ては変わらず、空いている商品が新しい箱に入る） */
   addbox: () => { const v = prompt(`追加で予約した箱番を入れてください（複数なら「234,235」のように）\n今の箱番：${cur.boxes || "なし"}`); if(v == null) return; addBoxes(v); render(); },
   hp: () => syncHP(cur), out: openOut, pdf: () => openPrint([cur]), label: () => openLabel(cur),
@@ -844,6 +868,80 @@ const ACT = {
   del: () => { delQuick(cur.id); scrollTo(0, 0); },
   fees: () => { drawFees(cur.auction); open("fsh"); },
 };
+
+/* ---- オークション結果・返送チェック（代表の希望 2026-12-11）----
+   登録済みのリストで、各商品を「落札（落札額）／戻り／再出品（業者に残す）」に分けて、何点・いくら売れたかを出す。
+   「オークション終了 → 返送待ちに入れる」で返送待ちタブへ。戻ってきた荷物を開けて、戻り商品を1点ずつチェックし、届いた点数も入れる。
+   チェック数・届いた点数が戻りの点数と合えば「OK（差異なし）」。メルカリのリンクがある商品は、そのまま開いて再出品できる。
+   保存は利用者が押したときだけ（裏でまとめて書き直す処理は入れない） */
+const RES_NAME = {sold: "落札", back: "戻り", relist: "再出品"};
+const mlId = u => { const s = String(u || "").trim(); if(!s) return ""; const m = /\/(m\d{6,})/.exec(s) || /^(m\d{6,})$/.exec(s); if(m) return m[1];
+  const p = /\/products\/([A-Za-z0-9]+)/.exec(s); return p ? p[1] : s.replace(/[?#].*$/, "").split("/").filter(Boolean).pop() || s; };
+const mlUrl = u => { const s = String(u || "").trim(); if(!s) return ""; if(/^https?:\/\//.test(s)) return s.replace(/\?.*$/, ""); if(/^m\d{6,}$/.test(s)) return "https://jp.mercari.com/item/" + s; return ""; };
+function resStat(L){ const its = L.items || [], s = {n: its.length, sold: 0, soldSum: 0, back: 0, relist: 0, none: 0, got: 0, ml: 0};
+  its.forEach(it => { const r = it.res || ""; if(r === "sold"){ s.sold++; s.soldSum += pnum(it.sold); } else if(r === "back"){ s.back++; if(it.got) s.got++; if(it.mlink) s.ml++; } else if(r === "relist") s.relist++; else s.none++; });
+  s.cnt = L.gotCnt === "" || L.gotCnt == null ? null : +L.gotCnt;
+  s.ok = !!L.endAt && s.none === 0 && s.relist === 0 && s.got === s.back && (s.back === 0 || s.cnt === s.back);
+  return s; }
+/* 返送待ち：登録済みで「オークション終了」を押したが、まだ返送チェックOKになっていないリスト */
+const isHenso = L => L.status === "done" && !!L.endAt && !L.okAt;
+function resLine(L){ if(L.status !== "done" || !L.endAt) return ""; const s = resStat(L);
+  return `${L.okAt ? "✅ 返送OK" : "📦 返送待ち"}：出品${s.n}点 → 落札${s.sold}点 ${yen(s.soldSum)}円・戻り${s.back}点${L.okAt ? "" : `（チェック ${s.got}/${s.back}）`}${s.relist ? `・再出品${s.relist}点` : ""}`; }
+function itLabel(L, i){ const a = aOf(L.auction); if(a.aucnet) return `No.${i + 1}`; if(canFix(a)){ const sl = assign(L, L.items || [])[i]; if(sl && sl.box !== "") return `${bxLabel(a, sl.box)}-${sl.eda}`; } return `No.${i + 1}`; }
+function rsOrder(L){ const a = aOf(L.auction), its = L.items || []; return canFix(a) && !a.aucnet ? order(L, its, assign(L, its)) : its.map((_, i) => i); }
+function mlBtns(it){ const u = mlUrl(it.mlink), id = mlId(it.mlink); if(!it.mlink) return "";
+  return `<span class="mlb">${u ? `<a class="btn sm ml" href="${esc(u)}" target="_blank" rel="noopener">🛍 メルカリを開く</a>` : ""}<button class="btn sm" data-mlcp="${esc(id)}">番号コピー ${esc(id)}</button></span>`; }
+function openRes(){ const box = $("rs"); box.hidden = false; drawRes(); box.scrollTop = 0; }
+function closeRes(){ const box = $("rs"); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); box.hidden = true; box.innerHTML = ""; clearTimeout(flushT); flush(); render(); }
+function drawRes(){ const L = cur; if(!L) return; const a = aOf(L.auction), its = L.items || [], s = resStat(L), idx = rsOrder(L);
+  const ph = it => { const src = phSrc(it); return `<span class="rph">${src ? `<img src="${esc(src)}" alt="" loading="lazy">` : "📷"}</span>`; };
+  const head = `<div class="tbbar"><button class="btn" id="rsBack">← 戻る</button><b>${esc(dayLabel(L.date))} ${esc(a.name)}　結果・返送チェック</b></div>
+    <div class="rsum"><div><small>出品</small><b>${s.n}点</b><small>指値計 ${yen(sumOf(L))}円</small></div><div class="g"><small>落札</small><b>${s.sold}点</b><small>${yen(s.soldSum)}円</small></div><div class="w"><small>戻り</small><b>${s.back}点</b><small>${L.endAt ? `チェック ${s.got}/${s.back}` : "返送予定"}</small></div>${s.relist ? `<div><small>再出品</small><b>${s.relist}点</b><small>業者に残す</small></div>` : ""}${s.none ? `<div class="r"><small>未入力</small><b>${s.none}点</b><small>結果を選ぶ</small></div>` : ""}</div>`;
+  let h = head;
+  if(!L.endAt){
+    h += `<h3 class="tlh">① オークションの結果を入れる</h3><p class="hint" style="margin:0 2px 8px">各商品を「落札」「戻り」「再出品（業者に残して次回また出す）」から選びます。落札は落札額も入れると、いくら売れたか合計が出ます。</p>
+      <div class="acts" style="margin:0 0 8px"><button class="btn sm" data-rsall="back">未入力を全部「戻り」に</button><button class="btn sm" data-rsall="sold">未入力を全部「落札」に</button></div>`;
+    h += idx.map(i => { const it = its[i], r = it.res || "";
+      return `<div class="rsi ${r}" data-ri="${i}">${ph(it)}<div class="rsb"><small>${esc(itLabel(L, i))}${it.kanri ? "　管理 " + esc(it.kanri) : ""}${pnum(it.price) ? "　指値 " + yen(pnum(it.price)) + "円" : ""}${it.mlink ? "　🛍メルカリ" : ""}</small><span>${esc([it.brand, it.name].filter(Boolean).join(" ") || "（商品名なし）")}</span>
+        <div class="rsbt">${["sold","back","relist"].map(k => `<button type="button" class="rb ${k}${r === k ? " on" : ""}" data-rs="${k}">${RES_NAME[k]}</button>`).join("")}${r === "sold" ? `<input data-sold data-money inputmode="numeric" autocomplete="off" placeholder="落札額" value="${it.sold ? yen(pnum(it.sold)) : ""}">` : ""}</div></div></div>`; }).join("");
+    h += `<button class="btn main" id="rsEnd" style="width:100%;margin:12px 0 6px;padding:14px">オークション終了 → 返送待ちに入れる（戻り${s.back}点）</button><p class="hint">押すと「返送待ち」タブに入り、戻ってきた荷物のチェックができるようになります。</p>`;
+  } else {
+    const backs = idx.filter(i => its[i].res === "back"), rel = idx.filter(i => its[i].res === "relist"), sold = idx.filter(i => its[i].res === "sold");
+    const diffCnt = s.cnt == null ? null : s.cnt - s.back;
+    const msg = s.ok ? `<div class="rsok">OK　差異なし<small>戻り${s.back}点、全部そろっています${L.okAt ? `（${esc(L.okAt)}）` : ""}</small></div>`
+      : `<div class="rsng">${[s.none ? `結果が未入力の商品が${s.none}点あります` : "", s.relist ? `再出品で業者に残している商品が${s.relist}点あります（結果が出たら「落札」か「戻り」に直してください）` : "", s.back - s.got ? `チェックしていない戻り商品があと${s.back - s.got}点` : "", s.back && s.cnt == null ? "届いた点数を入れてください" : "", diffCnt ? `届いた点数が戻りの点数より${Math.abs(diffCnt)}点${diffCnt > 0 ? "多い" : "少ない"}です` : ""].filter(Boolean).map(esc).join("<br>") || "確認中"}</div>`;
+    h += `<h3 class="tlh">② 戻ってきた商品のチェック</h3><p class="hint" style="margin:0 2px 8px">荷物を開けて、戻り商品を1点ずつ照らし合わせてチェックします。届いた点数も入れてください。全部合えば「OK」になります。</p>
+      <div class="rscnt"><label>届いた点数<input id="rsCnt" inputmode="numeric" autocomplete="off" value="${s.cnt == null ? "" : s.cnt}" placeholder="${s.back}"></label><span>／ 戻り予定 <b>${s.back}点</b>　チェック <b>${s.got}点</b></span></div>${msg}`;
+    h += backs.map(i => { const it = its[i];
+      return `<div class="rsi back${it.got ? " got" : ""}" data-ri="${i}"><label class="rck"><input type="checkbox" data-got${it.got ? " checked" : ""}><span>${it.got ? "届いた" : "未"}</span></label>${ph(it)}<div class="rsb"><small>${esc(itLabel(L, i))}${it.kanri ? "　管理 " + esc(it.kanri) : ""}${pnum(it.price) ? "　指値 " + yen(pnum(it.price)) + "円" : ""}</small><span>${esc([it.brand, it.name].filter(Boolean).join(" ") || "（商品名なし）")}</span>
+        ${it.mlink ? `<div class="rsbt">${mlBtns(it)}</div>` : `<div class="rsbt"><button class="btn sm" data-mladd>＋ メルカリのリンクを入れる</button></div>`}</div></div>`; }).join("") || `<p class="hint">戻りの商品はありません。</p>`;
+    if(rel.length) h += `<h3 class="tlh">再出品（業者に残している）${rel.length}点</h3>` + rel.map(i => { const it = its[i]; return `<div class="rsi relist" data-ri="${i}">${ph(it)}<div class="rsb"><small>${esc(itLabel(L, i))}</small><span>${esc([it.brand, it.name].filter(Boolean).join(" "))}</span><div class="rsbt">${["sold","back"].map(k => `<button type="button" class="rb ${k}" data-rs="${k}">${RES_NAME[k]}にする</button>`).join("")}</div></div></div>`; }).join("");
+    if(sold.length) h += `<details class="rsd"><summary>落札 ${sold.length}点・${yen(s.soldSum)}円</summary>${sold.map(i => { const it = its[i]; return `<div class="rsl" data-ri="${i}"><span>${esc(itLabel(L, i))}　${esc([it.brand, it.name].filter(Boolean).join(" "))}</span><input data-sold data-money inputmode="numeric" autocomplete="off" placeholder="落札額" value="${it.sold ? yen(pnum(it.sold)) : ""}"></div>`; }).join("")}</details>`;
+    h += `<div class="acts" style="margin:14px 0 40px"><button class="btn" id="rsEdit">結果を入れ直す（返送待ちから外す）</button></div>`;
+  }
+  $("rs").innerHTML = h;
+}
+function setOk(L){ const s = resStat(L); if(s.ok && !L.okAt){ const d = new Date(Date.now()+9*3600e3).toISOString(); L.okAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); toast("OK：戻り商品が全部そろいました（差異なし）", 3500); } else if(!s.ok && L.okAt) delete L.okAt; }
+$("rs").addEventListener("click", e => { const L = cur; if(!L) return; const its = L.items || [];
+  if(e.target.closest("#rsBack")){ closeRes(); return; }
+  const cp = e.target.closest("[data-mlcp]"); if(cp){ const t = cp.dataset.mlcp; (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast(`${t} をコピーしました`)).catch(() => prompt("コピーしてください", t)); return; }
+  const all = e.target.closest("[data-rsall]"); if(all){ const k = all.dataset.rsall, n = its.filter(it => !it.res).length; if(!n){ toast("未入力の商品はありません"); return; } its.forEach(it => { if(!it.res) it.res = k; }); markDirty(L); drawRes(); toast(`${n}点を「${RES_NAME[k]}」にしました`); return; }
+  if(e.target.closest("#rsEnd")){ const s = resStat(L);
+    if(s.none && !confirm(`結果が未入力の商品が${s.none}点あります。未入力は「戻り」にして返送待ちに入れますか？`)) return;
+    its.forEach(it => { if(!it.res) it.res = "back"; });
+    const d = new Date(Date.now()+9*3600e3).toISOString(); L.endAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); setOk(L); markDirty(L); drawRes(); $("rs").scrollTop = 0;
+    toast(L.okAt ? "戻りがないので、そのまま完了（OK）にしました" : `返送待ちに入れました（戻り${resStat(L).back}点）`, 3500); return; }
+  if(e.target.closest("#rsEdit")){ if(!confirm("返送待ちから外して、結果を入れ直しますか？（チェックした内容は残ります）")) return; delete L.endAt; delete L.okAt; markDirty(L); drawRes(); return; }
+  const row = e.target.closest("[data-ri]"); if(!row) return; const it = its[+row.dataset.ri]; if(!it) return;
+  if(e.target.closest("[data-mladd]")){ const v = prompt("メルカリの商品リンク（または m から始まる番号）を貼り付けてください", ""); if(v == null || !v.trim()) return; it.mlink = v.trim(); markDirty(L); drawRes(); return; }
+  const b = e.target.closest("[data-rs]"); if(b){ const k = b.dataset.rs; it.res = it.res === k && !L.endAt ? "" : k; if(k !== "back") delete it.got; setOk(L); markDirty(L); drawRes();
+    if(k === "sold" && it.res === "sold"){ const inp = $("rs").querySelector(`[data-ri="${row.dataset.ri}"] [data-sold]`); if(inp) inp.focus(); } return; } });
+$("rs").addEventListener("change", e => { const L = cur; if(!L) return;
+  if(e.target.id === "rsCnt"){ const v = String(e.target.value).normalize("NFKC").replace(/\D/g, ""); L.gotCnt = v === "" ? "" : +v; setOk(L); markDirty(L); drawRes(); return; }
+  const row = e.target.closest("[data-ri]"); if(!row) return; const it = (L.items || [])[+row.dataset.ri]; if(!it) return;
+  if(e.target.matches("[data-got]")){ it.got = e.target.checked; setOk(L); markDirty(L); drawRes(); return; }
+  if(e.target.matches("[data-sold]")){ const v = e.target.value.trim(); it.sold = v ? String(pnum(v)) : ""; e.target.value = v ? yen(pnum(v)) : ""; markDirty(L); const y = $("rs").scrollTop; drawRes(); $("rs").scrollTop = y; } });
+$("rs").addEventListener("keydown", e => { if(e.key === "Enter" && e.target.matches("input")){ e.preventDefault(); e.target.blur(); } });
 
 /* ---- シート開閉 ---- */
 function open(id){ $(id).classList.add("open"); }
@@ -919,7 +1017,7 @@ $("iRank").innerHTML = RANKS.map(r => `<button type="button" data-r="${r}">${r}<
 $("iRank").onclick = e => { const b = e.target.closest("[data-r]"); if(!b) return; rank = rank === b.dataset.r ? "" : b.dataset.r; drawRank(); };
 function drawRank(){ $("iRank").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.r === rank)); }
 $("brands").innerHTML = [...new Set(BRANDS)].map(b => `<option value="${esc(b)}">`).join("");
-const IF = {brand:"iBrand", price:"iPrice", name:"iName", model:"iModel", kanri:"iKanri", line:"iLine", color:"iColor", material:"iMat", serial:"iSerial", acc:"iAcc", damage:"iDmg", hold:"iHold", shape:"iShape", comment:"iCmt", accyn:"iAccYN", uke:"iUke"};
+const IF = {brand:"iBrand", price:"iPrice", name:"iName", model:"iModel", kanri:"iKanri", line:"iLine", color:"iColor", material:"iMat", serial:"iSerial", acc:"iAcc", damage:"iDmg", hold:"iHold", shape:"iShape", comment:"iCmt", accyn:"iAccYN", uke:"iUke", mlink:"iMl"};
 function openItem(i){
   const a = aOf(cur.auction); editIdx = i; const it = i >= 0 ? cur.items[i] : {};
   document.querySelectorAll("#ish [data-f]").forEach(el => el.hidden = !a.fields.includes(el.dataset.f));
@@ -934,7 +1032,7 @@ function openItem(i){
   if(canFix(a)){ const sl = i >= 0 ? assign(cur, cur.items)[i] : assign(cur, (cur.items || []).concat([{}])).slice(-1)[0];
     $("iBox").placeholder = sl.box !== "" ? `自動：${sl.box}` : "自動";
     $("iBoxHint").textContent = (sl.box !== "" ? `今は ${sl.box}-${sl.eda}${sl.fixed ? "（指定）" : "（自動）"}。` : "") + "箱番を入れると、その箱に固定します。空にすると自動に戻ります。同じ箱番・枝番は使えません。"; }
-  iPhFile = null; iPhDraw(i >= 0 ? cur.items[i] : null);
+  iPhFile = null; iPhDraw(i >= 0 ? cur.items[i] : null); mlGo();
   $("iTitle").textContent = i >= 0 ? `商品 ${i+1}点目` : `商品を追加（${(cur.items||[]).length + 1}点目）`;
   $("iLineL").textContent = a.aucnet ? "ライン/タイプ（モデル。なければ「その他ライン バッグ」）" : "ライン";
   $("iAccL").textContent = a.aucnet ? "付属品の内容（有のとき。例：保存袋/箱）" : "付属品（「箱/保存袋」のように）";
@@ -963,6 +1061,8 @@ function fixSlot(o, self){
   return "";
 }
 let iPhFile = null;
+function mlGo(){ const u = mlUrl($("iMl").value); const b = $("iMlGo"); b.style.display = u ? "inline-block" : "none"; if(u) b.href = u; }
+$("iMl").addEventListener("input", mlGo);
 function iPhDraw(it){ const src = iPhFile ? URL.createObjectURL(iPhFile) : (it ? phSrc(it) : ""); $("iPhImg").src = src || ""; $("iPhL").classList.toggle("has", !!src); $("iPhDel").hidden = !src; }
 $("iPh").onchange = () => { const f = $("iPh").files && $("iPh").files[0]; if(f){ iPhFile = f; iPhDraw(null); } $("iPh").value = ""; };
 $("iPhDel").onclick = () => { if(iPhFile){ iPhFile = null; iPhDraw(editIdx >= 0 ? cur.items[editIdx] : null); return; } if(editIdx >= 0) delPhoto(cur, cur.items[editIdx]); iPhDraw(editIdx >= 0 ? cur.items[editIdx] : null); };
@@ -1178,7 +1278,7 @@ document.addEventListener("input", e => { const f = e.target; if(f && f.matches 
 document.addEventListener("focusout", e => { const f = e.target; if(f && f.matches && f.matches("input[data-money]")){ const t = f.value.trim(); if(t){ const n = pnum(t); f.value = n ? yen(n) + (f.closest(".tbt") ? "円" : "") : t; } } });
 /* ---- 更新チェック ---- */
 async function checkUpdate(){ try{ const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"}); const t = await r.text(); const m = t.match(/const APP_VERSION = "([^"]+)"/);
-  if(m && m[1] !== APP_VERSION){ if(busy || anyOpen() || dirty.size || !$("pv").hidden){ setTimeout(checkUpdate, 4000); return; } location.replace(location.pathname + "?v=" + encodeURIComponent(m[1])); } }catch(_){} }
+  if(m && m[1] !== APP_VERSION){ if(busy || anyOpen() || dirty.size || !$("pv").hidden || !$("rs").hidden){ setTimeout(checkUpdate, 4000); return; } location.replace(location.pathname + "?v=" + encodeURIComponent(m[1])); } }catch(_){} }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible"){ checkUpdate(); refresh(); } else { if($("ish").classList.contains("open") && itemDirty()) autoSaveItem(); clearTimeout(flushT); cache(); flush(); } });
 /* 表の入力中にアプリ・ページを閉じた場合は、次に開いたときに同じ表を開き直す（入力は1文字ごとに端末へ保存済み） */
 try{ const id = localStorage.getItem("shuppin-tb"), L = id && lists.find(l => l.id === id); if(L && L.auction && !aOf(L.auction).noXl){ cur = L; openTable(); toast("前回入力していた表を開きました（自動保存済み）"); } else if(id) localStorage.removeItem("shuppin-tb"); }catch(err){ console.error("reopen", err); }

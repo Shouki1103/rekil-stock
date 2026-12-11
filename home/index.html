@@ -133,7 +133,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-11-10";
+const APP_VERSION = "2026-12-11-11";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -487,7 +487,10 @@ const SRC = {
     if(tr.length) items.push({t:"オークネット登録待ち・Claude（"+tr.map(nm).join("・")+"）チャットで「オークネット登録して」", v:`${tr.length}件`, u:"../shuppin/"});
     if(sa.length) items.push({t:"出品リストの指値入力待ち・祥貴（"+sa.map(nm).join("・")+"）", v:`${sa.length}件`, u:"../shuppin/"});
     if(dr.length) items.push({t:"出品リストの作成中・俊輔（"+dr.map(nm).join("・")+"）", v:`${dr.length}件`, u:"../shuppin/"});
-    return {n: all.length + dueSoon.filter(l=>!(l.items||[]).length).length, items};
+    /* オークション後の返送待ち（戻り商品のチェックがOKになるまで） */
+    const hs = ((j.data||{}).lists||[]).filter(l=>l.status==="done" && l.endAt && !l.okAt);
+    hs.forEach(l=>{ const b=(l.items||[]).filter(i=>i.res==="back"), g=b.filter(i=>i.got).length; items.push({t:"📦 返送待ち："+nm(l)+"（戻り"+b.length+"点・チェック "+g+"/"+b.length+"）", v:"返送待ち", u:"../shuppin/?open="+encodeURIComponent(l.id)}); });
+    return {n: all.length + dueSoon.filter(l=>!(l.items||[]).length).length + hs.length, items};
   },
 };
 /* フォルダ（eBayなど）：タップで中のアプリを表示 */
