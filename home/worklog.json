@@ -1683,6 +1683,30 @@
    "cat": "アプリ",
    "title": "メルカリ自動化ツールの操作マニュアルを作成し、説明書の資料に追加",
    "src": "chat"
+  },
+  {
+   "date": "2026-12-12",
+   "time": "11:49",
+   "cat": "eBay",
+   "title": "eBay再出品（毎日5件）完了（5件）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-12",
+   "time": "11:49",
+   "cat": "eBay",
+   "title": "eBay関税案内メッセージ（対象なし）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-12",
+   "time": "11:49",
+   "cat": "eBay",
+   "title": "eBayフィードバック依頼 送信済み（2人・1人保留）",
+   "owner": false,
+   "src": "auto"
   }
  ]
 }
