@@ -94,8 +94,9 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <input type="time" id="at" step="60">
   <div class="pick" id="atPick"><button data-v="18:00">金 18:00</button><button data-v="07:00">日 07:00</button><button data-v="05:00">月 05:00</button><button data-v="22:00">月 22:00（削除）</button><button data-v="">今すぐ</button></div>
   <div id="saleBox">
-    <label class="f" for="sale">セール名</label><input id="sale" autocomplete="off" placeholder="例：年末感謝セール"><div class="pick" id="salePick"></div>
-    <label class="f" for="theme">テーマ</label><input id="theme" autocomplete="off" placeholder="例：冬のバッグ特集"><div class="pick" id="themePick"></div>
+    <label class="f" for="sale">セール名<span>自分で入力するか、下から選ぶ</span></label><input id="sale" autocomplete="off" placeholder="例：年末感謝セール">
+    <div class="pick" id="presetPick"></div>
+    <p class="hint" id="usedHint" hidden>前に使ったセール名</p><div class="pick" id="salePick"></div>
     <label class="f" for="end">終了日<span>最初は翌週の月曜日</span></label><input type="date" id="end">
   </div>
   <p class="hint" id="neHint"></p>
@@ -122,7 +123,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <input id="passIn" type="password" inputmode="numeric" autocomplete="current-password" placeholder="暗証番号"><button class="btn p" id="lockGo" type="submit" style="min-height:48px">開く</button></form></div>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-12-2";
+const APP_VERSION = "2026-12-12-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -171,14 +172,17 @@ $("#kind").addEventListener("click", e=>{ const b = e.target.closest("button"); 
 $("#atPick").addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; $("#at").value = b.dataset.v; hintNe(); });
 $("#at").addEventListener("input", hintNe);
 $("#end").value = nextMonday();
+const PRESETS = ["年末感謝セール","クリスマス特別セール","新春初売りセール","冬のブランド大感謝祭","週末限定タイムセール","ブランドバッグ値下げ祭","在庫一掃セール","期間限定プライスダウン","感謝還元セール","フォロワー様感謝セール","決算セール","冬物ラストセール"];
+$("#presetPick").innerHTML = PRESETS.map(v=>`<button data-v="${esc(v)}">${esc(v)}</button>`).join("");
+$("#presetPick").onclick = e=>{ const b = e.target.closest("button"); if(b) $("#sale").value = b.dataset.v; };
 function hintNe(){ const a = $("#at").value;
   if(!a){ $("#neHint").textContent = "今すぐ動かします（Claudeが次に確認したとき＝1時間以内に始めます）。"; return; }
   const [h,m] = a.split(":").map(Number), [nh,nm] = nowHM().split(":").map(Number); let d = h*60+m-(nh*60+nm); if(d<0) d += 1440;
   $("#neHint").textContent = `次の ${a}（あと約${Math.floor(d/60)}時間${d%60}分）に動くよう予約します。` + (d<90 ? "\n⚠ 1時間半を切っています。Claudeの確認（1時間ごと）と準備（約20分）が間に合わないことがあります。" : "") + "\n※予約は日付を指定できないので、24時間以内の時刻になります。"; }
 hintNe();
-$("#neGo").addEventListener("click", ()=>{ const sale = $("#sale").value.trim(), theme = $("#theme").value.trim(), end = $("#end").value, at = $("#at").value;
-  if(kind==="投稿" && (!sale || !theme || !end)){ msg("#neMsg","ng","セール名・テーマ・終了日を入れてください。"); return; }
-  send({kind:"コメント"+kind, at, sale:kind==="投稿"?sale:"", theme:kind==="投稿"?theme:"", end:kind==="投稿"?end:"", items:[]}, "#neMsg", "#neGo"); });
+$("#neGo").addEventListener("click", ()=>{ const sale = $("#sale").value.trim(), end = $("#end").value, at = $("#at").value;
+  if(kind==="投稿" && (!sale || !end)){ msg("#neMsg","ng","セール名と終了日を入れてください。"); return; }
+  send({kind:"コメント"+kind, at, sale:kind==="投稿"?sale:"", theme:"", end:kind==="投稿"?end:"", items:[]}, "#neMsg", "#neGo"); });
 /* 再出品 */
 let reItems = [];
 const usedToday = () => rows.filter(r=>r.kind==="再出品" && r.reqDate===tday && r.state!=="失敗" && r.state!=="取消").reduce((n,r)=>n+(r.items||[]).length, 0);
@@ -205,10 +209,10 @@ function pickFill(id, inp, k){ const m = new Map(); rows.filter(r=>r.kind==="コ
 function renderAll(){
   const open = rows.filter(r=>["依頼中","作業中","失敗"].includes(r.state)).length; $("#hiB").innerHTML = open ? `<b>${open}</b>` : "";
   $("#hiList").innerHTML = rows.length ? rows.slice(0,40).map(r=>{
-    const what = r.kind==="再出品" ? `${r.items.length}点：${r.items.map(x=>x.m+"（"+Number(x.price).toLocaleString()+"円）").join("、")}` : r.kind==="コメント投稿" ? `${r.sale}／${r.theme}／終了 ${r.end}` : "コメントを削除";
+    const what = r.kind==="再出品" ? `${r.items.length}点：${r.items.map(x=>x.m+"（"+Number(x.price).toLocaleString()+"円）").join("、")}` : r.kind==="コメント投稿" ? `${r.sale}／終了 ${r.end}` : "コメントを削除";
     const act = r.state==="依頼中" ? `<button class="btn act" data-cancel="${esc(r.id)}">取り消す</button>` : (r.state==="失敗"||r.state==="取消") ? `<button class="btn act" data-resend="${esc(r.id)}">もう一度送る</button>` : "";
     return `<div class="hc"><div class="h"><strong>${esc(r.kind)}${r.at?"　"+esc(r.at):""}</strong><span class="st ${STC[r.state]||""}">${esc(r.state)}</span></div><p>${esc(what)}\n受付 ${esc(r.at0)}${r.upd&&r.upd!==r.at0?"　更新 "+esc(r.upd):""}${r.memo?"\n"+esc(r.memo):""}</p>${act}</div>`; }).join("") : '<div class="empty">まだ依頼はありません</div>';
-  $("#hiAt").textContent = "最新30件ほど"; pickFill("#salePick", "#sale", "sale"); pickFill("#themePick", "#theme", "theme"); renderRe(); }
+  $("#hiAt").textContent = "最新30件ほど"; pickFill("#salePick", "#sale", "sale"); $("#usedHint").hidden = !$("#salePick").children.length; renderRe(); }
 $("#hiList").addEventListener("click", async e=>{ const b = e.target.closest("button"); if(!b || busy) return; const id = b.dataset.cancel || b.dataset.resend; if(!id) return;
   busy = true; b.disabled = true; try{ await api(b.dataset.cancel ? "cancel" : "resend", {id}); toast(b.dataset.cancel ? "取り消しました" : "もう一度送りました"); }catch(err){ toast("できませんでした（"+err.message+"）"); b.disabled = false; } finally{ busy = false; } });
 $("#reload").addEventListener("click", load);
