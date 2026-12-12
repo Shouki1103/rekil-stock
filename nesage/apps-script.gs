@@ -9,7 +9,7 @@
  *      次のユーザーとして実行：自分 ／ アクセスできるユーザー：全員
  *    → 表示された「ウェブアプリのURL」をチャットに送る
  * ※ 暗証番号がないとデータは一切返しません。
- * 依頼（状態「依頼中」）は、Claudeの定期タスクが1時間ごとに確認して、PCで作業します。
+ * 依頼（状態「依頼中」）は、PCのClaudeデスクトップアプリに「メルカリの依頼中を処理して」と頼むと、その場で作業します（定期タスクは使わない）。
  */
 const SHEET_ID = "1pzEzEHKWe_G5uCfsW_R6unXPjNaHeYqGPhxhrrT07cI";
 const COLS = ["id","at0","kind","at","sale","theme","end","items","state","memo","upd","reqDate"];
