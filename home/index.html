@@ -133,7 +133,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-12-3";
+const APP_VERSION = "2026-12-12-4";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -398,7 +398,7 @@ async function flushHaiki(){
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
 }
-const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", shikin:"資金繰り", shuppin:"出品データ"};
+const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ"};
 const failed = [];
 const SRC = {
   okurijo: async () => {
@@ -464,6 +464,11 @@ const SRC = {
     const j = await call(API, p, "summary");
     const al = (j.alerts||[]).filter(a=>a.lv>=1);
     return {n: al.length, items: al.map(a=>({t:"資金繰り："+a.t, v:a.v, u:"../shikin/"}))};
+  },
+  nesage: async () => {
+    const r = await fetch("../nesage/status.json?v="+Date.now(), {cache:"no-store"}); const j = await r.json(); /* Claudeが作業のたびに更新 */
+    const out = []; if(j.failed) out.push({t:"メルカリ値下げ・再出品の依頼が失敗（送り直し待ち）", v:`${j.failed}件`, u:"https://claude.ai/artifact/NvKV1TqRePixdPwm48rmg9"}); if(j.waiting) out.push({t:"メルカリ値下げ・再出品（Claudeの作業待ち）", v:`${j.waiting}件`, u:"https://claude.ai/artifact/NvKV1TqRePixdPwm48rmg9"});
+    return {n: (j.failed||0)+(j.waiting||0), items: out};
   },
   mercari: async () => {
     const API = "https://script.google.com/macros/s/AKfycbzc7ND5p6X7nAyZ5AImSXScpj59BJQUo9Ht1SlBvO5Km6wNUIW7eG3iQfpghGJJq3Mk/exec"; /* メルカリ再出品のデータ側 */

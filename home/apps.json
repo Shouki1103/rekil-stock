@@ -127,6 +127,13 @@
      "badge": "mercari"
     },
     {
+     "id": "nesage",
+     "name": "メルカリ値下げ",
+     "url": "https://claude.ai/artifact/NvKV1TqRePixdPwm48rmg9",
+     "icon": "../nesage/icon-180.png",
+     "badge": "nesage"
+    },
+    {
      "id": "uriage",
      "name": "売上入力",
      "url": "../uriage/",

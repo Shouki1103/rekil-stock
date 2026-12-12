@@ -1,5 +1,5 @@
 {
- "at": "2026-12-12 10:42",
+ "at": "2026-12-12 12:16",
  "total": 48,
  "ng": 0,
  "apps": [
@@ -291,74 +291,5 @@
    "ok": true,
    "errors": []
   }
- ],
- "sheets": [
-  {
-   "name": "在庫/売上管理シート",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "電子書類 自動保存ルール",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "送り状控え",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "出品・返品・外注",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "下見",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "eBay出品依頼",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "売上入力",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "廃棄記録",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "メルカリ再出品",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "採寸",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "仕入ルート帳",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "アカウント一覧",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "ReKiL給与",
-   "ok": true,
-   "error": ""
-  }
- ],
- "pages_ok": true,
- "pages_note": "ページ取得はこの環境の通信制限で不可。GitHub Pagesの最新デプロイ(deploy/build)は成功"
+ ]
 }
