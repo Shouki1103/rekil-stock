@@ -133,7 +133,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-12-5";
+const APP_VERSION = "2026-12-12-6";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -371,7 +371,7 @@ async function call(url, pass, action="list"){
   const j = await res.json(); if(!j.ok) throw new Error(j.error||"error"); return j;
 }
 const SHITAMI_JK_URL = "https://script.google.com/macros/s/AKfycbzWNH9z2gJj6pvI0n33_r9ifXWg1r_st6YkElTX_I-hW9K3wtTjqVfWa488TsgE4HJ2TA/exec"; /* 下見条件・下見依頼のApps Script（shitami/joken-apps-script.gs）のURL */
-const NESAGE_API = ""; /* メルカリ値下げ・再出品のApps Script（nesage/apps-script.gs）のURL */
+const NESAGE_API = "https://script.google.com/macros/s/AKfycbykSmIdyBkLEiDH2QtTQqyBeDjNl6HPcjRtKE2X7S1WbFA2u_ZOh3rAQD4B3UDdDeuiOA/exec"; /* メルカリ値下げ・再出品のApps Script（nesage/apps-script.gs）のURL */
 const HAIKI_API = "https://script.google.com/macros/s/AKfycbxkxy7ZrqL9cnVaCq6ROX0OMRfYMeDVoYT7C_U-H1D2ENsS3nax-hfNFT7dDMOsItiHTQ/exec";
 const haikiQ = () => { try{ return JSON.parse(localStorage.getItem("haiki-pending")||"[]"); }catch(_){ return []; } };
 /* 廃棄記録の送信待ちをホームから送る（写真→保存の順。混み合いは最大3回まで送り直し、電波なし・暗証番号はやめて次回へ）。

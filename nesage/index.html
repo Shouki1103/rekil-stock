@@ -122,7 +122,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <input id="passIn" type="password" inputmode="numeric" autocomplete="current-password" placeholder="暗証番号"><button class="btn p" id="lockGo" type="submit" style="min-height:48px">開く</button></form></div>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-12-1";
+const APP_VERSION = "2026-12-12-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -142,7 +142,7 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
 
 
 
-const API_URL = "";
+const API_URL = "https://script.google.com/macros/s/AKfycbykSmIdyBkLEiDH2QtTQqyBeDjNl6HPcjRtKE2X7S1WbFA2u_ZOh3rAQD4B3UDdDeuiOA/exec";
 const PK = "rekil-nesage-pass";
 const STC = {"依頼中":"s0","作業中":"s1","予約済み":"s2","再出品済み":"s2","完了":"s2","失敗":"s3","取消":""};
 let pass = getPass(PK), rows = ls.get("nesage-rows", []), tday = today(), busy = false;
