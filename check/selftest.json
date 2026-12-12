@@ -1,6 +1,6 @@
 {
- "at": "2026-12-12 12:16",
- "total": 48,
+ "at": "2026-12-12 13:10",
+ "total": 49,
  "ng": 0,
  "apps": [
   {
@@ -150,6 +150,12 @@
   {
    "app": "mercari",
    "title": "ReKiL メルカリ再出品",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "nesage",
+   "title": "メルカリ値下げ・再出品",
    "ok": true,
    "errors": []
   },

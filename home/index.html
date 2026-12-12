@@ -133,7 +133,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-12-4";
+const APP_VERSION = "2026-12-12-5";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -371,6 +371,7 @@ async function call(url, pass, action="list"){
   const j = await res.json(); if(!j.ok) throw new Error(j.error||"error"); return j;
 }
 const SHITAMI_JK_URL = "https://script.google.com/macros/s/AKfycbzWNH9z2gJj6pvI0n33_r9ifXWg1r_st6YkElTX_I-hW9K3wtTjqVfWa488TsgE4HJ2TA/exec"; /* 下見条件・下見依頼のApps Script（shitami/joken-apps-script.gs）のURL */
+const NESAGE_API = ""; /* メルカリ値下げ・再出品のApps Script（nesage/apps-script.gs）のURL */
 const HAIKI_API = "https://script.google.com/macros/s/AKfycbxkxy7ZrqL9cnVaCq6ROX0OMRfYMeDVoYT7C_U-H1D2ENsS3nax-hfNFT7dDMOsItiHTQ/exec";
 const haikiQ = () => { try{ return JSON.parse(localStorage.getItem("haiki-pending")||"[]"); }catch(_){ return []; } };
 /* 廃棄記録の送信待ちをホームから送る（写真→保存の順。混み合いは最大3回まで送り直し、電波なし・暗証番号はやめて次回へ）。
@@ -466,9 +467,11 @@ const SRC = {
     return {n: al.length, items: al.map(a=>({t:"資金繰り："+a.t, v:a.v, u:"../shikin/"}))};
   },
   nesage: async () => {
-    const r = await fetch("../nesage/status.json?v="+Date.now(), {cache:"no-store"}); const j = await r.json(); /* Claudeが作業のたびに更新 */
-    const out = []; if(j.failed) out.push({t:"メルカリ値下げ・再出品の依頼が失敗（送り直し待ち）", v:`${j.failed}件`, u:"https://claude.ai/artifact/NvKV1TqRePixdPwm48rmg9"}); if(j.waiting) out.push({t:"メルカリ値下げ・再出品（Claudeの作業待ち）", v:`${j.waiting}件`, u:"https://claude.ai/artifact/NvKV1TqRePixdPwm48rmg9"});
-    return {n: (j.failed||0)+(j.waiting||0), items: out};
+    if(!NESAGE_API) return {n:0, items:[]};
+    const j = await call(NESAGE_API, needPass("rekil-nesage-pass")); const rs = j.rows||[];
+    const f = rs.filter(r=>r.state==="失敗").length, w = rs.filter(r=>r.state==="依頼中"||r.state==="作業中").length;
+    const out = []; if(f) out.push({t:"メルカリ値下げ・再出品の依頼が失敗（送り直し待ち）", v:`${f}件`, u:"../nesage/"}); if(w) out.push({t:"メルカリ値下げ・再出品（Claudeの作業待ち）", v:`${w}件`, u:"../nesage/"});
+    return {n: f+w, items: out};
   },
   mercari: async () => {
     const API = "https://script.google.com/macros/s/AKfycbzc7ND5p6X7nAyZ5AImSXScpj59BJQUo9Ht1SlBvO5Km6wNUIW7eG3iQfpghGJJq3Mk/exec"; /* メルカリ再出品のデータ側 */

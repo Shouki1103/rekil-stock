@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="メルカリ値下げ">
+<meta name="theme-color" content="#0d1014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>メルカリ値下げ・再出品</title>
+<style>:root{--bg:#14181d;--surface:#1d232a;--line:#2f3740;--fg:#e8ebee;--muted:#9aa4af;--accent:#f2a541;--steel:#0d1014;--danger:#ff5d4d;--ok:#5fcf7a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{flex:0 0 auto;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;white-space:nowrap}
+.brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
+.hb{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 640px)/2)) 0;overflow-x:auto}
+.tabs button{flex:1 0 auto;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}
+.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 640px)/2)) calc(90px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card h2{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:700}
+h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14px;font-weight:600}.row .t small{display:block;color:var(--muted);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto;white-space:nowrap}
+.tag.a{color:#14181d;background:var(--accent);border-color:var(--accent)}.tag.r{color:#fff;background:var(--danger);border-color:var(--danger)}.tag.g{color:#14181d;background:var(--ok);border-color:var(--ok)}
+.btn{font:inherit;font-size:14px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 14px;cursor:pointer}
+.btn.p{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
+textarea{min-height:90px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
+a{color:var(--accent)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+
+:root{--mr:#ff5a4e;--mrs:#3a1a18}
+.nt{display:flex;gap:6px;margin:6px 0 0}
+.nt button{flex:1;min-height:46px;border-radius:12px 12px 0 0;border:1px solid var(--line);border-bottom:0;background:var(--bg);color:var(--muted);font:inherit;font-weight:700;font-size:15px}
+.nt button.on{background:var(--surface);color:var(--fg);box-shadow:inset 0 3px 0 var(--mr)}
+.nt b{display:inline-block;min-width:20px;padding:0 6px;margin-left:4px;border-radius:99px;background:var(--mr);color:#fff;font-size:12px}
+.pane{background:var(--surface);border:1px solid var(--line);border-top:0;border-radius:0 0 14px 14px;padding:16px}
+.pane label.f{font-size:14px;font-weight:700;color:var(--fg);margin:14px 0 6px}.pane label.f:first-child{margin-top:0}
+.pane label.f span{font-weight:400;color:var(--muted);font-size:13px;margin-left:6px}
+.pane input{min-height:48px}
+.seg{display:flex;gap:8px}.seg button{flex:1;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit;font-weight:700}
+.seg button.on{border-color:var(--mr);background:var(--mrs)}
+.pick{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pick button{font:inherit;min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);font-size:14px;color:var(--muted)}
+.pick button small{opacity:.7;margin-left:4px;font-size:12px}
+.hint{font-size:13px;color:var(--muted);margin:6px 0 0;white-space:pre-wrap}
+.go{width:100%;min-height:54px;margin-top:18px;border:0;border-radius:12px;background:var(--mr);color:#fff;font:inherit;font-weight:700;font-size:17px}
+.go:disabled{opacity:.45}
+.msg{margin-top:12px;padding:10px 12px;border-radius:10px;font-size:14px;white-space:pre-wrap}.msg:empty{display:none}
+.msg.ok{background:#17301f;border:1px solid #2b6b45}.msg.ng{background:#3a1714;border:1px solid #8a3a30}.msg.wn{background:#352b10;border:1px solid #6b5716}
+.warn{background:var(--mrs);border:1px solid #6b2a24;border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:12px}
+.cap{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px;font-size:14px}.cap b{font-size:22px}
+.rws{display:grid;gap:8px;margin-top:10px}
+.ri{display:grid;grid-template-columns:minmax(0,1fr) 112px 36px;gap:8px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 12px}
+.ri b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.ri small{display:block;color:var(--danger);font-size:12px}
+.ri .x{min-height:40px;border:0;background:transparent;color:var(--muted);font-size:20px}
+.hc{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.hc .h{display:flex;gap:8px;align-items:center}.hc .h strong{flex:1;font-size:15px}
+.st{font-size:12px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--line)}
+.st.s0{background:#352b10;color:#f5c026}.st.s1{background:#1c2c42;color:#6aa8ff}.st.s2{background:#17301f;color:#5fd39a}.st.s3{background:#3a1714;color:#ff7a6b}
+.hc p{margin:4px 0 0;font-size:13.5px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+.hc .act{margin-top:8px}
+#lock{position:fixed;inset:0;z-index:80;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}#lock[hidden]{display:none}
+#lock form{width:min(360px,100%);display:grid;gap:12px}
+
+</style>
+</head>
+<body>
+<script>/* rekil-common */</script>
+<header><div class="brand"><i></i>メルカリ値下げ・再出品</div><div class="muted" id="sync"></div></header>
+<main>
+<div class="warn" id="setup" hidden>データ側（Apps Script）の設定待ちです。設定が終わると送れるようになります。</div>
+<nav class="nt"><button data-t="ne" class="on">値下げ予約</button><button data-t="re">再出品</button><button data-t="hi">依頼の状況<span id="hiB"></span></button></nav>
+<section class="pane" id="p-ne">
+  <label class="f">種類</label>
+  <div class="seg" id="kind"><button data-v="投稿" class="on">コメント投稿</button><button data-v="削除">コメント削除</button></div>
+  <label class="f" for="at">予約時刻<span>空にすると「今すぐ」</span></label>
+  <input type="time" id="at" step="60">
+  <div class="pick" id="atPick"><button data-v="18:00">金 18:00</button><button data-v="07:00">日 07:00</button><button data-v="05:00">月 05:00</button><button data-v="22:00">月 22:00（削除）</button><button data-v="">今すぐ</button></div>
+  <div id="saleBox">
+    <label class="f" for="sale">セール名</label><input id="sale" autocomplete="off" placeholder="例：年末感謝セール"><div class="pick" id="salePick"></div>
+    <label class="f" for="theme">テーマ</label><input id="theme" autocomplete="off" placeholder="例：冬のバッグ特集"><div class="pick" id="themePick"></div>
+    <label class="f" for="end">終了日<span>最初は翌週の月曜日</span></label><input type="date" id="end">
+  </div>
+  <p class="hint" id="neHint"></p>
+  <button class="go" id="neGo">Claudeに予約を依頼する</button>
+  <div class="msg" id="neMsg"></div>
+</section>
+<section class="pane" id="p-re" hidden>
+  <div class="warn">再出品は<b>1日10点まで</b>（多いとBANのおそれ）。今日送った分も数えています。</div>
+  <label class="f" for="urls">メルカリの商品URL<span>何件でもまとめて貼れます</span></label>
+  <textarea id="urls" placeholder="https://jp.mercari.com/item/m12345678901"></textarea>
+  <div class="cap"><span>今日あと</span><span><b id="left">10</b> 点まで</span></div>
+  <div class="rws" id="reRows"></div>
+  <p class="hint">開始金額＝再出品するときの価格（円）。空欄のままだと送れません。</p>
+  <button class="go" id="reGo" disabled>Claudeに再出品を依頼する</button>
+  <div class="msg" id="reMsg"></div>
+</section>
+<section class="pane" id="p-hi" hidden>
+  <div class="row" style="border:0;padding-top:0"><span class="t muted" id="hiAt"></span><button class="btn" id="reload">更新</button></div>
+  <div id="hiList"><div class="empty">読み込み中…</div></div>
+</section>
+<p class="muted" style="margin-top:14px">送った依頼は、Claudeが1時間ごとに確認してPCで作業します（作業中はPCとClaudeのデスクトップアプリを開いておいてください）。予約時刻の1時間半前までに送ると安心です。</p>
+</main>
+<div id="lock" hidden><form id="lockForm"><h1 style="font-size:20px;margin:0">メルカリ値下げ・再出品</h1><p class="muted" id="lockMsg">社内の暗証番号を入力してください（ReKiL Stockと同じ番号）。</p>
+<input id="passIn" type="password" inputmode="numeric" autocomplete="current-password" placeholder="暗証番号"><button class="btn p" id="lockGo" type="submit" style="min-height:48px">開く</button></form></div>
+<script src="../lib/fastsave.js"></script>
+<script>
+const APP_VERSION = "2026-12-12-1";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(_){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} } };
+const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const W = "日月火水木金土";
+const md = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCMonth()+1}/${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
+const yen = n => (Math.round(+n||0)).toLocaleString("ja-JP") + "円";
+function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; document.body.appendChild(el); } el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
+const getPass = (...keys) => { try{ for(const k of [...keys,"rekil-pass"]){ const v = localStorage.getItem(k); if(v) return v; } }catch(_){} return ""; };
+async function gas(url, body){ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
+function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
+  document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
+
+
+
+const API_URL = "";
+const PK = "rekil-nesage-pass";
+const STC = {"依頼中":"s0","作業中":"s1","予約済み":"s2","再出品済み":"s2","完了":"s2","失敗":"s3","取消":""};
+let pass = getPass(PK), rows = ls.get("nesage-rows", []), tday = today(), busy = false;
+const rid = () => "";
+const mOf = u => { const m = String(u).match(/\b(m\d{6,15})\b/); return m ? m[1] : ""; };
+function nextMonday(){ const d = new Date(today()+"T00:00:00Z"); const w = d.getUTCDay(); const add = ((8-w)%7)||7; return new Date(d.getTime()+add*864e5).toISOString().slice(0,10); }
+function nowHM(){ return new Date(Date.now()+9*3600e3).toISOString().slice(11,16); }
+function msg(id, cls, t){ const m = $(id); m.className = "msg "+cls; m.textContent = t; }
+/* タブ */
+function show(k){ $$(".nt button").forEach(b=>b.classList.toggle("on", b.dataset.t===k)); ["ne","re","hi"].forEach(t=>$("#p-"+t).hidden = t!==k); ls.set("nesage-tab", k); if(k==="hi") load(); }
+$(".nt").addEventListener("click", e=>{ const b = e.target.closest("button"); if(b) show(b.dataset.t); });
+/* データ側 */
+async function api(action, extra={}){
+  if(!API_URL) throw new Error("no_api");
+  let j; try{ j = await gas(API_URL, {action, pass, ...extra}); }catch(e){ if(e.message==="passcode"){ showLock(); } throw e.message==="Failed to fetch" ? new Error("network") : e; }
+  rows = j.rows || []; tday = j.today || today(); ls.set("nesage-rows", rows.slice(0,60)); renderAll(); $("#sync").textContent = "更新 "+nowHM(); return j;
+}
+function showLock(){ $("#lock").hidden = false; $("#lockMsg").textContent = pass ? "暗証番号が違います。もう一度入力してください。" : "社内の暗証番号を入力してください（ReKiL Stockと同じ番号）。"; setTimeout(()=>$("#passIn").focus(), 100); }
+$("#lockForm").addEventListener("submit", async e=>{ e.preventDefault(); pass = $("#passIn").value.trim(); if(!pass) return; $("#lockGo").disabled = true;
+  try{ await api("list"); try{ localStorage.setItem(PK, pass); }catch(_){} $("#lock").hidden = true; $("#passIn").value = ""; toast("接続しました"); }
+  catch(err){ if(err.message!=="passcode") $("#lockMsg").textContent = "接続できませんでした（"+err.message+"）"; } $("#lockGo").disabled = false; });
+async function load(){ if(!API_URL || !pass) return; try{ await api("list"); }catch(_){ $("#sync").textContent = "未接続"; } }
+/* 値下げ予約 */
+let kind = "投稿";
+$("#kind").addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; kind = b.dataset.v; $$("#kind button").forEach(x=>x.classList.toggle("on", x===b)); $("#saleBox").hidden = kind==="削除"; if(kind==="削除" && !$("#at").value) $("#at").value = "22:00"; hintNe(); });
+$("#atPick").addEventListener("click", e=>{ const b = e.target.closest("button"); if(!b) return; $("#at").value = b.dataset.v; hintNe(); });
+$("#at").addEventListener("input", hintNe);
+$("#end").value = nextMonday();
+function hintNe(){ const a = $("#at").value;
+  if(!a){ $("#neHint").textContent = "今すぐ動かします（Claudeが次に確認したとき＝1時間以内に始めます）。"; return; }
+  const [h,m] = a.split(":").map(Number), [nh,nm] = nowHM().split(":").map(Number); let d = h*60+m-(nh*60+nm); if(d<0) d += 1440;
+  $("#neHint").textContent = `次の ${a}（あと約${Math.floor(d/60)}時間${d%60}分）に動くよう予約します。` + (d<90 ? "\n⚠ 1時間半を切っています。Claudeの確認（1時間ごと）と準備（約20分）が間に合わないことがあります。" : "") + "\n※予約は日付を指定できないので、24時間以内の時刻になります。"; }
+hintNe();
+$("#neGo").addEventListener("click", ()=>{ const sale = $("#sale").value.trim(), theme = $("#theme").value.trim(), end = $("#end").value, at = $("#at").value;
+  if(kind==="投稿" && (!sale || !theme || !end)){ msg("#neMsg","ng","セール名・テーマ・終了日を入れてください。"); return; }
+  send({kind:"コメント"+kind, at, sale:kind==="投稿"?sale:"", theme:kind==="投稿"?theme:"", end:kind==="投稿"?end:"", items:[]}, "#neMsg", "#neGo"); });
+/* 再出品 */
+let reItems = [];
+const usedToday = () => rows.filter(r=>r.kind==="再出品" && r.reqDate===tday && r.state!=="失敗" && r.state!=="取消").reduce((n,r)=>n+(r.items||[]).length, 0);
+const left = () => Math.max(0, 10 - usedToday());
+function parseUrls(){ const seen = new Set(), old = Object.fromEntries(reItems.map(x=>[x.m, x.price]));
+  reItems = $("#urls").value.split(/\s+/).filter(Boolean).map(u=>({u, m:mOf(u)})).filter(x=>{ if(!x.m) return true; if(seen.has(x.m)) return false; seen.add(x.m); return true; }).map(x=>({...x, price: old[x.m]||""})); renderRe(); }
+function renderRe(){ const L = left(); $("#left").textContent = L;
+  $("#reRows").innerHTML = reItems.map((x,i)=>`<div class="ri"><div><b>${esc(x.m||"番号が読めません")}</b>${!x.m?"<small>メルカリの商品URLを貼ってください</small>":i>=L?"<small>今日の上限を超えています</small>":""}</div><input type="number" inputmode="numeric" min="300" step="100" placeholder="開始金額" data-i="${i}" value="${esc(x.price)}" aria-label="開始金額"><button class="x" data-del="${i}" aria-label="消す">×</button></div>`).join("");
+  checkRe(); }
+function checkRe(){ const L = left(); $("#reGo").disabled = !API_URL || !(reItems.length && reItems.length<=L && reItems.every(x=>x.m && +x.price>=300));
+  if(reItems.length>L) msg("#reMsg","wn",`今日はあと${L}点までです。${reItems.length-L}点を消すか、明日送ってください。`); else if($("#reMsg").classList.contains("wn")) msg("#reMsg","",""); }
+$("#urls").addEventListener("input", parseUrls);
+$("#reRows").addEventListener("input", e=>{ const i = e.target.dataset.i; if(i!=null){ reItems[i].price = e.target.value; checkRe(); } });
+$("#reRows").addEventListener("click", e=>{ const i = e.target.dataset.del; if(i==null) return; const x = reItems[i]; $("#urls").value = $("#urls").value.split(/\s+/).filter(u=>u && u!==x.u).join("\n"); reItems.splice(i,1); renderRe(); });
+$("#reGo").addEventListener("click", async ()=>{ const ok = await send({kind:"再出品", at:"", items: reItems.map(x=>({m:x.m, url:x.u, price:+x.price}))}, "#reMsg", "#reGo"); if(ok){ reItems = []; $("#urls").value = ""; renderRe(); } });
+/* 送信 */
+async function send(req, mid, bid){ if(busy) return false; busy = true; $(bid).disabled = true; msg(mid, "wn", "送信しています…");
+  try{ await api("add", {req}); msg(mid, "ok", "送信しました。Claudeが1時間以内に確認してPCで作業します。\n終わるとスマホ通知で知らせます。状況は「依頼の状況」で見られます。"); return true; }
+  catch(e){ const c = e.message; msg(mid, "ng", c==="limit" ? "今日の再出品は10点までです。数を減らしてください。" : c==="network" ? "通信できませんでした。電波の良い場所でもう一度送ってください。" : c==="no_api" ? "データ側の設定待ちです。" : "送れませんでした（"+c+"）"); return false; }
+  finally{ busy = false; $(bid).disabled = false; checkRe(); } }
+/* 依頼の状況 */
+function pickFill(id, inp, k){ const m = new Map(); rows.filter(r=>r.kind==="コメント投稿" && r[k]).forEach(r=>{ if(!m.has(r[k])) m.set(r[k], (r.at0||"").slice(5,10).replace("-","/")); });
+  $(id).innerHTML = [...m].slice(0,8).map(([v,d])=>`<button data-v="${esc(v)}">${esc(v)}<small>${esc(d)}</small></button>`).join(""); $(id).onclick = e=>{ const b = e.target.closest("button"); if(b) $(inp).value = b.dataset.v; }; }
+function renderAll(){
+  const open = rows.filter(r=>["依頼中","作業中","失敗"].includes(r.state)).length; $("#hiB").innerHTML = open ? `<b>${open}</b>` : "";
+  $("#hiList").innerHTML = rows.length ? rows.slice(0,40).map(r=>{
+    const what = r.kind==="再出品" ? `${r.items.length}点：${r.items.map(x=>x.m+"（"+Number(x.price).toLocaleString()+"円）").join("、")}` : r.kind==="コメント投稿" ? `${r.sale}／${r.theme}／終了 ${r.end}` : "コメントを削除";
+    const act = r.state==="依頼中" ? `<button class="btn act" data-cancel="${esc(r.id)}">取り消す</button>` : (r.state==="失敗"||r.state==="取消") ? `<button class="btn act" data-resend="${esc(r.id)}">もう一度送る</button>` : "";
+    return `<div class="hc"><div class="h"><strong>${esc(r.kind)}${r.at?"　"+esc(r.at):""}</strong><span class="st ${STC[r.state]||""}">${esc(r.state)}</span></div><p>${esc(what)}\n受付 ${esc(r.at0)}${r.upd&&r.upd!==r.at0?"　更新 "+esc(r.upd):""}${r.memo?"\n"+esc(r.memo):""}</p>${act}</div>`; }).join("") : '<div class="empty">まだ依頼はありません</div>';
+  $("#hiAt").textContent = "最新30件ほど"; pickFill("#salePick", "#sale", "sale"); pickFill("#themePick", "#theme", "theme"); renderRe(); }
+$("#hiList").addEventListener("click", async e=>{ const b = e.target.closest("button"); if(!b || busy) return; const id = b.dataset.cancel || b.dataset.resend; if(!id) return;
+  busy = true; b.disabled = true; try{ await api(b.dataset.cancel ? "cancel" : "resend", {id}); toast(b.dataset.cancel ? "取り消しました" : "もう一度送りました"); }catch(err){ toast("できませんでした（"+err.message+"）"); b.disabled = false; } finally{ busy = false; } });
+$("#reload").addEventListener("click", load);
+/* 起動 */
+renderAll(); show(ls.get("nesage-tab","ne"));
+if(!API_URL){ $("#setup").hidden = false; $("#neGo").disabled = true; $("#sync").textContent = "設定待ち"; }
+else if(!pass) showLock(); else load();
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") load(); });
+setInterval(()=>{ if(document.visibilityState==="visible" && !$("#p-hi").hidden) load(); }, 60000);
+
+</script>
+<script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
+<script src="../lib/voice.js"></script>
+</body>
+</html>
