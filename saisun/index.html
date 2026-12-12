@@ -158,7 +158,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbymxFtpBAd8KiZMjoAyHEl8Tz8GQRjaVLlpAZfm3KGTeOa4Ifz4IHGjO_PZpiTJfx31/exec";
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-12-extra";
 const CACHE = "saisun-data";
 let items = [], tpls = [], query = "";
 let pass = ""; try{ pass = localStorage.getItem("rekil-saisun-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
@@ -225,9 +225,34 @@ try{ if(localStorage.getItem("saisun-tab")==="tpls") showTab("tpls"); }catch(e){
 
 /* ---------- template rendering ---------- */
 function measText(m){ return (m||[]).filter(r=>r.label && String(r.value).trim()!=="").map(r=>`${r.label}：${r.value}${r.unit===""?"":(r.unit||"cm")}`).join("\n"); }
+/* 「＋ 項目を追加」で足した採寸（テンプレート本文に {項目名} が無いもの）も本文に入れる（2026/12/12）。
+   採寸の最後の行のすぐ下に、テンプレートの採寸行と同じ書き方で1行ずつ足す。本文に {採寸} があれば全部そこに入るので何もしない */
+function withExtraRows(tpl, it){
+  const s = tpl.body || "";
+  if(s.includes("{採寸}")) return s;
+  const extra = (it.measures||[]).filter(r=>r.label && String(r.value??"").trim()!=="" && !s.includes("{"+r.label+"}"));
+  if(!extra.length) return s;
+  const sizeKeys = new Set([...(tpl.fields||[]).map(fieldLabel), ...(it.measures||[]).map(r=>r.label)].filter(Boolean));
+  const lines = s.split("\n");
+  let last = -1, model = null;
+  lines.forEach((line,i)=>{
+    const ks = [...line.matchAll(/\{([^{}]+)\}/g)].map(m=>m[1]).filter(k=>sizeKeys.has(k));
+    if(!ks.length) return;
+    last = i;
+    if(ks.length===1 && ![...line.matchAll(/\{([^{}]+)\}/g)].some(m=>!sizeKeys.has(m[1]))) model = {line, key:ks[0]};
+  });
+  const esc1 = k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+  const make = lab=> model ? model.line.replace(new RegExp(esc1(model.key),"g"), lab) : `${lab}{${lab}}`;
+  const add = extra.map(r=>make(r.label));
+  if(last<0){ // 採寸行が無いテンプレートは【サイズ】の下、それも無ければ最後に足す
+    const h = lines.findIndex(l=>/サイズ|採寸/.test(l));
+    if(h>=0) lines.splice(h+1, 0, ...add); else lines.push("", ...add);
+  } else lines.splice(last+1, 0, ...add);
+  return lines.join("\n");
+}
 function render(tpl, it){
   if(!tpl) return measText(it.measures);
-  const s = tpl.body || "";
+  const s = withExtraRows(tpl, it);
   const map = {"商品名": it.name||"", "採寸": measText(it.measures), "メモ": it.memo||""};
   TEXT_FIELDS.forEach(f=>{ map[f.label] = String(it[f.key]??"").trim(); });
   // 付属品は「、」区切りで保存し、出品文では1行に1つずつ改行で並べる
