@@ -122,7 +122,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <input id="passIn" type="password" inputmode="numeric" autocomplete="current-password" placeholder="暗証番号"><button class="btn p" id="lockGo" type="submit" style="min-height:48px">開く</button></form></div>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-12-4";
+const APP_VERSION = "2026-12-12-5";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -184,12 +184,14 @@ $("#neGo").addEventListener("click", ()=>{ const sale = $("#sale").value.trim(),
   send({kind:"コメント"+kind, at, sale:kind==="投稿"?sale:"", theme:"", end:kind==="投稿"?end:"", items:[]}, "#neMsg", "#neGo"); });
 /* 再出品 */
 let reItems = [{u:"", price:""}];
+const toNum = v => String(v||"").replace(/[^0-9０-９]/g,"").replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+const fmtYen = v => { const n = toNum(v); return n ? Number(n).toLocaleString("ja-JP") : ""; };
 const usedToday = () => rows.filter(r=>r.kind==="再出品" && r.reqDate===tday && r.state!=="失敗" && r.state!=="取消").reduce((n,r)=>n+(r.items||[]).length, 0);
 const left = () => Math.max(0, 10 - usedToday());
 const LIMIT_MSG = "今日の再出品は1日10点までのため、これ以上は受付できません。";
 function renderRe(){ const L = left(); $("#left").textContent = L;
   $("#reRows").innerHTML = reItems.map((x,i)=>{ const m = mOf(x.u);
-    return `<div class="ri"><div><input class="u" type="url" inputmode="url" placeholder="${i+1}点目のメルカリURL" data-u="${i}" value="${esc(x.u)}" aria-label="${i+1}点目のURL"><span class="n">${x.u ? (m ? esc(m) : '<span style="color:var(--danger)">メルカリの商品URLではありません</span>') : ""}</span></div><input type="number" inputmode="numeric" min="300" step="100" placeholder="開始金額" data-i="${i}" value="${esc(x.price)}" aria-label="開始金額"><button class="x" data-del="${i}" aria-label="消す">×</button></div>`; }).join("");
+    return `<div class="ri"><div><input class="u" type="url" inputmode="url" placeholder="${i+1}点目のメルカリURL" data-u="${i}" value="${esc(x.u)}" aria-label="${i+1}点目のURL"><span class="n">${x.u ? (m ? esc(m) : '<span style="color:var(--danger)">メルカリの商品URLではありません</span>') : ""}</span></div><input type="text" inputmode="numeric" placeholder="開始金額" data-i="${i}" value="${esc(fmtYen(x.price))}" aria-label="開始金額（円）"><button class="x" data-del="${i}" aria-label="消す">×</button></div>`; }).join("");
   checkRe(); }
 function filled(){ return reItems.filter(x=>x.u.trim()||x.price); }
 function checkRe(){ const L = left(), f = filled(); const dup = new Set(); let bad = false;
@@ -199,7 +201,7 @@ function checkRe(){ const L = left(), f = filled(); const dup = new Set(); let b
   if(L === 0) msg("#reMsg","ng",LIMIT_MSG); else if(f.length > L) msg("#reMsg","ng",`今日はあと${L}点までです。${f.length-L}点多いため受付できません。`); else if($("#reMsg").classList.contains("ng") && !busy) msg("#reMsg","",""); }
 $("#reRows").addEventListener("input", e=>{ const t = e.target;
   if(t.dataset.u != null){ reItems[t.dataset.u].u = t.value.trim(); const n = t.parentNode.querySelector(".n"); const m = mOf(t.value); n.innerHTML = t.value ? (m ? esc(m) : '<span style="color:var(--danger)">メルカリの商品URLではありません</span>') : ""; checkRe(); }
-  if(t.dataset.i != null){ reItems[t.dataset.i].price = t.value; checkRe(); } });
+  if(t.dataset.i != null){ const n = toNum(t.value); reItems[t.dataset.i].price = n; const f = fmtYen(n); if(t.value !== f){ const back = t.value.length - (t.selectionStart||0); t.value = f; const pos = Math.max(0, f.length - back); try{ t.setSelectionRange(pos,pos); }catch(_){} } checkRe(); } });
 $("#reRows").addEventListener("click", e=>{ const i = e.target.dataset.del; if(i==null) return; reItems.splice(i,1); if(!reItems.length) reItems.push({u:"",price:""}); renderRe(); });
 $("#reAdd").addEventListener("click", ()=>{ const L = left(); if(filled().length >= L || reItems.length >= L){ msg("#reMsg","ng",LIMIT_MSG); return; } reItems.push({u:"",price:""}); renderRe(); const us = $$("#reRows .u"); us[us.length-1].focus(); });
 $("#reGo").addEventListener("click", async ()=>{ const f = filled(); if(f.length > left()){ msg("#reMsg","ng",LIMIT_MSG); return; }
