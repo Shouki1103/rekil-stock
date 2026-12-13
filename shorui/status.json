@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-12",
+ "updated": "2026-12-13",
  "sites": [
   {
    "name": "JDSオークション",
@@ -270,6 +270,12 @@
    "day": 15,
    "auto": true,
    "from": "2026-12-15"
+  },
+  {
+   "name": "スターバイヤーズ",
+   "day": 5,
+   "auto": false,
+   "from": ""
   }
  ],
  "done": {
