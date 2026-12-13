@@ -248,14 +248,14 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 
 <!-- オークネット：Claudeへの登録依頼 -->
 <div class="sheet" id="rsh"><div class="panel">
-  <h2>Claudeにオークネット登録を依頼</h2>
-  <p class="hint">下の依頼文をコピーして、Claudeに貼り付けて送るだけです。送ったあとは、このアプリに戻ってきてください（このリストは「オークネット登録待ち」になっています）。</p>
+  <h2 id="rTtl">Claudeにオークネット登録を依頼</h2>
+  <p class="hint">下の依頼文をコピーして、Claudeに貼り付けて送るだけです。送ったあとは、このアプリに戻ってきてください。</p>
   <textarea id="rTx" rows="7" readonly></textarea>
   <div class="acts" style="flex-direction:column;align-items:stretch">
     <a class="btn main" id="rAuc" href="https://u.brand-auc.com/registration" target="_blank" rel="noopener" style="padding:13px;text-align:center;text-decoration:none;display:block">コピーしてオークネットを開く（PCのChrome）</a>
     <button class="btn" id="rCopy" style="padding:13px">コピーだけ（PCのChromeのClaudeに貼る）</button>
   </div>
-  <p class="hint">おすすめ：「コピーしてオークネットを開く」→ オークネットのタブでChromeのClaudeサイドパネルを開く（ツールバーのClaudeアイコン、またはショートカット Windows：Ctrl+E／Mac：⌘+E）→ 貼り付けて送る。<br>アプリのページからはサイドパネルを直接開けないため、開くのだけ手で行ってください。終わると各番号に受付番号が入り、「登録済み」になります。</p>
+  <p class="hint">おすすめ：「コピーしてオークネットを開く」→ オークネットのタブでChromeのClaudeサイドパネルを開く（ツールバーのClaudeアイコン、またはショートカット Windows：Ctrl+E／Mac：⌘+E）→ 貼り付けて送る。<br>アプリのページからはサイドパネルを直接開けないため、開くのだけ手で行ってください。<span id="rDone">終わると各番号に受付番号が入り、「登録済み」になります。</span></p>
   <div class="foot"><button class="btn" data-close>アプリに戻る</button></div>
 </div></div>
 <!-- オークネット：使うメーカーを選ぶ -->
@@ -341,7 +341,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-11-06";
+const APP_VERSION = "2026-12-13-01";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -607,9 +607,14 @@ $("main").addEventListener("input", e => { const r = e.target.closest(".ag"); if
 $("main").addEventListener("focusout", () => setTimeout(() => { if(agPending && !agEditing()){ agPending = false; render(); } }, 0));
 /* オークネット登録の依頼文（コピーしてClaudeに送るだけ） */
 const RC_URL = "https://claude.ai/artifact/NLKGXfJbL6VnFzfj1eidju";
-function reqText(L){ const its = L.items || [];
+/* 俊輔の段階で先に在庫登録（代表の希望 2026-12-13）：受付番号のない商品だけを指値なしで在庫登録し、受付番号を入れる。状態は変えない */
+const ukeN = L => (L.items || []).filter(i => String(i.uke || "").trim()).length;
+function preText(L){ const its = L.items || [], n = its.length - ukeN(L);
+  return `オークネット在庫登録して（先に登録）\n出品データ：${dayLabel(L.date)} オークネット 未登録${n}点／全${its.length}点（リストID ${L.id}）\nhttps://shouki1103.github.io/rekil-stock/shuppin/?open=${encodeURIComponent(L.id)}\nPCのChromeでオークネットを開いて、売りメニュー→商品登録で、受付番号がまだ無い番号だけを「在庫登録」してください（指値は入れない。商品名は全角、付属品は選んだ物だけ）。受付番号を各番号に入れてください。リストの状態（作成中・指値待ち）は変えないでください。`; }
+function reqText(L){ const its = L.items || [], pre = ukeN(L);
+  if(pre) return `オークネット登録して\n出品データ：${dayLabel(L.date)} オークネット ${its.length}点（リストID ${L.id}）※うち${pre}点は在庫登録済み\nhttps://shouki1103.github.io/rekil-stock/shuppin/?open=${encodeURIComponent(L.id)}\nPCのChromeでオークネットを開いてください。受付番号が入っている商品は在庫登録済みなので、在庫一覧からその受付番号の商品を開き、指値があれば「オークション出品」にして売却希望価格に指値を入れてください（指値なしはそのまま在庫）。受付番号が無い商品は、売りメニュー→商品登録で新しく登録（指値ありは「オークション出品」、なしは在庫登録。商品名は全角、付属品は選んだ物だけ）。全部終わったら「登録済み」にしてください。`;
   return `オークネット登録して\n出品データ：${dayLabel(L.date)} オークネット ${its.length}点（リストID ${L.id}）\nhttps://shouki1103.github.io/rekil-stock/shuppin/?open=${encodeURIComponent(L.id)}\nPCのChromeでオークネットを開いて、売りメニュー→商品登録で No.1 から順に登録（指値ありは「オークション出品」を選んで売却希望価格に指値、指値なしは在庫登録。商品名は全角、付属品は選んだ物だけ）。受付番号を各番号に入れて「登録済み」にしてください。`; }
-function openReq(){ $("rTx").value = reqText(cur); open("rsh"); }
+function openReq(pre){ $("rTx").value = pre ? preText(cur) : reqText(cur); $("rTtl").textContent = pre ? "Claudeにオークネット在庫登録（先に登録）を依頼" : "Claudeにオークネット登録を依頼"; $("rDone").textContent = pre ? "終わると、受付番号の無かった番号に受付番号が入ります（リストの状態はそのまま。続けて「祥貴へ渡す」に進めます）。" : "終わると各番号に受付番号が入り、「登録済み」になります。"; open("rsh"); }
 async function copyReq(){ const t = $("rTx").value; try{ await navigator.clipboard.writeText(t); toast("依頼文をコピーしました。Claudeに貼り付けて送ってください", 3500); return true; }catch(_){ $("rTx").select(); document.execCommand && document.execCommand("copy"); toast("依頼文を選択しました。コピーしてClaudeに貼り付けてください", 3500); return false; } }
 $("rCopy").onclick = () => copyReq();
 $("rAuc").addEventListener("click", () => { copyReq(); });  /* 開くのはリンクそのもの（オークネットの商品登録ページ） */
@@ -829,6 +834,7 @@ function renderDetail(){
     ${L.status !== "done" ? `<div class="acts"><button class="btn" data-act="fin" style="flex:1;border-color:var(--done);color:var(--done);font-weight:700">✓ 登録済みにする（業者への登録まで完了）</button></div>${L.outAt ? `<p class="hint">Excel出力：${esc(L.outAt)}</p>` : ""}` : `<div class="okbox">登録済み${L.finAt ? `（${esc(L.finAt)}）` : ""}${L.outAt ? `　Excel出力：${esc(L.outAt)}` : ""}${L.hpAt ? "" : `<br>オークション出品一覧にまだ載っていません　<button class="btn sm" data-act="hp">載せる</button>`}</div>
       ${resLine(L) ? `<div class="okbox" style="${L.okAt ? "" : "background:#2e2014;border-color:#7a4f2a;color:#ffd9b8"}">${esc(resLine(L))}</div>` : ""}
       <div class="acts"><button class="btn main" data-act="res" style="flex:1;padding:13px;${isHenso(L) ? "background:#e0884a;border-color:#e0884a;color:#111" : ""}">${!L.endAt ? "📦 オークション結果を入れる（落札・戻り）" : L.okAt ? "📦 結果・返送チェックを見る" : "📦 返送チェック（戻ってきた商品の照合）"}</button></div>`}
+${a.aucnet && (stOf(L) === "draft" || stOf(L) === "sashine") && L.status !== "toroku" && its.length ? `<div class="okbox" style="background:#1d2a22;border-color:#2f5a3e;color:#cdeed8">オークネット在庫登録（先に登録）：受付番号 ${ukeN(L)}/${its.length}点${L.preAt ? `（${esc(L.preAt)} に依頼）` : ""}<br>指値を決める前に、入力した商品をオークネットへ先に「在庫登録」しておけます。指値は後で祥貴が入れ、最後の「オークネットに登録」で在庫からオークション出品に切り替えます。</div>${ukeN(L) < its.length ? `<div class="acts"><button class="btn" data-act="prereg" style="flex:1;border-color:#4caf7a;color:#7fe0a6;font-weight:700">先にオークネットへ在庫登録（Claudeに依頼）</button></div>` : ""}` : ""}
     ${a.aucnet && L.status === "toroku" ? `<div class="okbox" style="background:#2a2414;border-color:#6b5520;color:#f3dca6">オークネット登録待ち（Claude）${L.torokuAt ? `（${esc(L.torokuAt)} に依頼）` : ""}<br>PCのChromeでオークネットを開いて、チャットで「オークネット登録して」と送ってください。Claudeが売りメニュー→商品登録で1点ずつ登録（指値ありは「オークション出品」で売却希望価格に指値、指値なしは在庫登録）し、各商品に受付番号を入れて「登録済み」にします。<br>受付番号：${its.filter(i => String(i.uke || "").trim()).length}/${its.length}点 入力済み</div>
         <div class="acts"><button class="btn main" data-act="req2" style="flex:1;background:var(--warn);border-color:var(--warn);color:#111">Claudeへの依頼文を出す（コピー）</button><button class="btn" data-act="tosashine">指値待ちに戻す</button></div>`
     : stOf(L) === "draft" ? `<p class="hint">${L.reqAt ? `📨 俊輔に依頼済み（${esc(L.reqAt)}）` : "まだ俊輔に依頼していません"}　<button class="btn sm" data-act="req">${L.reqAt ? "もう一度依頼メールを送る" : "俊輔に作成を依頼（メール）"}</button></p><div class="acts"><button class="btn main" data-act="pass" style="flex:1;background:#6aa9ff;border-color:#6aa9ff">入力おわり → 祥貴へ渡す（指値入力）</button></div>`
@@ -876,6 +882,11 @@ const ACT = {
     const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "toroku"; cur.torokuAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16);
     markDirty(cur); render(); openReq(); },
   req2: () => openReq(),
+  prereg: () => { const its = cur.items || [], n = its.length - ukeN(cur); if(!n){ toast("全部の商品に受付番号が入っています"); return; }
+    const nl = its.filter(i => !String(i.uke || "").trim() && (!String(i.brand || "").trim() || !String(i.shape || "").trim())).length; if(nl && !confirm(`ブランドか形状が空の商品が${nl}点あります。このまま在庫登録を依頼しますか？`)) return;
+    if(!confirm(`受付番号のない${n}点を、オークネットに先に在庫登録（指値なし）するよう依頼しますか？\n（チャットで「オークネット在庫登録して」と送ってください）`)) return;
+    const d = new Date(Date.now()+9*3600e3).toISOString(); cur.preAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16);
+    markDirty(cur); render(); openReq(true); },
   pass: () => { const n = (cur.items || []).length; if(!n){ toast("商品が1件もありません"); return; }
 
     if(!confirm(`${n}点の入力を終わりにして、祥貴へ渡しますか？\n（rekil.usedclothing@gmail.com にお知らせメールが届きます）`)) return;
