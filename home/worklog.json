@@ -1974,6 +1974,46 @@
    "title": "トレファクオンライン記帳（12/3〜12/10の8点、最新まで）",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-13",
+   "time": "11:49",
+   "cat": "eBay",
+   "title": "eBay再出品（毎日5件）完了（5件）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-13",
+   "time": "11:49",
+   "cat": "eBay",
+   "title": "eBay関税案内メッセージ（対象なし）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-13",
+   "time": "11:49",
+   "cat": "eBay",
+   "title": "eBayフィードバック依頼（対象なし）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-13",
+   "time": "11:49",
+   "cat": "仕入・オークション",
+   "title": "セカスト記帳 完了（15件）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-13",
+   "time": "11:49",
+   "cat": "経理・書類",
+   "title": "セカスト納品書保存 一部保存済み（12件・残り3件）",
+   "owner": false,
+   "src": "auto"
   }
  ]
 }
