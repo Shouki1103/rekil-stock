@@ -637,7 +637,9 @@ $("rqAdd").onclick = async () => {
   REQ.push({...item, reqAt:""}); drawReq(); $("rqNum").value=""; $("rqText").value=""; $("rqQty").value=1;
   /* 送ったら入力欄を閉じて、アプリを開いたときの画面に戻す（2026-12-15 代表） */
   $("rqForm").hidden = true; if(document.activeElement) document.activeElement.blur(); window.scrollTo({top:0, behavior:"smooth"}); $("rqHint").textContent = "依頼を送りました。";
-  try{ await sealApi({action:"add", item}); }catch(e){ REQ = REQ.filter(x=>x.id!==item.id); drawReq(); alert(/passcode/.test(e.message) ? "暗証番号が違います" : "依頼を送れませんでした。電波を確認してください"); if(/passcode/.test(e.message)) try{ localStorage.removeItem("rekil-seal-pass"); }catch(_){} }
+  /* 別のアプリ（ホーム・在庫など）から開いたときは、送ったあと元のアプリに戻る */
+  const from = (()=>{ try{ const r = new URL(document.referrer); return r.origin===location.origin && !/\/seal\//.test(r.pathname) ? r.href : ""; }catch(_){ return ""; } })();
+  try{ await sealApi({action:"add", item}); if(from){ setTimeout(()=>{ if(history.length > 1) history.back(); else location.href = from; }, 600); } }catch(e){ REQ = REQ.filter(x=>x.id!==item.id); drawReq(); alert(/passcode/.test(e.message) ? "暗証番号が違います" : "依頼を送れませんでした。電波を確認してください"); if(/passcode/.test(e.message)) try{ localStorage.removeItem("rekil-seal-pass"); }catch(_){} }
 };
 $("rqList").addEventListener("click", async e => { const b = e.target.closest("[data-rq]"); if(!b) return; const id = b.closest(".rq").dataset.id, r = REQ.find(x=>x.id===id); if(!r) return;
   if(b.dataset.rq==="fill"){ fillReq(r); $("cInput").scrollIntoView({behavior:"smooth", block:"center"}); }
