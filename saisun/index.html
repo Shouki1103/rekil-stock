@@ -82,6 +82,7 @@ button.sect{appearance:none;border:0;background:none;width:100%;font-family:inhe
 .photo{display:flex;gap:12px;align-items:center}
 .photo .thumb{width:96px;height:96px}
 .mrows{display:flex;flex-direction:column;gap:6px}
+.mgrp{font-size:13px;font-weight:700;color:var(--muted);margin-top:2px}.mgrp.gap{margin-top:14px;padding-top:10px;border-top:1px dashed var(--line)}
 .mrow{display:grid;grid-template-columns:1fr 110px 26px 30px;gap:6px;align-items:center}
 .mrow .unit{font-family:var(--f-num);font-size:12px;color:var(--muted)}
 .mrow input.v{font-family:var(--f-num);text-align:right;font-variant-numeric:tabular-nums}
@@ -159,7 +160,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbymxFtpBAd8KiZMjoAyHEl8Tz8GQRjaVLlpAZfm3KGTeOa4Ifz4IHGjO_PZpiTJfx31/exec";
-const APP_VERSION = "2026-12-15-setup3";
+const APP_VERSION = "2026-12-15-setup4";
 const CACHE = "saisun-data";
 let items = [], tpls = [], query = "";
 let pass = ""; try{ pass = localStorage.getItem("rekil-saisun-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
@@ -494,7 +495,7 @@ function openItem(it){
   const drawPhoto = ()=>{ const src = pendingPhoto?.dataUrl || photoSrc(d);
     $("#ph").innerHTML = src?`<img class="thumb" src="${esc(src)}" alt="">`:`<div class="thumb">写真なし</div>`; };
   const drawRows = ()=>{
-    $("#mrows").innerHTML = d.measures.length ? d.measures.map((r,i)=>`<div class="mrow">
+    $("#mrows").innerHTML = d.measures.length ? d.measures.map((r,i)=>`${/^上の/.test(r.label||"") ? `<div class="mgrp">【上】</div>` : /^下の/.test(r.label||"") ? `<div class="mgrp gap">【下】</div>` : ""}<div class="mrow">
       <input data-i="${i}" data-k="label" value="${esc(r.label)}" placeholder="項目" aria-label="項目名">
       <input class="v" data-i="${i}" data-k="value" value="${esc(r.value)}" ${r.unit===""?'placeholder="入力"':'inputmode="decimal" placeholder="0"'} aria-label="${esc(r.label)}の数値">
       <span class="unit">${esc(r.unit===""?"":(r.unit||"cm"))}</span>
