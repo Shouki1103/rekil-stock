@@ -341,7 +341,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-13-01";
+const APP_VERSION = "2026-12-14-01";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -712,6 +712,7 @@ function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows
   try{ localStorage.setItem("shuppin-tb", L.id); }catch(_){}   /* アプリを閉じても、次に開くとこの表から続けられる */
   box.innerHTML = `<div class="tbbar"><button class="btn" id="tbBack">← 一覧へ戻る</button><b>${esc(dayLabel(L.date))} ${esc(a.name)}　表で入力</b><span class="hint" id="tbN"></span><span class="tbsv" id="tbSv"></span>${canAddBox(a) ? `<button class="btn" id="tbBox">＋ 箱番を追加</button>` : ""}<button class="btn main" id="tbDl">⬇ Excelを出力</button><button class="btn" id="tbXl">送り方・共有</button></div>
     ${canAddBox(a) ? `<div class="hint" style="margin:0 2px">箱：<b style="color:var(--ink)">${esc(boxList(L).join("・") || "未入力")}</b></div>` : ""}
+    ${a.tracking ? `<div style="margin:6px 2px">${trkBox(L)}</div>` : ""}
     <p class="hint" style="margin:4px 2px 8px">Excelの雛形と同じ並びです。入れたそばからアプリに保存されます（保存ボタン不要）。${canFix(a) && boxList(L).length ? `箱番ごとに${a.seqBox ? "行番" : "枝番"}1〜10の行が並んでいます。` : ""}${a.id === "jds" || a.id === "jds_osaka" ? "出品者ID 1062 はExcelに自動で入ります。" : ""}</p>
     <div class="tbw"><table class="tbt"><thead><tr><th class="c">${a.seqBox ? "通し番号" : a.noLabel || "No."}</th>${canFix(a) ? `<th class="c">${a.seqBox ? "箱番号" : "箱番"}</th><th class="c">${a.seqBox ? "行番" : "枝番"}</th>` : ""}${cols.map(k => `<th style="min-width:${(a.tableWidth && a.tableWidth[k]) || TCOL[k][1]}px">${a.tableLabel && a.tableLabel[k] ? a.tableLabel[k] : k === "rank" && a.ranks ? "商品状態" : k === "name" && a.id.startsWith("eco") ? "商品名" : TCOL[k][0]}</th>`).join("")}</tr></thead>
     <tbody>${tbRows.map((r, n) => { const it = r.i >= 0 ? L.items[r.i] : {}; return `<tr data-tr="${n}" class="${r.i >= 0 ? "" : "empty"}${r.slot && r.slot.eda === 1 ? " bxtop" : ""}"><td class="c no">${n + 1}</td>${canFix(a) ? `<td class="c bx">${r.slot ? esc(bxLabel(a, r.slot.box)) : ""}</td><td class="c ed">${r.slot ? r.slot.eda : ""}</td>` : ""}${cols.map(k => `<td>${tCell(a, k, it)}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>
@@ -819,12 +820,26 @@ function feeBox(L){ const F = window.FEES && FEES.FEES[L.auction]; if(!F) return
 function drawFees(id){ const ids = AUCS.AUC.map(a => a.id).filter(x => window.FEES && FEES.FEES[x] && x !== "jds_osaka");
   $("fList").innerHTML = ids.map(x => feeCard(x, x === id || (id === "jds_osaka" && x === "jds"))).join("") || "<p class='hint'>手数料の情報を読み込めませんでした。開き直してください。</p>";
   if(id){ const el = $("fList").querySelector("details[open]"); if(el) setTimeout(() => el.scrollIntoView({block: "start"}), 50); } }
+/* 追跡番号：詳細画面・表の画面からあとで入れられる（代表の希望 2026-12-14）。入れたそばから保存し、Excel・PDF・荷札・メールに反映。
+   登録済みでドライブに保存済みなら、ドライブのExcelも作り直して差し替える */
+function trkBox(L){ return `<span class="trk" style="display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px">追跡番号：<input data-trk value="${esc(L.tracking || "")}" inputmode="numeric" autocomplete="off" placeholder="未入力（あとから入れてOK）" style="width:210px;max-width:60vw;padding:7px 9px;border:1px solid ${L.tracking ? "var(--line)" : "var(--warn)"};border-radius:8px;background:var(--field);color:var(--ink);font-size:16px"><span class="hint trkst" style="margin:0">${L.tracking ? "保存済み・Excelに反映" : ""}</span></span>`; }
+let trkDrvT = 0;
+function trkInput(e){ const f = e.target.closest("[data-trk]"); if(!f || !cur) return; const v = f.value.trim(); if(v === String(cur.tracking || "")) return;
+  cur.tracking = v; markDirty(cur); f.style.borderColor = v ? "var(--line)" : "var(--warn)"; const st = f.parentNode.querySelector(".trkst"); if(st) st.textContent = v ? "保存済み・Excelに反映" : "";
+  const L = cur, a = aOf(L.auction); clearTimeout(trkDrvT);
+  if(L.status === "done" && L.driveId && AUCS.DRIVE[a.id] && !a.noXl && (L.items || []).length) trkDrvT = setTimeout(() => makeFile(L).then(fl => saveDrive(L, fl)).catch(err => toast("ドライブのExcelを作り直せませんでした（" + (err.message || err) + "）", 4000)), 2500); }
+function trkChange(e){ if(!e.target.closest("[data-trk]")) return; trkInput(e); if(e.currentTarget === $("main") && cur){ const wb = $("main").querySelector(".warnbox"), w = check(cur, cur.items || []); if(wb){ if(w.length) wb.innerHTML = w.map(esc).join("<br>"); else wb.remove(); } }
+  toast("追跡番号を保存しました", 1500); }
+$("main").addEventListener("input", trkInput); $("main").addEventListener("change", trkChange);
+$("tb").addEventListener("input", trkInput); $("tb").addEventListener("change", trkChange);
+$("main").addEventListener("keydown", e => { if(e.key === "Enter" && e.target.closest("[data-trk]")) e.target.blur(); });
+$("tb").addEventListener("keydown", e => { if(e.key === "Enter" && e.target.closest("[data-trk]")) e.target.blur(); });
 function renderDetail(){
   const L = cur, a = aOf(L.auction), its = L.items || [];
   $("hTitle").textContent = `${dayLabel(L.date)} ${a.name}`; $("backBtn").hidden = false; $("tabs").hidden = true; $("flt").hidden = true; $("fab").textContent = a.aucnet ? `＋ No.${its.length + 1} を追加` : "＋ 商品を追加";
   const w = check(L, its);
   let h = `<div class="dhead"><div class="dttl">${L.date ? `${esc(dayLabel(L.date))} 開催` : "開催日 未設定"}　<span class="dauc">${esc(a.name)}</span></div><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円${its.some(x => x.mlink) ? `　<span class="mbadge">メルカリ出品中 ${its.filter(x => x.mlink).length}点</span>` : ""}</div>
-    <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}${canAddBox(a) ? `　<button class="btn sm" data-act="addbox">＋ 箱番を追加</button>` : ""}` : ""}${a.tracking ? `　追跡番号：${esc(L.tracking || "未入力")}` : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}${L.due ? `<br>${dueTxt(L)}` : ""}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}${L.driveUrl ? `<br>📁 ドライブに保存済み（${esc(L.driveAt || "")}）：<a href="${esc(L.driveUrl)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(L.driveName || "開く")}</a>` : ""}</div>
+    <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}${canAddBox(a) ? `　<button class="btn sm" data-act="addbox">＋ 箱番を追加</button>` : ""}` : ""}${a.tracking ? trkBox(L) : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}${L.due ? `<br>${dueTxt(L)}` : ""}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}${L.driveUrl ? `<br>📁 ドライブに保存済み（${esc(L.driveAt || "")}）：<a href="${esc(L.driveUrl)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(L.driveName || "開く")}</a>` : ""}</div>
     ${aucLinks(a)}
     ${destCard(L)}
     ${feeBox(L)}
