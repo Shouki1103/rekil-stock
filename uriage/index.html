@@ -120,6 +120,8 @@ button.sect{appearance:none;border:0;background:none;width:100%;font-family:inhe
 .tag.ok{background:#123326;color:var(--ok)}
 .tag.ng{background:#3a1f1c;color:#ff9b8f}
 .alert{display:block;width:100%;text-align:left;font:inherit;font-weight:700;color:#ffb3a8;background:#2a1412;border:1px solid #7a2e26;border-radius:10px;padding:10px 12px;margin:10px 0 0;cursor:pointer}
+.alert.todo2{color:#a9cdff;background:#122033;border-color:#2c4a6e}
+.tag.wait{background:#122033;color:#a9cdff}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .two input{font-size:16px;font-family:var(--f-num)}
 .chk{border-radius:10px;padding:10px 12px;margin:0 0 14px;font-size:14px;border:1px solid var(--line);background:var(--surface)}
@@ -204,6 +206,7 @@ button.sect{appearance:none;border:0;background:none;width:100%;font-family:inhe
   </header>
   <p class="status" id="status">読み込み中…</p>
   <button class="alert" id="seisanAlert" hidden></button>
+  <button class="alert todo2" id="seisaAlert" hidden></button>
 
   <div id="sec-ask"><div class="sect">祥貴の確認待ち <span class="count" id="c-ask">0</span></div><div class="list" id="ask"></div></div>
   <div id="sec-todo"><div class="sect">俊輔の入力待ち <span class="count" id="c-todo">0</span></div>
@@ -233,7 +236,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec";
-const APP_VERSION = "2026-12-12-seisan";
+const APP_VERSION = "2026-12-15-seisa";
 const CACHE = "uriage-data";
 const ST = {todo:"俊輔の入力待ち", ask:"祥貴の確認待ち", done:"済み"};
 let tasks = [];
@@ -372,6 +375,10 @@ const doneYm = t => new Date((t.doneAt||0)+9*3600e3).toISOString().slice(0,7);
 const inPeriod = (t,f) => !f || (f==="dnow" ? doneYm(t)===today().slice(0,7) : f[0]==="p" ? kiOf(t.date)===+f.slice(1) : f[0]==="y" ? t.date.startsWith(f.slice(1)) : t.date.startsWith(f.slice(1)));
 const nz = v => v===""||v==null ? 0 : Number(v)||0;
 /* 精算書（Claudeが請求書・精算書から先に読み込んだ点数・金額）。S・T列 */
+/* 精算書で精査済みか（Claudeが精算書と照合して U列に「一致」か「差異あり」を入れたもの）。2026-12-15 代表の希望 */
+const seisaDone = t => t.seisanResult==="一致" || t.seisanResult==="差異あり";
+/* 精算書の精査待ち：業者オークションで、入力が済んだのに精算書でまだ精査していないもの */
+const seisaWait = t => t.kind!==MONTHLY && t.status===ST.done && !seisaDone(t);
 const hasSeisan = t => t.seisanCount!==""&&t.seisanCount!=null&&t.seisanAmount!==""&&t.seisanAmount!=null;
 const sgn = n => (n>0?"+":n<0?"−":"±")+Math.abs(n).toLocaleString("ja-JP");
 function seisanDiff(t, c, a, label){
@@ -426,8 +433,9 @@ function card(t){
   if(t.status!==ST.done){ const a = t.status===ST.ask ? Math.round((Date.now()-(t.askedAt||Date.now()))/864e5) : ago(dueOf(t))-(t.kind===MONTHLY?0:3);
     if(a>=3) tags.push(`<span class="tag late">${a}日経過</span>`); }
   if(t.status!==ST.done && hasSeisan(t)) tags.push(`<span class="tag">精算書 ${esc(t.seisanCount)}点 ${esc(yen(t.seisanAmount))}</span>`);
+  if(t.kind!==MONTHLY && !seisaDone(t)) tags.push(`<span class="tag wait">📄 精算書 未精査</span>`);
   if(t.seisanResult && t.seisanResult!=="読込済み") { const v = t.seisanResult==="差異あり" ? seisanVerdict(t, seisanSheet(t, parseSeisan(t.seisanMemo))) : null;
-    tags.push(`<span class="tag ${t.seisanResult==="一致"?"ok":t.seisanResult==="差異あり"?"ng":""}">${t.seisanResult==="差異あり"?"⚠ 精算書と差異"+(v&&!v.ok?"：シートが"+esc(v.short):""):t.seisanResult==="一致"?"精算書一致":"精算書 "+esc(t.seisanResult)}</span>`); }
+    tags.push(`<span class="tag ${t.seisanResult==="一致"?"ok":t.seisanResult==="差異あり"?"ng":""}">${t.seisanResult==="差異あり"?"⚠ 精算書と差異"+(v&&!v.ok?"：シートが"+esc(v.short):""):t.seisanResult==="一致"?"📄 精算書で精査済み（一致）":"精算書 "+esc(t.seisanResult)}</span>`); }
   { const n = listOf(t).length; if(n) tags.push(`<span class="tag">出品リスト ${n}枚</span>`); }
   if(t.status===ST.done && t.doneAt) tags.push(`<span class="tag">済み ${esc(when(t.doneAt))}</span>`);
   return `<button class="item" data-id="${esc(t.id)}">
@@ -462,6 +470,9 @@ function draw(){
   const diff = vis.filter(t=>t.seisanResult==="差異あり");
   $("#seisanAlert").hidden = !diff.length;
   if(diff.length) $("#seisanAlert").textContent = `⚠ 精算書と差異あり ${diff.length}件：${diff.map(t=>{ const v=seisanVerdict(t, seisanSheet(t, parseSeisan(t.seisanMemo))); return title(t)+(v&&!v.ok?"（"+v.short+"）":""); }).join("、")}（タップで確認）`;
+  const wait = vis.filter(seisaWait).sort(asc);
+  $("#seisaAlert").hidden = !wait.length;
+  if(wait.length) $("#seisaAlert").textContent = `📄 精算書で精査してください ${wait.length}件：${wait.map(title).join("、")}（Claudeに「売上入力 精算書で精査して」と送ってください・タップで確認）`;
   $("#n-todo").textContent=todo.length; $("#n-ask").textContent=ask.length;
   $("#n-done").textContent=doneAll.filter(t=>doneYm(t)===ym).length;
   $("#c-todo").textContent=todo.length; $("#c-ask").textContent=ask.length; $("#c-done").textContent=doneAll.length;
@@ -498,6 +509,7 @@ $(".sum .todo").onclick = ()=>goSec($("#sec-todo"));
 $(".sum .ask").onclick = ()=>goSec($("#sec-ask"));
 $(".sum .dn").onclick = ()=>{ fMonth="dnow"; fSite=""; setDoneOpen(true); draw(); goSec($("#done-toggle")); };
 $("#seisanAlert").onclick = ()=>{ const t=tasks.find(x=>visible(x)&&x.seisanResult==="差異あり"); if(t) openTask(t); };
+$("#seisaAlert").onclick = ()=>{ const t=tasks.filter(x=>visible(x)&&seisaWait(x)).sort((a,b)=>a.date.localeCompare(b.date))[0]; if(t) openTask(t); };
 $("#f-month").onchange=e=>{ fMonth=e.target.value; draw(); };
 $("#f-site").onchange=e=>{ fSite=e.target.value; draw(); };
 document.querySelectorAll(".views .chip").forEach(b=>b.onclick=()=>{ view=b.dataset.view; try{ localStorage.setItem("uriage-view", view); }catch(_){} draw(); });
@@ -636,6 +648,7 @@ function openTask(t, lastCheck){
       ${t.askedAt?`<dt>祥貴へ渡した</dt><dd>${esc(when(t.askedAt))}</dd>`:""}
       ${t.doneAt?`<dt>済み</dt><dd>${esc(when(t.doneAt))}${t.by?"（"+esc(t.by)+"）":""}</dd>`:""}</dl>
     ${t.kind===MONTHLY?"":lstHtml(t)}
+    ${seisaWait(t)?`<p class="hint" style="margin:0 0 10px;color:#a9cdff">📄 まだ精算書で精査していません。Claudeに「売上入力 精算書で精査して」と送ると、精算書と照合して「精査済み」にします。</p>`:""}
     ${t.kind===MONTHLY?"":hasSeisan(t)?seisanBox(t, lastCheck):`<p class="hint" style="margin:0 0 12px">📄 精算書の読み込み待ち（届いたらClaudeが点数・金額を読み込んでここに出します）</p>`}
     ${chkBox(lastCheck)}
     ${isDone?"":`<div class="field"><label>売上伝票の点数と金額（落札分の合計・税込。管理シートの「売上」と同じ基準で）${noChk(t)?"　※メルカリ・ヤフオク・eBayは入れなくても済みにできます":""}</label>
