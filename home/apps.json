@@ -180,6 +180,13 @@
      "owner": true
     },
     {
+     "id": "keiei",
+     "name": "経営分析",
+     "url": "../keiei/",
+     "icon": "../keiei/icon-180.png",
+     "owner": true
+    },
+    {
      "id": "lounge",
      "name": "ラウンジ",
      "url": "../lounge/",

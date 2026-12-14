@@ -1,6 +1,6 @@
 {
- "at": "2026-12-14 10:42",
- "total": 49,
+ "at": "2026-12-14 23:02",
+ "total": 51,
  "ng": 0,
  "apps": [
   {
@@ -64,6 +64,12 @@
    "errors": []
   },
   {
+   "app": "ebaylist",
+   "title": "eBay出品一覧",
+   "ok": true,
+   "errors": []
+  },
+  {
    "app": "furusato",
    "title": "ふるさと納税",
    "ok": true,
@@ -102,6 +108,12 @@
   {
    "app": "kantei",
    "title": "真贋・査定ノート",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "keiei",
+   "title": "ReKiL 経営分析",
    "ok": true,
    "errors": []
   },
@@ -297,74 +309,5 @@
    "ok": true,
    "errors": []
   }
- ],
- "sheets": [
-  {
-   "name": "在庫/売上管理シート",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "電子書類 自動保存ルール",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "送り状控え",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "出品・返品・外注",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "下見",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "eBay出品依頼",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "売上入力",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "廃棄記録",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "メルカリ再出品",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "採寸",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "仕入ルート帳",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "アカウント一覧",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "ReKiL給与",
-   "ok": true,
-   "error": ""
-  }
- ],
- "pages_ok": null,
- "pages_note": "今回は確認ツールの権限が通らず公開ページを確かめられませんでした（ページの停止ではありません）"
+ ]
 }
