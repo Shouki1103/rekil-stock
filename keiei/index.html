@@ -84,7 +84,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <body>
 <script>/* rekil-common */</script>
 <header><div class="brand"><i></i>経営分析</div><div class="hd"><select id="mSel" aria-label="表示する月"></select></div></header>
-<div class="tabs"><button data-tab="sum">概要</button><button data-tab="acc">勘定科目</button><button data-tab="tax">税金</button><button data-tab="trend">推移</button></div>
+<div class="tabs"><button data-tab="sum">概要</button><button data-tab="acc">勘定科目</button><button data-tab="tax">税金</button><button data-tab="trend">推移</button><button data-tab="goal">来期目標</button></div>
 <main>
 <div id="lock" class="card" hidden><h2>代表専用</h2><p class="muted" id="lockMsg">資金繰り（代表専用）と同じ暗証番号を入れてください。</p><form id="lockForm"><input id="passIn" type="password" inputmode="numeric" autocomplete="off" placeholder="暗証番号"><button class="btn p" style="width:100%;margin-top:8px">開く</button></form></div>
 <div id="status" class="muted" style="margin:0 2px 6px"></div>
@@ -92,10 +92,11 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <section data-view="acc" hidden></section>
 <section data-view="tax" hidden></section>
 <section data-view="trend" hidden></section>
+<section data-view="goal" hidden></section>
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-14-8";
+const APP_VERSION = "2026-12-15-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -220,6 +221,12 @@ function renderSum(){
     </tbody></table>
     <p class="note">残りの月は${S.method==="all"?"今期の月平均":"直近3か月の月平均"}で計算。決まっている経費は「税金」タブで入れられます。</p></div>
   <div class="card"><h2>${mm(m)}の損益（1か月分・帳簿・円）</h2><div class="scroll">${plTable(m, SUM_ROWS, false)}</div><p class="note">帳簿は仕入をその月の費用にするため、在庫が増えた月は利益が小さく出ます。</p></div>
+  <div class="card"><h2>今期の利益の見方（${per}・円）</h2><table class="tbl"><tbody>
+      <tr><td>帳簿（TKC）のまま</td><td class="${sgn(f.bookK)}">${fmt(f.bookK)}</td></tr>
+      <tr class="s"><td>在庫を反映した利益（本当の儲け）</td><td class="${sgn(f.adjCum)}">${fmt(f.adjCum)}</td></tr>
+      <tr><td>売上に対する利益率</td><td>${sumR("売上高",f.fy,m) ? (f.adjCum/sumR("売上高",f.fy,m)*100).toFixed(1)+"%" : "—"}</td></tr>
+    </tbody></table>
+    <p class="note">どちらも経費（販管費）と支払利息などを引いた後の経常利益。<br>まだ引いていないもの：決算の賞与・減価償却費・法人税などの税金（「税金」タブで計算）。<br>半年以上売れていない在庫が仕入値で売れないと、その分だけ儲けは減ります。</p></div>
   <p class="note">${mLabel(D.asof)}分まで（${D.made} 更新）。毎月の経営分析のときに更新。税金は目安です。</p>`;
 }
 
@@ -295,7 +302,7 @@ function invHTML(){
     ${steps.map(d=>{ const i = f.incYes-d, t = tax(i).total; return `<tr><td>−${fmt(d)}</td><td>${fmt(t)}</td><td class="pos">−${fmt(t0-t)}</td><td class="${sgn(i-t)}">${fmt(i-t)}</td></tr>`; }).join("")}
     </tbody></table>`;
 }
-function refreshResults(){ const r = $("#planRes"); if(r) r.innerHTML = resHTML(); const t = $("#taxTbl"); if(t) t.innerHTML = taxHTML(); const v = $("#invTbl"); if(v) v.innerHTML = invHTML(); renderSum(); }
+function refreshResults(){ if($("[data-view=goal]") && !$("[data-view=goal]").contains(document.activeElement)) renderGoal(); const r = $("#planRes"); if(r) r.innerHTML = resHTML(); const t = $("#taxTbl"); if(t) t.innerHTML = taxHTML(); const v = $("#invTbl"); if(v) v.innerHTML = invHTML(); renderSum(); }
 let saveT = 0;
 function savePlan(){ S.upd = Date.now(); ls.set(SETK + "2", S); clearTimeout(saveT); saveT = setTimeout(pushPlan, 900); }
 async function pushPlan(n = 0){ const pass = getPass("rekil-bank-pass","rekil-kyuyo-pass"); if(!pass) return;
@@ -353,7 +360,55 @@ function renderTrend(){
     <div id="trChart">${chart("売上高", SEL)}${chart("経常利益", SEL)}</div>`;
 }
 
-function renderAll(){ if(!D) return; fillSel(); renderSum(); renderAcc(); renderTax(); renderTrend(); }
+/* ===== 来期目標（2026-12-15 代表「来期の目標売上を入れて、各月どのくらいが目標か」） =====
+   売上目標を入れると、今期の月ごとの比率（実績＋見込み）で各月に割り振り、利益・仕入の目安と税引後まで出す。
+   来期の実績が入った月は、達成率も出す。目標は資金繰りの設定シート keieiPlan に一緒に保存。 */
+function goalBase(){
+  const asof = D.asof, f = forecast(asof), fy = f.fy, months12 = rangeM(fy, addM(fy,11));
+  const cur = months12.map(m => m <= asof && val("売上高",m)!==null ? val("売上高",m) : f.avgSales);   /* 今期：実績、まだの月は見込み */
+  const curSum = cur.reduce((a,b)=>a+b,0);
+  const salesCum = sumR("売上高", fy, asof)||0, payCum = sumR("役員報酬", fy, asof)||0;
+  const rate = salesCum ? (f.adjCum + payCum) / salesCum : 0;            /* 役員報酬を引く前の利益率（在庫反映） */
+  const grossCum = (sumR("売上総利益", fy, asof)||0) + ((f.invEnd||0) - (f.invOpen||0));
+  const costRate = salesCum ? 1 - grossCum / salesCum : 0;               /* 売上原価率（在庫反映）＝在庫を増やさないための仕入の目安 */
+  return {f, fy, months12, cur, curSum, rate, costRate};
+}
+function needSales(after, pay, rate){ /* 税引後にafter残すのに必要な売上 */
+  let lo = 0, hi = 1e10; for(let i=0;i<60;i++){ const mid = (lo+hi)/2, inc = mid*rate - pay; (inc - tax(inc).total >= after) ? hi = mid : lo = mid; } return hi; }
+function renderGoal(){
+  const g = goalBase(), G = S.goal || (S.goal = {}), mode = G.mode || "ratio";
+  if(!+G.sales) G.sales = Math.round(g.curSum*1.2/1e7)*1e7;
+  if(G.pay === undefined) G.pay = 8000000;
+  const nfy = addM(g.fy, 12), nm = rangeM(nfy, addM(nfy,11));
+  const act = nm.map(m=>val("売上高",m)), hasAct = act.some(v=>v!==null);
+  const tbl = () => { const tg = nm.map((m,i)=> (G.mode||"ratio")==="even" ? G.sales/12 : G.sales * (g.cur[i]/g.curSum)); const st = tg.reduce((a,b)=>a+b,0);
+    return `<table class="tbl"><thead><tr><th>月</th><th>売上目標</th><th>今期（実績・見込）</th><th>今期比</th><th>利益の目安</th><th>仕入の目安</th>${hasAct?"<th>来期の実績</th><th>達成率</th>":""}</tr></thead><tbody>`
+      + nm.map((m,i)=>{ const a = act[i], r = a!==null && tg[i] ? a/tg[i]*100 : null;
+        return `<tr><td>${+m.slice(5)}月</td><td>${fmt(tg[i])}</td><td>${fmt(g.cur[i])}${addM(g.fy,i)>D.asof?"<small class='muted'>見込</small>":""}</td><td>${pctS(pct(tg[i],g.cur[i]))}</td><td>${fmt(tg[i]*g.rate)}</td><td>${fmt(tg[i]*g.costRate)}</td>${hasAct?`<td>${fmt(a)}</td><td class="${r===null?"":r>=100?"pos":"neg"}">${r===null?"—":r.toFixed(0)+"%"}</td>`:""}</tr>`; }).join("")
+      + `<tr class="s"><td>合計</td><td>${fmt(st)}</td><td>${fmt(g.curSum)}</td><td>${pctS(pct(st,g.curSum))}</td><td>${fmt(st*g.rate)}</td><td>${fmt(st*g.costRate)}</td>${hasAct?"<td></td><td></td>":""}</tr></tbody></table>`; };
+  $("[data-view=goal]").innerHTML = `
+  <div class="card"><h2>来期（${mLabel(nfy)}〜${mLabel(addM(nfy,11))}）の目標</h2>
+    <div class="set"><label>売上目標（1年間）<input id="gSales" inputmode="numeric" value="${fmt(G.sales)}"></label>
+      <label>来期の役員報酬（年）<input id="gPay" inputmode="numeric" value="${fmt(G.pay)}"></label>
+      <label>各月の割り振り方<select id="gMode"><option value="ratio">今期の月ごとの比率</option><option value="even">12か月均等</option></select></label>
+      <label>残したい利益（税引後）<input id="gTarget" inputmode="numeric" value="${fmt(S.target)}"></label></div>
+    <div class="res" id="gRes"></div></div>
+  <div class="card"><h2>月ごとの目標（円）</h2><div class="scroll" id="gTbl">${tbl()}</div>
+    <p class="note">利益の目安＝役員報酬を引く前の利益（今期の利益率 ${(g.rate*100).toFixed(1)}%）。仕入の目安＝在庫を増やさずに回す場合の仕入（今期の原価率 ${(g.costRate*100).toFixed(1)}%）。今期の11月以降は見込み（直近の月平均）。</p></div>`;
+  const res = () => { const pP = G.sales*g.rate, i2 = pP - (+G.pay||0), t2 = tax(i2), a2 = i2 - t2.total, nd = needSales(+S.target||0, +G.pay||0, g.rate);
+    $("#gRes").innerHTML = `<div><span>月の売上目標</span><b>${fmt(G.sales/12)}円</b><small>${pctS(pct(G.sales,g.curSum))}</small></div>
+      <div><span>利益（役員報酬前）</span><b>${fmt(pP)}円</b></div>
+      <div><span>経常利益（役員報酬後）</span><b class="${sgn(i2)}">${fmt(i2)}円</b></div>
+      <div><span>税金</span><b>${fmt(t2.total)}円</b></div>
+      <div><span>税引後に残る利益</span><b class="${a2>=S.target?"pos":"neg"}">${fmt(a2)}円</b><small>${a2>=S.target?"✅ 目標達成":"⚠ 目標に届かない"}</small></div>
+      <div><span>目標達成に必要な売上</span><b>${fmt(nd)}円</b><small>月${fmt(nd/12)}</small></div>`; };
+  res();
+  $("#gMode").value = mode;
+  const bind = (id, set, rerender) => { const el = $("#"+id); el.oninput = () => { set(num(el.value)); savePlan(); res(); $("#gTbl").innerHTML = tbl(); }; el.onblur = () => { el.value = fmt(num(el.value)); }; };
+  bind("gSales", v=>G.sales=v); bind("gPay", v=>G.pay=v); bind("gTarget", v=>S.target=v);
+  $("#gMode").onchange = e => { G.mode = e.target.value; savePlan(); renderGoal(); };
+}
+function renderAll(){ if(!D) return; fillSel(); renderSum(); renderAcc(); renderTax(); renderTrend(); renderGoal(); }
 
 async function load(){
   let pass = getPass("rekil-bank-pass","rekil-kyuyo-pass");
