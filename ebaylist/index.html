@@ -90,7 +90,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </div>
 </main>
 <script>
-const APP_VERSION = "2026-12-14-7";
+const APP_VERSION = "2026-12-14-8";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -122,7 +122,9 @@ const usd=n=>"$"+Math.round(n).toLocaleString("en-US");
 /* 円換算：その日のドル円（端末に1日保存。取れなければ前回の値、無ければ150円） */
 let FX=ls.get("ebaylist-fx",null); const fxRate=()=>FX&&FX.r||150;
 const jpy=n=>{ const y=n*fxRate(); return y>=1e6 ? "約"+Math.round(y/1e4).toLocaleString("ja-JP")+"万円" : "約"+(Math.round(y/1000)*1000).toLocaleString("ja-JP")+"円"; };
-function loadFx(){ if(FX&&FX.d===today()) return; fetch("https://api.frankfurter.app/latest?from=USD&to=JPY").then(r=>r.json()).then(j=>{ const r=j&&j.rates&&j.rates.JPY; if(r){ FX={r:+r, d:today(), at:j.date}; ls.set("ebaylist-fx",FX); sdraw(); } }).catch(()=>{}); }
+function loadFx(){ if(FX&&FX.d===today()) return; const ok=(r,at)=>{ if(r>50&&r<500){ FX={r:+r, d:today(), at}; ls.set("ebaylist-fx",FX); sdraw(); return true; } };
+  fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=JPY").then(r=>r.json()).then(j=>{ if(!ok(j&&j.rates&&j.rates.JPY, j.date)) throw 0; })
+  .catch(()=>fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json").then(r=>r.json()).then(j=>ok(j&&j.usd&&j.usd.jpy, j.date))).catch(()=>{}); }
 const rate = r => r.v / Math.min(Math.max(r.d,1),30);
 const lvl = r => { if(r.d<7) return "n"; const x = rate(r); return x<1 ? "r" : x<3 ? "a" : "g"; };
 const LB = {r:["r","反応悪い"],a:["a","やや弱い"],g:["g","好調"],n:["","新着"]};
