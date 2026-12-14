@@ -95,7 +95,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-14-7";
+const APP_VERSION = "2026-12-14-8";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -285,7 +285,17 @@ function resHTML(){
     <div><span>3月決算の税金</span><b>${t?fmt(t.total)+"円":"—"}</b><small>${t&&t0?"−"+fmt(t0.total-t.total):""}</small></div>
     <div><span>税引後に残る利益</span><b class="${left!==null&&left>=S.target?"pos":"neg"}">${fmt(left)}円</b></div><div><span>残したい利益</span><b>${fmt(S.target)}円</b><small>${left===null?"":left>=S.target?"✅ 届く":"⚠ 届かない"}</small></div></div>`;
 }
-function refreshResults(){ const r = $("#planRes"); if(r) r.innerHTML = resHTML(); const t = $("#taxTbl"); if(t) t.innerHTML = taxHTML(); renderSum(); }
+/* 期末の在庫を減らした場合（廃棄・評価損・原価割れで売る など）、減らした分だけ利益が減り、税金がどれだけ減るか（2026-12-14 代表） */
+function invHTML(){
+  const f = forecast(SEL); if(f.incYes===null) return "";
+  const t0 = tax(f.incYes).total;
+  const steps = [1e6,2e6,3e6,5e6,8e6,1e7].filter(d=>d<=Math.max(f.incYes,0)+1e6);
+  return `<table class="tbl"><thead><tr><th>在庫を減らす額</th><th>税金</th><th>減る税金</th><th>税引後に残る利益</th></tr></thead><tbody>
+    <tr class="s"><td>減らさない</td><td>${fmt(t0)}</td><td>—</td><td>${fmt(f.incYes-t0)}</td></tr>
+    ${steps.map(d=>{ const i = f.incYes-d, t = tax(i).total; return `<tr><td>−${fmt(d)}</td><td>${fmt(t)}</td><td class="pos">−${fmt(t0-t)}</td><td class="${sgn(i-t)}">${fmt(i-t)}</td></tr>`; }).join("")}
+    </tbody></table>`;
+}
+function refreshResults(){ const r = $("#planRes"); if(r) r.innerHTML = resHTML(); const t = $("#taxTbl"); if(t) t.innerHTML = taxHTML(); const v = $("#invTbl"); if(v) v.innerHTML = invHTML(); renderSum(); }
 let saveT = 0;
 function savePlan(){ S.upd = Date.now(); ls.set(SETK + "2", S); clearTimeout(saveT); saveT = setTimeout(pushPlan, 900); }
 async function pushPlan(n = 0){ const pass = getPass("rekil-bank-pass","rekil-kyuyo-pass"); if(!pass) return;
@@ -307,6 +317,8 @@ function renderTax(){
     <p class="note">チェックを外すと計算から外れます。金額を変えるとすぐ下の税金に反映。「経費×」は払っても経費にならない物（届出のない役員賞与など）。<br>代表の端末どうしで同じ内容になります。</p></div>
   <div class="card"><h2>3月決算の税金の見込み（円）</h2><div class="scroll" id="taxTbl">${taxHTML()}</div>
     <p class="note">利益±30%＝予定の経費ありの見込みで、3月決算の利益が30%少ない・多いとき。<br>税率：法人税15%（800万円超は23.2%）、地方法人税＝法人税×10.3%、住民税＝法人税×7%＋均等割7万円、事業税3.5〜7%、特別法人事業税＝事業税×37%。</p></div>
+  <div class="card"><h2>期末の在庫を減らした場合の税金（円）</h2><div class="scroll" id="invTbl">${invHTML()}</div>
+    <p class="note">3月末の在庫が減った分だけ利益が減ります（予定の経費ありの見込みから計算）。<br>税金が減る割合の目安：利益800万円を超える部分は約37%、400〜800万円は約25%、400万円以下は約22%。<br>減るのは廃棄・評価損・仕入値より安く売った分。仕入値で売れば在庫が売上に変わるだけで、利益と税金は変わりません。</p></div>
   <div class="card"><h2>見込みの前提</h2><div class="set">
     <label>残りの月の計算<select id="sMethod"><option value="3">直近3か月の平均</option><option value="all">今期の月平均</option></select></label>
     <label>残したい利益<input id="sTarget" inputmode="numeric"></label></div>
