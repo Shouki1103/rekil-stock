@@ -96,7 +96,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-15-4";
+const APP_VERSION = "2026-12-15-5";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -442,6 +442,8 @@ $("#lockForm").onsubmit = e => { e.preventDefault(); const v = $("#passIn").valu
 $("#mSel").onchange = e => { SEL = e.target.value; renderAll(); };
 document.addEventListener("click", e => { const r = e.target.closest("tr[data-acc]"); if(!r) return; ACC = r.dataset.acc; ls.set("rekil-keiei-acc", ACC);
   $$("tr[data-acc]").forEach(x=>x.classList.toggle("sel", x.dataset.acc===ACC)); $("#accChart").innerHTML = chart(ACC, SEL); $("#accChart").scrollIntoView({behavior:"smooth", block:"nearest"}); });
+/* ホームの「経費」から開いたときは勘定科目タブで開く（?tab=acc） */
+try{ const t = new URLSearchParams(location.search).get("tab"); if(t) ls.set("rekil-keiei-tab", t); }catch(_){}
 tabs("rekil-keiei-tab", "sum");
 renderAll(); load();
 </script>
