@@ -69,6 +69,14 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .leg{font-size:11px;color:var(--muted);display:flex;gap:12px;margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .set{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}.set label{display:block;font-size:12px;color:var(--muted);white-space:nowrap}.set label input,.set label select{display:block;width:100%;margin-top:3px}.set input,.set select{min-height:38px;font-size:15px;padding:6px 10px}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0}.chk input{width:20px;min-height:20px}
+.pi{display:grid;grid-template-columns:24px 1fr 60px;grid-template-areas:"c n x" ". a d";align-items:center;gap:4px 6px;padding:8px 0;border-top:1px solid var(--line)}.pi:first-child{border-top:0}
+.pi input[type=checkbox]{grid-area:c;width:20px;min-height:20px}.pi .pn{grid-area:n;min-height:36px;font-size:14px;padding:4px 8px}.pi .pa{grid-area:a;min-height:36px;font-size:15px;padding:4px 8px;text-align:right}
+.pi .pd{grid-area:d}.pi .px{grid-area:x}
+.pi .pd{font:inherit;font-size:11px;border-radius:8px;border:1px solid var(--ok);color:var(--ok);background:none;padding:4px 6px;white-space:nowrap}.pi .pd.off{border-color:var(--danger);color:var(--danger)}
+.pi .px{font:inherit;font-size:16px;border:0;background:none;color:var(--muted);padding:0 4px}
+.res{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:4px 10px;margin:2px 0 8px;position:sticky;top:0;z-index:2}
+.res div{display:flex;align-items:baseline;gap:8px;padding:4px 0;white-space:nowrap}.res div+div{border-top:1px solid var(--line)}
+.res span{flex:1;font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}.res b{font-size:16px;font-variant-numeric:tabular-nums}.res small{font-size:11px;color:var(--muted)}
 .note{font-size:11.5px;color:var(--muted);line-height:1.6;margin:6px 2px}
 .warn{border-color:#ff5d4d88}
 </style>
@@ -87,7 +95,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-14-6";
+const APP_VERSION = "2026-12-14-7";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -114,8 +122,16 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
 const SK_API = "https://script.google.com/macros/s/AKfycbwPEnxv2qxf7SGJ54_wfUQzZMecvQfv0EMmmatYxsqfmzIg1Utms_VCCayMEOSlZkWECA/exec";
 const CK = "rekil-keiei-cache", SETK = "rekil-keiei-set";
 let D = ls.get(CK, null), SEL = "", ACC = ls.get("rekil-keiei-acc", "支払手数料"), busy = false;
-const DEF = { method:"3", yakuinBonus:6000000, yakuinRate:7.5, staffBonus:2050000, staffRate:15, bonusDeductible:true, extra:0, target:8000000 };
-let S = Object.assign({}, DEF, ls.get(SETK, {}));
+/* 決算までに決まっている経費（予定）。代表の全端末で同じになるよう、資金繰りの設定シート key=keieiPlan にも保存（2026-12-14 代表） */
+const DEF_ITEMS = () => [
+  {id:"yb", name:"役員賞与（3月）", amount:6000000, on:true, ded:true},
+  {id:"sb", name:"社員賞与", amount:2050000, on:true, ded:true},
+  {id:"ss", name:"賞与の社会保険（会社負担）", amount:757500, on:true, ded:true},
+  {id:"dp", name:"事務所の減価償却費", amount:0, on:true, ded:true},
+  {id:"sf", name:"経営セーフティ共済（1年分前納）", amount:2400000, on:false, ded:true}];
+const DEF = () => ({ method:"3", target:8000000, items:DEF_ITEMS(), upd:0 });
+let S = ls.get(SETK + "2", null) || DEF();
+const PRESETS = [["経営セーフティ共済（1年分前納）",2400000],["決算賞与",0],["備品（30万円未満）",0],["事務所の減価償却費",0],["そのほかの経費",0]];
 
 const NAME = {"当期売上原価":"売上原価（仕入）","売上総利益":"粗利","販売費及び一般管理費計":"経費の合計","営業利益":"営業利益（本業）","経常利益":"経常利益","当期純利益":"純利益（税引後）","法人税等":"法人税等"};
 const SUM_ROWS = ["売上高","当期売上原価","売上総利益","販売費及び一般管理費計","営業利益","経常利益","当期純利益"];
@@ -160,12 +176,10 @@ function forecast(asof){
   const avgSales = salesVals.length ? salesVals.reduce((a,b)=>a+b,0)/salesVals.length : 0;
   const land = adjCum===null ? null : adjCum + avgAdj*rest.length;
   const salesLand = (sumR("売上高", fy, asof)||0) + avgSales*rest.length;
-  const yb = +S.yakuinBonus||0, sb = +S.staffBonus||0;
-  const social = Math.round(yb*(+S.yakuinRate||0)/100 + sb*(+S.staffRate||0)/100);
-  const deduct = (S.bonusDeductible ? yb : 0) + sb + social + (+S.extra||0);
-  const cost = yb + sb + social + (+S.extra||0);
+  const items = (S.items||[]).filter(x=>x.on && +x.amount);
+  const deduct = items.filter(x=>x.ded).reduce((a,x)=>a+(+x.amount||0),0);
   const incNo = land, incYes = land===null ? null : land - deduct;
-  return {fy, end, done, rest, bookK, invEnd, invOpen, adjCum, avgAdj, avgSales, land, salesLand, yb, sb, social, deduct, cost, incNo, incYes};
+  return {fy, end, done, rest, bookK, invEnd, invOpen, adjCum, avgAdj, avgSales, land, salesLand, items, deduct, incNo, incYes};
 }
 
 function months(){ return D.months.filter(m=>val("売上高",m)!==null); }
@@ -189,9 +203,9 @@ function renderSum(){
     <div class="kpi"><span>${mm(m)}末の在庫</span><b>${man(invAt(m))}</b><small>${D.inv.cnt && D.inv.cnt[idx(m)]!=null ? fmt(D.inv.cnt[idx(m)])+"点" : ""}</small><small>仕入値の合計</small></div>
     <div class="kpi big"><span>今期の利益の累計（${per}・在庫を反映）</span><b class="${sgn(f.adjCum)}">${man(f.adjCum)}</b>
       <small>帳簿だけの累計だと ${man(f.bookK)}</small></div>
-    <div class="kpi big"><span>3月決算の利益の見込み（1年間・賞与を引く前）</span><b class="${sgn(f.land)}">${man(f.land)}</b>
+    <div class="kpi big"><span>3月決算の利益の見込み（1年間・予定の経費を引く前）</span><b class="${sgn(f.land)}">${man(f.land)}</b>
       <small>今期の累計 ＋ 月${fmt(f.avgAdj)}円 × 残り${f.rest.length}か月</small></div>
-    <div class="kpi big ${t&&t.total>0?"warn":""}"><span>3月決算で払う税金の見込み（1年間・賞与あり）</span><b>${t ? man(t.total) : "—"}</b>
+    <div class="kpi big ${t&&t.total>0?"warn":""}"><span>3月決算で払う税金の見込み（1年間・予定の経費あり）</span><b>${t ? man(t.total) : "—"}</b>
       <small>税金がかかる利益 ${man(f.incYes)}</small>
       <small>税引後に残る利益 ${man(left)} ${left===null?"":left>=S.target?"✅ 目標達成":"⚠ 目標に届かない"}</small></div>
   </div>
@@ -201,12 +215,10 @@ function renderSum(){
       <tr><td>今期の利益の累計（${per}）</td><td class="${sgn(f.adjCum)}">${fmt(f.adjCum)}</td></tr>
       <tr><td>＋ 残り${f.rest.length}か月の見込み</td><td>${fmt(f.avgAdj*f.rest.length)}</td></tr>
       <tr class="s"><td>3月決算の利益の見込み（1年間）</td><td class="${sgn(f.land)}">${fmt(f.land)}</td></tr>
-      <tr><td>− 役員賞与${S.bonusDeductible?"":"（経費にならない）"}</td><td>−${fmt(S.bonusDeductible?f.yb:0)}</td></tr>
-      <tr><td>− 社員賞与＋賞与の社会保険</td><td>−${fmt(f.sb+f.social)}</td></tr>
-      ${+S.extra ? `<tr><td>− そのほかの経費</td><td>−${fmt(+S.extra)}</td></tr>` : ""}
+      ${f.items.map(x=>`<tr><td>− ${esc(x.name)}${x.ded?"":"（経費にならない）"}</td><td>${x.ded?"−"+fmt(x.amount):"0"}</td></tr>`).join("")}
       <tr class="s"><td>税金がかかる利益</td><td class="${sgn(f.incYes)}">${fmt(f.incYes)}</td></tr>
     </tbody></table>
-    <p class="note">残りの月は${S.method==="all"?"今期の月平均":"直近3か月の月平均"}で計算。賞与などは「税金」タブで変えられます。</p></div>
+    <p class="note">残りの月は${S.method==="all"?"今期の月平均":"直近3か月の月平均"}で計算。決まっている経費は「税金」タブで入れられます。</p></div>
   <div class="card"><h2>${mm(m)}の損益（1か月分・帳簿・円）</h2><div class="scroll">${plTable(m, SUM_ROWS, false)}</div><p class="note">帳簿は仕入をその月の費用にするため、在庫が増えた月は利益が小さく出ます。</p></div>
   <p class="note">${mLabel(D.asof)}分まで（${D.made} 更新）。毎月の経営分析のときに更新。税金は目安です。</p>`;
 }
@@ -256,37 +268,70 @@ function renderAcc(){
   <div id="accChart">${chart(ACC, m)}</div>`;
 }
 
-function renderTax(){
-  const f = forecast(SEL), rows = [["法人税","所得800万円まで15%、超える部分23.2%","hojin"],["地方法人税","法人税×10.3%","chiho"],["住民税（法人税割）","法人税×7.0%（県1.0%＋市6.0%）","jumin"],["住民税（均等割）","県2万円＋島田市5万円","kinto"],["事業税","3.5%／5.3%／7.0%（400万・800万で段階）","jigyo"],["特別法人事業税","事業税×37%","tokubetsu"],["防衛特別法人税","（法人税−500万円）×4%","boei"]];
-  const cols = [["賞与なし", f.incNo], ["賞与あり（予定）", f.incYes], ["利益−30%", f.incYes===null?null:f.incYes - Math.abs(f.land)*0.3], ["利益＋30%", f.incYes===null?null:f.incYes + Math.abs(f.land)*0.3]].map(([n,i])=>[n, i, i===null?null:tax(i)]);
-  $("[data-view=tax]").innerHTML = `
-  <div class="card"><h2>3月決算の税金の見込み（円）</h2><div class="scroll"><table class="tbl">
+function taxHTML(){
+  const f = forecast(SEL), rows = [["法人税","hojin"],["地方法人税","chiho"],["住民税（法人税割）","jumin"],["住民税（均等割）","kinto"],["事業税","jigyo"],["特別法人事業税","tokubetsu"],["防衛特別法人税","boei"]];
+  const cols = [["予定の経費なし", f.incNo], ["予定の経費あり", f.incYes], ["利益−30%", f.incYes===null?null:f.incYes - Math.abs(f.land)*0.3], ["利益＋30%", f.incYes===null?null:f.incYes + Math.abs(f.land)*0.3]].map(([n,i])=>[n, i, i===null?null:tax(i)]);
+  return `<table class="tbl">
     <thead><tr><th>税目</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead><tbody>
     <tr><td>税金がかかる利益</td>${cols.map(c=>`<td>${fmt(c[1])}</td>`).join("")}</tr>
-    ${rows.map(r=>`<tr><td>${r[0]}</td>${cols.map(c=>`<td>${c[2]?fmt(c[2][r[2]]):"—"}</td>`).join("")}</tr>`).join("")}
+    ${rows.map(r=>`<tr><td>${r[0]}</td>${cols.map(c=>`<td>${c[2]?fmt(c[2][r[1]]):"—"}</td>`).join("")}</tr>`).join("")}
     <tr class="s"><td>税金の合計</td>${cols.map(c=>`<td>${c[2]?fmt(c[2].total):"—"}</td>`).join("")}</tr>
     <tr><td>税引後に残る利益</td>${cols.map(c=>`<td class="${sgn(c[1])}">${c[2]?fmt(c[1]-c[2].total):"—"}</td>`).join("")}</tr>
-    </tbody></table></div>
-    <p class="note">賞与あり＝役員賞与・社員賞与を払った場合。利益±30%＝賞与ありの見込みで、3月決算の利益が30%少ない・多いとき。<br>税率：法人税15%（800万円超は23.2%）、地方法人税＝法人税×10.3%、住民税＝法人税×7%＋均等割7万円、事業税3.5〜7%、特別法人事業税＝事業税×37%。</p></div>
-  <div class="card"><h2>見込みの前提（この端末に保存）</h2><div class="set">
-    <label>残りの月の計算<select id="sMethod"><option value="3">直近3か月の平均</option><option value="all">今期の月平均</option></select></label>
-    <label>残したい利益<input id="sTarget" inputmode="numeric"></label>
-    <label>役員賞与（3月）<input id="sYB" inputmode="numeric"></label>
-    <label>役員賞与の社保（%）<input id="sYR" inputmode="decimal"></label>
-    <label>社員賞与<input id="sSB" inputmode="numeric"></label>
-    <label>社員賞与の社保（%）<input id="sSR" inputmode="decimal"></label>
-    <label>そのほかの経費<input id="sEx" inputmode="numeric"></label>
-  </div>
-  <label class="chk"><input type="checkbox" id="sDed">役員賞与を経費にできる（届出済み）</label>
-  <p class="note">役員賞与は「事前確定届出給与」の届出がないと経費になりません（届出がなければチェックを外す）。<br>役員賞与の社保は上限があるため約7.5%。<br>減価償却費が分かれば「そのほかの経費」に入れる。<br>税金は目安です。実際の額は税理士さんに確認してください。</p>
-  <button class="btn" id="sReset">最初の値に戻す</button></div>`;
-  const map = {sMethod:"method", sTarget:"target", sYB:"yakuinBonus", sYR:"yakuinRate", sSB:"staffBonus", sSR:"staffRate", sEx:"extra"};
-  Object.entries(map).forEach(([id,k])=>{ const el = $("#"+id); el.value = id==="sMethod" ? S[k] : (/R$/.test(id) ? S[k] : (+S[k]||0).toLocaleString("ja-JP"));
-    el.onchange = () => { S[k] = id==="sMethod" ? el.value : (+String(el.value).replace(/[^\d.\-]/g,"")||0); ls.set(SETK, S); renderTax(); renderSum(); toast("見込みを計算し直しました"); }; });
-  $("#sDed").checked = !!S.bonusDeductible; $("#sDed").onchange = e => { S.bonusDeductible = e.target.checked; ls.set(SETK, S); renderTax(); renderSum(); };
-  $("#sReset").onclick = () => { S = Object.assign({}, DEF); ls.set(SETK, S); renderTax(); renderSum(); toast("最初の値に戻しました"); };
+    </tbody></table>`;
 }
-
+function resHTML(){
+  const f = forecast(SEL), t0 = f.incNo===null?null:tax(f.incNo), t = f.incYes===null?null:tax(f.incYes), left = t ? f.incYes - t.total : null;
+  return `<div class="res"><div><span>予定の経費の合計</span><b>${fmt(f.deduct)}円</b></div>
+    <div><span>3月決算の税金</span><b>${t?fmt(t.total)+"円":"—"}</b><small>${t&&t0?"−"+fmt(t0.total-t.total):""}</small></div>
+    <div><span>税引後に残る利益</span><b class="${left!==null&&left>=S.target?"pos":"neg"}">${fmt(left)}円</b></div><div><span>残したい利益</span><b>${fmt(S.target)}円</b><small>${left===null?"":left>=S.target?"✅ 届く":"⚠ 届かない"}</small></div></div>`;
+}
+function refreshResults(){ const r = $("#planRes"); if(r) r.innerHTML = resHTML(); const t = $("#taxTbl"); if(t) t.innerHTML = taxHTML(); renderSum(); }
+let saveT = 0;
+function savePlan(){ S.upd = Date.now(); ls.set(SETK + "2", S); clearTimeout(saveT); saveT = setTimeout(pushPlan, 900); }
+async function pushPlan(n = 0){ const pass = getPass("rekil-bank-pass","rekil-kyuyo-pass"); if(!pass) return;
+  try{ await gas(SK_API, {action:"saveSettings", pass, settings:{keieiPlan: JSON.stringify(S)}}); }
+  catch(e){ if(/passcode|network|fetch|Load failed/i.test(e.message||"")){ toast("保存はこの端末だけ（電波・暗証番号を確認）"); return; } if(n < 2) setTimeout(()=>pushPlan(n+1), 1500*(n+1)); } }
+const num = v => +String(v).replace(/[^\d\-]/g,"") || 0;
+function planRow(x){ return `<div class="pi" data-id="${x.id}">
+    <input type="checkbox" data-k="on" ${x.on?"checked":""} aria-label="入れる">
+    <input class="pn" data-k="name" value="${esc(x.name)}" placeholder="経費の名前">
+    <input class="pa num" data-k="amount" inputmode="numeric" value="${(+x.amount||0).toLocaleString("ja-JP")}">
+    <button class="pd ${x.ded?"":"off"}" data-k="ded" title="経費になるか">${x.ded?"経費○":"経費×"}</button>
+    <button class="px" data-k="del" aria-label="削除">×</button></div>`; }
+function renderTax(){
+  $("[data-view=tax]").innerHTML = `
+  <div class="card"><h2>決算までに決まっている経費（円）</h2>
+    <div id="planRes">${resHTML()}</div>
+    <div id="planList">${(S.items||[]).map(planRow).join("")}</div>
+    <div class="chips" style="margin-top:8px"><button data-preset="-1">＋ 経費を追加</button>${PRESETS.map((p,i)=>(S.items||[]).some(x=>x.name===p[0])?"":`<button data-preset="${i}">＋ ${esc(p[0])}</button>`).join("")}</div>
+    <p class="note">チェックを外すと計算から外れます。金額を変えるとすぐ下の税金に反映。「経費×」は払っても経費にならない物（届出のない役員賞与など）。<br>代表の端末どうしで同じ内容になります。</p></div>
+  <div class="card"><h2>3月決算の税金の見込み（円）</h2><div class="scroll" id="taxTbl">${taxHTML()}</div>
+    <p class="note">利益±30%＝予定の経費ありの見込みで、3月決算の利益が30%少ない・多いとき。<br>税率：法人税15%（800万円超は23.2%）、地方法人税＝法人税×10.3%、住民税＝法人税×7%＋均等割7万円、事業税3.5〜7%、特別法人事業税＝事業税×37%。</p></div>
+  <div class="card"><h2>見込みの前提</h2><div class="set">
+    <label>残りの月の計算<select id="sMethod"><option value="3">直近3か月の平均</option><option value="all">今期の月平均</option></select></label>
+    <label>残したい利益<input id="sTarget" inputmode="numeric"></label></div>
+    <p class="note">役員賞与は「事前確定届出給与」の届出がないと経費になりません。<br>役員賞与の社保は上限があるため約7.5%、社員賞与は約15%で見ています。<br>税金は目安です。実際の額は税理士さんに確認してください。</p>
+    <button class="btn" id="sReset">最初の内容に戻す</button></div>`;
+  $("#sMethod").value = S.method; $("#sMethod").onchange = e => { S.method = e.target.value; savePlan(); refreshResults(); };
+  $("#sTarget").value = (+S.target||0).toLocaleString("ja-JP"); $("#sTarget").oninput = e => { S.target = num(e.target.value); savePlan(); refreshResults(); };
+  $("#sTarget").onblur = e => { e.target.value = (+S.target||0).toLocaleString("ja-JP"); };
+  $("#sReset").onclick = () => { if(!confirm("決まっている経費を最初の内容に戻しますか？")) return; S = DEF(); savePlan(); renderTax(); refreshResults(); };
+}
+/* 予定の経費：入力した瞬間に計算し直す（一覧は作り直さないので入力中の文字は消えない） */
+document.addEventListener("input", e => { const row = e.target.closest(".pi"); if(!row) return; const x = S.items.find(i=>i.id===row.dataset.id); if(!x) return;
+  const k = e.target.dataset.k; if(k==="name") x.name = e.target.value; else if(k==="amount") x.amount = num(e.target.value); else if(k==="on") x.on = e.target.checked;
+  savePlan(); refreshResults(); });
+document.addEventListener("change", e => { const row = e.target.closest(".pi"); if(row && e.target.dataset.k==="on"){ const x = S.items.find(i=>i.id===row.dataset.id); if(x){ x.on = e.target.checked; savePlan(); refreshResults(); } } });
+document.addEventListener("focusout", e => { if(e.target.matches && e.target.matches(".pa")){ e.target.value = num(e.target.value).toLocaleString("ja-JP"); } });
+document.addEventListener("click", e => {
+  const b = e.target.closest(".pi button"); if(b){ const row = b.closest(".pi"), x = S.items.find(i=>i.id===row.dataset.id); if(!x) return;
+    if(b.dataset.k==="ded"){ x.ded = !x.ded; b.classList.toggle("off", !x.ded); b.textContent = x.ded ? "経費○" : "経費×"; }
+    else if(b.dataset.k==="del"){ if(+x.amount && !confirm(`「${x.name}」を消しますか？`)) return; S.items = S.items.filter(i=>i!==x); row.remove(); }
+    savePlan(); refreshResults(); return; }
+  const p = e.target.closest("[data-preset]"); if(p){ const i = +p.dataset.preset, pr = i>=0 ? PRESETS[i] : ["",0];
+    const x = {id: Math.random().toString(36).slice(2,10), name: pr[0], amount: pr[1], on:true, ded:true}; S.items.push(x); savePlan(); renderTax(); refreshResults();
+    const el = $(`.pi[data-id="${x.id}"] ${i<0?".pn":".pa"}`); el && el.focus(); }
+});
 function renderTrend(){
   const ms = months().filter(m=>m<=SEL).slice(-19).reverse();
   $("[data-view=trend]").innerHTML = `<div class="card"><h2>月ごとの推移（円）</h2><div class="scroll"><table class="tbl">
@@ -304,7 +349,8 @@ async function load(){
   busy = true; $("#status").textContent = D ? "最新を確認中…" : "読み込み中…";
   try{ const j = await gas(SK_API, {action:"list", pass}); const raw = j.data && j.data.settings && j.data.settings.keieiData;
     if(!raw) throw new Error("まだデータがありません（経営分析のデータ登録待ち）");
-    D = typeof raw === "string" ? JSON.parse(raw) : raw; ls.set(CK, D); $("#lock").hidden = true; $("#status").textContent = ""; renderAll();
+    D = typeof raw === "string" ? JSON.parse(raw) : raw; ls.set(CK, D);
+    try{ const pl = j.data.settings.keieiPlan; const r = pl ? (typeof pl === "string" ? JSON.parse(pl) : pl) : null; if(r && r.items && (+r.upd||0) > (+S.upd||0)){ S = r; ls.set(SETK + "2", S); } }catch(_){} $("#lock").hidden = true; $("#status").textContent = ""; renderAll();
   }catch(e){ if(/passcode/.test(e.message)){ try{ localStorage.removeItem("rekil-bank-pass"); }catch(_){} $("#lock").hidden = false; $("#lockMsg").textContent = "暗証番号が違います。"; $("#status").textContent = ""; }
     else $("#status").textContent = D ? "（電波が弱いため、前回のデータを表示しています）" : "読み込めませんでした：" + (e.message||""); }
   busy = false;
