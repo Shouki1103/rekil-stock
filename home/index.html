@@ -133,7 +133,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-15-1";
+const APP_VERSION = "2026-12-15-2";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -399,9 +399,14 @@ async function flushHaiki(){
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
 }
-const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ"};
+const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール"};
 const failed = [];
 const SRC = {
+  seal: async () => {   /* 管理番号シールの発行依頼（2026-12-15） */
+    const j = await call("https://script.google.com/macros/s/AKfycbxlUJigxcYkQkaiJFFIUZp_qI4iUULZeaNxlSAq-EJZTxBlhmaqpW0NsBIkpx5djM6X/exec", needPass("rekil-seal-pass"));
+    const n = (j.items||[]).length;
+    return {n, items: n ? [{t:"シールの発行依頼", v:`${n}件`, u:"../seal/"}] : []};
+  },
   okurijo: async () => {
     const j = await call("https://script.google.com/macros/s/AKfycbwa-V3TqAAmz3S1-zreAI3Jkp0d4f0aGikswIQnTdmxsgFpggUxE0bjl1-sR0DZumSwsQ/exec", needPass("rekil-okuri-pass"));
     const rows = j.rows || []; const c = {ebay:0, yahoo:0, gyohan:0}; rows.forEach(r=>{ if(!r.done && c[r.channel]!=null) c[r.channel]++; });

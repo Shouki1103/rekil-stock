@@ -38,7 +38,8 @@
      "id": "seal",
      "name": "管理番号シール",
      "url": "../seal/",
-     "icon": "../seal/icon-180.png"
+     "icon": "../seal/icon-180.png",
+     "badge": "seal"
     },
     {
      "id": "rieki",
