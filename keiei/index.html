@@ -49,11 +49,13 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .kpi span{display:block;font-size:12px;color:var(--muted)}.kpi b{display:block;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
-.kpi small{display:block;font-size:11px;color:var(--muted)}.kpi.big{grid-column:1/-1}.kpi.big b{font-size:26px}
+.kpi small{display:block;font-size:12px;color:var(--muted)}
+.kpi span,.kpi small,.card h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tbl th,.tbl td,.tbl th:first-child,.tbl td:first-child{white-space:nowrap}.kpi.big{grid-column:1/-1}.kpi.big b{font-size:26px}
 .pos{color:var(--ok)}.neg{color:var(--danger)}.up{color:var(--danger)}.dn{color:var(--ok)}
 .tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
 .tbl th,.tbl td{padding:6px 4px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
-.tbl th:first-child,.tbl td:first-child{text-align:left;white-space:normal;min-width:8.5em;position:sticky;left:0;background:var(--surface);z-index:1}
+.tbl th:first-child,.tbl td:first-child{text-align:left;position:sticky;left:0;background:var(--surface);z-index:1}
 .tbl.w td:first-child{min-width:0}
 .tbl thead th{color:var(--muted);font-weight:600;font-size:11px;border-top:0;position:sticky;top:0;background:var(--surface)}
 .tbl tr.s td{font-weight:800;background:#262d35}.tbl tr[data-acc]{cursor:pointer}.tbl tr.sel td{background:#3a3020}
@@ -65,7 +67,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .chart .zero{position:absolute;left:0;right:0;border-top:1px dashed #ffffff40}
 .xl{display:flex;gap:3px;font-size:10px;color:var(--muted);margin-top:3px}.xl span{flex:1;text-align:center}
 .leg{font-size:11px;color:var(--muted);display:flex;gap:12px;margin-top:6px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
-.set{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}.set label{font-size:12px;color:var(--muted)}.set input,.set select{min-height:38px;font-size:15px;padding:6px 10px}
+.set{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px}.set label{display:block;font-size:12px;color:var(--muted);white-space:nowrap}.set label input,.set label select{display:block;width:100%;margin-top:3px}.set input,.set select{min-height:38px;font-size:15px;padding:6px 10px}
 .chk{display:flex;align-items:center;gap:8px;font-size:13px;margin:8px 0}.chk input{width:20px;min-height:20px}
 .note{font-size:11.5px;color:var(--muted);line-height:1.6;margin:6px 2px}
 .warn{border-color:#ff5d4d88}
@@ -85,7 +87,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-14-4";
+const APP_VERSION = "2026-12-14-5";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -115,7 +117,7 @@ let D = ls.get(CK, null), SEL = "", ACC = ls.get("rekil-keiei-acc", "支払手�
 const DEF = { method:"3", yakuinBonus:6000000, yakuinRate:7.5, staffBonus:2050000, staffRate:15, bonusDeductible:true, extra:0, target:8000000 };
 let S = Object.assign({}, DEF, ls.get(SETK, {}));
 
-const NAME = {"当期売上原価":"売上原価（その月の仕入）","売上総利益":"粗利（売上総利益）","販売費及び一般管理費計":"経費の合計（販管費）","営業利益":"営業利益（本業の利益）","経常利益":"経常利益（利息なども含めた利益）","当期純利益":"当期純利益（法人税等を引いた後）","法人税等":"法人税等（均等割など）"};
+const NAME = {"当期売上原価":"売上原価（仕入）","売上総利益":"粗利","販売費及び一般管理費計":"経費の合計","営業利益":"営業利益（本業）","経常利益":"経常利益","当期純利益":"純利益（税引後）","法人税等":"法人税等"};
 const SUM_ROWS = ["売上高","当期売上原価","売上総利益","販売費及び一般管理費計","営業利益","経常利益","当期純利益"];
 const OUT_ROWS = ["受取利息","受取配当金","雑収入","支払利息","雑損失"];
 const n0 = v => (v===null||v===undefined) ? null : +v;
@@ -178,36 +180,40 @@ function renderSum(){
   const k = val("経常利益",m), ak = adjK(m), s = val("売上高",m);
   const t = f.incYes===null ? null : tax(f.incYes);
   const left = t ? f.incYes - t.total : null;
+  const mm = x => `${+x.slice(5)}月`, per = `${mm(f.fy)}〜${mm(m)}`;
   $("[data-view=sum]").innerHTML = `
   <div class="kpis">
-    <div class="kpi big"><span>${mLabel(m)}の1か月の利益（経常利益・在庫を反映）</span><b class="${sgn(ak)}">${fmt(ak)}円</b>
-      <small>帳簿（TKC）の利益 ${fmt(k)}円 に、月末の在庫が前月末より増えた分 ${fmt(invChg(m))}円 を足した金額（仕入れてまだ売れていない分は費用にしない考え方）</small></div>
-    <div class="kpi"><span>${mLabel(m)}の売上高</span><b>${man(s)}</b><small>${+pm.slice(5)}月より ${pctS(pct(s,val("売上高",pm)))}・前年の${+m.slice(5)}月より ${pctS(pct(s,val("売上高",ym)))}</small></div>
-    <div class="kpi"><span>${mLabel(m)}末の在庫（仕入値の合計）</span><b>${man(invAt(m))}</b><small>${D.inv.cnt && D.inv.cnt[idx(m)]!=null ? "出品中の商品 "+fmt(D.inv.cnt[idx(m)])+"点" : ""}</small></div>
-    <div class="kpi big"><span>今期の経常利益の合計（${mLabel(f.fy)}〜${mLabel(m)}・在庫を反映）</span><b class="${sgn(f.adjCum)}">${man(f.adjCum)}</b><small>今期に入ってから${mLabel(m)}までに出た利益の合計です。帳簿（TKC）だけだと ${man(f.bookK)}（仕入れた商品が在庫に残っている分を引く前）</small></div>
-    <div class="kpi big"><span>3月決算（${mLabel(f.end)}）での経常利益の見込み・在庫を反映</span><b class="${sgn(f.land)}">${man(f.land)}</b><small>今のペース（${S.method==="all"?"今期の月平均":"直近3か月の月平均"} ${man(f.avgAdj)}）が残り${f.rest.length}か月続いた場合の、今期1年間の利益です。役員賞与・社員賞与を引く前</small></div>
-    <div class="kpi big ${t&&t.total>0?"warn":""}"><span>3月決算で払う税金の見込み（法人税・住民税・事業税などの合計／役員賞与・社員賞与を払った場合）</span><b>${t ? man(t.total) : "—"}</b>
-      <small>税金がかかる利益（課税所得）${man(f.incYes)} ／ 税金を払った後に会社に残る利益 ${man(left)}（残したい額 ${man(S.target)} ${left===null?"":left>=S.target?"✅ 届く見込み":"⚠ 届かない見込み"}）</small></div>
+    <div class="kpi big"><span>${mm(m)}の利益（在庫を反映）</span><b class="${sgn(ak)}">${fmt(ak)}円</b>
+      <small>帳簿の利益 ${fmt(k)}円 ＋ 在庫の増加 ${fmt(invChg(m))}円</small></div>
+    <div class="kpi"><span>${mm(m)}の売上高</span><b>${man(s)}</b><small>${mm(pm)}比 ${pctS(pct(s,val("売上高",pm)))}</small><small>前年比 ${pctS(pct(s,val("売上高",ym)))}</small></div>
+    <div class="kpi"><span>${mm(m)}末の在庫</span><b>${man(invAt(m))}</b><small>${D.inv.cnt && D.inv.cnt[idx(m)]!=null ? fmt(D.inv.cnt[idx(m)])+"点" : ""}</small><small>仕入値の合計</small></div>
+    <div class="kpi big"><span>今期の利益の合計（${per}・在庫を反映）</span><b class="${sgn(f.adjCum)}">${man(f.adjCum)}</b>
+      <small>帳簿だけだと ${man(f.bookK)}</small></div>
+    <div class="kpi big"><span>3月決算の利益の見込み（賞与を引く前）</span><b class="${sgn(f.land)}">${man(f.land)}</b>
+      <small>今期の合計 ＋ 月${fmt(f.avgAdj)}円 × 残り${f.rest.length}か月</small></div>
+    <div class="kpi big ${t&&t.total>0?"warn":""}"><span>3月決算で払う税金の見込み（賞与を払う場合）</span><b>${t ? man(t.total) : "—"}</b>
+      <small>税金がかかる利益 ${man(f.incYes)}</small>
+      <small>税引後に残る利益 ${man(left)} ${left===null?"":left>=S.target?"✅ 目標達成":"⚠ 目標に届かない"}</small></div>
   </div>
-  <div class="card"><h2>今期（${mLabel(f.fy)}〜${mLabel(f.end)}）の利益の見込み（円）</h2>
+  <div class="card"><h2>今期の利益の見込み（円）</h2>
     <table class="tbl"><tbody>
-      <tr><td>今期1年間の売上高の見込み</td><td>${fmt(f.salesLand)}</td></tr>
-      <tr><td>今期これまでの経常利益の合計（${mLabel(f.fy)}〜${mLabel(m)}・在庫反映）</td><td class="${sgn(f.adjCum)}">${fmt(f.adjCum)}</td></tr>
-      <tr><td>これから3月までの${f.rest.length}か月で出る利益の見込み（1か月 ${fmt(f.avgAdj)}×${f.rest.length}か月）</td><td>${fmt(f.avgAdj*f.rest.length)}</td></tr>
-      <tr class="s"><td>3月決算での経常利益の見込み（賞与前）</td><td class="${sgn(f.land)}">${fmt(f.land)}</td></tr>
-      <tr><td>差し引く：役員賞与（3月）${S.bonusDeductible?"":"（経費にならない設定のため0）"}</td><td>−${fmt(S.bonusDeductible?f.yb:0)}</td></tr>
-      <tr><td>差し引く：社員賞与と、賞与にかかる社会保険料の会社負担分</td><td>−${fmt(f.sb+f.social)}</td></tr>
-      ${+S.extra ? `<tr><td>差し引く：そのほか決算までの経費（減価償却など）</td><td>−${fmt(+S.extra)}</td></tr>` : ""}
-      <tr class="s"><td>税金がかかる利益（課税所得）の見込み</td><td class="${sgn(f.incYes)}">${fmt(f.incYes)}</td></tr>
+      <tr><td>売上高（今期1年間の見込み）</td><td>${fmt(f.salesLand)}</td></tr>
+      <tr><td>今期の利益の合計（${per}）</td><td class="${sgn(f.adjCum)}">${fmt(f.adjCum)}</td></tr>
+      <tr><td>＋ 残り${f.rest.length}か月の見込み</td><td>${fmt(f.avgAdj*f.rest.length)}</td></tr>
+      <tr class="s"><td>3月決算の利益の見込み</td><td class="${sgn(f.land)}">${fmt(f.land)}</td></tr>
+      <tr><td>− 役員賞与${S.bonusDeductible?"":"（経費にならない）"}</td><td>−${fmt(S.bonusDeductible?f.yb:0)}</td></tr>
+      <tr><td>− 社員賞与＋賞与の社会保険</td><td>−${fmt(f.sb+f.social)}</td></tr>
+      ${+S.extra ? `<tr><td>− そのほかの経費</td><td>−${fmt(+S.extra)}</td></tr>` : ""}
+      <tr class="s"><td>税金がかかる利益</td><td class="${sgn(f.incYes)}">${fmt(f.incYes)}</td></tr>
     </tbody></table>
-    <p class="note">見込みは「${S.method==="all"?"今期の月平均":"直近3か月の月平均"}」×残りの月数。在庫反映は、帳簿の期首在庫（${fmt(f.invOpen)}円）と出品中商品シートの${mLabel(m)}末在庫（${fmt(f.invEnd)}円）の差を足しています。賞与などの前提は「税金」タブで変えられます。</p></div>
-  <div class="card"><h2>${mLabel(m)}の損益（帳簿＝TKCの数字。前月・前年と比べて）</h2><div class="scroll">${plTable(m, SUM_ROWS, false)}</div><p class="note">帳簿（TKC）は仕入れた分をすべてその月の費用にしているため、在庫が増えた月は利益が小さく出ます。在庫を反映した利益は上の枠を見てください。</p></div>
-  <p class="note">データ：TKC（勘定科目残高推移）と在庫/売上管理シート。${mLabel(D.asof)}分まで（${D.made} 更新）。翌月分は、毎月の経営分析（月末）のときに更新されます。私は税理士ではないので、税金は目安です。</p>`;
+    <p class="note">残りの月は${S.method==="all"?"今期の月平均":"直近3か月の月平均"}で計算。賞与などは「税金」タブで変えられます。</p></div>
+  <div class="card"><h2>${mm(m)}の損益（帳簿・円）</h2><div class="scroll">${plTable(m, SUM_ROWS, false)}</div><p class="note">帳簿は仕入をその月の費用にするため、在庫が増えた月は利益が小さく出ます。</p></div>
+  <p class="note">${mLabel(D.asof)}分まで（${D.made} 更新）。毎月の経営分析のときに更新。税金は目安です。</p>`;
 }
 
 function plTable(m, rows, clickable){
   const pm = addM(m,-1), ym = addM(m,-12), fy = fyStartOf(m), pfy = addM(fy,-12), pym = addM(m,-12), s = val("売上高",m);
-  const head = `<thead><tr><th>勘定科目（円）</th><th>${mLabel(m)}</th><th>${mLabel(pm)}</th><th>前月より</th><th>${mLabel(ym)}</th><th>前年より</th><th>今期の合計<br>${+fy.slice(5)}〜${+m.slice(5)}月</th><th>前期の同じ期間</th><th>前期より</th><th>売上に<br>占める割合</th></tr></thead>`;
+  const head = `<thead><tr><th>勘定科目（円）</th><th>${+m.slice(5)}月</th><th>${+pm.slice(5)}月</th><th>前月比</th><th>前年${+ym.slice(5)}月</th><th>前年比</th><th>今期合計（${+fy.slice(5)}〜${+m.slice(5)}月）</th><th>前期の同期間</th><th>前期比</th><th>売上比</th></tr></thead>`;
   const body = rows.filter(a=>D.pl[a]).map(a=>{
     const cost = !/売上高|利益|受取|雑収入/.test(a), v = val(a,m), cu = sumR(a,fy,m), pc = sumR(a,pfy,pym);
     const cls = (SUM_ROWS.includes(a)?"s ":"") + (clickable && a===ACC ? "sel":"");
@@ -224,14 +230,14 @@ function chart(acc, m){
   const bars = cur.map((x,i)=>`<div class="m" title="${mLabel(x)}"><i class="b" style="height:${hh(pv[i])}%"></i><i class="${cv[i]!==null&&cv[i]<0?"n":"a"}" style="height:${hh(cv[i])}%"></i></div>`).join("");
   const avg = arr => { const v = arr.filter(x=>x!==null); return v.length ? v.reduce((a,b)=>a+b,0)/v.length : null; };
   const done = cv.filter(v=>v!==null).length;
-  return `<div class="card"><h2>${esc(NAME[acc]||acc)}の毎月の推移（第${D.fyNo - (fy<D.fyStart?1:0)}期 と 前期）</h2>
+  return `<div class="card"><h2>${esc(NAME[acc]||acc)}の毎月の推移（今期と前期）</h2>
     <div class="chart">${hasNeg?'<div class="zero" style="bottom:50%"></div>':""}${bars}</div>
     <div class="xl">${cur.map(x=>`<span>${+x.slice(5)}</span>`).join("")}</div>
     <div class="leg"><span><i style="background:var(--accent)"></i>今期</span><span><i style="background:#5b6772"></i>前期</span>${hasNeg?"<span>（マイナスは大きさで表示）</span>":""}</div>
     <table class="tbl" style="margin-top:8px"><tbody>
-      <tr><td>今期の1か月あたり（${done}か月の平均）</td><td>${fmt(avg(cv))}</td></tr>
-      <tr><td>前期の同じ期間の1か月あたり</td><td>${fmt(avg(pv.slice(0,done)))}</td></tr>
-      <tr><td>前期1年間の1か月あたり</td><td>${fmt(avg(pv))}</td></tr>
+      <tr><td>今期の月平均（${done}か月）</td><td>${fmt(avg(cv))}</td></tr>
+      <tr><td>前期の同期間の月平均</td><td>${fmt(avg(pv.slice(0,done)))}</td></tr>
+      <tr><td>前期1年間の月平均</td><td>${fmt(avg(pv))}</td></tr>
     </tbody></table></div>`;
 }
 
@@ -239,40 +245,40 @@ function renderAcc(){
   const m = SEL, ex = expenseAccounts(), pm = addM(m,-1), ym = addM(m,-12);
   if(!D.pl[ACC]) ACC = ex[0];
   const diffs = ex.map(a=>({a, d:(val(a,m)||0)-(val(a,ym)||0), dm:(val(a,m)||0)-(val(a,pm)||0)}));
-  const top = (arr,k,dir) => arr.filter(x=>dir>0?x[k]>0:x[k]<0).sort((x,y)=>dir*(y[k]-x[k])).slice(0,5).map(x=>`${esc(x.a)}（${x[k]>0?"+":"−"}${fmt(Math.abs(x[k]))}）`).join("、") || "なし";
+  const top = (arr,k,dir) => arr.filter(x=>dir>0?x[k]>0:x[k]<0).sort((x,y)=>dir*(y[k]-x[k])).slice(0,5).map(x=>`${esc(x.a)}　${x[k]>0?"+":"−"}${fmt(Math.abs(x[k]))}円`).join("<br>") || "なし";
   $("[data-view=acc]").innerHTML = `
-  <div class="card"><h2>${mLabel(m)}の経費の内訳（販管費）と、本業以外の収入・支出（利息など） ― 行を押すと下に毎月のグラフ</h2>
+  <div class="card"><h2>${+m.slice(5)}月の経費の内訳（行を押すとグラフ・円）</h2>
     <div class="scroll">${plTable(m, [...ex, "販売費及び一般管理費計", ...OUT_ROWS], true)}</div>
-    <p class="note">「前月より」「前年より」は増減の割合。経費は増えたら赤・減ったら緑。「売上に占める割合」は${mLabel(m)}の売上高に対してその経費が何%か。</p></div>
-  <div class="card"><h2>前年の同じ月より増えた経費（多い順）</h2><div class="muted" style="font-size:13px">${top(diffs,"d",1)}</div>
-    <h2 style="margin-top:8px">前年の同じ月より減った経費</h2><div class="muted" style="font-size:13px">${top(diffs,"d",-1)}</div>
-    <h2 style="margin-top:8px">前の月より増えた経費</h2><div class="muted" style="font-size:13px">${top(diffs,"dm",1)}</div></div>
+    <p class="note">経費は増えたら赤・減ったら緑。売上比＝売上高に対する割合。</p></div>
+  <div class="card"><h2>前年より増えた経費</h2><div class="muted" style="font-size:13px">${top(diffs,"d",1)}</div>
+    <h2 style="margin-top:8px">前年より減った経費</h2><div class="muted" style="font-size:13px">${top(diffs,"d",-1)}</div>
+    <h2 style="margin-top:8px">前月より増えた経費</h2><div class="muted" style="font-size:13px">${top(diffs,"dm",1)}</div></div>
   <div id="accChart">${chart(ACC, m)}</div>`;
 }
 
 function renderTax(){
   const f = forecast(SEL), rows = [["法人税","所得800万円まで15%、超える部分23.2%","hojin"],["地方法人税","法人税×10.3%","chiho"],["住民税（法人税割）","法人税×7.0%（県1.0%＋市6.0%）","jumin"],["住民税（均等割）","県2万円＋島田市5万円","kinto"],["事業税","3.5%／5.3%／7.0%（400万・800万で段階）","jigyo"],["特別法人事業税","事業税×37%","tokubetsu"],["防衛特別法人税","（法人税−500万円）×4%","boei"]];
-  const cols = [["賞与を払わない場合", f.incNo], ["賞与を払う場合（予定）", f.incYes], ["利益が30%少ない場合", f.incYes===null?null:f.incYes - Math.abs(f.land)*0.3], ["利益が30%多い場合", f.incYes===null?null:f.incYes + Math.abs(f.land)*0.3]].map(([n,i])=>[n, i, i===null?null:tax(i)]);
+  const cols = [["賞与なし", f.incNo], ["賞与あり（予定）", f.incYes], ["利益−30%", f.incYes===null?null:f.incYes - Math.abs(f.land)*0.3], ["利益＋30%", f.incYes===null?null:f.incYes + Math.abs(f.land)*0.3]].map(([n,i])=>[n, i, i===null?null:tax(i)]);
   $("[data-view=tax]").innerHTML = `
-  <div class="card"><h2>決算（${mLabel(f.end)}）で払う税金の見込み</h2><div class="scroll"><table class="tbl">
-    <thead><tr><th>税目（円）</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead><tbody>
-    <tr><td>税金がかかる利益（課税所得）</td>${cols.map(c=>`<td>${fmt(c[1])}</td>`).join("")}</tr>
-    ${rows.map(r=>`<tr><td>${r[0]}<div class="muted" style="font-size:10.5px">${r[1]}</div></td>${cols.map(c=>`<td>${c[2]?fmt(c[2][r[2]]):"—"}</td>`).join("")}</tr>`).join("")}
-    <tr class="s"><td>払う税金の合計</td>${cols.map(c=>`<td>${c[2]?fmt(c[2].total):"—"}</td>`).join("")}</tr>
-    <tr><td>税金を払った後に会社に残る利益</td>${cols.map(c=>`<td class="${sgn(c[1])}">${c[2]?fmt(c[1]-c[2].total):"—"}</td>`).join("")}</tr>
+  <div class="card"><h2>3月決算の税金の見込み（円）</h2><div class="scroll"><table class="tbl">
+    <thead><tr><th>税目</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead><tbody>
+    <tr><td>税金がかかる利益</td>${cols.map(c=>`<td>${fmt(c[1])}</td>`).join("")}</tr>
+    ${rows.map(r=>`<tr><td>${r[0]}</td>${cols.map(c=>`<td>${c[2]?fmt(c[2][r[2]]):"—"}</td>`).join("")}</tr>`).join("")}
+    <tr class="s"><td>税金の合計</td>${cols.map(c=>`<td>${c[2]?fmt(c[2].total):"—"}</td>`).join("")}</tr>
+    <tr><td>税引後に残る利益</td>${cols.map(c=>`<td class="${sgn(c[1])}">${c[2]?fmt(c[1]-c[2].total):"—"}</td>`).join("")}</tr>
     </tbody></table></div>
-    <p class="note">「利益が30%少ない／多い場合」は、賞与を払う場合の見込みから、3月決算での利益の見込みを30%減らした／増やしたときの計算です。</p></div>
+    <p class="note">賞与あり＝役員賞与・社員賞与を払った場合。利益±30%＝賞与ありの見込みで、3月決算の利益が30%少ない・多いとき。<br>税率：法人税15%（800万円超は23.2%）、地方法人税＝法人税×10.3%、住民税＝法人税×7%＋均等割7万円、事業税3.5〜7%、特別法人事業税＝事業税×37%。</p></div>
   <div class="card"><h2>見込みの前提（この端末に保存）</h2><div class="set">
-    <label>残りの月の見込み方<select id="sMethod"><option value="3">直近3か月の平均</option><option value="all">今期の月平均</option></select></label>
-    <label>会社に残したい利益（税引後）<input id="sTarget" inputmode="numeric"></label>
+    <label>残りの月の計算<select id="sMethod"><option value="3">直近3か月の平均</option><option value="all">今期の月平均</option></select></label>
+    <label>残したい利益<input id="sTarget" inputmode="numeric"></label>
     <label>役員賞与（3月）<input id="sYB" inputmode="numeric"></label>
-    <label>役員賞与の社会保険 会社負担（%）<input id="sYR" inputmode="decimal"></label>
+    <label>役員賞与の社保（%）<input id="sYR" inputmode="decimal"></label>
     <label>社員賞与<input id="sSB" inputmode="numeric"></label>
-    <label>社員賞与の社会保険 会社負担（%）<input id="sSR" inputmode="decimal"></label>
-    <label>そのほか決算までの経費（減価償却など）<input id="sEx" inputmode="numeric"></label>
+    <label>社員賞与の社保（%）<input id="sSR" inputmode="decimal"></label>
+    <label>そのほかの経費<input id="sEx" inputmode="numeric"></label>
   </div>
-  <label class="chk"><input type="checkbox" id="sDed">役員賞与を経費にできる（事前確定届出給与の届出済み）</label>
-  <p class="note">役員賞与は、税務署へ「事前確定届出給与」を届け出て、届けた日・額のとおりに払わないと経費になりません（届出がないとチェックを外した計算になります）。役員賞与の社会保険は上限があるため約7.5%で見ています。減価償却費（事務所の建物・設備）はまだ帳簿に入っていないので、分かれば「そのほか」に入れてください。税率は2026年12月時点の一般的な内容をもとにした概算です（繰越欠損金・税額控除は考えていません）。実際の税額は税理士さんに確認してください。</p>
+  <label class="chk"><input type="checkbox" id="sDed">役員賞与を経費にできる（届出済み）</label>
+  <p class="note">役員賞与は「事前確定届出給与」の届出がないと経費になりません（届出がなければチェックを外す）。<br>役員賞与の社保は上限があるため約7.5%。<br>減価償却費が分かれば「そのほかの経費」に入れる。<br>税金は目安です。実際の額は税理士さんに確認してください。</p>
   <button class="btn" id="sReset">最初の値に戻す</button></div>`;
   const map = {sMethod:"method", sTarget:"target", sYB:"yakuinBonus", sYR:"yakuinRate", sSB:"staffBonus", sSR:"staffRate", sEx:"extra"};
   Object.entries(map).forEach(([id,k])=>{ const el = $("#"+id); el.value = id==="sMethod" ? S[k] : (/R$/.test(id) ? S[k] : (+S[k]||0).toLocaleString("ja-JP"));
@@ -283,8 +289,8 @@ function renderTax(){
 
 function renderTrend(){
   const ms = months().filter(m=>m<=SEL).slice(-19).reverse();
-  $("[data-view=trend]").innerHTML = `<div class="card"><h2>月ごとの売上・利益・在庫（利益は経常利益）</h2><div class="scroll"><table class="tbl">
-    <thead><tr><th>月（円）</th><th>売上高</th><th>前年の同じ月より</th><th>利益（帳簿）</th><th>在庫の増えた分</th><th>利益（在庫反映）</th><th>月末の在庫</th><th>経費の合計</th></tr></thead><tbody>
+  $("[data-view=trend]").innerHTML = `<div class="card"><h2>月ごとの推移（円）</h2><div class="scroll"><table class="tbl">
+    <thead><tr><th>月</th><th>売上高</th><th>前年比</th><th>利益（帳簿）</th><th>在庫の増加</th><th>利益（在庫反映）</th><th>月末在庫</th><th>経費合計</th></tr></thead><tbody>
     ${ms.map(m=>{ const s = val("売上高",m); return `<tr><td>${mLabel(m)}</td><td>${fmt(s)}</td>${cmpCell(s,val("売上高",addM(m,-12)),false)}<td class="${sgn(val("経常利益",m))}">${fmt(val("経常利益",m))}</td><td>${fmt(invChg(m))}</td><td class="${sgn(adjK(m))}">${fmt(adjK(m))}</td><td>${fmt(invAt(m))}</td><td>${fmt(val("販売費及び一般管理費計",m))}</td></tr>`; }).join("")}
     </tbody></table></div><p class="note">前期（第1期）は月末在庫のデータがないため、在庫反映の数字は「—」です。</p></div>
     <div id="trChart">${chart("売上高", SEL)}${chart("経常利益", SEL)}</div>`;
