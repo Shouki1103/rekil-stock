@@ -327,6 +327,12 @@
    "name": "eBay販促",
    "url": "../campaign/",
    "icon": "../campaign/icon-180.png"
+  },
+  {
+   "id": "ebaylist",
+   "name": "eBay出品一覧",
+   "url": "../ebaylist/",
+   "icon": "../ebaylist/icon-180.png"
   }
  ]
 }

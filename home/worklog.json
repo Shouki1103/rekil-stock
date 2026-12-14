@@ -2062,6 +2062,14 @@
    "title": "eBayフィードバック依頼（対象なし）",
    "owner": false,
    "src": "auto"
+  },
+  {
+   "date": "2026-12-14",
+   "time": "13:10",
+   "cat": "アプリ",
+   "title": "eBay出品一覧アプリを追加（写真付き・反応の悪い順）",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }
