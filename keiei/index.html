@@ -96,7 +96,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-15-3";
+const APP_VERSION = "2026-12-15-4";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -200,6 +200,7 @@ function renderSum(){
   <div class="kpis">
     <div class="kpi big"><span>${mm(m)}の利益（1か月分・在庫を反映）</span><b class="${sgn(ak)}">${fmt(ak)}円</b>
       <small>帳簿の利益 ${fmt(k)}円 ＋ 在庫の増加 ${fmt(invChg(m))}円</small></div>
+    ${(()=>{ const a = goalAch(m); return a && a.month===m ? `<div class="kpi big"><span>売上目標の達成率（${mm(m)}・1か月／${mm(S.goal.fy)}〜${mm(m)}の累計）</span><b class="${a.mRate>=100?"pos":"neg"}">${a.mRate.toFixed(1)}%　<small style="display:inline;font-size:14px">累計 ${a.cumRate.toFixed(1)}%</small></b><small>${mm(m)}：実績 ${fmt(a.mAct)}円 / 目標 ${fmt(a.mTgt)}円 ・ 年間目標の ${a.yearRate.toFixed(1)}%</small></div>` : ""; })()}
     <div class="kpi"><span>${mm(m)}の売上（1か月）</span><b>${man(s)}</b><small>${mm(pm)}比 ${pctS(pct(s,val("売上高",pm)))}</small><small>前年比 ${pctS(pct(s,val("売上高",ym)))}</small></div>
     <div class="kpi"><span>${mm(m)}末の在庫</span><b>${man(invAt(m))}</b><small>${D.inv.cnt && D.inv.cnt[idx(m)]!=null ? fmt(D.inv.cnt[idx(m)])+"点" : ""}</small><small>仕入値の合計</small></div>
     <div class="kpi big"><span>今期の利益の累計（${per}・在庫を反映）</span><b class="${sgn(f.adjCum)}">${man(f.adjCum)}</b>
@@ -364,14 +365,27 @@ function renderTrend(){
    売上目標を入れると、今期の月ごとの比率（実績＋見込み）で各月に割り振り、利益・仕入の目安と税引後まで出す。
    来期の実績が入った月は、達成率も出す。目標は資金繰りの設定シート keieiPlan に一緒に保存。 */
 function goalBase(){
-  const asof = D.asof, f = forecast(asof), fy = f.fy, months12 = rangeM(fy, addM(fy,11));
-  const cur = months12.map(m => m <= asof && val("売上高",m)!==null ? val("売上高",m) : f.avgSales);   /* 今期：実績、まだの月は見込み */
+  const asof = D.asof, f = forecast(asof), fy = f.fy;
+  const G = S.goal || (S.goal = {}); if(!G.fy) G.fy = addM(fy, 12);   /* 目標の期は固定（来期になっても「その期の目標」として残す） */
+  const base = addM(G.fy, -12), months12 = rangeM(base, addM(base,11));
+  const cur = months12.map(m => m <= asof && val("売上高",m)!==null ? val("売上高",m) : f.avgSales);   /* 比べる期：実績、まだの月は見込み */
   const curSum = cur.reduce((a,b)=>a+b,0);
   const salesCum = sumR("売上高", fy, asof)||0, payCum = sumR("役員報酬", fy, asof)||0;
   const rate = salesCum ? (f.adjCum + payCum) / salesCum : 0;            /* 役員報酬を引く前の利益率（在庫反映） */
   const grossCum = (sumR("売上総利益", fy, asof)||0) + ((f.invEnd||0) - (f.invOpen||0));
   const costRate = salesCum ? 1 - grossCum / salesCum : 0;               /* 売上原価率（在庫反映）＝在庫を増やさないための仕入の目安 */
-  return {f, fy, months12, cur, curSum, rate, costRate};
+  return {f, fy: base, months12, cur, curSum, rate, costRate};
+}
+/* 売上目標の達成率（来期の実績が入った月まで）。概要・来期目標・ホームで使う */
+function goalAch(upto){
+  const G = S.goal; if(!G || !+G.sales || !G.fy) return null; const g = goalBase();
+  const nm = rangeM(G.fy, addM(G.fy,11)), last = upto || D.asof;
+  const tg = nm.map((m,i)=> (G.mode||"even")==="even" ? G.sales/12 : G.sales*(g.cur[i]/g.curSum));
+  let act = 0, tgt = 0, n = 0, lm = "";
+  nm.forEach((m,i)=>{ const v = val("売上高",m); if(m<=last && v!==null){ act += v; tgt += tg[i]; n++; lm = m; } });
+  if(!n) return null;
+  const mi = nm.indexOf(lm), mAct = val("売上高",lm), mTgt = tg[mi];
+  return {label: +lm.slice(5)+"月", act, tgt, cumRate: act/tgt*100, yearRate: act/G.sales*100, mAct, mTgt, mRate: mTgt ? mAct/mTgt*100 : 0, month: lm};
 }
 function needSales(after, pay, rate){ /* 税引後にafter残すのに必要な売上 */
   let lo = 0, hi = 1e10; for(let i=0;i<60;i++){ const mid = (lo+hi)/2, inc = mid*rate - pay; (inc - tax(inc).total >= after) ? hi = mid : lo = mid; } return hi; }
@@ -380,7 +394,7 @@ function renderGoal(){
   if(!+G.sales) G.sales = 150000000;   /* 来期の売上目標 1.5億円（2026-12-15 代表） */
   if(!G.mode) G.mode = "even";
   if(G.pay === undefined) G.pay = 8000000;
-  const nfy = addM(g.fy, 12), nm = rangeM(nfy, addM(nfy,11));
+  const nfy = G.fy, nm = rangeM(nfy, addM(nfy,11));
   const act = nm.map(m=>val("売上高",m)), hasAct = act.some(v=>v!==null);
   const tbl = () => { const tg = nm.map((m,i)=> (G.mode||"ratio")==="even" ? G.sales/12 : G.sales * (g.cur[i]/g.curSum)); const st = tg.reduce((a,b)=>a+b,0);
     return `<table class="tbl"><thead><tr><th>月</th><th>売上目標</th><th>今期（実績・見込）</th><th>今期比</th><th>利益の目安</th><th>仕入の目安</th>${hasAct?"<th>来期の実績</th><th>達成率</th>":""}</tr></thead><tbody>`
@@ -388,7 +402,7 @@ function renderGoal(){
         return `<tr><td>${+m.slice(5)}月</td><td>${fmt(tg[i])}</td><td>${fmt(g.cur[i])}${addM(g.fy,i)>D.asof?"<small class='muted'>見込</small>":""}</td><td>${pctS(pct(tg[i],g.cur[i]))}</td><td>${fmt(tg[i]*g.rate)}</td><td>${fmt(tg[i]*g.costRate)}</td>${hasAct?`<td>${fmt(a)}</td><td class="${r===null?"":r>=100?"pos":"neg"}">${r===null?"—":r.toFixed(0)+"%"}</td>`:""}</tr>`; }).join("")
       + `<tr class="s"><td>合計</td><td>${fmt(st)}</td><td>${fmt(g.curSum)}</td><td>${pctS(pct(st,g.curSum))}</td><td>${fmt(st*g.rate)}</td><td>${fmt(st*g.costRate)}</td>${hasAct?"<td></td><td></td>":""}</tr></tbody></table>`; };
   $("[data-view=goal]").innerHTML = `
-  <div class="card"><h2>来期（${mLabel(nfy)}〜${mLabel(addM(nfy,11))}）の目標</h2>
+  <div class="card"><h2>${nfy>D.fyStart?"来期":nfy===D.fyStart?"今期":"前期"}（${mLabel(nfy)}〜${mLabel(addM(nfy,11))}）の目標</h2>
     <div class="set"><label>売上目標（1年間）<input id="gSales" inputmode="numeric" value="${fmt(G.sales)}"></label>
       <label>来期の役員報酬（年）<input id="gPay" inputmode="numeric" value="${fmt(G.pay)}"></label>
       <label>各月の割り振り方<select id="gMode"><option value="even">12か月均等</option><option value="ratio">今期の月ごとの比率</option></select></label>
@@ -402,6 +416,7 @@ function renderGoal(){
       <div><span>経常利益（役員報酬後）</span><b class="${sgn(i2)}">${fmt(i2)}円</b></div>
       <div><span>税金</span><b>${fmt(t2.total)}円</b></div>
       <div><span>税引後に残る利益</span><b class="${a2>=S.target?"pos":"neg"}">${fmt(a2)}円</b><small>${a2>=S.target?"✅ 目標達成":"⚠ 目標に届かない"}</small></div>
+      ${(()=>{ const a = goalAch(); return a ? `<div><span>達成率（${a.label}まで）</span><b class="${a.cumRate>=100?"pos":"neg"}">${a.cumRate.toFixed(1)}%</b><small>実績 ${fmt(a.act)} / 目標 ${fmt(a.tgt)}</small></div><div><span>年間目標に対して</span><b>${a.yearRate.toFixed(1)}%</b><small>あと ${fmt(Math.max(0,G.sales-a.act))}円</small></div>` : ""; })()}
       <div><span>目標達成に必要な売上</span><b>${fmt(nd)}円</b><small>月${fmt(nd/12)}</small></div>`; };
   res();
   $("#gMode").value = G.mode;

@@ -133,7 +133,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-15-2";
+const APP_VERSION = "2026-12-15-3";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -647,13 +647,15 @@ function keieiMini(st){ try{
   const inc = Math.max(0, Math.floor((cum + avg*rest - items.filter(x=>x.on&&x.ded).reduce((t,x)=>t+(+x.amount||0),0))/1000)*1000);
   const h = Math.floor(Math.min(inc,8e6)*0.15 + Math.max(0,inc-8e6)*0.232), jg = Math.floor(Math.min(inc,4e6)*0.035 + Math.max(0,Math.min(inc,8e6)-4e6)*0.053 + Math.max(0,inc-8e6)*0.07);
   const tax = h + Math.floor(h*0.103) + Math.floor(h*0.07) + 70000 + jg + Math.floor(jg*0.37) + Math.floor(Math.max(0,h-5e6)*0.04);
-  return {m: +a.slice(5)+"月", exp: v("販売費及び一般管理費計",a), ord: adj(a), tax};
+  let ach = null; const G = P && P.goal;   /* 売上目標の達成率（目標の期に入ってから。12か月均等で計算） */
+  if(G && +G.sales && G.fy && G.fy <= a){ let act = 0, n = 0; for(let m=G.fy; m<=a && m<=add(G.fy,11); m=add(m,1)){ const x = v("売上高",m); if(x!=null){ act += x; n++; } } if(n) ach = act/(G.sales/12*n)*100; }
+  return {m: +a.slice(5)+"月", exp: v("販売費及び一般管理費計",a), ord: adj(a), tax, ach};
 }catch(_){ return null; } }
 function keieiTiles(){ if(!isOwner()) return "";
   let s = LOAN; if(!s){ try{ s = JSON.parse(localStorage.getItem("rekil-loan")||"null"); }catch(_){} }
   const k = s && s.keiei; if(!k) return "";
   const y = n => n==null ? "—" : Math.round(n).toLocaleString()+"円";
-  return `<a href="../keiei/"><span>経費（${k.m}）</span><b>${y(k.exp)}</b></a><a href="../keiei/"><span>経常利益（${k.m}）</span><b class="${k.ord<0?"neg":""}">${y(k.ord)}</b></a><a href="../keiei/"><span>決算の税金見込み</span><b>${y(k.tax)}</b></a>`; }
+  return `<a href="../keiei/"><span>経費（${k.m}）</span><b>${y(k.exp)}</b></a><a href="../keiei/"><span>経常利益（${k.m}）</span><b class="${k.ord<0?"neg":""}">${y(k.ord)}</b></a><a href="../keiei/"><span>決算の税金見込み</span><b>${y(k.tax)}</b></a>${k.ach!=null ? `<a href="../keiei/"><span>売上目標 達成率（累計）</span><b class="${k.ach<100?"neg":""}">${k.ach.toFixed(1)}%</b></a>` : ""}`; }
 function loanTile(){
   if(!isOwner()) return "";
   let s = LOAN; if(!s){ try{ s = JSON.parse(localStorage.getItem("rekil-loan")||"null") || (JSON.parse(localStorage.getItem("rekil-shikin-cache")||"null")||{}).settings; }catch(_){} }
