@@ -89,3 +89,9 @@
   資金繰り（代表専用）スプレッドシート（1nskXPvlMvbpn91gVv0EUvlwtFXKsGPPAiAFgdoOAs-w）の「設定」シートの key=keieiData の行の B列に**上書き**する（行を増やさない）。
 - アプリは資金繰りの Apps Script（action list）で settings.keieiData を読む。着地見込み・税金はアプリがその場で計算する（経営分析PDFの15ページと同じ計算）。
 - 計算方法を変えたら、PDFとアプリの数字がずれないよう keiei/index.html の tax()・forecast() も合わせる。
+
+## 管理番号シール（seal）の発行依頼（2026-12-15 代表「依頼したらアプリに届き、発行したら消えるように」）
+
+- 依頼データはスプレッドシート「ReKiL 管理番号シール 依頼データ」（1aY9yLP3eIX_wnlFRJ8C8SzaI1GODAfUdb2SOQz1wr6M）の1枚目。列：ID・管理番号・テキスト・枚数・メモ・依頼者・依頼日時・状態（依頼中/発行済）・発行日時。
+- チャットで「シール発行依頼 ○○ ○枚」などと頼まれたら、Claude がこのシートに1行ずつ追加する（ID は s＋ランダム8文字で重ならないこと、状態「依頼中」、依頼日時 yyyy/MM/dd HH:mm）。アプリの一覧に届く。
+- アプリは seal/apps-script.gs（デプロイして SEAL_API に URL を入れる）経由で読む。発行が終わると状態を「発行済」にして一覧から消える。

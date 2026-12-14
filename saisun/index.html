@@ -159,11 +159,15 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbymxFtpBAd8KiZMjoAyHEl8Tz8GQRjaVLlpAZfm3KGTeOa4Ifz4IHGjO_PZpiTJfx31/exec";
-const APP_VERSION = "2026-12-15-check";
+const APP_VERSION = "2026-12-15-setup2";
 const CACHE = "saisun-data";
 let items = [], tpls = [], query = "";
 let pass = ""; try{ pass = localStorage.getItem("rekil-saisun-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
-try{ const c = JSON.parse(localStorage.getItem(CACHE)||"null"); if(c){ items = c.items||[]; tpls = c.templates||[]; } }catch(_){}
+/* セットアップのテンプレート（2026-12-15）。データ側に無いときもアプリで選べるように足す（表示だけ。保存は利用者が編集したときだけ） */
+const BUILTIN_TPLS = [{"name": "セットアップ", "fields": ["表記サイズ(なし)", "着丈", "肩幅", "身幅", "袖丈", "ウエスト", "股上", "股下", "裾幅", "総丈"], "body": "We offer immediate purchase approval. Our store deals exclusively in authentic products, so please feel confident in making your purchase.\n\n我们提供立即购买批准。本店只经营正品，请放心购买。\n\n\n～アイテム～\n{商品名}\n\n～ギミック～\n{ギミック}\n\n〜付属品〜\n{付属品}\n\n～サイズ表記～\n{表記サイズ}\n【上】\n着丈　{着丈}\n肩幅　{肩幅}\n身幅　{身幅}\n袖丈　{袖丈}\n【下】\nウエスト　{ウエスト}\n股上　{股上}\n股下　{股下}\n裾幅　{裾幅}\n総丈　{総丈}\n\n※平置き実寸になります。\n※着画はお断りいたします。\n\n～素材～\n{素材}\n\n～状態～\n{状態}\n\n※ 状態については主観の部分もございますので、画像にてご確認をよろしくお願いいたします。\n\n～カラー～\n{カラー}\n\n※写真の撮影環境や使用端末によって、現物と色味が異なる場合がありますのでご了承の上お買い求め下さい。\n\n～配送～\n支払い完了後、通常2.3日で発送を心掛けております。\n諸事情で遅れる場合がございますのでご了承ください。\n\n商品によっては圧縮梱包させて頂く場合がございます。\n\n※すり替え防止対策の為、発送時に動画撮影させて頂いております。\nまた、高額商品にはすり替え防止タグを付けた状態の発送となります。\n\n〜購入元〜\n・ブランドリユース店\n・日本流通自主管理協会加盟店（AACD）\n・質屋/古物市場/公認ストア商品\n\n※鑑定済みの正規品となります。\nご安心して、お買い求めください。\n\n～最後に～\n必ずプロフィールをご一読の上お買い求めください。\n\n\nその他にも様々な商品を出品しておりますので是非ご覧下さいm(_ _)m\n\n                         \n                                        ↓↓↓  \n                                       #EMIT\n\n～管理番号～\n{管理番号}\n", "order": 5, "createdAt": 1797261204257, "updatedAt": 1797261484652, "id": "setup"}];
+const withBuiltin = list => { const out = (list||[]).slice(); BUILTIN_TPLS.forEach(b=>{ if(!out.some(t=>t.id===b.id)) out.push(b); }); return out; };
+try{ const c = JSON.parse(localStorage.getItem(CACHE)||"null"); if(c){ items = c.items||[]; tpls = withBuiltin(c.templates); } }catch(_){}
+tpls = withBuiltin(tpls);
 let busy = 0, writes = 0, online = false;
 class ApiError extends Error{ constructor(c){ super(c); this.code = c; } }
 function keep(){ try{ localStorage.setItem(CACHE, JSON.stringify({items, templates:tpls})); }catch(_){} }
@@ -178,7 +182,7 @@ async function api(action, params={}){
     catch(_){ throw new ApiError("network"); }
     let j; try{ j = await res.json(); }catch(_){ throw new ApiError("bad_response"); }
     if(!j.ok){ if(j.error==="passcode") showLock(); throw new ApiError(j.error||"error"); }
-    if(j.data && writes === (isWrite?1:0)){ items = j.data.items||[]; tpls = j.data.templates||[]; keep(); drawItems(); drawTpls(); }
+    if(j.data && writes === (isWrite?1:0)){ items = j.data.items||[]; tpls = withBuiltin(j.data.templates); keep(); drawItems(); drawTpls(); }
     if(j.purged) toast(`下書き済みから30日たった${j.purged}件を削除しました`);
     online = true; return j.result;
   }finally{ if(isWrite) writes--; busy--; sync(); }
