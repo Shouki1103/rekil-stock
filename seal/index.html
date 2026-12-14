@@ -108,7 +108,8 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
   padding:12px max(16px,env(safe-area-inset-left,0px)) 12px max(16px,env(safe-area-inset-left,0px))!important;display:flex;align-items:center;gap:12px;flex-wrap:nowrap}
 header h1{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;letter-spacing:.04em;color:#fff;margin:0;white-space:nowrap}
 header h1 i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--acc) 0 5px,#1d2228 5px 10px);border-radius:2px}
-.rq{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.rq:first-child{border-top:0}.rq .t{flex:1;min-width:0}.rq .t b{font-size:16px}.rq .t small{display:block;color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rq button{min-height:36px;padding:4px 10px;white-space:nowrap}.rq.cur{background:#f2a54118}
+.rq{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.rq:first-child{border-top:0}.rq .t{flex:1;min-width:0}.rq .t b{font-size:18px;color:var(--ink)}.rq .t small{display:block;color:#c9d1d9;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rq button{min-height:36px;padding:4px 10px;white-space:nowrap}.rq.cur{background:#f2a54118}
+#cReq h2{font-size:17px;color:var(--ink)}#cReq .hint{font-size:13.5px;color:#c9d1d9}#rqList .hint{font-size:15px;color:#c9d1d9}#rqForm label{font-size:13.5px;color:#c9d1d9}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
 .card h2{font-size:16px;font-weight:900}
 label{font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.06em}
@@ -330,7 +331,7 @@ async function sealApi(body, n = 0){
 function drawReq(){
   const esc2 = t => String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
   $("rqCount").textContent = REQ.length + "件";
-  $("rqList").innerHTML = REQ.length ? REQ.map(r=>`<div class="rq ${curReq===r.id?"cur":""}" data-id="${esc2(r.id)}"><div class="t"><b>${esc2(r.num)}</b> × ${esc2(r.qty||1)}枚<small>${esc2(r.text||"テキストなし")}・${esc2(r.by||"")} ${esc2(String(r.reqAt||"").slice(5))}</small></div>
+  $("rqList").innerHTML = REQ.length ? REQ.map(r=>`<div class="rq ${curReq===r.id?"cur":""}" data-id="${esc2(r.id)}"><div class="t"><b>${esc2(r.num)}</b> × ${esc2(r.qty||1)}枚<small>${esc2(r.text||"テキストなし")}</small><small>${esc2(r.by?r.by+"・":"")}${esc2(String(r.reqAt||"送信中").slice(5)||"送信中")}</small></div>
     <button data-rq="fill">入れる</button><button class="primary" data-rq="issue">発行</button><button data-rq="del" title="依頼を消す">×</button></div>`).join("") : '<div class="hint" style="margin:4px 0">依頼はありません</div>';
   $("rqHint").innerHTML = !sealPass() ? '依頼を見るには社内の暗証番号が必要です。 <button id="rqPass" style="min-height:30px;padding:2px 10px">暗証番号を入れる</button>' : "「入れる」で内容と枚数を入力欄に入れます。発行が終わった依頼は一覧から消えます。";
 }
@@ -639,7 +640,9 @@ $("rqAdd").onclick = async () => {
   $("rqForm").hidden = true; if(document.activeElement) document.activeElement.blur(); window.scrollTo({top:0, behavior:"smooth"}); $("rqHint").textContent = "依頼を送りました。";
   /* 別のアプリ（ホーム・在庫など）から開いたときは、送ったあと元のアプリに戻る */
   const from = (()=>{ try{ const r = new URL(document.referrer); return r.origin===location.origin && !/\/seal\//.test(r.pathname) ? r.href : ""; }catch(_){ return ""; } })();
-  try{ await sealApi({action:"add", item}); if(from){ setTimeout(()=>{ if(history.length > 1) history.back(); else location.href = from; }, 600); } }catch(e){ REQ = REQ.filter(x=>x.id!==item.id); drawReq(); alert(/passcode/.test(e.message) ? "暗証番号が違います" : "依頼を送れませんでした。電波を確認してください"); if(/passcode/.test(e.message)) try{ localStorage.removeItem("rekil-seal-pass"); }catch(_){} }
+  try{ const j = await sealApi({action:"add", item});
+    if(!(j.items||[]).some(x=>x.id===item.id)){ REQ.push({...item, reqAt:"未保存"}); store("req", REQ); drawReq(); alert("依頼データに保存されたことを確認できませんでした。もう一度送ってください（この依頼は画面に残しています）"); return; }
+    if(from){ setTimeout(()=>{ if(history.length > 1) history.back(); else location.href = from; }, 600); } }catch(e){ REQ = REQ.filter(x=>x.id!==item.id); drawReq(); alert(/passcode/.test(e.message) ? "暗証番号が違います" : "依頼を送れませんでした。電波を確認してください"); if(/passcode/.test(e.message)) try{ localStorage.removeItem("rekil-seal-pass"); }catch(_){} }
 };
 $("rqList").addEventListener("click", async e => { const b = e.target.closest("[data-rq]"); if(!b) return; const id = b.closest(".rq").dataset.id, r = REQ.find(x=>x.id===id); if(!r) return;
   if(b.dataset.rq==="fill"){ fillReq(r); $("cInput").scrollIntoView({behavior:"smooth", block:"center"}); }
