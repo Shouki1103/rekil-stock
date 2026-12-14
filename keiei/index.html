@@ -48,7 +48,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .hd select{font-size:14px;min-height:34px;padding:4px 8px;width:auto;max-width:150px}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.kpi span{display:block;font-size:12px;color:var(--muted)}.kpi b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi span{display:block;font-size:12px;color:var(--muted)}.kpi b{display:block;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
 .kpi small{display:block;font-size:11px;color:var(--muted)}.kpi.big{grid-column:1/-1}.kpi.big b{font-size:26px}
 .pos{color:var(--ok)}.neg{color:var(--danger)}.up{color:var(--danger)}.dn{color:var(--ok)}
 .tbl{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
@@ -85,7 +85,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-14-1";
+const APP_VERSION = "2026-12-14-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -119,7 +119,7 @@ const SUM_ROWS = ["売上高","当期売上原価","売上総利益","販売費�
 const OUT_ROWS = ["受取利息","受取配当金","雑収入","支払利息","雑損失"];
 const n0 = v => (v===null||v===undefined) ? null : +v;
 const fmt = v => v===null||v===undefined||isNaN(v) ? "—" : Math.round(v).toLocaleString("ja-JP");
-const man = v => v===null||v===undefined||isNaN(v) ? "—" : (Math.round(v/1000)/10).toLocaleString("ja-JP",{maximumFractionDigits:1}) + "万円";
+const man = v => v===null||v===undefined||isNaN(v) ? "—" : fmt(v) + "円";   /* 金額は全部「円」でそろえる（2026-12-14 代表） */
 const sgn = v => v===null||isNaN(v) ? "" : v<0 ? "neg" : "pos";
 const pct = (a,b) => (a===null||b===null||!b) ? null : (a-b)/Math.abs(b)*100;
 const pctS = p => p===null||!isFinite(p) ? "—" : (p>0?"+":"") + p.toFixed(1) + "%";
@@ -188,7 +188,7 @@ function renderSum(){
     <div class="kpi big ${t&&t.total>0?"warn":""}"><span>決算で払う税金の見込み（賞与を入れた場合）</span><b>${t ? man(t.total) : "—"}</b>
       <small>課税所得 ${man(f.incYes)} ／ 税引後に会社に残る利益 ${man(left)}（目標 ${man(S.target)} ${left===null?"":left>=S.target?"✅ 届く見込み":"⚠ 届かない見込み"}）</small></div>
   </div>
-  <div class="card"><h2>今期（${mLabel(f.fy)}〜${mLabel(f.end)}）の着地見込み</h2>
+  <div class="card"><h2>今期（${mLabel(f.fy)}〜${mLabel(f.end)}）の着地見込み（円）</h2>
     <table class="tbl"><tbody>
       <tr><td>売上高</td><td>${fmt(f.salesLand)}</td></tr>
       <tr><td>在庫反映後の経常利益（${mLabel(f.fy)}〜${mLabel(m)}）</td><td class="${sgn(f.adjCum)}">${fmt(f.adjCum)}</td></tr>
@@ -206,7 +206,7 @@ function renderSum(){
 
 function plTable(m, rows, clickable){
   const pm = addM(m,-1), ym = addM(m,-12), fy = fyStartOf(m), pfy = addM(fy,-12), pym = addM(m,-12), s = val("売上高",m);
-  const head = `<thead><tr><th>勘定科目</th><th>${+m.slice(5)}月</th><th>前月</th><th>前月比</th><th>前年同月</th><th>前年比</th><th>今期累計</th><th>前年同期</th><th>累計前年比</th><th>売上比</th></tr></thead>`;
+  const head = `<thead><tr><th>勘定科目（円）</th><th>${+m.slice(5)}月</th><th>前月</th><th>前月比</th><th>前年同月</th><th>前年比</th><th>今期累計</th><th>前年同期</th><th>累計前年比</th><th>売上比</th></tr></thead>`;
   const body = rows.filter(a=>D.pl[a]).map(a=>{
     const cost = !/売上高|利益|受取|雑収入/.test(a), v = val(a,m), cu = sumR(a,fy,m), pc = sumR(a,pfy,pym);
     const cls = (SUM_ROWS.includes(a)?"s ":"") + (clickable && a===ACC ? "sel":"");
@@ -254,7 +254,7 @@ function renderTax(){
   const cols = [["賞与なし", f.incNo], ["賞与あり", f.incYes], ["下ぶれ −30%", f.incYes===null?null:f.incYes - Math.abs(f.land)*0.3], ["上ぶれ +30%", f.incYes===null?null:f.incYes + Math.abs(f.land)*0.3]].map(([n,i])=>[n, i, i===null?null:tax(i)]);
   $("[data-view=tax]").innerHTML = `
   <div class="card"><h2>決算（${mLabel(f.end)}）で払う税金の見込み</h2><div class="scroll"><table class="tbl">
-    <thead><tr><th>税目</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead><tbody>
+    <thead><tr><th>税目（円）</th>${cols.map(c=>`<th>${c[0]}</th>`).join("")}</tr></thead><tbody>
     <tr><td>課税所得</td>${cols.map(c=>`<td>${fmt(c[1])}</td>`).join("")}</tr>
     ${rows.map(r=>`<tr><td>${r[0]}<div class="muted" style="font-size:10.5px">${r[1]}</div></td>${cols.map(c=>`<td>${c[2]?fmt(c[2][r[2]]):"—"}</td>`).join("")}</tr>`).join("")}
     <tr class="s"><td>税金の合計</td>${cols.map(c=>`<td>${c[2]?fmt(c[2].total):"—"}</td>`).join("")}</tr>
@@ -283,7 +283,7 @@ function renderTax(){
 function renderTrend(){
   const ms = months().filter(m=>m<=SEL).slice(-19).reverse();
   $("[data-view=trend]").innerHTML = `<div class="card"><h2>月別の推移</h2><div class="scroll"><table class="tbl">
-    <thead><tr><th>月</th><th>売上高</th><th>前年比</th><th>経常（帳簿）</th><th>在庫の増減</th><th>経常（在庫反映）</th><th>月末在庫</th><th>販管費</th></tr></thead><tbody>
+    <thead><tr><th>月（円）</th><th>売上高</th><th>前年比</th><th>経常（帳簿）</th><th>在庫の増減</th><th>経常（在庫反映）</th><th>月末在庫</th><th>販管費</th></tr></thead><tbody>
     ${ms.map(m=>{ const s = val("売上高",m); return `<tr><td>${mLabel(m)}</td><td>${fmt(s)}</td>${cmpCell(s,val("売上高",addM(m,-12)),false)}<td class="${sgn(val("経常利益",m))}">${fmt(val("経常利益",m))}</td><td>${fmt(invChg(m))}</td><td class="${sgn(adjK(m))}">${fmt(adjK(m))}</td><td>${fmt(invAt(m))}</td><td>${fmt(val("販売費及び一般管理費計",m))}</td></tr>`; }).join("")}
     </tbody></table></div><p class="note">前期（第1期）は月末在庫のデータがないため、在庫反映の数字は「—」です。</p></div>
     <div id="trChart">${chart("売上高", SEL)}${chart("経常利益", SEL)}</div>`;
