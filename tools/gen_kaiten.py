@@ -2,7 +2,7 @@
 在庫/売上管理シート「eBay売却一覧」の 商品名(B)・仕入日(E)・売却日(I)・売上(J) から、
 ブランド・種類（B=バッグ W=財布 K=キーケース P=ポーチ A=アクセ S=スカーフ F=靴）・仕入日・売却日・売上(円) を出す。
 アプリはこれと eBay の売れた商品を「ブランド・売れた日・種類・価格」で1対1に結び、商品ごとの回転日数を出す。
-使い方：python3 tools/gen_kaiten.py 値.json（Sheetsの get_values「eBay売却一覧!B2:J2000」の values をそのまま保存したもの）
+使い方：python3 tools/gen_kaiten.py 値.json（Sheetsの get_values「eBay売却一覧!B2:J2000」（B2:I2000 でも可。売上は前回分を引き継ぐ）の values をそのまま保存したもの）
   または python3 tools/gen_kaiten.py 入力.txt（LVB.b260608.s260714.y341 の形を空白区切り。b0=仕入日なし、yは売上÷100）"""
 import sys, json, re, datetime
 NAME = {"LV":"Louis Vuitton","BV":"Bottega Veneta","DI":"Dior","CH":"CHANEL","GO":"GOYARD","FE":"FENDI","GU":"GUCCI","CL":"Chloe","BA":"BALENCIAGA","CO":"COACH","HE":"HERMES","LO":"LOEWE","SF":"Salvatore Ferragamo","MJ":"Marc Jacobs","PR":"PRADA","MM":"MIU MIU","MK":"MIKIMOTO","VE":"VERSACE","MC":"MCM","DS":"DIESEL","BU":"BURBERRY","GI":"GIVENCHY","PC":"Prima Classe","CE":"CELINE","YS":"SAINT LAURENT"}
@@ -28,6 +28,15 @@ rows = []
 for t in toks:
     m = re.match(r"([A-Z]{2})([A-Z])\.b(\d+)\.s(\d{6})\.y(-?\d+)$", t)
     if m: rows.append([NAME[m.group(1)], iso(m.group(3)), iso(m.group(4)), m.group(2), int(m.group(5)) * 100])
+# 売上（J列）を読まなかった行（B2:I で取得した場合など）は、前回の kaiten.json の同じ行の売上を引き継ぐ（照合の精度を保つため）
+try:
+    old = {}
+    for r in json.load(open("ebaylist/kaiten.json")).get("items", []):
+        if len(r) >= 5 and r[4]: old.setdefault(tuple(r[:4]), []).append(r[4])
+    for r in rows:
+        if not r[4] and old.get(tuple(r[:4])): r[4] = old[tuple(r[:4])].pop(0)
+except Exception:
+    pass
 now = (datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) + datetime.timedelta(hours=9)).strftime("%Y-%m-%d %H:%M")
 json.dump({"updated": now, "f": ["b", "buy", "sold", "ty", "y"], "items": rows}, open("ebaylist/kaiten.json", "w"), ensure_ascii=False, separators=(",", ":"))
 print(len(rows), "件")
