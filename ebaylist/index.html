@@ -56,20 +56,36 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .it .ti{font-size:11.5px;line-height:1.35;margin:0;color:var(--fg);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .it dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin:auto 0 0;text-align:center}.it dt{font-size:9.5px;white-space:nowrap;letter-spacing:-.5px;color:var(--muted)}.it dd{margin:0;font-weight:700;font-size:12px}
 .upd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 8px}
+.kpi.s3{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi.s3>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 4px;color:var(--muted);font-size:11px;text-align:center}.kpi.s3 b{display:block;font-size:18px;color:var(--fg)}
+.brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px;cursor:pointer;color:var(--fg);font:inherit;width:100%;text-align:left}
+.brow b{font-size:15px}.brow .n{font-size:18px;font-weight:800;color:var(--accent);text-align:right}.brow small{color:var(--muted);font-size:12px;grid-column:1/-1}
+.brow .bb{grid-column:1/-1;height:5px;background:var(--line);border-radius:3px;overflow:hidden}.brow .bb i{display:block;height:100%;background:var(--accent)}
+.dh{display:flex;align-items:center;gap:10px;margin-bottom:8px}.dh b{font-size:16px}
 </style>
 </head>
 <body>
 <script>/* rekil-common */</script>
 <header><div class="brand"><i></i>eBay出品一覧</div><button class="hb" id="cp">番号コピー</button></header>
+<nav class="tabs"><button data-tab="act">出品中</button><button data-tab="sold">売れた商品</button></nav>
 <main>
+<div data-view="act">
 <div class="upd"><span class="muted" id="upd">読み込み中…</span><span class="muted" id="cnt"></span></div>
 <div class="kpi"><button class="r" data-lv="r"><b id="kR">-</b>反応悪い</button><button class="a" data-lv="a"><b id="kA">-</b>やや弱い</button><button class="g" data-lv="g"><b id="kG">-</b>好調</button><button data-lv="n"><b id="kN">-</b>新着</button></div>
 <div class="bar"><select id="srt"><option value="bad">反応が悪い順</option><option value="good">反応が良い順</option><option value="old">出品が古い順</option><option value="new">出品が新しい順</option><option value="pd">価格が高い順</option><option value="pa">価格が安い順</option><option value="w">ウォッチが多い順</option></select><select id="brd"><option value="">全ブランド</option></select><input id="q" type="search" placeholder="型番・商品番号・キーワード"></div>
 <div class="grid" id="g"></div>
 <p class="muted" style="margin-top:12px">米国サイト（US $）で在庫ありの出品。売り切れ（在庫0）とeBaymagの他国コピー出品は除外。反応＝30日のビュー数÷出品日数（30日以上は30）で、1未満「反応悪い」・3未満「やや弱い」・3以上「好調」。出品7日未満は「新着」として判定しません。毎日自動で最新に入れ替わります。</p>
+</div>
+<div data-view="sold" hidden>
+<div class="upd"><span class="muted" id="supd">読み込み中…</span><span class="muted" id="scnt"></span></div>
+<div class="kpi s3"><div><b id="sN">-</b>売れた数</div><div><b id="sT">-</b>売上合計</div><div><b id="sA">-</b>平均単価</div></div>
+<div class="bar"><select id="sper"><option value="">全期間</option><option value="30">直近30日</option><option value="90">直近90日</option><option value="m">今月</option><option value="pm">先月</option></select><select id="ssrt"><option value="n">売れた数が多い順</option><option value="t">売上が多い順</option><option value="a">平均単価が高い順</option></select></div>
+<div id="blist"></div>
+<div id="sdet" hidden><div class="dh"><button class="btn" id="sback">← ブランド一覧</button><b id="sbn"></b></div><div class="bar"><input id="sq" type="search" placeholder="型番・商品番号・キーワード"><select id="sisrt"><option value="new">売れた日が新しい順</option><option value="old">古い順</option><option value="pd">価格が高い順</option><option value="pa">価格が安い順</option></select></div><div class="grid" id="sg"></div></div>
+<p class="muted" style="margin-top:12px">eBayの注文から、キャンセル・全額返金・鑑定機関から返送された注文を除いたもの（一部返金・返品手続き中は状態を表示して含めます）。価格は販売価格（US$）。ブランドをタップすると、そのブランドで売れた商品が写真付きで出ます。「出品中」の数は今出品している在庫ありの点数です。</p>
+</div>
 </main>
 <script>
-const APP_VERSION = "2026-12-14-2";
+const APP_VERSION = "2026-12-14-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -113,9 +129,38 @@ let tq; $("#q").addEventListener("input",()=>{ clearTimeout(tq); tq=setTimeout(d
 $("#srt").addEventListener("change",()=>{ ls.set("ebaylist-srt",$("#srt").value); draw(); }); $("#brd").addEventListener("change",draw);
 $$(".kpi button").forEach(x=>x.addEventListener("click",()=>{ LV = LV===x.dataset.lv ? "" : x.dataset.lv; draw(); }));
 $("#cp").addEventListener("click", async()=>{ try{ await navigator.clipboard.writeText(cur.map(r=>r.id+"\t"+r.t).join("\n")); toast(cur.length+"件コピーしました"); }catch(_){ toast("コピーできませんでした"); } });
+
+/* ---- 売れた商品（ブランド別） ---- */
+const SKEY="ebaylist-sold"; let SD=ls.get(SKEY,null), SR=[], SB="";
+const brandOf=t=>{ const w=(t||"").trim().split(/\s+/), a=(w[0]||"").toUpperCase(), b=(w[1]||"").toUpperCase();
+  if(a==="COACH"||(a==="OLD"&&b==="COACH")) return "COACH"; if(a==="MARC") return "Marc Jacobs"; if(a==="SALVATORE") return "Salvatore Ferragamo"; if(a==="PRIMA") return "Prima Classe";
+  if(a==="CHLOÉ") return "Chloe"; if(a==="MIUMIU"||a==="MIU") return "MIU MIU"; return BR[a]||a||"その他"; };
+const usd=n=>"$"+Math.round(n).toLocaleString("en-US");
+function sloadData(d){ if(!d||!d.items) return; SD=d; SR=d.items.map(a=>{ const o={}; d.f.forEach((k,i)=>o[k]=a[i]); o.b=brandOf(o.t); return o; }); $("#supd").textContent="更新："+d.updated; sdraw(); }
+function speriod(r){ const v=$("#sper").value; if(!v) return true; const t=today(); if(v==="m") return r.s.slice(0,7)===t.slice(0,7);
+  if(v==="pm"){ const d=new Date(t+"T00:00:00Z"); d.setUTCDate(0); return r.s.slice(0,7)===d.toISOString().slice(0,7); }
+  return dayN(r.s) < +v; }
+function sdraw(){ const L=SR.filter(speriod), tot=L.reduce((s,r)=>s+(+r.p||0),0), pc=L.filter(r=>r.p>0).length;
+  $("#sN").textContent=L.length+"点"; $("#sT").textContent=usd(tot); $("#sA").textContent=pc?usd(tot/pc):"-";
+  const act={}; R.forEach(r=>act[brandOf(r.t)]=(act[brandOf(r.t)]||0)+1);
+  const G={}; L.forEach(r=>{ const g=G[r.b]||(G[r.b]={b:r.b,n:0,t:0,c:0}); g.n++; if(r.p>0){g.t+=r.p;g.c++;} });
+  const k=$("#ssrt").value, A=Object.values(G).sort((x,y)=>k==="t"?y.t-x.t:k==="a"?(y.c?y.t/y.c:0)-(x.c?x.t/x.c:0):y.n-x.n||y.t-x.t), mx=Math.max(1,...A.map(g=>g.n));
+  $("#scnt").textContent=A.length+"ブランド";
+  $("#blist").innerHTML=A.length?A.map(g=>`<button class="brow" data-b="${esc(g.b)}"><b>${esc(g.b)}</b><span class="n">${g.n}点</span><small>売上 ${usd(g.t)}・平均 ${g.c?usd(g.t/g.c):"-"}・出品中 ${act[g.b]||0}点</small><span class="bb"><i style="width:${(g.n/mx*100).toFixed(1)}%"></i></span></button>`).join(""):'<div class="empty">この期間に売れた商品はありません</div>';
+  if(SB) sdet(); }
+const SS={new:(a,b)=>b.s.localeCompare(a.s), old:(a,b)=>a.s.localeCompare(b.s), pd:(a,b)=>b.p-a.p, pa:(a,b)=>a.p-b.p};
+function sdet(){ const q=$("#sq").value.trim().toLowerCase(), L=SR.filter(r=>r.b===SB&&speriod(r)&&(!q||(r.t+" "+r.id).toLowerCase().includes(q))).sort(SS[$("#sisrt").value]);
+  $("#sbn").textContent=SB+"（"+L.length+"点）";
+  $("#sg").innerHTML=L.length?L.map(r=>`<div class="it"><img loading="lazy" src="${esc(IMG(r.img))}" alt=""><div class="b"><div class="h"><a href="https://www.ebay.com/itm/${esc(r.id)}" target="_blank" rel="noopener">${esc(r.id)}</a>${/返金|返品/.test(r.st)?`<span class="tag a">${esc(r.st)}</span>`:""}</div><p class="ti">${esc(r.t)}</p><dl style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>売れた価格</dt><dd>${r.p>0?"$"+esc(r.p.toLocaleString("en-US")):"-"}</dd></div><div><dt>売れた日</dt><dd>${esc(r.s.slice(5).replace("-","/"))}</dd></div></dl></div></div>`).join(""):'<div class="empty" style="grid-column:1/-1">該当なし</div>'; }
+$("#blist").addEventListener("click",e=>{ const b=e.target.closest(".brow"); if(!b) return; SB=b.dataset.b; $("#sq").value=""; $("#blist").hidden=true; $("#sdet").hidden=false; sdet(); $("main").scrollTop=0; });
+$("#sback").addEventListener("click",()=>{ SB=""; $("#sdet").hidden=true; $("#blist").hidden=false; });
+["#sper","#ssrt"].forEach(x=>$(x).addEventListener("change",sdraw)); $("#sisrt").addEventListener("change",sdet);
+let tsq; $("#sq").addEventListener("input",()=>{ clearTimeout(tsq); tsq=setTimeout(sdet,150); });
+let sLoaded=false; tabs("ebaylist-tab","act",v=>{ $("#cp").hidden = v!=="act"; if(v==="sold"&&!sLoaded){ sLoaded=true; if(SD) sloadData(SD);
+  getJSON("sold.json").then(d=>{ if(!SD||d.updated!==SD.updated){ ls.set(SKEY,d); } sloadData(d); }).catch(()=>{ if(!SD) $("#supd").textContent="読み込めませんでした（電波を確認して開き直してください）"; }); } });
 $("#srt").value = ls.get("ebaylist-srt","bad");
 if(D) load(D);
-getJSON("data.json").then(d=>{ if(!D || d.updated!==D.updated){ ls.set(KEY,d); load(d); } }).catch(()=>{ if(!D) $("#upd").textContent="読み込めませんでした（電波を確認して開き直してください）"; });
+getJSON("data.json").then(d=>{ if(!D || d.updated!==D.updated){ ls.set(KEY,d); load(d); } if(SR.length) sdraw(); }).catch(()=>{ if(!D) $("#upd").textContent="読み込めませんでした（電波を確認して開き直してください）"; });
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
 <script src="../lib/voice.js"></script>
