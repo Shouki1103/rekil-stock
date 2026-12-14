@@ -81,14 +81,14 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <div data-view="sold" hidden>
 <div class="upd"><span class="muted" id="supd">読み込み中…</span><span class="muted" id="scnt"></span></div>
 <div class="kpi s4"><div><b id="sN">-</b>売れた数</div><div><b id="sT">-</b>売上合計</div><div><b id="sA">-</b>平均単価</div><div><b id="sK">-</b>平均回転</div></div>
-<div class="bar"><select id="sper"><option value="">全期間</option><option value="30">直近30日</option><option value="90">直近90日</option><option value="m">今月</option><option value="pm">先月</option></select><select id="ssrt"><option value="n">売れた数が多い順</option><option value="t">売上が多い順</option><option value="a">平均単価が高い順</option><option value="k">回転が早い順</option><option value="ks">回転が遅い順</option></select><select id="smode"><option value="b">ブランド別</option><option value="i">商品ごと（全部）</option></select></div>
+<div class="bar"><select id="sper"><option value="">全期間</option><option value="30">直近30日</option><option value="90">直近90日</option><option value="m">今月</option><option value="pm">先月</option></select><select id="ssrt"><option value="n">売れた数が多い順</option><option value="t">売上が多い順</option><option value="a">平均単価が高い順</option><option value="k">回転が早い順</option><option value="ks">回転が遅い順</option></select><select id="smode"><option value="i">商品ごと（全部）</option><option value="b">ブランド別</option></select></div>
 <div id="blist"></div>
 <div id="sdet" hidden><div class="dh"><button class="btn" id="sback">← 一覧</button><b id="sbn"></b></div><div class="bar"><input id="sq" type="search" placeholder="型番・商品番号・キーワード"><select id="sisrt"><option value="new">売れた日が新しい順</option><option value="old">古い順</option><option value="pd">価格が高い順</option><option value="pa">価格が安い順</option><option value="kf">回転が早い順</option><option value="ks">回転が遅い順</option></select></div><div class="grid" id="sg"></div></div>
 <p class="muted" style="margin-top:12px">eBayの注文から、キャンセル・全額返金・鑑定機関から返送された注文を除いたもの（一部返金・返品手続き中は状態を表示して含めます）。価格は販売価格（US$）。回転日数＝仕入日から売れた日までの日数（在庫/売上管理シート「eBay売却一覧」の仕入日・売却日から計算）。商品ごとの回転日数は、シートの行とeBayの売れた商品を「ブランド・売れた日・種類・価格」で1点ずつ結んで出します（「仕入日なし」はシートに仕入日が無い商品、「未入力」はまだシートに入っていない商品）。「商品ごと（全部）」にすると全ブランドの売れた商品を1点ずつ見られます。商品をタップするとeBayの商品ページが開きます。上の「全ブランド」でブランドを選ぶか、ブランドをタップすると、そのブランドで売れた商品が写真付きで出ます。「出品中」の数は今出品している在庫ありの点数です。</p>
 </div>
 </main>
 <script>
-const APP_VERSION = "2026-12-14-5";
+const APP_VERSION = "2026-12-14-6";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -175,7 +175,7 @@ $("#blist").addEventListener("click",e=>{ const b=e.target.closest(".brow"); if(
 $("#sback").addEventListener("click",()=>{ $("#gb").value=""; $("#smode").value="b"; ls.set("ebaylist-smode","b"); onBrand(); });
 function onBrand(){ draw(); sdraw(); }
 $("#gb").addEventListener("change",onBrand);
-["#sper","#ssrt"].forEach(x=>$(x).addEventListener("change",sdraw)); $("#smode").value=ls.get("ebaylist-smode","b"); $("#smode").addEventListener("change",()=>{ ls.set("ebaylist-smode",$("#smode").value); sdraw(); }); $("#sisrt").addEventListener("change",sdet);
+["#sper","#ssrt"].forEach(x=>$(x).addEventListener("change",sdraw)); $("#smode").value=ls.get("ebaylist-smode","i"); $("#smode").addEventListener("change",()=>{ ls.set("ebaylist-smode",$("#smode").value); sdraw(); }); $("#sisrt").addEventListener("change",sdet);
 let tsq; $("#sq").addEventListener("input",()=>{ clearTimeout(tsq); tsq=setTimeout(sdet,150); });
 let sLoaded=false; function loadSold(){ if(sLoaded) return; sLoaded=true; if(KD) kloadData(KD); if(SD) sloadData(SD);
   getJSON("kaiten.json").then(d=>{ ls.set(KKEY,d); kloadData(d); }).catch(()=>{});
