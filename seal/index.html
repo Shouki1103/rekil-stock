@@ -634,7 +634,9 @@ $("rqAdd").onclick = async () => {
   if(!sealPass()){ const v = prompt("社内の暗証番号を入れてください"); if(!v) return; try{ localStorage.setItem("rekil-seal-pass", v.trim()); }catch(_){} }
   const item = {id:"s"+Date.now().toString(36)+Math.random().toString(36).slice(2,6), num, text:$("rqText").value.trim(), qty:Math.max(1,parseInt($("rqQty").value)||1), by:$("rqBy").value.trim()};
   try{ localStorage.setItem("rekil-seal-by", item.by); }catch(_){}
-  REQ.push({...item, reqAt:""}); drawReq(); $("rqNum").value=""; $("rqText").value=""; $("rqQty").value=1; $("rqNum").focus();
+  REQ.push({...item, reqAt:""}); drawReq(); $("rqNum").value=""; $("rqText").value=""; $("rqQty").value=1;
+  /* 送ったら入力欄を閉じて、アプリを開いたときの画面に戻す（2026-12-15 代表） */
+  $("rqForm").hidden = true; if(document.activeElement) document.activeElement.blur(); window.scrollTo({top:0, behavior:"smooth"}); $("rqHint").textContent = "依頼を送りました。";
   try{ await sealApi({action:"add", item}); }catch(e){ REQ = REQ.filter(x=>x.id!==item.id); drawReq(); alert(/passcode/.test(e.message) ? "暗証番号が違います" : "依頼を送れませんでした。電波を確認してください"); if(/passcode/.test(e.message)) try{ localStorage.removeItem("rekil-seal-pass"); }catch(_){} }
 };
 $("rqList").addEventListener("click", async e => { const b = e.target.closest("[data-rq]"); if(!b) return; const id = b.closest(".rq").dataset.id, r = REQ.find(x=>x.id===id); if(!r) return;
