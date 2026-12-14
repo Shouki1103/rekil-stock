@@ -87,7 +87,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-14-5";
+const APP_VERSION = "2026-12-14-6";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -183,31 +183,31 @@ function renderSum(){
   const mm = x => `${+x.slice(5)}月`, per = `${mm(f.fy)}〜${mm(m)}`;
   $("[data-view=sum]").innerHTML = `
   <div class="kpis">
-    <div class="kpi big"><span>${mm(m)}の利益（在庫を反映）</span><b class="${sgn(ak)}">${fmt(ak)}円</b>
+    <div class="kpi big"><span>${mm(m)}の利益（1か月分・在庫を反映）</span><b class="${sgn(ak)}">${fmt(ak)}円</b>
       <small>帳簿の利益 ${fmt(k)}円 ＋ 在庫の増加 ${fmt(invChg(m))}円</small></div>
-    <div class="kpi"><span>${mm(m)}の売上高</span><b>${man(s)}</b><small>${mm(pm)}比 ${pctS(pct(s,val("売上高",pm)))}</small><small>前年比 ${pctS(pct(s,val("売上高",ym)))}</small></div>
+    <div class="kpi"><span>${mm(m)}の売上（1か月）</span><b>${man(s)}</b><small>${mm(pm)}比 ${pctS(pct(s,val("売上高",pm)))}</small><small>前年比 ${pctS(pct(s,val("売上高",ym)))}</small></div>
     <div class="kpi"><span>${mm(m)}末の在庫</span><b>${man(invAt(m))}</b><small>${D.inv.cnt && D.inv.cnt[idx(m)]!=null ? fmt(D.inv.cnt[idx(m)])+"点" : ""}</small><small>仕入値の合計</small></div>
-    <div class="kpi big"><span>今期の利益の合計（${per}・在庫を反映）</span><b class="${sgn(f.adjCum)}">${man(f.adjCum)}</b>
-      <small>帳簿だけだと ${man(f.bookK)}</small></div>
-    <div class="kpi big"><span>3月決算の利益の見込み（賞与を引く前）</span><b class="${sgn(f.land)}">${man(f.land)}</b>
-      <small>今期の合計 ＋ 月${fmt(f.avgAdj)}円 × 残り${f.rest.length}か月</small></div>
-    <div class="kpi big ${t&&t.total>0?"warn":""}"><span>3月決算で払う税金の見込み（賞与を払う場合）</span><b>${t ? man(t.total) : "—"}</b>
+    <div class="kpi big"><span>今期の利益の累計（${per}・在庫を反映）</span><b class="${sgn(f.adjCum)}">${man(f.adjCum)}</b>
+      <small>帳簿だけの累計だと ${man(f.bookK)}</small></div>
+    <div class="kpi big"><span>3月決算の利益の見込み（1年間・賞与を引く前）</span><b class="${sgn(f.land)}">${man(f.land)}</b>
+      <small>今期の累計 ＋ 月${fmt(f.avgAdj)}円 × 残り${f.rest.length}か月</small></div>
+    <div class="kpi big ${t&&t.total>0?"warn":""}"><span>3月決算で払う税金の見込み（1年間・賞与あり）</span><b>${t ? man(t.total) : "—"}</b>
       <small>税金がかかる利益 ${man(f.incYes)}</small>
       <small>税引後に残る利益 ${man(left)} ${left===null?"":left>=S.target?"✅ 目標達成":"⚠ 目標に届かない"}</small></div>
   </div>
   <div class="card"><h2>今期の利益の見込み（円）</h2>
     <table class="tbl"><tbody>
       <tr><td>売上高（今期1年間の見込み）</td><td>${fmt(f.salesLand)}</td></tr>
-      <tr><td>今期の利益の合計（${per}）</td><td class="${sgn(f.adjCum)}">${fmt(f.adjCum)}</td></tr>
+      <tr><td>今期の利益の累計（${per}）</td><td class="${sgn(f.adjCum)}">${fmt(f.adjCum)}</td></tr>
       <tr><td>＋ 残り${f.rest.length}か月の見込み</td><td>${fmt(f.avgAdj*f.rest.length)}</td></tr>
-      <tr class="s"><td>3月決算の利益の見込み</td><td class="${sgn(f.land)}">${fmt(f.land)}</td></tr>
+      <tr class="s"><td>3月決算の利益の見込み（1年間）</td><td class="${sgn(f.land)}">${fmt(f.land)}</td></tr>
       <tr><td>− 役員賞与${S.bonusDeductible?"":"（経費にならない）"}</td><td>−${fmt(S.bonusDeductible?f.yb:0)}</td></tr>
       <tr><td>− 社員賞与＋賞与の社会保険</td><td>−${fmt(f.sb+f.social)}</td></tr>
       ${+S.extra ? `<tr><td>− そのほかの経費</td><td>−${fmt(+S.extra)}</td></tr>` : ""}
       <tr class="s"><td>税金がかかる利益</td><td class="${sgn(f.incYes)}">${fmt(f.incYes)}</td></tr>
     </tbody></table>
     <p class="note">残りの月は${S.method==="all"?"今期の月平均":"直近3か月の月平均"}で計算。賞与などは「税金」タブで変えられます。</p></div>
-  <div class="card"><h2>${mm(m)}の損益（帳簿・円）</h2><div class="scroll">${plTable(m, SUM_ROWS, false)}</div><p class="note">帳簿は仕入をその月の費用にするため、在庫が増えた月は利益が小さく出ます。</p></div>
+  <div class="card"><h2>${mm(m)}の損益（1か月分・帳簿・円）</h2><div class="scroll">${plTable(m, SUM_ROWS, false)}</div><p class="note">帳簿は仕入をその月の費用にするため、在庫が増えた月は利益が小さく出ます。</p></div>
   <p class="note">${mLabel(D.asof)}分まで（${D.made} 更新）。毎月の経営分析のときに更新。税金は目安です。</p>`;
 }
 
