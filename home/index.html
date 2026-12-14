@@ -133,7 +133,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-15-4";
+const APP_VERSION = "2026-12-15-5";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -652,8 +652,11 @@ function keieiMini(st){ try{
   return {m: +a.slice(5)+"月", exp: v("販売費及び一般管理費計",a), ord: adj(a), tax, ach};
 }catch(_){ return null; } }
 function keieiTiles(){ if(!isOwner()) return "";
-  let s = LOAN; if(!s){ try{ s = JSON.parse(localStorage.getItem("rekil-loan")||"null"); }catch(_){} }
-  const k = s && s.keiei; if(!k) return "";
+  let s = LOAN; if(!s || !s.keiei){ try{ s = JSON.parse(localStorage.getItem("rekil-loan")||"null"); }catch(_){} }
+  let k = s && s.keiei;
+  /* まだ読めていないときは、経営分析アプリの保存分から計算する（端末の保存容量がいっぱいで rekil-loan が保存できない端末対策 2026-12-15） */
+  if(!k){ try{ const d = localStorage.getItem("rekil-keiei-cache"), pl = localStorage.getItem("rekil-keiei-set2"); if(d) k = keieiMini({keieiData: d, keieiPlan: pl}); }catch(_){} }
+  if(!k) return `<a href="#" data-loan="1"><span>経費・経常利益</span><b style="font-size:13px">${loanBusy ? "読み込み中…" : "タップで表示"}</b></a>`;
   const y = n => n==null ? "—" : Math.round(n).toLocaleString()+"円";
   return `<a href="../keiei/"><span>経費（${k.m}・1か月）</span><b>${y(k.exp)}</b></a><a href="../keiei/"><span>経常利益（${k.m}・1か月）</span><b class="${k.ord<0?"neg":""}">${y(k.ord)}</b></a><a href="../keiei/"><span>決算の税金見込み</span><b>${y(k.tax)}</b></a>${k.ach!=null ? `<a href="../keiei/"><span>売上目標 達成率（累計）</span><b class="${k.ach<100?"neg":""}">${k.ach.toFixed(1)}%</b></a>` : ""}`; }
 function loanTile(){
