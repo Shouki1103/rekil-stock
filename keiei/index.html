@@ -85,7 +85,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-14-2";
+const APP_VERSION = "2026-12-14-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -183,17 +183,17 @@ function renderSum(){
       <small>帳簿（TKC）の経常利益 ${fmt(k)}円 ＋ 在庫の増減 ${fmt(invChg(m))}円</small></div>
     <div class="kpi"><span>売上高</span><b>${man(s)}</b><small>前月比 ${pctS(pct(s,val("売上高",pm)))}・前年比 ${pctS(pct(s,val("売上高",ym)))}</small></div>
     <div class="kpi"><span>月末在庫</span><b>${man(invAt(m))}</b><small>${D.inv.cnt && D.inv.cnt[idx(m)]!=null ? fmt(D.inv.cnt[idx(m)])+"点" : ""}</small></div>
-    <div class="kpi"><span>今期累計（在庫反映）</span><b class="${sgn(f.adjCum)}">${man(f.adjCum)}</b><small>${mLabel(f.fy)}〜${mLabel(m)}・帳簿 ${man(f.bookK)}</small></div>
-    <div class="kpi"><span>今期の着地見込み</span><b class="${sgn(f.land)}">${man(f.land)}</b><small>賞与を入れる前・残り${f.rest.length}か月</small></div>
+    <div class="kpi big"><span>今期の経常利益の合計（${mLabel(f.fy)}〜${mLabel(m)}・在庫を反映）</span><b class="${sgn(f.adjCum)}">${man(f.adjCum)}</b><small>今期に入ってから${mLabel(m)}までに出た利益の合計です。帳簿（TKC）だけだと ${man(f.bookK)}（仕入れた商品が在庫に残っている分を引く前）</small></div>
+    <div class="kpi big"><span>3月決算（${mLabel(f.end)}）での経常利益の見込み・在庫を反映</span><b class="${sgn(f.land)}">${man(f.land)}</b><small>今のペース（${S.method==="all"?"今期の月平均":"直近3か月の月平均"} ${man(f.avgAdj)}）が残り${f.rest.length}か月続いた場合の、今期1年間の利益です。役員賞与・社員賞与を引く前</small></div>
     <div class="kpi big ${t&&t.total>0?"warn":""}"><span>決算で払う税金の見込み（賞与を入れた場合）</span><b>${t ? man(t.total) : "—"}</b>
       <small>課税所得 ${man(f.incYes)} ／ 税引後に会社に残る利益 ${man(left)}（目標 ${man(S.target)} ${left===null?"":left>=S.target?"✅ 届く見込み":"⚠ 届かない見込み"}）</small></div>
   </div>
-  <div class="card"><h2>今期（${mLabel(f.fy)}〜${mLabel(f.end)}）の着地見込み（円）</h2>
+  <div class="card"><h2>今期（${mLabel(f.fy)}〜${mLabel(f.end)}）の利益の見込み（円）</h2>
     <table class="tbl"><tbody>
       <tr><td>売上高</td><td>${fmt(f.salesLand)}</td></tr>
-      <tr><td>在庫反映後の経常利益（${mLabel(f.fy)}〜${mLabel(m)}）</td><td class="${sgn(f.adjCum)}">${fmt(f.adjCum)}</td></tr>
+      <tr><td>今期これまでの経常利益の合計（${mLabel(f.fy)}〜${mLabel(m)}・在庫反映）</td><td class="${sgn(f.adjCum)}">${fmt(f.adjCum)}</td></tr>
       <tr><td>残り${f.rest.length}か月の見込み（月 ${fmt(f.avgAdj)}×${f.rest.length}）</td><td>${fmt(f.avgAdj*f.rest.length)}</td></tr>
-      <tr class="s"><td>着地見込み（賞与前）</td><td class="${sgn(f.land)}">${fmt(f.land)}</td></tr>
+      <tr class="s"><td>3月決算での経常利益の見込み（賞与前）</td><td class="${sgn(f.land)}">${fmt(f.land)}</td></tr>
       <tr><td>役員賞与 ${S.bonusDeductible?"":"（経費にならない設定）"}</td><td>−${fmt(S.bonusDeductible?f.yb:0)}</td></tr>
       <tr><td>社員賞与＋賞与の社会保険（会社負担）</td><td>−${fmt(f.sb+f.social)}</td></tr>
       ${+S.extra ? `<tr><td>そのほか決算までの経費（減価償却など）</td><td>−${fmt(+S.extra)}</td></tr>` : ""}
