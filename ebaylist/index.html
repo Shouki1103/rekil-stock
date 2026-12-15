@@ -98,7 +98,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </div>
 </main>
 <script>
-const APP_VERSION = "2026-12-16-1";
+const APP_VERSION = "2026-12-16-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -129,6 +129,16 @@ const diffD = (a,b) => Math.round((new Date(b+"T00:00:00Z") - new Date(a+"T00:00
 const usd=n=>"$"+Math.round(n).toLocaleString("en-US");
 /* 円換算：その日のドル円（端末に1日保存。取れなければ前回の値、無ければ150円） */
 let FX=ls.get("ebaylist-fx",null); const fxRate=()=>FX&&FX.r||150;
+/* 商品名は「ブランド＋モデル名＋種類」だけに短くする（バッグ類は Bag。2026-12-16 代表） */
+const TYPES=[[/\b(tote|shoulder|hand|crossbody|cross body|boston|clutch|messenger|waist|belt|bucket|chain|travel|top handle|2way|two way)?\s*bags?\b|\bhandbags?\b|\btotes?\b|\bbackpacks?\b|\bpurses?\b|\bclutch(es)?\b|\bboston\b|\bsatchel\b|\bhobo\b|\bbriefcase\b/i,"Bag"],
+  [/\b(accessory )?pouch(es)?\b/i,"Pouch"],[/\bwallets?\b/i,"Wallet"],[/\bcard (case|holder)s?\b/i,"Card Case"],[/\bkey (case|holder)s?\b/i,"Key Case"],[/\bcoin (case|purse)\b/i,"Coin Case"],
+  [/\bbelts?\b/i,"Belt"],[/\bwatch(es)?\b/i,"Watch"],[/\b(sneakers?|shoes?|boots?|pumps?|loafers?|sandals?|mules?)\b/i,null],[/\b(scarf|stole|muffler)\b/i,null],[/\b(necklace|bracelet|ring|earrings?|brooch|pendant)\b/i,null],[/\bsunglasses\b/i,"Sunglasses"]];
+function shortT(t){ t=String(t||"").replace(/\s+/g," ").trim(); let best=null;
+  TYPES.forEach(([re,lab])=>{ const m=t.match(re); if(m && (!best || m.index<best.i)) best={i:m.index, lab:lab||m[0].replace(/^\w/,c=>c.toUpperCase())}; });
+  if(!best || best.i===0) return t.split(" ").slice(0,5).join(" ");
+  const head=t.slice(0,best.i).trim().split(" ").filter(w=>!/^(vintage|authentic|used|auth|rare|y2k|new|logo)$/i.test(w)).slice(0,6).join(" ");
+  return head+" "+best.lab; }
+
 /* 売れた日のレート（2026-12-16 代表「売れた価格の円換算も、その日のレートで」）。日ごとのドル円を1日1回まとめて取り、端末に保存 */
 let FXD=ls.get("ebaylist-fxd",null);
 function rateOn(d){ const m=FXD&&FXD.m; if(!m||!d) return fxRate(); let best=null; for(const k in m){ if(k<=d && (!best||k>best)) best=k; } return best ? m[best] : fxRate(); }
@@ -157,7 +167,7 @@ function draw(){ const q=$("#q").value.trim().toLowerCase(), b=$("#gb").value;
   $$(".kpi button").forEach(x=>x.classList.toggle("on", x.dataset.lv===LV));
   cur = R.filter(r=>(!b||r.b===b)&&(!LV||lvl(r)===LV)&&(!q||(r.t+" "+r.id).toLowerCase().includes(q))).sort(S[$("#srt").value]);
   $("#cnt").textContent = cur.length+"件";
-  $("#g").innerHTML = cur.length ? cur.map(r=>{ const k=LB[lvl(r)]; return `<a class="it" data-id="${esc(r.id)}" href="https://www.ebay.com/itm/${esc(r.id)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(IMG(r.img))}" alt=""><div class="b"><div class="h"><span class="id">${esc(r.id)}</span><span class="tag ${k[0]}">${k[1]}</span></div><p class="ti">${esc(r.t)}</p><dl><div><dt>価格</dt><dd>$${esc(r.p.toLocaleString("en-US"))}</dd></div><div><dt>ビュー</dt><dd>${+r.v}</dd></div><div><dt>ウォッチ</dt><dd>${+r.w}</dd></div><div><dt>出品</dt><dd>${+r.d}日</dd></div></dl></div></a>`; }).join("") : '<div class="empty" style="grid-column:1/-1">該当なし</div>'; }
+  $("#g").innerHTML = cur.length ? cur.map(r=>{ const k=LB[lvl(r)]; return `<a class="it" data-id="${esc(r.id)}" href="https://www.ebay.com/itm/${esc(r.id)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(IMG(r.img))}" alt=""><div class="b"><div class="h"><span class="id">${esc(r.id)}</span><span class="tag ${k[0]}">${k[1]}</span></div><p class="ti" title="${esc(r.t)}">${esc(shortT(r.t))}</p><dl><div><dt>価格</dt><dd>$${esc(r.p.toLocaleString("en-US"))}</dd></div><div><dt>ビュー</dt><dd>${+r.v}</dd></div><div><dt>ウォッチ</dt><dd>${+r.w}</dd></div><div><dt>出品</dt><dd>${+r.d}日</dd></div></dl></div></a>`; }).join("") : '<div class="empty" style="grid-column:1/-1">該当なし</div>'; }
 let tq; $("#q").addEventListener("input",()=>{ clearTimeout(tq); tq=setTimeout(draw,150); });
 $("#srt").addEventListener("change",()=>{ ls.set("ebaylist-srt",$("#srt").value); draw(); });
 $$(".kpi button").forEach(x=>x.addEventListener("click",()=>{ LV = LV===x.dataset.lv ? "" : x.dataset.lv; draw(); }));
@@ -192,7 +202,7 @@ const kv=r=>r.k==null?1e9:r.k;
 const SS={new:(a,b)=>b.s.localeCompare(a.s), old:(a,b)=>a.s.localeCompare(b.s), pd:(a,b)=>b.p-a.p, pa:(a,b)=>a.p-b.p, kf:(a,b)=>kv(a)-kv(b), ks:(a,b)=>(b.k==null?-1:b.k)-(a.k==null?-1:a.k)};
 function sdet(){ const B=$("#gb").value, q=$("#sq").value.trim().toLowerCase(), L=SR.filter(r=>(!B||r.b===B)&&speriod(r)&&(!q||(r.t+" "+r.id).toLowerCase().includes(q))).sort(SS[$("#sisrt").value]);
   $("#sback").hidden=!B; const kn=L.filter(r=>r.k!=null).length; $("#sbn").textContent=(B||"全ブランド")+"（"+L.length+"点・回転日数あり"+kn+"点）";
-  $("#sg").innerHTML=L.length?L.map(r=>`<a class="it" data-id="${esc(r.id)}" href="https://www.ebay.com/itm/${esc(r.id)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(IMG(r.img))}" alt=""><div class="b"><div class="h"><span class="id">${esc(r.id)}</span>${/返金|返品/.test(r.st)?`<span class="tag a">${esc(r.st)}</span>`:""}</div><p class="ti">${esc(r.t)}</p><dl style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>売れた価格</dt><dd>${r.p>0?"$"+esc(r.p.toLocaleString("en-US"))+`<small class="yn">${yen(yenOf(r))}<br>1$=${rateOn(r.s).toFixed(2)}円</small>`:"-"}</dd></div><div><dt>売れた日</dt><dd>${esc(r.s.slice(5).replace("-","/"))}</dd></div><div><dt>仕入日</dt><dd>${r.buy?esc(r.buy.slice(2).replace(/-/g,"/")):"-"}</dd></div><div><dt>回転日数</dt><dd class="kt">${r.k!=null?r.k+"日":r.km?"仕入日なし":"未入力"}</dd></div></dl></div></a>`).join(""):'<div class="empty" style="grid-column:1/-1">該当なし</div>'; }
+  $("#sg").innerHTML=L.length?L.map(r=>`<a class="it" data-id="${esc(r.id)}" href="https://www.ebay.com/itm/${esc(r.id)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(IMG(r.img))}" alt=""><div class="b"><div class="h"><span class="id">${esc(r.id)}</span>${/返金|返品/.test(r.st)?`<span class="tag a">${esc(r.st)}</span>`:""}</div><p class="ti" title="${esc(r.t)}">${esc(shortT(r.t))}</p><dl style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>売れた価格</dt><dd>${r.p>0?"$"+esc(r.p.toLocaleString("en-US"))+`<small class="yn">${yen(yenOf(r))}<br>1$=${rateOn(r.s).toFixed(2)}円</small>`:"-"}</dd></div><div><dt>売れた日</dt><dd>${esc(r.s.slice(5).replace("-","/"))}</dd></div><div><dt>仕入日</dt><dd>${r.buy?esc(r.buy.slice(2).replace(/-/g,"/")):"-"}</dd></div><div><dt>回転日数</dt><dd class="kt">${r.k!=null?r.k+"日":r.km?"仕入日なし":"未入力"}</dd></div></dl></div></a>`).join(""):'<div class="empty" style="grid-column:1/-1">該当なし</div>'; }
 $("#blist").addEventListener("click",e=>{ const b=e.target.closest(".brow"); if(!b) return; $("#gb").value=b.dataset.b; $("#sq").value=""; onBrand(); $("main").scrollTop=0; });
 $("#sback").addEventListener("click",()=>{ $("#gb").value=""; $("#smode").value="b"; ls.set("ebaylist-smode","b"); onBrand(); });
 function onBrand(){ draw(); sdraw(); }
