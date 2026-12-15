@@ -52,6 +52,7 @@ textarea{min-height:64px;resize:vertical}
 .btn.danger{border-color:var(--danger);color:var(--danger);background:transparent}
 .btn:disabled{opacity:.5;cursor:default}
 .wipm{color:var(--accent)}
+#formMsg:empty{display:none}
 /* 依頼一覧のお知らせ（2026-12-16 代表「エラーや未記入があったら分かりやすく簡潔に」） */
 .alerts{display:grid;gap:6px;margin:0 0 10px}
 .al{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;border:1px solid var(--line);background:var(--surface)}
@@ -88,14 +89,14 @@ textarea{min-height:64px;resize:vertical}
 .item .top .chk{margin-right:2px}
 .rphoto{width:72px;height:72px;border-radius:6px;object-fit:cover;background:var(--bg)}
 /* 登録商品から選択：ボタン→ブランドごと（閉じて表示）→タップで写真とモデル名（2026-12-16 代表） */
-.pcur{width:100%;display:flex;align-items:center;gap:10px;font:inherit;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--fg);cursor:pointer}
-.pcur .thumb{width:56px;flex:0 0 56px}.pcur .tx{flex:1;min-width:0}.pcur .tx b{display:block;font-size:15px}.pcur .tx small{display:block;color:var(--muted);font-size:12px}.pcur .op{color:var(--accent);font-size:13px;white-space:nowrap}
-.ppanel{margin-top:8px;display:grid;gap:6px}.phint{font-size:12px;color:var(--muted);margin:6px 2px 0}
-.pg{background:var(--bg);border:1px solid var(--line);border-radius:10px}.pg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;font-weight:700}.pg>summary::-webkit-details-marker{display:none}
+.pcur{width:100%;display:flex;align-items:center;gap:8px;font:inherit;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px;color:var(--fg);cursor:pointer}
+.pcur .thumb{width:40px;flex:0 0 40px;font-size:9px}.pcur .tx{flex:1;min-width:0}.pcur .tx b{display:block;font-size:14px}.pcur .tx small{display:block;color:var(--muted);font-size:12px}.pcur .op{color:var(--accent);font-size:13px;white-space:nowrap}
+.ppanel{margin-top:6px;display:grid;gap:5px}.phint{font-size:12px;color:var(--muted);margin:6px 2px 0}
+.pg{background:var(--bg);border:1px solid var(--line);border-radius:10px}.pg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:14px;cursor:pointer;font-weight:700}.pg>summary::-webkit-details-marker{display:none}
 .pg>summary span{flex:1}.pg>summary small{color:var(--muted);font-weight:400}.pg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent);font-weight:400}.pg[open]>summary::after{content:"しまう ▴"}
-.prow{display:flex;align-items:center;gap:10px;padding:6px 10px;border-top:1px solid var(--line)}.prow .thumb{width:52px;flex:0 0 52px}
-.prow button.pn{flex:1;min-width:0;text-align:left;font:inherit;background:none;border:0;color:var(--fg);padding:6px 0;cursor:pointer;font-size:14px}.prow[aria-pressed="true"] button.pn{color:var(--accent);font-weight:700}
-.prow button.rn{font:inherit;font-size:12px;background:none;border:1px solid var(--line);border-radius:8px;color:var(--muted);padding:5px 8px;cursor:pointer;white-space:nowrap}
+.prow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-top:1px solid var(--line)}.prow .thumb{width:38px;flex:0 0 38px;font-size:9px}
+.prow button.pn{flex:1;min-width:0;text-align:left;font:inherit;background:none;border:0;color:var(--fg);padding:4px 0;cursor:pointer;font-size:13.5px;line-height:1.3}.prow[aria-pressed="true"] button.pn{color:var(--accent);font-weight:700}
+.prow button.rn{font:inherit;font-size:11.5px;background:none;border:1px solid var(--line);border-radius:8px;color:var(--muted);padding:4px 7px;cursor:pointer;white-space:nowrap}
 details.mg{margin-bottom:6px}details.mg>summary{list-style:none;display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700}details.mg>summary::-webkit-details-marker{display:none}details.mg>summary span{flex:1}details.mg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent);font-weight:400}details.mg[open]>summary::after{content:"しまう ▴"}details.mg>.mbody{padding-top:6px}
 .strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x proximity}
 .pick{flex:0 0 112px;scroll-snap-align:start;appearance:none;font:inherit;text-align:left;background:var(--surface);border:2px solid transparent;border-radius:10px;padding:6px;cursor:pointer;color:var(--fg);display:grid;gap:4px}
@@ -103,7 +104,7 @@ details.mg{margin-bottom:6px}details.mg>summary{list-style:none;display:flex;gap
 .pick span{font-size:12px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .thumb{width:100%;aspect-ratio:1;border-radius:6px;background:var(--bg);object-fit:cover;display:grid;place-items:center;color:var(--muted);font-size:11px;overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.mrow{display:grid;grid-template-columns:96px 1fr;gap:12px;align-items:start}
+.mrow{display:grid;grid-template-columns:64px 1fr;gap:10px;align-items:start}
 .mrow .body{display:grid;gap:6px;min-width:0}
 .rename{display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
 .rename input:not([type="checkbox"]){flex:1 1 auto;min-width:0;font-size:15px;padding:6px 8px}
@@ -221,7 +222,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       </section>
 
       <div class="bar">
-        <p class="msg" id="formMsg" style="flex:1 1 200px;margin:0"></p>
+        <p class="msg" id="formMsg" style="flex:1 1 100%;margin:0"></p>
         <button type="button" class="btn ghost" id="saveWip">途中で保存</button>
         <button type="submit" class="btn" id="saveReq">依頼を保存</button>
       </div>
@@ -280,7 +281,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-16-y4";
+const APP_VERSION = "2026-12-16-pick2";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -399,9 +400,14 @@ function drawPanel(){const P=$("presetPanel");P.replaceChildren();const col=new 
     by[k].sort((a,b)=>col.compare(shortL(a),shortL(b))).forEach(m=>{const r=el("div","prow");r.setAttribute("aria-pressed",m.id===$("presetSel").value);
       const t=thumb(m.data.photo);t.style.cursor="pointer";t.onclick=()=>applyPreset(m.id);
       const b=el("button","pn",shortL(m));b.type="button";b.onclick=()=>applyPreset(m.id);
-      const rn=el("button","rn","名前変更");rn.type="button";rn.onclick=()=>{const v=prompt("モデル名（ブランド名は入れなくても大丈夫です）",m.data.label||"");if(v==null||!v.trim()||v.trim()===m.data.label)return;const old=m.data.label;m.data.label=v.trim();drawPanel();drawCur();
+      const rn=el("button","rn","名前");rn.type="button";rn.onclick=()=>{const v=prompt("モデル名（ブランド名は入れなくても大丈夫です）",m.data.label||"");if(v==null||!v.trim()||v.trim()===m.data.label)return;const old=m.data.label;m.data.label=v.trim();drawPanel();drawCur();
         api("renameModel",{id:m.id,label:v.trim()}).then(()=>toast("名前を変更しました")).catch(e=>{m.data.label=old;drawPanel();drawCur();showErr("名前を変更できませんでした。"+errText(e));});};
-      r.append(t,b,rn);d.append(r);});
+      const pf=document.createElement("input");pf.type="file";pf.accept="image/*";pf.hidden=true;
+      const ph=el("button","rn",m.data.photo?"写真":"写真＋");ph.type="button";ph.onclick=()=>pf.click();
+      pf.onchange=async()=>{const f=pf.files[0];if(!f)return;const old=m.data.photo;let du;try{du=await toDataUrl(f);}catch(e){return;}
+        m.data.photo=du;drawPanel();drawCur();toast("写真を保存しています…");
+        api("modelPhoto",{id:m.id,photoData:du}).then(()=>toast("写真を変えました")).catch(e=>{m.data.photo=old;drawPanel();drawCur();showErr("写真を保存できませんでした。"+errText(e));});};
+      r.append(t,b,ph,rn,pf);d.append(r);});
     P.append(d);});}
 $("presetCur").addEventListener("click",()=>{const P=$("presetPanel");P.hidden=!P.hidden;if(!P.hidden)drawPanel();drawCur();});
 function applyPreset(id){const m=models.find(x=>x.id===id);$("presetSel").value=m?id:"";$("presetPanel").hidden=true;drawCur();
