@@ -43,6 +43,12 @@
   .chk{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--ink);margin:6px 0}
   .chk input{width:auto}
   details summary{cursor:pointer;font-size:13px;color:var(--acc);margin-top:6px}
+  /* 発行履歴：ふだんは閉じて、開くと最新10件（2026-12-16 代表） */
+  #cHist summary.hsum{list-style:none;display:flex;align-items:center;justify-content:space-between;margin:0}
+  #cHist summary.hsum::-webkit-details-marker{display:none}
+  #cHist summary.hsum h2{margin:0}#cHist summary.hsum h2 small{font-size:12px;color:var(--sub);font-weight:400;margin-left:6px}
+  #cHist .op{font-size:12px;color:var(--acc)}#cHist[open] .op{font-size:0}#cHist[open] .op::after{content:"しまう ▴";font-size:12px}
+  #cHist[open] summary.hsum{margin-bottom:8px}
   .status{font-size:13px;margin-top:8px;min-height:18px}
   .status.ok{color:var(--ok)} .status.err{color:var(--warn)}
   .preview-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
@@ -192,11 +198,11 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
       <div class="lblbox"><canvas id="lbl"></canvas></div>
       <div class="hint" id="oModeHint"></div>
     </div>
-    <div class="card" id="cHist">
-      <h2>発行履歴（この端末のみ・最新50件）</h2>
+    <details class="card" id="cHist">
+      <summary class="hsum"><h2>発行履歴<small id="histN"></small></h2><span class="op">開く ▾</span></summary>
       <table class="hist"><thead><tr><th>日時</th><th>管理番号</th><th>テキスト</th><th>枚数</th><th></th></tr></thead><tbody id="hist"></tbody></table>
       <div class="hint" id="histEmpty">まだ発行していません</div>
-    </div>
+    </details>
   </div>
 </div>
 
@@ -651,12 +657,13 @@ $("rqList").addEventListener("click", async e => { const b = e.target.closest("[
 });
 drawReq(); loadReq(); document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") loadReq(); }); setInterval(()=>{ if(document.visibilityState==="visible") loadReq(); }, 60000);
 
-let hist = load("hist")||[];
-function addHist(item,qty){ const d=new Date(); hist.unshift({t:`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`,num:item.num,text:item.text,qty}); hist=hist.slice(0,50); store("hist",hist); drawHist(); }
+let hist = (load("hist")||[]).slice(0,10);
+function addHist(item,qty){ const d=new Date(); hist.unshift({t:`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`,num:item.num,text:item.text,qty}); hist=hist.slice(0,10); store("hist",hist); drawHist(); }
 function esc(s){ return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
 function drawHist(){
   $("hist").innerHTML = hist.map((h,i)=>`<tr><td>${esc(h.t)}</td><td><b>${esc(h.num)}</b></td><td>${esc(h.text)}</td><td>${h.qty}</td><td><button data-i="${i}" style="padding:3px 8px;font-size:12px">再発行</button></td></tr>`).join("");
   $("histEmpty").style.display = hist.length?"none":"block";
+  $("histN").textContent = hist.length ? `（最新${hist.length}件・この端末のみ）` : "（この端末のみ）";
 }
 $("hist").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; const h=hist[+b.dataset.i]; issue({num:h.num,text:h.text},1); });
 function saveO(){ store("one",{lsize:$("lsize").value,lcw:$("lcw").value,lch:$("lch").value,num:$("oNum").value,text:$("oText").value,nextOn:$("oNext").checked,keep:$("oKeepText").checked}); }
@@ -699,7 +706,7 @@ $("oShare").onclick=async()=>{
 };
 
 // 新しい版があれば自動で読み直す
-const SEAL_VERSION = "2026-12-05-1";
+const SEAL_VERSION = "2026-12-16-1";
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const SEAL_VERSION = "([^"]+)"/); if(m && m[1]!==SEAL_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 
