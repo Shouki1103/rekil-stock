@@ -116,6 +116,8 @@ label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px}
 .tlh{font-size:15px;margin:14px 2px 2px}#tbList{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px;margin-bottom:30px}.tli{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px}.tli .phbox{width:64px;height:64px}.tlt{min-width:0;display:flex;flex-direction:column;line-height:1.35}.tlt span{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tlt small{font-size:11.5px;color:var(--sub)}
 .tbw{overflow:auto;border:1px solid var(--line);border-radius:10px;max-height:calc(100vh - 170px)}.tbt{border-collapse:collapse;font-size:13px;min-width:100%}.tbt th{position:sticky;top:0;background:var(--card);z-index:1;padding:6px;border-bottom:1px solid var(--line);white-space:nowrap;text-align:left;font-weight:700}
 .tbt td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0}.tbt td.c{text-align:center;padding:0 6px;color:var(--sub);white-space:nowrap}.tbt input:not([type=checkbox]),.tbt select{width:100%;border:0;background:transparent;color:var(--ink);padding:9px 6px;font-size:15px}.tbt input[type=checkbox]{width:20px;height:20px;margin:8px auto;display:block}.tbt input:focus,.tbt select:focus{outline:2px solid var(--acc);background:var(--field)}.tbt th{text-align:center!important}.tbt td.c.no,.tbt td.c.bx,.tbt td.c.ed{color:var(--ink);font-size:16px;font-weight:700;min-width:44px}.tbt td.c.bx{background:#1d2a33}.tbt td.c.ed{background:#18232b}.tbt tr.bxtop td{border-top:3px solid var(--acc)}
+/* 表の線をやわらかく（2026-12-15 代表「セルごとの線がはっきりしていて見にくい」） */
+.tbt td{border-bottom-color:rgba(255,255,255,.06);border-right-color:rgba(255,255,255,.035)}.tbt th{border-bottom-color:rgba(255,255,255,.12)}.tbt tbody tr:nth-child(even) td{background-color:rgba(255,255,255,.022)}.tbt tr.bxtop td{border-top:2px solid rgba(47,143,131,.6)}.tbw{border-color:rgba(255,255,255,.08)}
 .tbt input:not([type=checkbox]),.tbt select{text-align:center;text-align-last:center}.tbt tr.empty td.c.no{color:var(--sub)}
 .tacc{display:flex;align-items:stretch;cursor:pointer;min-width:120px}.tacc input::placeholder{font-size:14px}.tacc input{cursor:pointer}.tacc input{flex:1}.taccb{border:0;background:var(--field);color:var(--acc);padding:0 10px;cursor:pointer}
 .tbr{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:40px;padding:4px 8px;cursor:pointer;line-height:1.25}.tbrj{font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap}.tbre{font-size:11px;color:var(--sub);white-space:nowrap}.tbrph{font-weight:400;color:var(--sub)}
@@ -341,7 +343,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-14-01";
+const APP_VERSION = "2026-12-15-01";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));

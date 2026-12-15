@@ -90,6 +90,8 @@ button.sect{appearance:none;border:0;background:none;width:100%;font-family:inhe
 .out{white-space:pre-wrap;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--tape);border-radius:8px;padding:10px 12px;font-size:14px;min-height:4em}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .spacer{flex:1}
+.savebar{position:sticky;bottom:calc(-20px - env(safe-area-inset-bottom,0px));margin:12px -16px calc(-20px - env(safe-area-inset-bottom,0px));padding:10px 16px calc(14px + env(safe-area-inset-bottom,0px));background:var(--bg);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;z-index:5}
+.savebig{width:100%;min-height:52px;font-size:17px;border-radius:12px}
 .hint{font-size:12px;color:var(--muted)}
 .confirm{background:var(--surface);border:1px solid var(--danger);border-radius:8px;padding:10px;margin-top:10px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;z-index:40}
@@ -160,7 +162,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbymxFtpBAd8KiZMjoAyHEl8Tz8GQRjaVLlpAZfm3KGTeOa4Ifz4IHGjO_PZpiTJfx31/exec";
-const APP_VERSION = "2026-12-15-setup4";
+const APP_VERSION = "2026-12-15-preview3";
 const CACHE = "saisun-data";
 let items = [], tpls = [], query = "";
 let pass = ""; try{ pass = localStorage.getItem("rekil-saisun-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
@@ -429,7 +431,7 @@ function copyFromList(text){
 }
 async function copyText(text){
   try{ await navigator.clipboard.writeText(text); toast("コピーしました"); }
-  catch(e){ const out=$("#out"); if(out){ const r=document.createRange(); r.selectNodeContents(out); const s=getSelection(); s.removeAllRanges(); s.addRange(r);} toast("選択しました。長押しでコピーしてください"); }
+  catch(e){ const out=$("#out"); if(out){ const dt=out.closest("details"); if(dt) dt.open=true; const r=document.createRange(); r.selectNodeContents(out); const s=getSelection(); s.removeAllRanges(); s.addRange(r);} toast("選択しました。長押しでコピーしてください"); }
 }
 
 /* ---------- photo ---------- */
@@ -480,16 +482,12 @@ function openItem(it){
     ${TEXT_FIELDS.map(f=>`<div class="field"><label for="tx-${f.key}">${f.label}</label><input id="tx-${f.key}" data-tx="${f.key}" value="${esc(d[f.key]||"")}" placeholder="${esc(f.ph)}">${PICKS[f.key]?`<details class="pick" data-pick="${f.key}"><summary>一覧から選ぶ（複数可）</summary><div class="pbox">${pickInner(f.key,d)}</div></details>`:""}</div>`).join("")}
     <div class="field"><label for="kanri">管理番号</label><input id="kanri" value="${esc(d.kanri||"")}" placeholder="例：R-1108-01"></div>
     <div class="field"><label for="memo">メモ（出品文には入りません）</label><textarea id="memo" rows="2" placeholder="社内用のメモ">${esc(d.memo)}</textarea></div>
-    <div class="field"><label>タイトル（自動作成）</label>
-      <div class="ttl"><span class="tl">メルカリ（40字）</span><span id="tM" class="tv"></span><button class="btn sm" id="cpM">コピー</button></div>
-      <div class="ttl"><span class="tl">ヤフオク（65字）</span><span id="tY" class="tv"></span><button class="btn sm" id="cpY">コピー</button></div></div>
-    <div class="field"><label>出品文（テンプレート反映後）</label><div class="out" id="out"></div>
+    <div class="field"><label>出品文（テンプレート反映後）</label><details class="pick outbox"><summary>出品文を確認する（タップで開く）</summary><div class="out" id="out" style="margin:0 8px 8px"></div></details>
       <div class="row" style="margin-top:6px"><button class="btn primary" id="copy">本文をコピー</button><button class="btn" id="copym">採寸だけコピー</button></div></div>
-    <div class="row" style="margin-top:8px">
-      ${isNew?"":`<label class="check" style="flex-direction:row;gap:6px;font-size:14px;color:var(--ink)"><input type="checkbox" id="f-done" ${d.done?"checked":""}>下書き済み</label>`}
-      <span class="spacer"></span>
-      ${isNew?"":`<button class="btn danger" id="del">削除</button>`}
-      <button class="btn primary" id="save">保存</button></div>
+    <div class="savebar">
+      ${isNew?"":`<div class="row"><label class="check" style="flex-direction:row;gap:6px;font-size:14px;color:var(--ink)"><input type="checkbox" id="f-done" ${d.done?"checked":""}>下書き済み</label>
+      <span class="spacer"></span><button class="btn danger sm" id="del">削除</button></div>`}
+      <button class="btn primary savebig" id="save">保存</button></div>
     <div id="confirm"></div>`);
 
   const drawPhoto = ()=>{ const src = pendingPhoto?.dataUrl || photoSrc(d);
@@ -501,9 +499,7 @@ function openItem(it){
       <span class="unit">${esc(r.unit===""?"":(r.unit||"cm"))}</span>
       <button class="x" data-rm="${i}" aria-label="削除">×</button></div>`).join("") : `<span class="hint">テンプレートを選ぶか「＋ 項目を追加」してください。</span>`;
   };
-  const drawOut = ()=>{ $("#out").textContent = render(tplById(d.templateId), d) || "（採寸を入力するとここに出ます）";
-    const tm = makeTitle(d,40), ty = makeTitle(d,65);
-    $("#tM").textContent = tm ? `${tm}（${[...tm].length}字）` : "商品名を入れると作ります"; $("#tY").textContent = ty ? `${ty}（${[...ty].length}字）` : "—"; };
+  const drawOut = ()=>{ $("#out").textContent = render(tplById(d.templateId), d) || "（採寸を入力するとここに出ます）"; };
   drawPhoto(); drawRows(); drawOut();
 
   $("#close").onclick = closeSheet;
@@ -543,8 +539,6 @@ function openItem(it){
     try{ pendingPhoto = await shrink(f, 1400, .85); drawPhoto(); }catch(err){ toast(err.message); } };
   $("#ph-del").onclick = ()=>{ pendingPhoto=null; d.photoId=""; d.photoUrl=""; drawPhoto(); };
   $("#copy").onclick = ()=>copyText(render(tplById(d.templateId), d));
-  $("#cpM").onclick = e=>{ e.preventDefault(); copyText(makeTitle(d,40)); };
-  $("#cpY").onclick = e=>{ e.preventDefault(); copyText(makeTitle(d,65)); };
   $("#copym").onclick = ()=>copyText(measText(d.measures));
 
   if(!isNew) $("#del").onclick = ()=>{
