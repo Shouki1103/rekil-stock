@@ -2334,6 +2334,54 @@
    "title": "eBayフィードバック依頼（2人に送信済み）",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-15",
+   "time": "11:49",
+   "cat": "経理・書類",
+   "title": "ETC明細の保存（11月分5件）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-15",
+   "time": "11:49",
+   "cat": "経理・書類",
+   "title": "Amazon請求書の保存（11/27注文分8件）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-15",
+   "time": "11:49",
+   "cat": "経理・書類",
+   "title": "税理士報告 在庫売上リスト・販路別売上の作成（11月分）",
+   "owner": true,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-15",
+   "time": "11:49",
+   "cat": "経理・書類",
+   "title": "税理士報告 zip作成（BtoB・eBay輸出・クレカ銀行、11月分）",
+   "owner": true,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-15",
+   "time": "11:49",
+   "cat": "仕入・オークション",
+   "title": "スターバイヤーズ請求書の保存（12月分を先行）",
+   "owner": false,
+   "src": "auto"
+  },
+  {
+   "date": "2026-12-15",
+   "time": "11:49",
+   "cat": "経理・書類",
+   "title": "DHL輸出許可書の未発行分をOrangeConnexへ問い合わせ",
+   "owner": false,
+   "src": "auto"
   }
  ]
 }
