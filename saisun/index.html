@@ -162,7 +162,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbymxFtpBAd8KiZMjoAyHEl8Tz8GQRjaVLlpAZfm3KGTeOa4Ifz4IHGjO_PZpiTJfx31/exec";
-const APP_VERSION = "2026-12-15-preview3";
+const APP_VERSION = "2026-12-16-1";
 const CACHE = "saisun-data";
 let items = [], tpls = [], query = "";
 let pass = ""; try{ pass = localStorage.getItem("rekil-saisun-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
@@ -347,8 +347,12 @@ const MEAS_RANGE = {"縦":[3,80],"横":[3,100],"横上部":[3,100],"横下部":[
   "アウトソール":[10,40],"アウトソール幅":[4,15],"ヒール高さ":[0,20],"高さ":[2,60],"ケースサイズ":[15,60],"ラグ幅":[6,30],"ベルトサイズ":[10,30]};
 function measWarnings(ms){
   const empty = [], odd = [], focus = [];
+  /* 横は「横」か「横上部・横下部」のどちらかが入っていればよい（片方が入っていれば、もう片方の未入力は知らせない。2026-12-16 代表） */
+  const yk = l => { const k = String(l||"").replace(/[\s　()（）・:：]/g,""); return k==="横" ? "w" : /^横(上部|下部)$/.test(k) ? "wp" : ""; };
+  const has = t => (ms||[]).some(r=>yk(r.label)===t && String(r.value??"").trim()!=="");
+  const hasW = has("w"), hasWP = has("wp");
   (ms||[]).forEach(r=>{ if(!r.label) return; const v = String(r.value??"").trim();
-    if(v===""){ empty.push(r.label); focus.push(r.label); return; }
+    if(v===""){ const t = yk(r.label); if((t==="w" && hasWP) || (t==="wp" && hasW)) return; empty.push(r.label); focus.push(r.label); return; }
     if(!r.unit) return;                                   /* 表記サイズ・盤カラーなど文字の項目は数値チェックしない */
     const n = parseFloat(v.replace(/[約〜~]/g,"").replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)));
     if(isNaN(n)){ odd.push(`${r.label}「${v}」が数字ではありません`); focus.push(r.label); return; }
