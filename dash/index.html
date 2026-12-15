@@ -64,6 +64,7 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 </head>
 <body>
 <script src="../lib/offline.js"></script>
+<script src="../lib/jpdate.js?v=1"></script>
 <script>/* rekil-common */try{const K="rekil-zaiko-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
 
 <header>
@@ -88,7 +89,7 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 <script>
 /* データは「ReKiL 在庫」と同じ（在庫/売上管理シート） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ/exec";
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-16-clock";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen = v => "¥" + Math.round(v||0).toLocaleString("ja-JP");
@@ -128,7 +129,7 @@ const periodLabel = () => mode==="m" ? mLabel(ym) : mode==="y" ? `${yy}年（1�
 function render(){
   document.querySelectorAll(".modes button").forEach(b=>b.classList.toggle("on", b.dataset.mode===mode));
   $("#mLabel").textContent = periodLabel();
-  $("#sync").textContent = loadedAt ? `${loadedAt.getMonth()+1}/${loadedAt.getDate()} ${String(loadedAt.getHours()).padStart(2,"0")}:${String(loadedAt.getMinutes()).padStart(2,"0")} 更新 ↻` : "読み込み中…";
+  $("#sync").innerHTML = loadedAt ? (window.RekilDate ? RekilDate.html(loadedAt)+" 更新 ↻" : `${loadedAt.getMonth()+1}/${loadedAt.getDate()} ${String(loadedAt.getHours()).padStart(2,"0")}:${String(loadedAt.getMinutes()).padStart(2,"0")} 更新 ↻`) : "読み込み中…";
   if(!rows.length){ $("#kpis").innerHTML = '<div class="kpi" style="grid-column:1/-1"><span>データを読み込んでいます…</span></div>'; return; }
   const s = stats(periodMonths()), p = stats(prevMonths()), pm = mode==="m" ? stats(addM(ym,-1)) : null;
   const yo = (a,b) => { if(!b) return '<small class="cmp">前年 —</small>'; const d=(a-b)/Math.abs(b)*100; return `<small class="cmp">前年比 <span class="${d>=0?"up":"dn"}">${d>=0?"+":""}${d.toFixed(0)}%</span>（前年 ${man(b)}）</small>`; };

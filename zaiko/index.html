@@ -80,6 +80,7 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 </head>
 <body>
 <script src="../lib/offline.js"></script>
+<script src="../lib/jpdate.js?v=1"></script>
 <script>/* rekil-common */try{const K="rekil-zaiko-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
 
 <header>
@@ -136,7 +137,7 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（未設定なら空） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ/exec";
-const APP_VERSION = "2026-12-15-search";
+const APP_VERSION = "2026-12-16-clock";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen = v => v==null || v==="" ? "—" : "¥" + Math.round(v).toLocaleString("ja-JP");
@@ -191,7 +192,7 @@ function setData(list, at){
   loadedAt = at ? new Date(at) : new Date();
   updSync(); render();
 }
-function updSync(text){ $("#sync").textContent = text || (loadedAt ? `${loadedAt.getMonth()+1}/${loadedAt.getDate()} ${String(loadedAt.getHours()).padStart(2,"0")}:${String(loadedAt.getMinutes()).padStart(2,"0")} 更新 ↻` : "未接続"); }
+function updSync(text){ if(text){ $("#sync").textContent = text; return; } $("#sync").innerHTML = loadedAt ? (window.RekilDate ? RekilDate.html(loadedAt)+" 更新 ↻" : `${loadedAt.getMonth()+1}/${loadedAt.getDate()} ${String(loadedAt.getHours()).padStart(2,"0")}:${String(loadedAt.getMinutes()).padStart(2,"0")} 更新 ↻`) : "未接続"; }
 
 function filtered(){
   const q = $("#q").value.trim();
