@@ -139,7 +139,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-16-4";
+const APP_VERSION = "2026-12-16-5";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -163,11 +163,11 @@ const b64json = c => JSON.parse(decodeURIComponent(escape(atob(String(c||"").rep
 async function loadNames(){ if(Date.now() < nmHold) return; let j = null;
   try{ const r = await fetch(NM_PATH+"?ref=main&t="+Date.now(), {headers:{Accept:"application/vnd.github+json"}, cache:"no-store"}); if(r.ok){ const d = await r.json(); j = b64json(d.content); } }catch(_){}
   if(!j){ try{ const r = await fetch("names.json?v="+Date.now(), {cache:"no-store"}); if(r.ok) j = await r.json(); }catch(_){} }
-  if(!j || !j.names || Date.now() < nmHold) return; const nx = JSON.stringify(j.names); if(nx === JSON.stringify(NAMES)) return;
+  if(!j || !j.names || Date.now() < nmHold) return; try{ const L = JSON.parse(localStorage.getItem("rekil-home-names-local")||"{}"); Object.keys(L).forEach(k=>{ if(L[k]) j.names[k] = L[k]; else delete j.names[k]; }); }catch(_){} const nx = JSON.stringify(j.names); if(nx === JSON.stringify(NAMES)) return;
   NAMES = j.names; saveNames(); if(!drag) render(); }
 /* 1件だけ変えて送る（ほかの端末の変更は消さない）。混み合いで失敗したら少し待って最大3回 */
 async function pushName(id, name){ nmHold = Date.now() + 2*60e3;
-  const t = ghToken(true); if(!t){ toast("この端末にだけ保存しました（GitHubの鍵がないため、ほかの端末には出ません）"); return; }
+  const t = ghToken(true); if(!t){ try{ const L = JSON.parse(localStorage.getItem("rekil-home-names-local")||"{}"); L[id] = name; localStorage.setItem("rekil-home-names-local", JSON.stringify(L)); }catch(_){} toast("この端末に保存しました"); return; }
   const H = {Authorization:"Bearer "+t, Accept:"application/vnd.github+json"};
   for(let k = 0; k < 3; k++){ try{
       const g = await fetch(NM_PATH+"?ref=main&t="+Date.now(), {headers:H, cache:"no-store"});
@@ -511,7 +511,7 @@ function showTab(){ document.querySelectorAll("[data-tab]").forEach(b=>b.classLi
 document.querySelector(".tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if(!b) return; tab = b.dataset.tab; try{ localStorage.setItem("rekil-home-tab", tab); }catch(_){} showTab(); if(tab==="links"){ loadLinks(); loadAccounts(); } };
 let LINKS = {groups:[]}; try{ LINKS = JSON.parse(localStorage.getItem("rekil-home-links")||'{"groups":[]}'); }catch(_){}
 let ACC = []; try{ ACC = JSON.parse(localStorage.getItem("rekil-account-cache")||"[]"); }catch(_){}
-async function loadLinks(){ try{ const r = await fetch("links.json?v="+Date.now(), {cache:"no-store"}); const j = await r.json(); if(Date.now() < lHold) return; if(j && j.groups){ LINKS = j; localStorage.setItem("rekil-home-links", JSON.stringify(j)); renderLinks(); } }catch(_){} }
+async function loadLinks(){ try{ const r = await fetch("links.json?v="+Date.now(), {cache:"no-store"}); const j = await r.json(); if(Date.now() < lHold) return; try{ if(localStorage.getItem("rekil-home-links-local")==="1" && !localStorage.getItem("rekil-gh-token")) return; }catch(_){} if(j && j.groups){ LINKS = j; localStorage.setItem("rekil-home-links", JSON.stringify(j)); renderLinks(); } }catch(_){} }
 const ACC_API = "https://script.google.com/macros/s/AKfycbxq9RSHVDsyDiHoez1KoahKkNq0VXZrAIZeRdjxSE0qxBLs86nlVV3X8Z5RpBxSd4nCpA/exec";
 async function loadAccounts(){ if(!isOwner()) return; let p = ""; try{ p = localStorage.getItem("rekil-account-pass")||""; }catch(_){} if(!p) return;
   try{ const r = await fetch(ACC_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"list", pass:p})}); const j = await r.json(); if(j.ok){ ACC = j.items||[]; localStorage.setItem("rekil-account-cache", JSON.stringify(ACC)); renderLinks(); } }catch(_){} }
@@ -559,13 +559,14 @@ function renderLbar(){ const b = $("#lbar"); if(!isOwner()){ b.hidden = true; re
   b.innerHTML = !lEdit ? `<span class="n"></span><button type="button" id="lEditOn">選んで編集</button>`
     : `<span class="n">${lSel.size}件 選択中</span><button type="button" id="lAll">${lSel.size?"選択を外す":"全部選ぶ"}</button><button type="button" id="lHide">非表示にする</button><button type="button" id="lShow">表示に戻す</button><button type="button" id="lOwn">代表だけにする</button><button type="button" id="lPub">全員に見せる</button><button type="button" class="del" id="lDel">削除</button><button type="button" id="lEditOff">完了</button>`; }
 const GH_PATH = "https://api.github.com/repos/Shouki1103/rekil-stock/contents/home/links.json";
-function ghToken(ask){ let t = ""; try{ t = localStorage.getItem("rekil-gh-token")||""; }catch(_){} if(t || !ask) return t;
+/* 保存のときにGitHubの鍵を聞かない（2026-12-16 代表「暗証番号入力は一旦無しで」）。鍵がある端末だけ全端末に共有、ない端末はこの端末に保存 */
+function ghToken(ask){ let t = ""; try{ t = localStorage.getItem("rekil-gh-token")||""; }catch(_){} if(t || !ask || true) return t;
   t = (prompt("リンク集を保存するためのGitHubの鍵（トークン）を貼り付けてください。最初の1回だけです（この端末に保存）")||"").trim(); if(t) try{ localStorage.setItem("rekil-gh-token", t); }catch(_){} return t; }
 async function saveLinks(before, msg){
   try{ localStorage.setItem("rekil-home-links", JSON.stringify(LINKS)); }catch(_){}
   lHold = Date.now() + 5*60e3; renderLinks();
   const fail = why => { LINKS = before; try{ localStorage.setItem("rekil-home-links", JSON.stringify(LINKS)); }catch(_){} lHold = 0; renderLinks(); alert(why + "元に戻しました。"); };
-  const t = ghToken(true); if(!t){ fail("保存の鍵がないため保存できませんでした。"); return; }
+  const t = ghToken(true); if(!t){ try{ localStorage.setItem("rekil-home-links-local","1"); }catch(_){} toast("この端末に保存しました"); return; }
   const H = {Authorization:"Bearer "+t, Accept:"application/vnd.github+json"};
   try{
     const g = await fetch(GH_PATH+"?ref=main&t="+Date.now(), {headers:H, cache:"no-store"});
