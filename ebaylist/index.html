@@ -48,6 +48,10 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}.bar select{flex:1 1 120px;width:auto}.bar input{flex:1 1 100%}
 .kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:8px}.kpi button{font:inherit;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 4px;color:var(--muted);font-size:11px;cursor:pointer}.kpi button b{display:block;font-size:20px}.kpi button.on{border-color:var(--accent)}
 .kpi .r b{color:var(--danger)}.kpi .a b{color:var(--accent)}.kpi .g b{color:var(--ok)}
+details.bg{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+details.bg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:11px 12px;cursor:pointer}details.bg>summary::-webkit-details-marker{display:none}
+details.bg>summary b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}details.bg>summary span{font-size:13px;font-weight:700}details.bg>summary em{font-style:normal;font-size:11px;color:var(--danger)}
+details.bg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent)}details.bg[open]>summary::after{content:"しまう ▴"}details.bg>.grid{padding:0 8px 8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .it{color:inherit;text-decoration:none;cursor:pointer;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
 .it img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;display:block}
@@ -84,7 +88,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <div class="upd"><span class="muted" id="upd">読み込み中…</span><span class="muted" id="cnt"></span></div>
 <div class="kpi"><button class="r" data-lv="r"><b id="kR">-</b>反応悪い</button><button class="a" data-lv="a"><b id="kA">-</b>やや弱い</button><button class="g" data-lv="g"><b id="kG">-</b>好調</button><button data-lv="n"><b id="kN">-</b>新着</button></div>
 <div class="bar"><select id="srt"><option value="bad">反応が悪い順</option><option value="good">反応が良い順</option><option value="old">出品が古い順</option><option value="new">出品が新しい順</option><option value="pd">価格が高い順</option><option value="pa">価格が安い順</option><option value="w">ウォッチが多い順</option></select><input id="q" type="search" placeholder="型番・商品番号・キーワード"></div>
-<div class="grid" id="g"></div>
+<div id="g"></div>
 <p class="muted" style="margin-top:12px">米国サイト（US $）で在庫ありの出品。売り切れ（在庫0）とeBaymagの他国コピー出品は除外。反応＝30日のビュー数÷出品日数（30日以上は30）で、1未満「反応悪い」・3未満「やや弱い」・3以上「好調」。出品7日未満は「新着」として判定しません。商品をタップするとeBayアプリ（入っていなければブラウザ）で商品ページが開きます。毎日自動で最新に入れ替わります。</p>
 </div>
 <div data-view="sold" hidden>
@@ -98,7 +102,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </div>
 </main>
 <script>
-const APP_VERSION = "2026-12-16-3";
+const APP_VERSION = "2026-12-16-4";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -163,11 +167,17 @@ function load(d){ if(!d||!d.items) return; D=d; const f=d.f;
   ["r","a","g","n"].forEach(k=>$("#k"+k.toUpperCase()).textContent=R.filter(r=>lvl(r)===k).length);
   draw(); }
 const S = {bad:(a,b)=>(a.d<7)-(b.d<7)||rate(a)-rate(b)||a.w-b.w, good:(a,b)=>rate(b)-rate(a), old:(a,b)=>b.d-a.d, new:(a,b)=>a.d-b.d, pd:(a,b)=>b.p-a.p, pa:(a,b)=>a.p-b.p, w:(a,b)=>b.w-a.w};
+let GOPEN=new Set(ls.get("ebaylist-gopen",[])||[]);
+document.addEventListener("toggle",e=>{ const d=e.target; if(!d.matches||!d.matches("details.bg")) return; if($("#gb").value||$("#q").value.trim()||LV) return; if(d.open) GOPEN.add(d.dataset.b); else GOPEN.delete(d.dataset.b); ls.set("ebaylist-gopen",[...GOPEN]); },true);
 function draw(){ const q=$("#q").value.trim().toLowerCase(), b=$("#gb").value;
   $$(".kpi button").forEach(x=>x.classList.toggle("on", x.dataset.lv===LV));
   cur = R.filter(r=>(!b||r.b===b)&&(!LV||lvl(r)===LV)&&(!q||(r.t+" "+r.id).toLowerCase().includes(q))).sort(S[$("#srt").value]);
   $("#cnt").textContent = cur.length+"件";
-  $("#g").innerHTML = cur.length ? cur.map(r=>{ const k=LB[lvl(r)]; return `<a class="it" data-id="${esc(r.id)}" href="https://www.ebay.com/itm/${esc(r.id)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(IMG(r.img))}" alt=""><div class="b"><div class="h"><span class="id">${esc(r.id)}</span><span class="tag ${k[0]}">${k[1]}</span></div><p class="ti" title="${esc(r.t)}">${esc(shortT(r.t))}</p><dl><div><dt>価格</dt><dd>$${esc(r.p.toLocaleString("en-US"))}</dd></div><div><dt>ビュー</dt><dd>${+r.v}</dd></div><div><dt>ウォッチ</dt><dd>${+r.w}</dd></div><div><dt>出品</dt><dd>${+r.d}日</dd></div></dl></div></a>`; }).join("") : '<div class="empty" style="grid-column:1/-1">該当なし</div>'; }
+  const card=r=>{ const k=LB[lvl(r)]; return `<a class="it" data-id="${esc(r.id)}" href="https://www.ebay.com/itm/${esc(r.id)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(IMG(r.img))}" alt=""><div class="b"><div class="h"><span class="id">${esc(r.id)}</span><span class="tag ${k[0]}">${k[1]}</span></div><p class="ti" title="${esc(r.t)}">${esc(shortT(r.t))}</p><dl><div><dt>価格</dt><dd>$${esc(r.p.toLocaleString("en-US"))}</dd></div><div><dt>ビュー</dt><dd>${+r.v}</dd></div><div><dt>ウォッチ</dt><dd>${+r.w}</dd></div><div><dt>出品</dt><dd>${+r.d}日</dd></div></dl></div></a>`; };
+  /* ブランドごとにまとめて、ふだんは閉じる。開くとそのブランドの一覧（2026-12-16 代表）。ブランドを選ぶ・検索すると開いた状態 */
+  const by={}; cur.forEach(r=>(by[r.b||"その他"]=by[r.b||"その他"]||[]).push(r));
+  const open = !!(b||q||LV); const G=Object.keys(by).sort((x,y)=>by[y].length-by[x].length||x.localeCompare(y));
+  $("#g").innerHTML = cur.length ? G.map(k=>`<details class="bg" data-b="${esc(k)}"${open||GOPEN.has(k)?" open":""}><summary><b>${esc(k)}</b><span>${by[k].length}点</span><em>${by[k].filter(r=>lvl(r)==="r").length?`反応悪い ${by[k].filter(r=>lvl(r)==="r").length}`:""}</em></summary><div class="grid">${by[k].map(card).join("")}</div></details>`).join("") : '<div class="empty">該当なし</div>'; }
 let tq; $("#q").addEventListener("input",()=>{ clearTimeout(tq); tq=setTimeout(draw,150); });
 $("#srt").addEventListener("change",()=>{ ls.set("ebaylist-srt",$("#srt").value); draw(); });
 $$(".kpi button").forEach(x=>x.addEventListener("click",()=>{ LV = LV===x.dataset.lv ? "" : x.dataset.lv; draw(); }));
