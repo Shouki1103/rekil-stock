@@ -64,7 +64,7 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 </head>
 <body>
 <script src="../lib/offline.js"></script>
-<script src="../lib/jpdate.js?v=1"></script>
+<script src="../lib/jpdate.js?v=2"></script>
 <script>/* rekil-common */try{const K="rekil-zaiko-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
 
 <header>
@@ -89,7 +89,7 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 <script>
 /* データは「ReKiL 在庫」と同じ（在庫/売上管理シート） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ/exec";
-const APP_VERSION = "2026-12-16-clock";
+const APP_VERSION = "2026-12-16-y4";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen = v => "¥" + Math.round(v||0).toLocaleString("ja-JP");
