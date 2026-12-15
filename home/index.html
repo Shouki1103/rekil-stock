@@ -47,6 +47,7 @@ h3{font-size:13px;color:var(--muted);margin:16px 2px 8px;font-weight:700}
 .app{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .donebtn{position:sticky;top:0;z-index:20;display:block;width:100%;font:inherit;font-size:15px;font-weight:800;min-height:46px;border-radius:12px;border:0;background:var(--accent);color:#14181d;margin:4px 0 10px;box-shadow:0 4px 14px #0008}
 .ldx{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:17px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}.ldx:active{background:#ff6b6b33;color:#ff6b6b}
+.ldx.lrn{font-size:14px}.lk .ldx+.ldx{margin-left:-2px}
 .htoast:has(.undo){white-space:nowrap}.htoast .undo{margin-left:12px;background:none;border:0;color:#f5a83c;font:inherit;font-weight:700;cursor:pointer}
 .htoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:200;max-width:90vw}.app img{-webkit-user-drag:none}
 .rbtn{position:absolute;top:-6px;right:calc(50% - 38px);z-index:3;width:24px;height:24px;border-radius:12px;border:2px solid var(--bg);background:#3a7bd5;color:#fff;font:700 12px/18px system-ui;padding:0;cursor:pointer}
@@ -146,7 +147,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-16-11";
+const APP_VERSION = "2026-12-16-12";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -528,14 +529,14 @@ function renderLinks(){
   const own = isOwner(); if(!own) lEdit = false; renderLbar();
   let h = LINKS.groups.map((g,gi)=>{ const ls = g.links.map((l,li)=>[l,gi+"-"+li]).filter(([l])=>(own || !l.owner) && (lEdit || !l.hidden) && hit(l.name+" "+(l.desc||""))); return ls.length ? `<details class="todo lg" data-gname="${esc(g.name)}"${(q || lEdit || lOpenG.has(g.name)) ? " open" : ""}><summary><h2>${esc(g.name)}<small>${ls.length}件</small></h2>${lEdit ? `<span class="gctl"><button type="button" data-gup="${gi}">↑</button><button type="button" data-gdn="${gi}">↓</button><button type="button" data-gren="${gi}">名前変更</button></span>` : ""}</summary>${ls.map(([l,k])=> lEdit
       ? `<label class="lk"><input type="checkbox" data-lsel="${k}" ${lSel.has(k)?"checked":""}><span class="t"><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</span><button type="button" class="ed" data-led="${k}">直す</button>${l.hidden?'<span class="lock">非表示</span>':""}<button type="button" class="vis${l.owner?" own":""}" data-lvis="${k}">${l.owner?"代表だけ":"全員"}</button></label>`
-      : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(l.url)}"${/^https?:/.test(l.url)?' target="_blank" rel="noopener"':''}><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</a>${l.owner?'<span class="lock">代表だけ</span>':""}${KIND[l.kind]?`<em class="${esc(l.kind)}">${KIND[l.kind]}</em>`:""}${own?`<button type="button" class="ldx" data-ldx="${k}" aria-label="削除">×</button>`:""}</div>`).join("")}</details>` : ""; }).join("");
+      : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(l.url)}"${/^https?:/.test(l.url)?' target="_blank" rel="noopener"':''}><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</a>${l.owner?'<span class="lock">代表だけ</span>':""}${KIND[l.kind]?`<em class="${esc(l.kind)}">${KIND[l.kind]}</em>`:""}${own?`<button type="button" class="ldx lrn" data-lrn="${k}" aria-label="名前を変える">✎</button><button type="button" class="ldx" data-ldx="${k}" aria-label="削除">×</button>`:""}</div>`).join("")}</details>` : ""; }).join("");
   if(isOwner()){
     let p = ""; try{ p = localStorage.getItem("rekil-account-pass")||""; }catch(_){}
     const by = {}; ACC.filter(i=>hit([i.cat,i.name,i.member,i.person,i.memo].join(" "))).forEach(i=>{ (by[i.cat||"その他"] = by[i.cat||"その他"]||[]).push(i); });
     h += `<h3>アカウント一覧（代表専用） <a href="../account/" style="color:var(--accent);font-weight:400">編集はこちら ›</a></h3>` + (!p ? `<section class="todo"><button type="button" class="sync" id="accPass" style="border:1px solid var(--line);border-radius:8px;padding:6px 10px">アカウント一覧の暗証番号を入れる</button></section>` :
       Object.keys(by).map(c=>`<details class="todo lg" data-gname="${esc("acc:"+c)}"${(q || lEdit || lOpenG.has("acc:"+c)) ? " open" : ""}><summary><h2>${esc(c)}<small>${by[c].length}件</small></h2></summary>${by[c].map(i=> lEdit
       ? `<label class="lk"><input type="checkbox" data-lsel="a:${esc(i.id)}" ${lSel.has("a:"+i.id)?"checked":""}><span class="t"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</span><button type="button" class="ed" data-led="a:${esc(i.id)}">直す</button><span class="lock">代表だけ</span></label>`
-      : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(i.url||"../account/")}" target="_blank" rel="noopener"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</a>${i.member?`<button class="cp" type="button" data-cpv="${esc(i.member)}">番号コピー</button>`:""}<button type="button" class="ldx" data-ldx="a:${esc(i.id)}" aria-label="削除">×</button></div>`).join("")}</details>`).join("") || '<p class="hint">見つかりませんでした</p>');
+      : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(i.url||"../account/")}" target="_blank" rel="noopener"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</a>${i.member?`<button class="cp" type="button" data-cpv="${esc(i.member)}">番号コピー</button>`:""}<button type="button" class="ldx lrn" data-lrn="a:${esc(i.id)}" aria-label="名前を変える">✎</button><button type="button" class="ldx" data-ldx="a:${esc(i.id)}" aria-label="削除">×</button></div>`).join("")}</details>`).join("") || '<p class="hint">見つかりませんでした</p>');
   }
   const nHid = lEdit ? 0 : LINKS.groups.reduce((t,g)=>t+g.links.filter(l=>l.hidden && (own || !l.owner)).length,0);
   if(nHid && own) h += `<p class="hint">非表示のリンク ${nHid}件（「選んで編集」で表示に戻せます）</p>`;
@@ -615,6 +616,14 @@ document.addEventListener("click", e=>{ const b = e.target.closest("[data-ldx]")
   const before = lClone(), [gi,li] = k.split("-").map(Number), g = LINKS.groups[gi]; if(!g || !g.links[li]) return; const name = g.links[li].name;
   g.links.splice(li,1); LINKS.groups = LINKS.groups.filter(x=>x.links.length); saveLinks(before, "削除 " + name);
   undoToast("「"+name+"」を削除しました", ()=>{ const cur = lClone(); LINKS = before; saveLinks(cur, "元に戻す " + name); });
+}, true);
+/* 1件ずつワンタッチで名前を変える（✎）。2026-12-16 代表 */
+document.addEventListener("click", async e=>{ const b = e.target.closest("[data-lrn]"); if(!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.lrn;
+  if(k.startsWith("a:")){ const it = ACC.find(i=>i.id===k.slice(2)); if(!it) return; const v = (prompt("新しい名前", it.name)||"").trim(); if(!v || v===it.name) return;
+    const before = ACC.slice(), item = {...it, name:v}; ACC = ACC.map(i=>i.id===item.id?item:i); renderLinks(); toast("「"+v+"」に変えました");
+    try{ await accCall({action:"save", item}); }catch(err){ ACC = before; renderLinks(); alert("名前を変えられませんでした（" + (err.message==="passcode"?"暗証番号":"通信") + "）。元に戻しました。"); } return; }
+  const [gi,li] = k.split("-").map(Number), l = LINKS.groups[gi] && LINKS.groups[gi].links[li]; if(!l) return;
+  const v = (prompt("新しい名前", l.name)||"").trim(); if(!v || v===l.name) return; const before = lClone(); l.name = v; saveLinks(before, "名前変更 " + v); toast("「"+v+"」に変えました");
 }, true);
 async function accRemove(ids){ const before = ACC.slice(); ACC = ACC.filter(i=>!ids.includes(i.id)); renderLinks();
   try{ for(const id of ids) await accCall({action:"remove", id}); renderLinks(); }catch(e){ ACC = before; renderLinks(); alert("アカウント一覧を削除できませんでした（" + (e.message==="passcode"?"暗証番号":"通信") + "）。元に戻しました。"); } }
