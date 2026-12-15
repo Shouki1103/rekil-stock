@@ -47,6 +47,7 @@ h3{font-size:13px;color:var(--muted);margin:16px 2px 8px;font-weight:700}
 .app{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .donebtn{position:sticky;top:0;z-index:20;display:block;width:100%;font:inherit;font-size:15px;font-weight:800;min-height:46px;border-radius:12px;border:0;background:var(--accent);color:#14181d;margin:4px 0 10px;box-shadow:0 4px 14px #0008}
 .ldx{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--muted);font-size:17px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}.ldx:active{background:#ff6b6b33;color:#ff6b6b}
+.lmv{flex:0 0 auto;min-width:32px;height:30px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);font-size:15px;cursor:pointer;padding:0}
 .ldx.lrn{font-size:14px}.lk .ldx+.ldx{margin-left:-2px}
 .htoast:has(.undo){white-space:nowrap}.htoast .undo{margin-left:12px;background:none;border:0;color:#f5a83c;font:inherit;font-weight:700;cursor:pointer}
 .htoast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:10px 14px;border-radius:10px;font-size:13px;z-index:200;max-width:90vw}.app img{-webkit-user-drag:none}
@@ -147,7 +148,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-16-15";
+const APP_VERSION = "2026-12-16-16";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -528,7 +529,7 @@ function renderLinks(){
   const q = ($("#lq").value||"").trim().toLowerCase(), hit = s => !q || s.toLowerCase().includes(q);
   const own = isOwner(); if(!own) lEdit = false; renderLbar();
   let h = LINKS.groups.map((g,gi)=>{ const ls = g.links.map((l,li)=>[l,gi+"-"+li]).filter(([l])=>/* リンク集は全員に見せる（2026-12-16 代表） */ true && (lEdit || !l.hidden) && hit(l.name+" "+(l.desc||""))); return ls.length ? `<details class="todo lg" data-gname="${esc(g.name)}"${(q || lEdit || lOpenG.has(g.name)) ? " open" : ""}><summary><h2>${esc(g.name)}<small>${ls.length}件</small></h2>${lEdit ? `<span class="gctl"><button type="button" data-gup="${gi}">↑</button><button type="button" data-gdn="${gi}">↓</button><button type="button" data-gren="${gi}">名前変更</button></span>` : ""}</summary>${ls.map(([l,k])=> lEdit
-      ? `<label class="lk"><input type="checkbox" data-lsel="${k}" ${lSel.has(k)?"checked":""}><span class="t"><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</span><button type="button" class="ed" data-led="${k}">直す</button>${l.hidden?'<span class="lock">非表示</span>':""}</label>`
+      ? `<label class="lk"><input type="checkbox" data-lsel="${k}" ${lSel.has(k)?"checked":""}><span class="t"><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</span>${l.hidden?'<span class="lock">非表示</span>':""}<button type="button" class="lmv" data-lmv="${k}:-1" aria-label="上へ">↑</button><button type="button" class="lmv" data-lmv="${k}:1" aria-label="下へ">↓</button><button type="button" class="ed" data-led="${k}">直す</button></label>`
       : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(l.url)}"${/^https?:/.test(l.url)?' target="_blank" rel="noopener"':''}><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</a>${KIND[l.kind]?`<em class="${esc(l.kind)}">${KIND[l.kind]}</em>`:""}${own?`<button type="button" class="ldx lrn" data-lrn="${k}" aria-label="名前を変える">✎</button><button type="button" class="ldx" data-ldx="${k}" aria-label="削除">×</button>`:""}</div>`).join("")}</details>` : ""; }).join("");
   if(isOwner()){
     let p = ""; try{ p = localStorage.getItem("rekil-account-pass")||""; }catch(_){}
@@ -627,6 +628,10 @@ document.addEventListener("click", e=>{ const b = e.target.closest("[data-ldx]")
   trashAdd({t:"l", item:g.links[li], g:g.name}); g.links.splice(li,1); LINKS.groups = LINKS.groups.filter(x=>x.links.length); saveLinks(before, "削除 " + name);
   undoToast("「"+name+"」を削除しました", ()=>{ trashDrop(name); const cur = lClone(); LINKS = before; saveLinks(cur, "元に戻す " + name); });
 }, true);
+/* 「選んで編集」中にリンクの順番を ↑↓ で入れ替える（2026-12-16 代表） */
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-lmv]"); if(!b) return; e.preventDefault(); e.stopPropagation();
+  const [k, d] = b.dataset.lmv.split(":"), [gi, li] = k.split("-").map(Number), g = LINKS.groups[gi]; if(!g) return; const j = li + (+d); if(j < 0 || j >= g.links.length) return;
+  const before = lClone(); [g.links[li], g.links[j]] = [g.links[j], g.links[li]]; lSel.clear(); saveLinks(before, "並べ替え " + g.links[j].name); }, true);
 /* 1件ずつワンタッチで名前を変える（✎）。2026-12-16 代表 */
 document.addEventListener("click", async e=>{ const b = e.target.closest("[data-lrn]"); if(!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.lrn;
   if(k.startsWith("a:")){ const it = ACC.find(i=>i.id===k.slice(2)); if(!it) return; const v = (prompt("新しい名前", it.name)||"").trim(); if(!v || v===it.name) return;
