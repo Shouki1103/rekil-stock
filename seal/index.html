@@ -628,8 +628,17 @@ $("oIssue").onclick=async()=>{
     $("oQty").value=1; oRefresh();
   }
 };
-$("qMinus").onclick=()=>{ $("oQty").value=Math.max(1,(parseInt($("oQty").value)||1)-1); oRefresh(); };
-$("qPlus").onclick=()=>{ $("oQty").value=Math.min(100,(parseInt($("oQty").value)||1)+1); oRefresh(); };
+/* 枚数の − ＋：押すと1つ、長押しで続けて増減（だんだん速く）。2026-12-16 代表 */
+function qStep(d){ $("oQty").value=Math.min(100,Math.max(1,(parseInt($("oQty").value)||1)+d)); oRefresh(); }
+["qMinus","qPlus"].forEach(id=>{ const b=$(id), d=id==="qPlus"?1:-1; let t=null, n=0;
+  const stop=()=>{ clearTimeout(t); t=null; };
+  const loop=()=>{ qStep(d); n++; t=setTimeout(loop, n<5?150:n<15?80:40); };
+  b.style.touchAction="manipulation"; b.style.userSelect="none"; b.style.webkitUserSelect="none";
+  b.addEventListener("contextmenu",e=>e.preventDefault());
+  b.addEventListener("pointerdown",e=>{ e.preventDefault(); stop(); n=0; qStep(d); t=setTimeout(loop,400); });
+  ["pointerup","pointerleave","pointercancel","blur"].forEach(ev=>b.addEventListener(ev,stop));
+  b.addEventListener("keydown",e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); qStep(d); } });
+});
 ["oNum","oText","oQty","lcw","lch","lsize"].forEach(k=>$(k).addEventListener("input",oRefresh));
 ["oNum","oText","oQty"].forEach(k=>$(k).addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); $("oIssue").click(); } }));
 ["numSize","txtLines","bold","sep"].forEach(k=>$(k).addEventListener("input",oRefresh));
@@ -706,7 +715,7 @@ $("oShare").onclick=async()=>{
 };
 
 // 新しい版があれば自動で読み直す
-const SEAL_VERSION = "2026-12-16-1";
+const SEAL_VERSION = "2026-12-16-2";
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const SEAL_VERSION = "([^"]+)"/); if(m && m[1]!==SEAL_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 
