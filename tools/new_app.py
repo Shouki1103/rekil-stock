@@ -40,7 +40,8 @@ if __name__=="__main__":
     folder,title,short,ch=sys.argv[1:5]
     body=f'''<header><div class="brand"><i></i>{title}</div><div></div></header>
 <main><div class="card" id="list"><div class="empty">ここに中身を作る</div></div></main>
-<script src="../lib/fastsave.js"></script>'''
+<script src="../lib/fastsave.js"></script>
+<script src="../lib/live.js?v=1" defer></script>'''
     script='''/* データは ls.get / ls.set（この端末）か、Apps Script の api() で。保存は RekilFastSave を使う（lib/fastsave.js の説明を参照） */
 let X = ls.get("%s-items", []);
 function render(){ $("#list").innerHTML = X.length ? X.map(x=>`<div class="row"><b>${esc(x.name||"")}</b></div>`).join("") : \'<div class="empty">まだありません</div>\'; }
