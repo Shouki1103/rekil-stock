@@ -72,6 +72,9 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-
 .kpis a.km{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}.kpis a.km b{font-size:16px}
 #sync .hol{color:var(--danger)}
 @media (max-width:499px){#sync{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;font-size:11px}#sync .tm{font-size:11px}}
+@media (max-width:699px){.askc .askl{display:none}.askc{padding:4px 9px}}
+header.t1{padding-left:10px;padding-right:10px;gap:5px}header.t1 .brand{font-size:16px;gap:7px}header.t1 #sync,header.t1 #sync .tm{font-size:10px}header.t1 #edit{padding-left:6px;padding-right:6px;font-size:11px}
+header.t2 .brand{font-size:14px}header.t2 .brand i{display:none}header.t2 .askc{padding:3px 6px;font-size:10px}
 @media (max-width:380px){header{padding-left:10px;padding-right:10px;gap:6px}#sync,#sync .tm{font-size:10.5px}.hctl{gap:4px}#edit{padding-left:7px;padding-right:7px}}
 details.lg summary .gctl{display:flex;gap:4px;margin-left:auto;margin-right:8px}details.lg summary .gctl button{font:inherit;font-size:12px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer}details.lg summary h2 small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.kpis a{min-width:0;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-decoration:none;color:var(--fg)}.kpis span{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap}.kpis b{display:block;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.kpis b.neg{color:var(--danger)}
@@ -140,7 +143,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-16-6";
+const APP_VERSION = "2026-12-16-7";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -217,7 +220,7 @@ function render(){
       + `<div class="ebar"><button id="newGrp" type="button">＋新しいグループ</button><button id="reset" type="button">最初の並びに戻す</button>${isOwner() ? `<button id="ownerOff" type="button">この端末のログインを解除</button>` : `<button id="ownerOn" type="button">代表ログイン</button>`}</div>`;
   }
   if(!isOwner()) editing = false;
-  $("#edit").innerHTML = !isOwner() ? "🔒<span class=\"wide\"> 並べ替え</span>" : editing ? "完了" : "並べ替え<span class=\"wide\">・非表示</span>";
+  setTimeout(fitHeader, 0); $("#edit").innerHTML = !isOwner() ? "🔒<span class=\"wide\"> 並べ替え</span>" : editing ? "完了" : "並べ替え<span class=\"wide\">・非表示</span>";
   $("#edit").setAttribute("aria-label", isOwner() ? "並べ替え" : "代表ログイン");
   const list = Object.values(items).flat();
   { const n = list.reduce((s,x)=>s+(parseInt(x.v)||1),0); $("#todoTitle").innerHTML = list.length ? `未対応（${n}件）` : "未対応（なし）"; }
@@ -805,12 +808,17 @@ function jpHoliday(y, m, d){
   if(dt.getDay()!==0){ const [a1,a2,a3] = sh(-1), [b1,b2,b3] = sh(1); if(base(a1,a2,a3) && base(b1,b2,b3)) return true; }
   return false;
 }
+/* ヘッダーが1行に入りきらない端末（文字が大きい設定など）は、入るまで段階的に詰める（2026-12-16 代表「時計・年月日が隠れてズレる」） */
+function fitHeader(){ const h = document.querySelector("header"); if(!h) return; h.classList.remove("t1","t2");
+  const over = () => [...h.children].some(e=>{ const r = e.getBoundingClientRect(); return r.right > innerWidth + 0.5 || r.left < -0.5; }) || h.scrollWidth > h.clientWidth + 1;
+  if(over()) h.classList.add("t1"); if(over()) h.classList.add("t2"); }
+addEventListener("resize", ()=>{ clearTimeout(fitHeader.t); fitHeader.t = setTimeout(fitHeader, 120); }); addEventListener("load", ()=>setTimeout(fitHeader, 50));
 function homeClock(){
   if(syncBusy) return;
   const j = new Date(Date.now()+9*3600e3), y = j.getUTCFullYear(), m = j.getUTCMonth()+1, d = j.getUTCDate(), w = j.getUTCDay();
   const red = w===0 || w===6 || jpHoliday(y, m, d), W = "日月火水木金土"[w], t = `${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2,"0")}`;
   const ds = innerWidth >= 700 ? `${y}年${m}月${d}日(${W})` : `${y}/${m}/${d}(${W})`;
-  $("#sync").innerHTML = `<span class="${red ? "hol" : ""}">${ds}</span><span class="tm"> ${t} ↻</span>`;
+  $("#sync").innerHTML = `<span class="${red ? "hol" : ""}">${ds}</span><span class="tm"> ${t} ↻</span>`; fitHeader();
 }
 setInterval(homeClock, 20000); addEventListener("resize", homeClock);
 async function refresh(){
