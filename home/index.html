@@ -148,7 +148,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-16-17";
+const APP_VERSION = "2026-12-16-18";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -646,8 +646,12 @@ document.addEventListener("click", async e=>{ const b = e.target.closest("[data-
    ホーム画面に置いたアプリ（iPhone）は x-safari-https:// でSafariを開く。開けなかったときは新しいタブで開く */
 document.addEventListener("click", e=>{ const a = e.target.closest("#links .lk a.t"); if(!a || e.defaultPrevented) return; const u = a.getAttribute("href")||""; if(!/^https?:\/\//i.test(u)) return;
   e.preventDefault(); const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1), standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
-  if(ios && standalone){ let gone = false; const v = ()=>{ if(document.visibilityState==="hidden") gone = true; }; document.addEventListener("visibilitychange", v);
-    location.href = "x-safari-" + u; setTimeout(()=>{ document.removeEventListener("visibilitychange", v); if(!gone) window.open(u, "_blank", "noopener"); }, 700); return; }
+  /* Safariに切り替わったら（画面が隠れる・フォーカスが外れる）何もしない。2.5秒たってもホームのままのときだけ新しいタブで開く
+     （以前は0.7秒で判定していたため、Safariで開いたうえにホームの中でも開いてしまい、戻るとリンク先の画面になっていた。2026-12-16 代表） */
+  if(ios && standalone){ let gone = false; const v = ()=>{ gone = true; }; const vv = ()=>{ if(document.visibilityState==="hidden") gone = true; };
+    document.addEventListener("visibilitychange", vv); addEventListener("blur", v); addEventListener("pagehide", v);
+    location.href = "x-safari-" + u;
+    setTimeout(()=>{ document.removeEventListener("visibilitychange", vv); removeEventListener("blur", v); removeEventListener("pagehide", v); if(!gone && document.visibilityState==="visible" && document.hasFocus()) window.open(u, "_blank", "noopener"); }, 2500); return; }
   window.open(u, "_blank", "noopener"); });
 async function accRemove(ids){ const before = ACC.slice(); ACC = ACC.filter(i=>!ids.includes(i.id)); renderLinks();
   try{ for(const id of ids) await accCall({action:"remove", id}); renderLinks(); }catch(e){ ACC = before; renderLinks(); alert("アカウント一覧を削除できませんでした（" + (e.message==="passcode"?"暗証番号":"通信") + "）。元に戻しました。"); } }
