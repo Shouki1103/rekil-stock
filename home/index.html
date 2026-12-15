@@ -73,6 +73,7 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-
 #sync .hol{color:var(--danger)}
 @media (max-width:499px){#sync{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;font-size:11px}#sync .tm{font-size:11px}}
 @media (max-width:699px){.askc .askl{display:none}.askc{padding:4px 9px}}
+#lDlg label[hidden]{display:none!important}
 header.t1{padding-left:10px;padding-right:10px;gap:5px}header.t1 .brand{font-size:16px;gap:7px}header.t1 #sync,header.t1 #sync .tm{font-size:10px}header.t1 #edit{padding-left:6px;padding-right:6px;font-size:11px}
 header.t2 .brand{font-size:14px}header.t2 .brand i{display:none}header.t2 .askc{padding:3px 6px;font-size:10px}
 @media (max-width:380px){header{padding-left:10px;padding-right:10px;gap:6px}#sync,#sync .tm{font-size:10.5px}.hctl{gap:4px}#edit{padding-left:7px;padding-right:7px}}
@@ -128,7 +129,7 @@ a.app:hover{background:#ffffff10}
  <div id="vLinks" hidden>
   <div class="lbar" id="lbar" hidden></div>
   <dialog id="lDlg"><form method="dialog" id="lForm"><b id="lDlgT">リンクを直す</b>
-    <label>グループ（区分）<input name="g" list="lGroups" required></label><datalist id="lGroups"></datalist>
+    <label>項目（どこに入れるか。選ぶか新しい名前を入力）<input name="g" list="lGroups" required></label><datalist id="lGroups"></datalist>
     <label>名前<input name="name" required></label>
     <label id="lDescL">説明<input name="desc"></label>
     <label id="lMemL" hidden>会員番号<input name="member"></label>
@@ -143,7 +144,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-16-8";
+const APP_VERSION = "2026-12-16-9";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -525,7 +526,7 @@ function renderLinks(){
   const own = isOwner(); if(!own) lEdit = false; renderLbar();
   let h = LINKS.groups.map((g,gi)=>{ const ls = g.links.map((l,li)=>[l,gi+"-"+li]).filter(([l])=>(own || !l.owner) && (lEdit || !l.hidden) && hit(l.name+" "+(l.desc||""))); return ls.length ? `<details class="todo lg" data-gname="${esc(g.name)}"${(q || lEdit || lOpenG.has(g.name)) ? " open" : ""}><summary><h2>${esc(g.name)}<small>${ls.length}件</small></h2>${lEdit ? `<span class="gctl"><button type="button" data-gup="${gi}">↑</button><button type="button" data-gdn="${gi}">↓</button><button type="button" data-gren="${gi}">名前変更</button></span>` : ""}</summary>${ls.map(([l,k])=> lEdit
       ? `<label class="lk"><input type="checkbox" data-lsel="${k}" ${lSel.has(k)?"checked":""}><span class="t"><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</span><button type="button" class="ed" data-led="${k}">直す</button>${l.hidden?'<span class="lock">非表示</span>':""}<button type="button" class="vis${l.owner?" own":""}" data-lvis="${k}">${l.owner?"代表だけ":"全員"}</button></label>`
-      : `<a class="lk" href="${esc(l.url)}"${/^https?:/.test(l.url)?' target="_blank" rel="noopener"':''}><span class="t"><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</span>${l.owner?'<span class="lock">代表だけ</span>':""}<em class="${esc(l.kind)}">${KIND[l.kind]||""}</em></a>`).join("")}</details>` : ""; }).join("");
+      : `<a class="lk" href="${esc(l.url)}"${/^https?:/.test(l.url)?' target="_blank" rel="noopener"':''}><span class="t"><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</span>${l.owner?'<span class="lock">代表だけ</span>':""}${KIND[l.kind]?`<em class="${esc(l.kind)}">${KIND[l.kind]}</em>`:""}</a>`).join("")}</details>` : ""; }).join("");
   if(isOwner()){
     let p = ""; try{ p = localStorage.getItem("rekil-account-pass")||""; }catch(_){}
     const by = {}; ACC.filter(i=>hit([i.cat,i.name,i.member,i.person,i.memo].join(" "))).forEach(i=>{ (by[i.cat||"その他"] = by[i.cat||"その他"]||[]).push(i); });
@@ -560,7 +561,7 @@ document.addEventListener("click", e=>{ const b = e.target.closest("[data-gup],[
   saveLinks(before, "項目の並べ替え " + t.name);
 }, true);
 function renderLbar(){ const b = $("#lbar"); if(!isOwner()){ b.hidden = true; return; } b.hidden = false;
-  b.innerHTML = !lEdit ? `<span class="n"></span><button type="button" id="lEditOn">選んで編集</button>`
+  b.innerHTML = !lEdit ? `<span class="n"></span><button type="button" id="lAddNew">＋ リンクを追加</button><button type="button" id="lEditOn">選んで編集</button>`
     : `<span class="n">${lSel.size}件 選択中</span><button type="button" id="lAll">${lSel.size?"選択を外す":"全部選ぶ"}</button><button type="button" id="lHide">非表示にする</button><button type="button" id="lShow">表示に戻す</button><button type="button" id="lOwn">代表だけにする</button><button type="button" id="lPub">全員に見せる</button><button type="button" class="del" id="lDel">削除</button><button type="button" id="lEditOff">完了</button>`; }
 const GH_PATH = "https://api.github.com/repos/Shouki1103/rekil-stock/contents/home/links.json";
 /* 保存のときにGitHubの鍵を聞かない（2026-12-16 代表「暗証番号入力は一旦無しで」）。鍵がある端末だけ全端末に共有、ない端末はこの端末に保存 */
@@ -607,7 +608,14 @@ async function accCall(body){ let p = ""; try{ p = localStorage.getItem("rekil-a
 async function accRemove(ids){ const before = ACC.slice(); ACC = ACC.filter(i=>!ids.includes(i.id)); renderLinks();
   try{ for(const id of ids) await accCall({action:"remove", id}); renderLinks(); }catch(e){ ACC = before; renderLinks(); alert("アカウント一覧を削除できませんでした（" + (e.message==="passcode"?"暗証番号":"通信") + "）。元に戻しました。"); } }
 let lCur = null;
-function lOpen(k){ const f = $("#lForm"), isA = k.startsWith("a:"), it = isA ? ACC.find(i=>i.id===k.slice(2)) : lFind(k); if(!it) return; lCur = k;
+/* 自分でリンクを追加（URLを貼って名前と項目を決める。2026-12-16 代表） */
+function lAddOpen(){ const f = $("#lForm"); lCur = "new"; $("#lGroups").innerHTML = LINKS.groups.map(g=>`<option value="${esc(g.name)}">`).join("");
+  $("#lDlgT").textContent = "リンクを追加"; $("#lDescL").hidden = false; $("#lMemL").hidden = true; $("#lPerL").hidden = true;
+  ["g","name","desc","member","person","url"].forEach(n=>f.elements[n].value = ""); f.elements.g.value = (LINKS.groups[0]||{}).name||"";
+  f.elements.url.required = true; f.elements.g.placeholder = "例：仕入（新しい名前なら新しい項目を作ります）"; f.elements.url.placeholder = "https://…（貼り付け）";
+  $("#lDlg").showModal(); setTimeout(()=>f.elements.url.focus(), 50); }
+document.addEventListener("click", e=>{ if(e.target.id==="lAddNew") lAddOpen(); });
+function lOpen(k){ const f = $("#lForm"), isA = k.startsWith("a:"), it = isA ? ACC.find(i=>i.id===k.slice(2)) : lFind(k); if(!it) return; lCur = k; f.elements.url.required = false;
   const gs = isA ? [...new Set(ACC.map(i=>i.cat||"その他"))] : LINKS.groups.map(g=>g.name);
   $("#lGroups").innerHTML = gs.map(g=>`<option value="${esc(g)}">`).join("");
   $("#lDlgT").textContent = isA ? "アカウント一覧を直す" : "リンクを直す";
@@ -620,6 +628,9 @@ $("#lForm").addEventListener("submit", async e=>{ const k = lCur; lCur = null; i
   if(k.startsWith("a:")){ const it = ACC.find(i=>i.id===k.slice(2)); if(!it) return; const before = ACC.slice(), item = {...it, cat:g, name:v("name"), member:v("member"), person:v("person"), url:v("url")};
     ACC = ACC.map(i=>i.id===item.id?item:i); renderLinks();
     try{ await accCall({action:"save", item}); renderLinks(); }catch(err){ ACC = before; renderLinks(); alert("アカウント一覧を保存できませんでした（" + (err.message==="passcode"?"暗証番号":"通信") + "）。元に戻しました。"); } return; }
+  if(k==="new"){ let u = v("url"); if(!u) return; if(!/^https?:\/\//i.test(u)) u = "https://" + u; const before = lClone(), l = {name: v("name") || u.replace(/^https?:\/\/(www\.)?/i,"").split(/[/?#]/)[0], url: u, kind: "url"}; if(v("desc")) l.desc = v("desc");
+    let dst = LINKS.groups.find(x=>x.name===g); if(!dst){ dst = {name:g, links:[]}; LINKS.groups.push(dst); } dst.links.push(l); lOpenG.add(g); try{ localStorage.setItem("rekil-home-lopen", JSON.stringify([...lOpenG])); }catch(_){}
+    saveLinks(before, "追加 " + l.name); return; }
   const before = lClone(), [gi,li] = k.split("-").map(Number), src = LINKS.groups[gi]; if(!src || !src.links[li]) return;
   const l = {...src.links[li], name:v("name"), desc:v("desc"), url:v("url")||src.links[li].url}; if(!l.desc) delete l.desc;
   if(src.name === g) src.links[li] = l;
