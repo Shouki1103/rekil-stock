@@ -76,6 +76,16 @@ textarea{min-height:64px;resize:vertical}
 .chk input{width:20px;height:20px;padding:0}
 .item .top .chk{margin-right:2px}
 .rphoto{width:72px;height:72px;border-radius:6px;object-fit:cover;background:var(--bg)}
+/* 登録商品から選択：ボタン→ブランドごと（閉じて表示）→タップで写真とモデル名（2026-12-16 代表） */
+.pcur{width:100%;display:flex;align-items:center;gap:10px;font:inherit;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;color:var(--fg);cursor:pointer}
+.pcur .thumb{width:56px;flex:0 0 56px}.pcur .tx{flex:1;min-width:0}.pcur .tx b{display:block;font-size:15px}.pcur .tx small{display:block;color:var(--muted);font-size:12px}.pcur .op{color:var(--accent);font-size:13px;white-space:nowrap}
+.ppanel{margin-top:8px;display:grid;gap:6px}.phint{font-size:12px;color:var(--muted);margin:6px 2px 0}
+.pg{background:var(--bg);border:1px solid var(--line);border-radius:10px}.pg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:10px 12px;cursor:pointer;font-weight:700}.pg>summary::-webkit-details-marker{display:none}
+.pg>summary span{flex:1}.pg>summary small{color:var(--muted);font-weight:400}.pg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent);font-weight:400}.pg[open]>summary::after{content:"しまう ▴"}
+.prow{display:flex;align-items:center;gap:10px;padding:6px 10px;border-top:1px solid var(--line)}.prow .thumb{width:52px;flex:0 0 52px}
+.prow button.pn{flex:1;min-width:0;text-align:left;font:inherit;background:none;border:0;color:var(--fg);padding:6px 0;cursor:pointer;font-size:14px}.prow[aria-pressed="true"] button.pn{color:var(--accent);font-weight:700}
+.prow button.rn{font:inherit;font-size:12px;background:none;border:1px solid var(--line);border-radius:8px;color:var(--muted);padding:5px 8px;cursor:pointer;white-space:nowrap}
+details.mg{margin-bottom:6px}details.mg>summary{list-style:none;display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700}details.mg>summary::-webkit-details-marker{display:none}details.mg>summary span{flex:1}details.mg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent);font-weight:400}details.mg[open]>summary::after{content:"しまう ▴"}details.mg>.mbody{padding-top:6px}
 .strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x proximity}
 .pick{flex:0 0 112px;scroll-snap-align:start;appearance:none;font:inherit;text-align:left;background:var(--surface);border:2px solid transparent;border-radius:10px;padding:6px;cursor:pointer;color:var(--fg);display:grid;gap:4px}
 .pick[aria-pressed="true"]{border-color:var(--accent)}
@@ -108,6 +118,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </head>
 <body>
 <script src="../lib/offline.js"></script>
+<script src="../lib/jpdate.js?v=1"></script>
 <script>/* rekil-common */try{const K="rekil-irai-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
 
 <div class="wrap">
@@ -127,10 +138,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     <form id="f" autocomplete="off" novalidate>
       <section class="card preset">
         <h2>登録商品から選択</h2>
-        <div class="strip" id="presetStrip"></div>
-        <label>写真をタップするか一覧から選ぶと、素材・色・サイズなどがまとめて入ります
-          <select id="presetSel"><option value="">（選ばない）</option></select>
-        </label>
+        <button type="button" class="pcur" id="presetCur"></button>
+        <div class="ppanel" id="presetPanel" hidden></div>
+        <p class="phint">押すとブランドごとに出ます。選ぶと、素材・色・サイズなどがまとめて入ります</p>
+        <select id="presetSel" hidden><option value="">（選ばない）</option></select>
+        <div class="strip" id="presetStrip" hidden></div>
       </section>
 
       <section class="card">
@@ -254,7 +266,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-11-fast";
+const APP_VERSION = "2026-12-16-pick";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -269,6 +281,7 @@ const $=id=>document.getElementById(id);
 window.addEventListener("DOMContentLoaded",()=>{});
 let pass="";try{pass=localStorage.getItem("rekil-irai-pass")||localStorage.getItem("rekil-pass")||"";}catch(e){}
 let requests=[], models=[], filter="pending", busy=false;
+let mOpen=new Set();try{mOpen=new Set(JSON.parse(localStorage.getItem("irai-mopen")||"[]"));}catch(e){}
 const selected=new Set();let visibleIds=[];
 const selectedM=new Set();let visibleM=[];
 
@@ -294,7 +307,7 @@ async function apiRaw(action,params={}){
   if(!j.ok){if(j.error==="passcode"||j.error==="passcode_not_set")showLock(j.error);throw new ApiError(j.error||"error");}
   requests=(j.requests||[]).map(r=>({id:r.id,data:r}));
   models=(j.models||[]).map(m=>({id:m.id,data:m}));
-  showErr("");$("sync").textContent="同期 "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
+  showErr("");if(window.RekilDate)$("sync").innerHTML="同期 "+RekilDate.html();else $("sync").textContent="同期 "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
   render();return j.result;
 }
 const errText=e=>({network:"通信できませんでした。電波を確認してください。",no_code:"管理番号を入力してください。",not_found:"見つかりませんでした（ほかの端末で削除された可能性があります）。",no_api:"データ側の接続先がまだ設定されていません。"}[e&&e.code]||("エラー："+(e&&e.code||"不明")));
@@ -357,7 +370,27 @@ $("photo").addEventListener("change",()=>{const f=$("photo").files[0];const p=$(
   if(f){const i=new Image();i.alt="";i.src=URL.createObjectURL(f);p.append(i);}p.hidden=!f;});
 
 /* ---------- 登録商品から選択 ---------- */
-function applyPreset(id){const m=models.find(x=>x.id===id);$("presetSel").value=m?id:"";
+const shortL=(m)=>{const l=String(m.data.label||"").trim(),b=normBrand(m.data.brand);if(!b)return l;const re=new RegExp("^"+b.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*","i");const r=l.replace(re,"").trim();return r||l;};
+function drawCur(){const id=$("presetSel").value,m=models.find(x=>x.id===id),B=$("presetCur");B.replaceChildren();
+  if(m){B.append(thumb(m.data.photo));const t=el("span","tx");t.append(el("b",null,shortL(m)),el("small",null,normBrand(m.data.brand)||""));B.append(t,el("span","op",$("presetPanel").hidden?"変える ▾":"閉じる ▴"));}
+  else{const t=el("span","tx");t.append(el("b",null,"登録商品から選ぶ"),el("small",null,models.length+"件・ブランドごと"));B.append(t,el("span","op",$("presetPanel").hidden?"開く ▾":"閉じる ▴"));}}
+let pOpen=new Set();try{pOpen=new Set(JSON.parse(localStorage.getItem("irai-popen")||"[]"));}catch(e){}
+function drawPanel(){const P=$("presetPanel");P.replaceChildren();const col=new Intl.Collator("ja",{sensitivity:"base",numeric:true});
+  const by={};models.forEach(m=>{const k=normBrand(m.data.brand)||"（ブランドなし）";(by[k]=by[k]||[]).push(m);});
+  if(!models.length){P.append(el("p","empty","登録商品はまだありません。依頼一覧の「モデルに登録」から追加できます。"));return;}
+  if($("presetSel").value){const n=el("button","btn small ghost","選ばない（クリア）");n.type="button";n.onclick=()=>{applyPreset("");};P.append(n);}
+  Object.keys(by).sort(col.compare).forEach(k=>{const d=el("details","pg");d.dataset.b=k;d.open=pOpen.has(k)||by[k].some(m=>m.id===$("presetSel").value);
+    const sm=el("summary");sm.append(el("span",null,k),el("small",null,by[k].length+"件"));d.append(sm);
+    d.addEventListener("toggle",()=>{d.open?pOpen.add(k):pOpen.delete(k);try{localStorage.setItem("irai-popen",JSON.stringify([...pOpen]));}catch(e){}});
+    by[k].sort((a,b)=>col.compare(shortL(a),shortL(b))).forEach(m=>{const r=el("div","prow");r.setAttribute("aria-pressed",m.id===$("presetSel").value);
+      const t=thumb(m.data.photo);t.style.cursor="pointer";t.onclick=()=>applyPreset(m.id);
+      const b=el("button","pn",shortL(m));b.type="button";b.onclick=()=>applyPreset(m.id);
+      const rn=el("button","rn","名前変更");rn.type="button";rn.onclick=()=>{const v=prompt("モデル名（ブランド名は入れなくても大丈夫です）",m.data.label||"");if(v==null||!v.trim()||v.trim()===m.data.label)return;const old=m.data.label;m.data.label=v.trim();drawPanel();drawCur();
+        api("renameModel",{id:m.id,label:v.trim()}).then(()=>toast("名前を変更しました")).catch(e=>{m.data.label=old;drawPanel();drawCur();showErr("名前を変更できませんでした。"+errText(e));});};
+      r.append(t,b,rn);d.append(r);});
+    P.append(d);});}
+$("presetCur").addEventListener("click",()=>{const P=$("presetPanel");P.hidden=!P.hidden;if(!P.hidden)drawPanel();drawCur();});
+function applyPreset(id){const m=models.find(x=>x.id===id);$("presetSel").value=m?id:"";$("presetPanel").hidden=true;drawCur();
   if(m){fill(m.data,true);msg("「"+m.data.label+"」の内容を入れました。管理番号と状態を入力してください。","ok");}
   document.querySelectorAll(".pick").forEach(p=>p.setAttribute("aria-pressed",p.dataset.id===id));}
 $("presetSel").addEventListener("change",e=>applyPreset(e.target.value));
@@ -388,7 +421,7 @@ $("f").addEventListener("submit",async e=>{
   const optimistic={id,data:Object.assign({},prev?prev.data:{},o,{id,status:drafted?"revise":(prev?prev.data.status:"pending")},prev?{}:{createdAt:new Date().toISOString()})};
   const bak=requests;requests=[optimistic,...requests.filter(r=>r.id!==id)];render();
   msg(drafted?"「"+o.code+"」を修正待ちにしました。作成済みの下書きをこの内容で直します。":"「"+o.code+"」を保存しました。続けて次の商品を入力できます。","ok");
-  FIELDS.forEach(k=>$(k).value="");$("rank").value="B";$("presetSel").value="";$("photo").value="";$("photoPrev").hidden=true;
+  FIELDS.forEach(k=>$(k).value="");$("rank").value="B";$("presetSel").value="";drawCur();$("photo").value="";$("photoPrev").hidden=true;
   document.querySelectorAll(".inch").forEach(s=>s.textContent="");document.querySelectorAll(".pick").forEach(p=>p.setAttribute("aria-pressed","false"));
   try{localStorage.removeItem("irai-draft");}catch(e){}
   window.scrollTo({top:0});
@@ -461,10 +494,12 @@ function render(){
   let og=null,last=null;
   ms.forEach(m=>{const k=bk(m);if(!og||col.compare(k,last)!==0){og=document.createElement("optgroup");og.label=k;sel.append(og);last=k;}og.append(new Option(m.data.label,m.id));});
   sel.value=models.some(m=>m.id===cur)?cur:"";
-  const S=$("presetStrip");S.replaceChildren();S.hidden=!ms.length;
+  const S=$("presetStrip");S.replaceChildren();S.hidden=true;
   ms.forEach(m=>{const b=el("button","pick");b.type="button";b.dataset.id=m.id;b.setAttribute("aria-pressed",m.id===sel.value);
     b.append(thumb(m.data.photo),el("span",null,m.data.label));b.onclick=()=>applyPreset(m.id);S.append(b);});
+  drawCur();if(!$("presetPanel").hidden)drawPanel();
   if(!ms.length)M.append(el("p","empty","登録商品はまだありません。依頼一覧の「モデルに登録」から追加できます。"));
+  const MG={};
   visibleM=ms.map(m=>m.id);[...selectedM].forEach(id=>{if(!visibleM.includes(id))selectedM.delete(id);});updateBulkM();
   ms.forEach(m=>{
     const d=m.data,it=el("div","item mrow"),body=el("div","body");
@@ -481,7 +516,9 @@ function render(){
     const up=el("button","btn small ghost",d.photo?"写真を変える":"写真を入れる");up.type="button";up.onclick=()=>fi.click();
     fi.onchange=()=>{const f=fi.files[0];if(!f)return;out.textContent="アップロード中…";act(async()=>{await api("modelPhoto",{id:m.id,photoData:await toDataUrl(f)});},out);};
     del.onclick=()=>confirmDelete(row,()=>act(()=>api("deleteModels",{ids:[m.id]}),out));
-    row.append(up,fi,del);body.append(row,out);it.append(thumb(d.photo),body);M.append(it);
+    row.append(up,fi,del);body.append(row,out);it.append(thumb(d.photo),body);
+    const gk=bk(m);if(!MG[gk]){const g=el("details","mg");g.dataset.b=gk;g.open=mOpen.has(gk);const sm=el("summary");sm.append(el("span",null,gk),el("small",null,""));g.append(sm,el("div","mbody"));g.addEventListener("toggle",()=>{g.open?mOpen.add(gk):mOpen.delete(gk);try{localStorage.setItem("irai-mopen",JSON.stringify([...mOpen]));}catch(e){}});MG[gk]=g;M.append(g);}
+    MG[gk].querySelector(".mbody").append(it);MG[gk].querySelector("summary small").textContent=MG[gk].querySelectorAll(".mrow").length+"件";
   });
 }
 
