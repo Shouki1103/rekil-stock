@@ -147,7 +147,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-16-13";
+const APP_VERSION = "2026-12-16-14";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -540,6 +540,7 @@ function renderLinks(){
   }
   const nHid = lEdit ? 0 : LINKS.groups.reduce((t,g)=>t+g.links.filter(l=>l.hidden && (own || !l.owner)).length,0);
   if(nHid && own) h += `<p class="hint">非表示のリンク ${nHid}件（「選んで編集」で表示に戻せます）</p>`;
+  if(own && TRASH.length && !q) h += `<details class="todo lg trash"><summary><h2>🗑 削除したリンク<small>${TRASH.length}件</small></h2></summary>${TRASH.map((x,i)=>`<div class="lk"><span class="t"><b>${esc(x.item.name)}</b><small>${esc(x.t==="a"?"アカウント一覧・"+(x.item.cat||""):"リンク集・"+(x.g||""))}／${new Date(x.at).getMonth()+1}/${new Date(x.at).getDate()} 削除</small></span><button type="button" class="cp" data-trs="${i}">戻す</button></div>`).join("")}</details>`;
   $("#links").innerHTML = h || (q ? '<p class="hint">見つかりませんでした</p>' : '<p class="hint">リンクはまだありません。上の「＋ リンクを追加」から追加できます。</p>');
 }
 $("#lq").oninput = renderLinks;
@@ -598,8 +599,8 @@ $("#lbar").addEventListener("click", e=>{ const id = e.target.id;
   if(id==="lHide" || id==="lShow"){ if(ak.length) alert("アカウント一覧（" + ak.length + "件）は非表示にできません。リンクだけ切り替えます。"); if(lk.length){ const before = lClone(); lk.forEach(k=>{ const l = lFind(k); if(!l) return; if(id==="lHide") l.hidden = true; else delete l.hidden; }); saveLinks(before, (id==="lHide"?"非表示 ":"表示に戻す ") + lk.length + "件"); } lSel.clear(); renderLinks(); return; }
   if(id==="lOwn" || id==="lPub"){ if(ak.length) alert("アカウント一覧（" + ak.length + "件）は、もともと代表だけに表示されます。"); if(lk.length) lSetOwner(lk, id==="lOwn"); lSel.clear(); renderLinks(); return; }
   if(id==="lDel"){ if(!confirm(lSel.size + "件を削除します。よろしいですか？")) return;
-    if(lk.length){ const before = lClone(), del = new Set(lk); LINKS.groups.forEach((g,gi)=>{ g.links = g.links.filter((_,li)=>!del.has(gi+"-"+li)); }); LINKS.groups = LINKS.groups.filter(g=>g.links.length); saveLinks(before, "削除 " + lk.length + "件"); }
-    if(ak.length) accRemove(ak);
+    if(lk.length){ const before = lClone(), del = new Set(lk); LINKS.groups.forEach((g,gi)=>{ g.links.forEach((l,li)=>{ if(del.has(gi+"-"+li)) trashAdd({t:"l", item:l, g:g.name}); }); g.links = g.links.filter((_,li)=>!del.has(gi+"-"+li)); }); LINKS.groups = LINKS.groups.filter(g=>g.links.length); saveLinks(before, "削除 " + lk.length + "件"); }
+    if(ak.length){ ak.forEach(id=>{ const it = ACC.find(i=>i.id===id); if(it) trashAdd({t:"a", item:it}); }); accRemove(ak); }
     lSel.clear(); renderLinks(); }
 });
 $("#links").addEventListener("change", e=>{ const c = e.target.closest("[data-lsel]"); if(!c) return; if(c.checked) lSel.add(c.dataset.lsel); else lSel.delete(c.dataset.lsel); renderLbar(); });
@@ -608,14 +609,23 @@ $("#links").addEventListener("click", e=>{ const v = e.target.closest("[data-lvi
 async function accCall(body){ let p = ""; try{ p = localStorage.getItem("rekil-account-pass")||""; }catch(_){}
   const r = await fetch(ACC_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({...body, pass:p})}); const j = await r.json();
   if(!j.ok) throw new Error(j.error||"ng"); ACC = j.items||ACC; try{ localStorage.setItem("rekil-account-cache", JSON.stringify(ACC)); }catch(_){} return j; }
+/* 削除したリンク・アカウント（ゴミ箱）。あとからいつでも戻せる（この端末に最大50件・60日。2026-12-16 代表） */
+let TRASH = []; try{ TRASH = JSON.parse(localStorage.getItem("rekil-home-trash")||"[]").filter(x=>Date.now()-x.at < 60*864e5); }catch(_){}
+const trashSave = () => { try{ localStorage.setItem("rekil-home-trash", JSON.stringify(TRASH.slice(0,50))); }catch(_){} };
+function trashAdd(x){ x.at = Date.now(); TRASH.unshift(x); trashSave(); }
+function trashDrop(key){ const i = TRASH.findIndex(x=>(x.item.id||x.item.name)===key); if(i>=0){ TRASH.splice(i,1); trashSave(); } }
+document.addEventListener("click", async e=>{ const b = e.target.closest("[data-trs]"); if(!b) return; e.preventDefault(); const x = TRASH[+b.dataset.trs]; if(!x) return; TRASH.splice(+b.dataset.trs,1); trashSave();
+  if(x.t==="a"){ ACC.push(x.item); renderLinks(); try{ await accCall({action:"save", item:x.item}); renderLinks(); toast("「"+x.item.name+"」を戻しました"); }catch(_){ TRASH.unshift(x); trashSave(); ACC = ACC.filter(i=>i!==x.item); renderLinks(); toast("戻せませんでした（通信）"); } return; }
+  const before = lClone(); let dst = LINKS.groups.find(g=>g.name===x.g); if(!dst){ dst = {name:x.g||"その他", links:[]}; LINKS.groups.push(dst); } dst.links.push(x.item); lOpenG.add(dst.name);
+  saveLinks(before, "戻す " + x.item.name); toast("「"+x.item.name+"」を戻しました"); });
 /* 1件ずつワンタッチで削除（×）。消した直後の「元に戻す」で戻せる（2026-12-16 代表） */
 function undoToast(m, undo){ document.querySelectorAll(".htoast").forEach(x=>x.remove()); const d=document.createElement("div"); d.className="htoast"; d.textContent=m; const b=document.createElement("button"); b.className="undo"; b.type="button"; b.textContent="元に戻す"; b.onclick=()=>{ d.remove(); undo(); }; d.appendChild(b); document.body.appendChild(d); setTimeout(()=>d.remove(),6000); }
 document.addEventListener("click", e=>{ const b = e.target.closest("[data-ldx]"); if(!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.ldx;
-  if(k.startsWith("a:")){ const id = k.slice(2), it = ACC.find(i=>i.id===id); if(!it) return; accRemove([id]);
-    undoToast("「"+it.name+"」を削除しました", async()=>{ ACC.push(it); renderLinks(); try{ await accCall({action:"save", item: it}); renderLinks(); toast("元に戻しました"); }catch(_){ toast("元に戻せませんでした（通信）"); } }); return; }
+  if(k.startsWith("a:")){ const id = k.slice(2), it = ACC.find(i=>i.id===id); if(!it) return; trashAdd({t:"a", item:it}); accRemove([id]);
+    undoToast("「"+it.name+"」を削除しました", async()=>{ trashDrop(it.id||it.name); ACC.push(it); renderLinks(); try{ await accCall({action:"save", item: it}); renderLinks(); toast("元に戻しました"); }catch(_){ toast("元に戻せませんでした（通信）"); } }); return; }
   const before = lClone(), [gi,li] = k.split("-").map(Number), g = LINKS.groups[gi]; if(!g || !g.links[li]) return; const name = g.links[li].name;
-  g.links.splice(li,1); LINKS.groups = LINKS.groups.filter(x=>x.links.length); saveLinks(before, "削除 " + name);
-  undoToast("「"+name+"」を削除しました", ()=>{ const cur = lClone(); LINKS = before; saveLinks(cur, "元に戻す " + name); });
+  trashAdd({t:"l", item:g.links[li], g:g.name}); g.links.splice(li,1); LINKS.groups = LINKS.groups.filter(x=>x.links.length); saveLinks(before, "削除 " + name);
+  undoToast("「"+name+"」を削除しました", ()=>{ trashDrop(name); const cur = lClone(); LINKS = before; saveLinks(cur, "元に戻す " + name); });
 }, true);
 /* 1件ずつワンタッチで名前を変える（✎）。2026-12-16 代表 */
 document.addEventListener("click", async e=>{ const b = e.target.closest("[data-lrn]"); if(!b) return; e.preventDefault(); e.stopPropagation(); const k = b.dataset.lrn;
