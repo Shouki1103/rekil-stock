@@ -27,7 +27,7 @@ const rowsOf = {};
 (sh.items || []).forEach((r, k) => { if(k === 0 || !r[0]) return; let it = {}; try{ it = JSON.parse(r[6]); }catch(_){ return; }
   (rowsOf[r[0]] = rowsOf[r[0]] || []).push({ord: +r[1] || 0, row: k + 1, it}); });
 Object.values(rowsOf).forEach(a => a.sort((x, y) => x.ord - y.ord));
-const lists = (sh.lists || []).map((r, k) => { if(k === 0 || !r[0] || r[0] === "__cfg") return null; let m = {}; try{ m = JSON.parse(r[7]); }catch(_){ return null; }
+const lists = (sh.lists || []).map((r, k) => { if(k === 0 || !r[0] || String(r[0]).startsWith("__")) return null; let m = {}; try{ m = JSON.parse(r[7]); }catch(_){ return null; }
   m.id = String(r[0]); const its = rowsOf[m.id] || []; m.items = its.map(x => x.it); m._rows = its.map(x => x.row); m._row = k + 1; return m; }).filter(Boolean);
 
 function keys(L){ const a = A.AUC.find(x => x.id === L.auction) || {}, its = L.items || [];

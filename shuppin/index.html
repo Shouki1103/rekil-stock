@@ -343,7 +343,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-15-01";
+const APP_VERSION = "2026-12-16-links";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -400,8 +400,9 @@ try{ const c = JSON.parse(localStorage.getItem("shuppin-data") || "null"); if(c)
 try{ filter = localStorage.getItem("shuppin-filter") || "draft"; }catch(_){}
 /* "__cfg" は設定（発送先）用の行。一覧には出さない */
 const CFG_ID = "__cfg";
-const RL = () => lists.filter(l => l.id !== CFG_ID && l.status !== "deleted");
-const RD = () => lists.filter(l => l.id !== CFG_ID && l.status === "deleted");
+/* "__links"（ReKiLホームのリンク集）など "__" で始まる行も一覧には出さない */
+const RL = () => lists.filter(l => !String(l.id).startsWith("__") && l.status !== "deleted");
+const RD = () => lists.filter(l => !String(l.id).startsWith("__") && l.status === "deleted");
 function cfg(){ let c = lists.find(l => l.id === CFG_ID); if(!c){ c = {id: CFG_ID, auction: "cfg", status: "cfg", dests: []}; lists.push(c); } c.dests = c.dests || []; return c; }
 function cache(){ try{ localStorage.setItem("shuppin-data", JSON.stringify({lists: lists.filter(l => !isTest(l)), dirty:[...dirty].filter(id => !String(id).startsWith("TEST"))})); }catch(_){} }
 /* テスト用のリスト（?test=1 で開く）。この端末の画面だけで動き、データには保存しない・業者出品の一覧にも載せない */

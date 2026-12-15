@@ -148,7 +148,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-16-16";
+const APP_VERSION = "2026-12-16-17";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -520,7 +520,14 @@ function showTab(){ document.querySelectorAll("[data-tab]").forEach(b=>b.classLi
 document.querySelector(".tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if(!b) return; tab = b.dataset.tab; try{ localStorage.setItem("rekil-home-tab", tab); }catch(_){} showTab(); if(tab==="links"){ loadLinks(); loadAccounts(); } };
 let LINKS = {groups:[]}; try{ LINKS = JSON.parse(localStorage.getItem("rekil-home-links")||'{"groups":[]}'); }catch(_){}
 let ACC = []; try{ ACC = JSON.parse(localStorage.getItem("rekil-account-cache")||"[]"); }catch(_){}
-async function loadLinks(){ try{ const r = await fetch("links.json?v="+Date.now(), {cache:"no-store"}); const j = await r.json(); if(Date.now() < lHold) return; try{ if(localStorage.getItem("rekil-home-links-local")==="1" && !localStorage.getItem("rekil-gh-token") && (+(j&&j.rev)||0) <= (+(LINKS&&LINKS.rev)||0)) return; localStorage.removeItem("rekil-home-links-local"); }catch(_){} if(j && j.groups){ LINKS = j; localStorage.setItem("rekil-home-links", JSON.stringify(j)); renderLinks(); } }catch(_){} }
+/* リンク集は「ReKiL 出品データ」のシート（id __links の行）に保存して全員で共有する（鍵なし。2026-12-16 代表「鍵なしで表示していいよ」） */
+const LK_API = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", LK_ID = "__links";
+async function lkCall(body){ const r = await fetch(LK_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({...body, pass: getPass("rekil-shuppin-pass")})}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+async function loadLinks(){ if(!getPass("rekil-shuppin-pass")) return; try{ const j = await lkCall({action:"get"}); if(Date.now() < lHold) return;
+  const row = ((j.data||{}).lists||[]).find(l=>l.id===LK_ID);
+  if(!row){ /* まだ共有されていない：この端末に残っているリンクを最初の1回だけ共有に上げる */ if(LINKS.groups && LINKS.groups.length && !LINKS.shared){ saveLinks(lClone(), "共有を開始"); } return; }
+  const nx = {groups: row.groups||[], rev: +row.rev||0, shared: true}; if(JSON.stringify(nx) === JSON.stringify(LINKS)) return;
+  LINKS = nx; try{ localStorage.setItem("rekil-home-links", JSON.stringify(LINKS)); localStorage.removeItem("rekil-home-links-local"); }catch(_){} renderLinks(); }catch(_){} }
 const ACC_API = "https://script.google.com/macros/s/AKfycbxq9RSHVDsyDiHoez1KoahKkNq0VXZrAIZeRdjxSE0qxBLs86nlVV3X8Z5RpBxSd4nCpA/exec";
 async function loadAccounts(){ if(!isOwner()) return; let p = ""; try{ p = localStorage.getItem("rekil-account-pass")||""; }catch(_){} if(!p) return;
   try{ const r = await fetch(ACC_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"list", pass:p})}); const j = await r.json(); if(j.ok){ ACC = j.items||[]; localStorage.setItem("rekil-account-cache", JSON.stringify(ACC)); renderLinks(); } }catch(_){} }
@@ -573,20 +580,15 @@ const GH_PATH = "https://api.github.com/repos/Shouki1103/rekil-stock/contents/ho
 function ghToken(ask){ let t = ""; try{ t = localStorage.getItem("rekil-gh-token")||""; }catch(_){} if(t || !ask || true) return t;
   t = (prompt("リンク集を保存するためのGitHubの鍵（トークン）を貼り付けてください。最初の1回だけです（この端末に保存）")||"").trim(); if(t) try{ localStorage.setItem("rekil-gh-token", t); }catch(_){} return t; }
 async function saveLinks(before, msg){
+  LINKS.rev = Date.now(); LINKS.shared = true;
   try{ localStorage.setItem("rekil-home-links", JSON.stringify(LINKS)); }catch(_){}
-  lHold = Date.now() + 5*60e3; renderLinks();
+  lHold = Date.now() + 60e3; renderLinks();
   const fail = why => { LINKS = before; try{ localStorage.setItem("rekil-home-links", JSON.stringify(LINKS)); }catch(_){} lHold = 0; renderLinks(); alert(why + "元に戻しました。"); };
-  const t = ghToken(true); if(!t){ try{ localStorage.setItem("rekil-home-links-local","1"); }catch(_){} toast("この端末に保存しました"); return; }
-  const H = {Authorization:"Bearer "+t, Accept:"application/vnd.github+json"};
-  try{
-    const g = await fetch(GH_PATH+"?ref=main&t="+Date.now(), {headers:H, cache:"no-store"});
-    if(g.status===401 || g.status===403){ try{ localStorage.removeItem("rekil-gh-token"); }catch(_){} fail("保存の鍵が使えませんでした（期限切れなど）。"); return; }
-    const cur = await g.json();
-    const txt = JSON.stringify(LINKS, null, 1) + "\n";
-    const body = {message:"リンク集：" + msg, content: btoa(unescape(encodeURIComponent(txt))), sha: cur.sha, branch:"main"};
-    const r = await fetch(GH_PATH, {method:"PUT", headers:{...H, "Content-Type":"application/json"}, body: JSON.stringify(body)});
-    if(!r.ok){ fail("保存できませんでした（" + r.status + "）。"); return; }
-  }catch(_){ fail("通信できず保存できませんでした。"); }
+  if(!getPass("rekil-shuppin-pass")){ fail("社内の暗証番号が入っていないため保存できませんでした。"); return; }
+  const list = {id: LK_ID, auction: "cfg", status: "cfg", groups: LINKS.groups, rev: LINKS.rev, items: []};
+  /* 混み合いで失敗したら少し待って最大3回（暗証番号・電波なしはすぐ止める） */
+  for(let k = 0; k < 3; k++){ try{ await lkCall({action:"save", list}); lHold = Date.now() + 5e3; return; }
+    catch(e){ if(/passcode/.test(e.message)){ fail("暗証番号が違うため保存できませんでした。"); return; } if(k === 2 || e instanceof TypeError){ fail("通信できず保存できませんでした。"); return; } await new Promise(r=>setTimeout(r, 1200*(k+1))); } }
 }
 const lFind = k => { const [gi,li] = k.split("-").map(Number); return LINKS.groups[gi] && LINKS.groups[gi].links[li]; };
 const lClone = () => JSON.parse(JSON.stringify(LINKS));
