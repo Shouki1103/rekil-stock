@@ -67,6 +67,11 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-
 #fsheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px}#fsheet[hidden]{display:none}#fsheet .box{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(360px,100%)}#fsheet h4{margin:0 0 12px;font-size:15px}
 .tk .who{color:var(--muted);font-size:11px;margin-left:6px}
 #kpis.shut a.kx{display:none}
+.kpbar{grid-column:1/-1;display:flex;align-items:center;gap:10px;width:100%;font:inherit;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;color:var(--fg);cursor:pointer}
+.kpbar .ic{font-size:18px}.kpbar .tt{flex:1;min-width:0}.kpbar .tt b{display:block;font-size:14px}.kpbar .tt small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpbar .op{font-size:12px;color:var(--accent);white-space:nowrap}
+.kpis a.km{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}.kpis a.km b{font-size:16px}
+#sync .hol{color:var(--danger)}
+@media (max-width:499px){#sync{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;font-size:11px}#sync .tm{font-size:11px}}
 details.lg summary .gctl{display:flex;gap:4px;margin-left:auto;margin-right:8px}details.lg summary .gctl button{font:inherit;font-size:12px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer}details.lg summary h2 small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.kpis a{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-decoration:none;color:var(--fg)}.kpis span{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap}.kpis b{display:block;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.kpis b.neg{color:var(--danger)}
 .qbox{display:flex;gap:6px;margin-bottom:6px}.qbox input{flex:1;font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 12px}
@@ -134,7 +139,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-16-2";
+const APP_VERSION = "2026-12-16-3";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -521,9 +526,9 @@ function renderLinks(){
     let p = ""; try{ p = localStorage.getItem("rekil-account-pass")||""; }catch(_){}
     const by = {}; ACC.filter(i=>hit([i.cat,i.name,i.member,i.person,i.memo].join(" "))).forEach(i=>{ (by[i.cat||"その他"] = by[i.cat||"その他"]||[]).push(i); });
     h += `<h3>アカウント一覧（代表専用） <a href="../account/" style="color:var(--accent);font-weight:400">編集はこちら ›</a></h3>` + (!p ? `<section class="todo"><button type="button" class="sync" id="accPass" style="border:1px solid var(--line);border-radius:8px;padding:6px 10px">アカウント一覧の暗証番号を入れる</button></section>` :
-      Object.keys(by).map(c=>`<section class="todo"><h2>${esc(c)}</h2>${by[c].map(i=> lEdit
+      Object.keys(by).map(c=>`<details class="todo lg" data-gname="${esc("acc:"+c)}"${(q || lEdit || lOpenG.has("acc:"+c)) ? " open" : ""}><summary><h2>${esc(c)}<small>${by[c].length}件</small></h2></summary>${by[c].map(i=> lEdit
       ? `<label class="lk"><input type="checkbox" data-lsel="a:${esc(i.id)}" ${lSel.has("a:"+i.id)?"checked":""}><span class="t"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</span><button type="button" class="ed" data-led="a:${esc(i.id)}">直す</button><span class="lock">代表だけ</span></label>`
-      : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(i.url||"../account/")}" target="_blank" rel="noopener"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</a>${i.member?`<button class="cp" type="button" data-cpv="${esc(i.member)}">番号コピー</button>`:""}</div>`).join("")}</section>`).join("") || '<p class="hint">見つかりませんでした</p>');
+      : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(i.url||"../account/")}" target="_blank" rel="noopener"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</a>${i.member?`<button class="cp" type="button" data-cpv="${esc(i.member)}">番号コピー</button>`:""}</div>`).join("")}</details>`).join("") || '<p class="hint">見つかりませんでした</p>');
   }
   const nHid = lEdit ? 0 : LINKS.groups.reduce((t,g)=>t+g.links.filter(l=>l.hidden && (own || !l.owner)).length,0);
   if(nHid && own) h += `<p class="hint">非表示のリンク ${nHid}件（「選んで編集」で表示に戻せます）</p>`;
@@ -626,7 +631,7 @@ async function loadRenraku(){ const p = getPass("rekil-renraku-pass"); if(!p) re
 const ZK_API = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ/exec";
 /* 期間の選択：年月の帯をタップ → 月／年／決算期と ‹ › で切り替え（2026-12-11 代表）。第N期＝(2024+N)年4月〜翌3月 */
 const KP = { mode:"m", ym:"", yy:0, fy:0, open:false };
-/* 売上などの数字は、ふだんは1段目（売上・粗利・利益率）だけ。「全部見る」で開く（2026-12-16 代表） */
+/* 売上などの数字は、ふだんは全部しまって帯だけ。タップで全部開く（2026-12-16 代表） */
 let kpAll = false; try{ kpAll = localStorage.getItem("rekil-home-kpall")==="1"; }catch(_){}
 const kAddM = (m, d) => { const [y,mm] = m.split("-").map(Number); return new Date(Date.UTC(y, mm-1+d, 1)).toISOString().slice(0,7); };
 const kFyOf = m => (+m.slice(5,7) >= 4 ? +m.slice(0,4) : +m.slice(0,4)-1) - 2024;
@@ -705,9 +710,11 @@ function renderKpi(){
   $("#kpis").insertAdjacentHTML("afterbegin", `<div style="grid-column:1/-1;text-align:center;padding:2px 0 0"><button type="button" id="kpPill" style="font:inherit;display:inline-block;font-size:15px;font-weight:800;color:#14181d;background:var(--accent);border:0;border-radius:14px;padding:3px 16px;letter-spacing:.04em;cursor:pointer">${esc(ML)} ▾</button>${KP.open ? `<div style="display:flex;gap:6px;justify-content:center;margin:8px 0 2px">${[["m","月"],["y","年"],["fy","決算期"]].map(([k,t])=>`<button type="button" data-kpm="${k}" style="font:inherit;font-size:13px;min-height:32px;min-width:64px;border-radius:16px;border:1px solid var(--line);background:${KP.mode===k?"var(--fg)":"transparent"};color:${KP.mode===k?"#14181d":"var(--muted)"};font-weight:700">${t}</button>`).join("")}</div><div style="display:flex;gap:8px;justify-content:center;align-items:center"><button type="button" data-kps="-1" style="font:inherit;font-size:18px;min-width:44px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)">‹</button><button type="button" data-kps="0" style="font:inherit;font-size:12px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 10px">今月に戻す</button><button type="button" data-kps="1" style="font:inherit;font-size:18px;min-width:44px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)">›</button></div>` : ""}</div>`);
   const at = c.at ? new Date(c.at) : null;
   $("#kpis").insertAdjacentHTML("beforeend", `<div style="grid-column:1/-1;font-size:11px;color:var(--muted);text-align:right">${at ? `在庫/売上管理シートの ${at.getMonth()+1}/${at.getDate()} ${at.getHours()}:${String(at.getMinutes()).padStart(2,"0")} 時点の数字` : "前回読み込んだ数字"}（↻で更新）</div>`);
-  [...document.querySelectorAll("#kpis > a")].forEach((a,i)=>{ if(i>=3) a.classList.add("kx"); });
-  $("#kpis").classList.toggle("shut", !kpAll);
-  $("#kpis").insertAdjacentHTML("beforeend", `<button type="button" id="kpMore" style="grid-column:1/-1;font:inherit;font-size:13px;color:var(--accent);background:none;border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer">${kpAll ? "しまう ▴" : "全部見る ▾"}</button>`);
+  [...document.querySelectorAll("#kpis > a")].forEach((a,i)=>{ if(i<3) a.classList.add("km"); });
+  $("#kpis").classList.remove("shut");
+  $("#kpis").insertAdjacentHTML("beforeend", `<button type="button" id="kpMore" style="grid-column:1/-1;font:inherit;font-size:13px;color:var(--accent);background:none;border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer">しまう ▴</button>`);
+  /* ふだんは全部しまって、帯だけ出す（売上も隠す。2026-12-16 代表「売上の箇所も見えなくして」） */
+  if(!kpAll) $("#kpis").innerHTML = `<button type="button" class="kpbar" id="kpMore"><span class="ic">📊</span><span class="tt"><b>${esc(ML)}の数字</b><small>売上・粗利・仕入・在庫${isOwner() ? "・経費・利益" : ""}</small></span><span class="op">開く ▾</span></button>`;
   $("#kpis").hidden = false;
 }
 /* 滞留在庫：タップで仕入年ごとの点数と明細（2026-12-11 代表） */
@@ -771,14 +778,43 @@ document.addEventListener("click", e=>{
 async function loadKpi(){ const p = getPass("rekil-zaiko-pass"); if(!p) return; try{ const r = await fetch(ZK_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"list", pass:p})}); const j = await r.json(); if(j.ok){ localStorage.setItem("rekil-zaiko-cache", JSON.stringify({at:j.at, result:j.result})); renderKpi(); } }catch(_){} }
 /* アプリの更新履歴（最新1件をホームに表示） */
 async function loadNews(){ try{ const r = await fetch("../koushin/changelog.json?v="+Date.now(), {cache:"no-store"}); const j = await r.json(); const x = (j.items||[])[0]; if(x){ $("#news").innerHTML = `<b>更新 ${esc(x.date.slice(5).replace("-","/"))}</b>${esc(x.title)}`; $("#news").hidden = false; } }catch(_){} }
+/* 右上の時計：年月日・曜日・時刻。土日祝は赤（2026-12-16 代表）。スマホは短く */
+let syncBusy = false;
+function jpHoliday(y, m, d){
+  const wd = (Y,M,D) => new Date(Y, M-1, D).getDay();
+  const nth = (n, Y, M) => { const f = wd(Y,M,1); return 1 + ((8 - f) % 7) + (n-1)*7; };  /* 第n月曜 */
+  const base = (Y, M, D) => {
+    const fx = {"1-1":1,"2-11":1,"2-23":1,"4-29":1,"5-3":1,"5-4":1,"5-5":1,"8-11":1,"11-3":1,"11-23":1};
+    if(fx[M+"-"+D]) return true;
+    if((M===1 && D===nth(2,Y,1)) || (M===7 && D===nth(3,Y,7)) || (M===9 && D===nth(3,Y,9)) || (M===10 && D===nth(2,Y,10))) return true;
+    if(M===3 && D===Math.floor(20.8431 + 0.242194*(Y-1980) - Math.floor((Y-1980)/4))) return true;
+    if(M===9 && D===Math.floor(23.2488 + 0.242194*(Y-1980) - Math.floor((Y-1980)/4))) return true;
+    return false; };
+  if(base(y, m, d)) return true;
+  const dt = new Date(y, m-1, d), sh = k => { const t = new Date(y, m-1, d+k); return [t.getFullYear(), t.getMonth()+1, t.getDate()]; };
+  /* 振替休日：直前の連続した祝日の中に日曜があれば */
+  for(let k=-1; k>=-7; k--){ const [Y,M,D] = sh(k); if(!base(Y,M,D)) break; if(new Date(Y,M-1,D).getDay()===0) return true; }
+  /* 国民の休日：前後が祝日 */
+  if(dt.getDay()!==0){ const [a1,a2,a3] = sh(-1), [b1,b2,b3] = sh(1); if(base(a1,a2,a3) && base(b1,b2,b3)) return true; }
+  return false;
+}
+function homeClock(){
+  if(syncBusy) return;
+  const j = new Date(Date.now()+9*3600e3), y = j.getUTCFullYear(), m = j.getUTCMonth()+1, d = j.getUTCDate(), w = j.getUTCDay();
+  const red = w===0 || w===6 || jpHoliday(y, m, d), W = "日月火水木金土"[w], t = `${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2,"0")}`;
+  const ds = innerWidth >= 700 ? `${y}年${m}月${d}日(${W})` : `${String(y).slice(2)}/${m}/${d}(${W})`;
+  $("#sync").innerHTML = `<span class="${red ? "hol" : ""}">${ds}</span><span class="tm"> ${t} ↻</span>`;
+}
+setInterval(homeClock, 20000); addEventListener("resize", homeClock);
 async function refresh(){
+  syncBusy = true;
   $("#sync").textContent = "確認中…";
   failed.length = 0;
   await Promise.all(Object.entries(SRC).map(async ([k,f])=>{
     try{ const r = await f(); badges[k] = r.n || 0; items[k] = r.items; }catch(e){ failed.push(SRC_NAME[k] + (e.message==="nopass"||e.message==="passcode" ? "（暗証番号）" : "（通信）")); }
   }));
   try{ localStorage.setItem("rekil-home-badges", JSON.stringify(badges)); localStorage.setItem("rekil-home-items", JSON.stringify(items)); }catch(_){}
-  const d = new Date(); $("#sync").textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")} ↻`;
+  syncBusy = false; homeClock();
   render();
 }
 try{ Object.assign(items, JSON.parse(localStorage.getItem("rekil-home-items")||"{}")); }catch(_){}
