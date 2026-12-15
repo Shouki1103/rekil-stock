@@ -147,7 +147,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-16-14";
+const APP_VERSION = "2026-12-16-15";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -527,9 +527,9 @@ const KIND = {app:"アプリ", claude:"Claude", sheet:"シート"};
 function renderLinks(){
   const q = ($("#lq").value||"").trim().toLowerCase(), hit = s => !q || s.toLowerCase().includes(q);
   const own = isOwner(); if(!own) lEdit = false; renderLbar();
-  let h = LINKS.groups.map((g,gi)=>{ const ls = g.links.map((l,li)=>[l,gi+"-"+li]).filter(([l])=>(own || !l.owner) && (lEdit || !l.hidden) && hit(l.name+" "+(l.desc||""))); return ls.length ? `<details class="todo lg" data-gname="${esc(g.name)}"${(q || lEdit || lOpenG.has(g.name)) ? " open" : ""}><summary><h2>${esc(g.name)}<small>${ls.length}件</small></h2>${lEdit ? `<span class="gctl"><button type="button" data-gup="${gi}">↑</button><button type="button" data-gdn="${gi}">↓</button><button type="button" data-gren="${gi}">名前変更</button></span>` : ""}</summary>${ls.map(([l,k])=> lEdit
-      ? `<label class="lk"><input type="checkbox" data-lsel="${k}" ${lSel.has(k)?"checked":""}><span class="t"><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</span><button type="button" class="ed" data-led="${k}">直す</button>${l.hidden?'<span class="lock">非表示</span>':""}<button type="button" class="vis${l.owner?" own":""}" data-lvis="${k}">${l.owner?"代表だけ":"全員"}</button></label>`
-      : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(l.url)}"${/^https?:/.test(l.url)?' target="_blank" rel="noopener"':''}><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</a>${l.owner?'<span class="lock">代表だけ</span>':""}${KIND[l.kind]?`<em class="${esc(l.kind)}">${KIND[l.kind]}</em>`:""}${own?`<button type="button" class="ldx lrn" data-lrn="${k}" aria-label="名前を変える">✎</button><button type="button" class="ldx" data-ldx="${k}" aria-label="削除">×</button>`:""}</div>`).join("")}</details>` : ""; }).join("");
+  let h = LINKS.groups.map((g,gi)=>{ const ls = g.links.map((l,li)=>[l,gi+"-"+li]).filter(([l])=>/* リンク集は全員に見せる（2026-12-16 代表） */ true && (lEdit || !l.hidden) && hit(l.name+" "+(l.desc||""))); return ls.length ? `<details class="todo lg" data-gname="${esc(g.name)}"${(q || lEdit || lOpenG.has(g.name)) ? " open" : ""}><summary><h2>${esc(g.name)}<small>${ls.length}件</small></h2>${lEdit ? `<span class="gctl"><button type="button" data-gup="${gi}">↑</button><button type="button" data-gdn="${gi}">↓</button><button type="button" data-gren="${gi}">名前変更</button></span>` : ""}</summary>${ls.map(([l,k])=> lEdit
+      ? `<label class="lk"><input type="checkbox" data-lsel="${k}" ${lSel.has(k)?"checked":""}><span class="t"><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</span><button type="button" class="ed" data-led="${k}">直す</button>${l.hidden?'<span class="lock">非表示</span>':""}</label>`
+      : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(l.url)}"${/^https?:/.test(l.url)?' target="_blank" rel="noopener"':''}><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</a>${KIND[l.kind]?`<em class="${esc(l.kind)}">${KIND[l.kind]}</em>`:""}${own?`<button type="button" class="ldx lrn" data-lrn="${k}" aria-label="名前を変える">✎</button><button type="button" class="ldx" data-ldx="${k}" aria-label="削除">×</button>`:""}</div>`).join("")}</details>` : ""; }).join("");
   if(isOwner()){
     let p = ""; try{ p = localStorage.getItem("rekil-account-pass")||""; }catch(_){}
     const by = {}; ACC.filter(i=>hit([i.cat,i.name,i.member,i.person,i.memo].join(" "))).forEach(i=>{ (by[i.cat||"その他"] = by[i.cat||"その他"]||[]).push(i); });
@@ -538,7 +538,7 @@ function renderLinks(){
       ? `<label class="lk"><input type="checkbox" data-lsel="a:${esc(i.id)}" ${lSel.has("a:"+i.id)?"checked":""}><span class="t"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</span><button type="button" class="ed" data-led="a:${esc(i.id)}">直す</button><span class="lock">代表だけ</span></label>`
       : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(i.url||"../account/")}" target="_blank" rel="noopener"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</a>${i.member?`<button class="cp" type="button" data-cpv="${esc(i.member)}">番号コピー</button>`:""}<button type="button" class="ldx lrn" data-lrn="a:${esc(i.id)}" aria-label="名前を変える">✎</button><button type="button" class="ldx" data-ldx="a:${esc(i.id)}" aria-label="削除">×</button></div>`).join("")}</details>`).join("") || '<p class="hint">見つかりませんでした</p>');
   }
-  const nHid = lEdit ? 0 : LINKS.groups.reduce((t,g)=>t+g.links.filter(l=>l.hidden && (own || !l.owner)).length,0);
+  const nHid = lEdit ? 0 : LINKS.groups.reduce((t,g)=>t+g.links.filter(l=>l.hidden).length,0);
   if(nHid && own) h += `<p class="hint">非表示のリンク ${nHid}件（「選んで編集」で表示に戻せます）</p>`;
   if(own && TRASH.length && !q) h += `<details class="todo lg trash"><summary><h2>🗑 削除したリンク<small>${TRASH.length}件</small></h2></summary>${TRASH.map((x,i)=>`<div class="lk"><span class="t"><b>${esc(x.item.name)}</b><small>${esc(x.t==="a"?"アカウント一覧・"+(x.item.cat||""):"リンク集・"+(x.g||""))}／${new Date(x.at).getMonth()+1}/${new Date(x.at).getDate()} 削除</small></span><button type="button" class="cp" data-trs="${i}">戻す</button></div>`).join("")}</details>`;
   $("#links").innerHTML = h || (q ? '<p class="hint">見つかりませんでした</p>' : '<p class="hint">リンクはまだありません。上の「＋ リンクを追加」から追加できます。</p>');
@@ -566,7 +566,7 @@ document.addEventListener("click", e=>{ const b = e.target.closest("[data-gup],[
 }, true);
 function renderLbar(){ const b = $("#lbar"); if(!isOwner()){ b.hidden = true; return; } b.hidden = false;
   b.innerHTML = !lEdit ? `<span class="n"></span><button type="button" id="lAddNew">＋ リンクを追加</button><button type="button" id="lEditOn">選んで編集</button>`
-    : `<span class="n">${lSel.size}件 選択中</span><button type="button" id="lAll">${lSel.size?"選択を外す":"全部選ぶ"}</button><button type="button" id="lHide">非表示にする</button><button type="button" id="lShow">表示に戻す</button><button type="button" id="lOwn">代表だけにする</button><button type="button" id="lPub">全員に見せる</button><button type="button" class="del" id="lDel">削除</button><button type="button" id="lEditOff">完了</button>`; }
+    : `<span class="n">${lSel.size}件 選択中</span><button type="button" id="lAll">${lSel.size?"選択を外す":"全部選ぶ"}</button><button type="button" id="lHide">非表示にする</button><button type="button" id="lShow">表示に戻す</button><button type="button" class="del" id="lDel">削除</button><button type="button" id="lEditOff">完了</button>`; }
 const GH_PATH = "https://api.github.com/repos/Shouki1103/rekil-stock/contents/home/links.json";
 /* 保存のときにGitHubの鍵を聞かない（2026-12-16 代表「暗証番号入力は一旦無しで」）。鍵がある端末だけ全端末に共有、ない端末はこの端末に保存 */
 function ghToken(ask){ let t = ""; try{ t = localStorage.getItem("rekil-gh-token")||""; }catch(_){} if(t || !ask || true) return t;
