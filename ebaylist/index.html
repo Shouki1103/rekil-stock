@@ -56,6 +56,14 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .it .ti{font-size:11.5px;line-height:1.35;margin:0;color:var(--fg);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .it dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin:auto 0 0;text-align:center}.it dt{font-size:9.5px;white-space:nowrap;letter-spacing:-.5px;color:var(--muted)}.it dd{margin:0;font-weight:700;font-size:12px}.it dd.kt{color:var(--accent,#4ea1ff)}
 .upd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 8px}
+/* 売れた商品の数字：スマホは2列（売上・平均単価を大きく、円は下に）。2026-12-16 代表「見にくい」 */
+.sk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:6px}
+.sk>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-width:0}
+.sk span{display:block;font-size:11px;color:var(--muted)}
+.sk b{display:block;font-size:17px;color:var(--fg);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+.sk .m b{font-size:20px}.sk i{display:block;font-style:normal;font-size:12.5px;font-weight:700;color:var(--accent);white-space:nowrap}
+.sk>div:not(.m){display:flex;align-items:baseline;justify-content:space-between;gap:6px}.sk>div:not(.m) b{font-size:17px}
+@media (min-width:700px){.sk{grid-template-columns:2fr 2fr 1fr 1fr}.sk>div:not(.m){display:block}}
 .kpi.s4{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi.s4>div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 4px;color:var(--muted);font-size:11px;text-align:center}.kpi.s4 b{display:block;font-size:18px;color:var(--fg)}
 .brow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 8px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 12px;margin-bottom:6px;cursor:pointer;color:var(--fg);font:inherit;width:100%;text-align:left}
 .brow b{font-size:15px}.brow .n{font-size:18px;font-weight:800;color:var(--accent);text-align:right}.brow small{color:var(--muted);font-size:12px;grid-column:1/-1}
@@ -63,7 +71,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .dh{display:flex;align-items:center;gap:10px;margin-bottom:8px}.dh b{font-size:16px}
 .gbar{flex:0 0 auto;padding:8px max(14px,calc((100% - 640px)/2)) 0}.gbar select{font-weight:700}
 .kpi.s4 b{font-size:16px}
-.kpi.s4 .yen{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--fg);margin-top:2px;white-space:nowrap}.fx{font-size:11px;color:var(--muted);text-align:right;margin:-4px 0 8px}
+.kpi.s4 .yen{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--fg);margin-top:2px;white-space:nowrap}.yn{display:block;font-size:11px;font-weight:600;color:var(--muted);line-height:1.3;margin-top:1px}.fx{font-size:11px;color:var(--muted);text-align:right;margin:-4px 0 8px}
 </style>
 </head>
 <body>
@@ -81,7 +89,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </div>
 <div data-view="sold" hidden>
 <div class="upd"><span class="muted" id="supd">読み込み中…</span><span class="muted" id="scnt"></span></div>
-<div class="kpi s4" id="skpi"><div><b id="sN">-</b>売れた数</div><div><b id="sT">-</b>売上合計<i class="yen" id="sTy"></i></div><div><b id="sA">-</b>平均単価<i class="yen" id="sAy"></i></div><div><b id="sK">-</b>平均回転</div></div>
+<div class="sk" id="skpi"><div class="m"><span>売上合計</span><b id="sT">-</b><i id="sTy"></i></div><div class="m"><span>平均単価</span><b id="sA">-</b><i id="sAy"></i></div><div><span>売れた数</span><b id="sN">-</b></div><div><span>平均回転</span><b id="sK">-</b></div></div>
 <div class="fx" id="sfx"></div>
 <div class="bar"><select id="sper"><option value="">全期間</option><option value="30">直近30日</option><option value="90">直近90日</option><option value="m">今月</option><option value="pm">先月</option></select><select id="ssrt"><option value="n">売れた数が多い順</option><option value="t">売上が多い順</option><option value="a">平均単価が高い順</option><option value="k">回転が早い順</option><option value="ks">回転が遅い順</option></select><select id="smode"><option value="i">商品ごと（全部）</option><option value="b">ブランド別</option></select></div>
 <div id="blist"></div>
@@ -90,7 +98,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </div>
 </main>
 <script>
-const APP_VERSION = "2026-12-14-8";
+const APP_VERSION = "2026-12-16-1";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -121,6 +129,12 @@ const diffD = (a,b) => Math.round((new Date(b+"T00:00:00Z") - new Date(a+"T00:00
 const usd=n=>"$"+Math.round(n).toLocaleString("en-US");
 /* 円換算：その日のドル円（端末に1日保存。取れなければ前回の値、無ければ150円） */
 let FX=ls.get("ebaylist-fx",null); const fxRate=()=>FX&&FX.r||150;
+/* 売れた日のレート（2026-12-16 代表「売れた価格の円換算も、その日のレートで」）。日ごとのドル円を1日1回まとめて取り、端末に保存 */
+let FXD=ls.get("ebaylist-fxd",null);
+function rateOn(d){ const m=FXD&&FXD.m; if(!m||!d) return fxRate(); let best=null; for(const k in m){ if(k<=d && (!best||k>best)) best=k; } return best ? m[best] : fxRate(); }
+const yenOf=r=>Math.round((+r.p||0)*rateOn(r.s));
+function loadFxDaily(){ if(FXD&&FXD.d===today()) return; const from=new Date(Date.now()-400*864e5).toISOString().slice(0,10);
+  fetch("https://api.frankfurter.dev/v1/"+from+"..?base=USD&symbols=JPY").then(r=>r.json()).then(j=>{ const m={}; Object.entries(j&&j.rates||{}).forEach(([d,o])=>{ if(o&&o.JPY>50&&o.JPY<500) m[d]=+o.JPY; }); if(Object.keys(m).length){ FXD={d:today(), m}; ls.set("ebaylist-fxd",FXD); sdraw(); if(!$("#sdet").hidden) sdet(); } }).catch(()=>{}); }
 const jpy=n=>{ const y=n*fxRate(); return y>=1e6 ? "約"+Math.round(y/1e4).toLocaleString("ja-JP")+"万円" : "約"+(Math.round(y/1000)*1000).toLocaleString("ja-JP")+"円"; };
 function loadFx(){ if(FX&&FX.d===today()) return; const ok=(r,at)=>{ if(r>50&&r<500){ FX={r:+r, d:today(), at}; ls.set("ebaylist-fx",FX); sdraw(); return true; } };
   fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=JPY").then(r=>r.json()).then(j=>{ if(!ok(j&&j.rates&&j.rates.JPY, j.date)) throw 0; })
@@ -165,7 +179,7 @@ function speriod(r,key){ const v=$("#sper").value, s=r[key||"s"]; if(!v) return 
   return dayN(s) < +v; }
 const kav=L=>{ const x=L.filter(k=>k.buy&&k.sold>=k.buy).map(k=>diffD(k.buy,k.sold)); return x.length?Math.round(x.reduce((a,b)=>a+b,0)/x.length):null; };
 function sdraw(){ if(!SR.length) return; const B=$("#gb").value, L=SR.filter(r=>speriod(r)&&(!B||r.b===B)), KL=KR.filter(k=>speriod(k,"sold")&&(!B||k.b===B)), tot=L.reduce((s,r)=>s+(+r.p||0),0), pc=L.filter(r=>r.p>0).length, ka=kav(KL);
-  $("#sN").textContent=L.length+"点"; $("#sT").textContent=usd(tot); $("#sA").textContent=pc?usd(tot/pc):"-"; $("#sTy").textContent=jpy(tot); $("#sAy").textContent=pc?jpy(tot/pc):""; $("#sfx").textContent="円は 1ドル="+fxRate().toFixed(1)+"円で換算"+(FX&&FX.at?"（"+FX.at+"の為替）":"（目安）"); $("#sK").textContent=ka==null?"-":ka+"日";
+  $("#sN").textContent=L.length+"点"; $("#sT").textContent=usd(tot); $("#sA").textContent=pc?usd(tot/pc):"-"; const ty=L.reduce((s,r)=>s+(r.p>0?yenOf(r):0),0); const yk=v=>v>=1e6?"約"+Math.round(v/1e4).toLocaleString("ja-JP")+"万円":"約"+yen(v); $("#sTy").textContent=yk(ty); $("#sAy").textContent=pc?yk(ty/pc):""; $("#sfx").textContent=FXD&&FXD.m?"円は売れた日のドル円（ECBの基準レート）で換算":"円は 1ドル="+fxRate().toFixed(1)+"円で換算（目安）"; $("#sK").textContent=ka==null?"-":ka+"日";
   $("#ssrt").hidden=!!B||$("#smode").value==="i"; if(B||$("#smode").value==="i"){ $("#blist").hidden=true; $("#sdet").hidden=false; sdet(); return; }
   $("#blist").hidden=false; $("#sdet").hidden=true;
   const act={}; R.forEach(r=>act[r.b]=(act[r.b]||0)+1);
@@ -178,7 +192,7 @@ const kv=r=>r.k==null?1e9:r.k;
 const SS={new:(a,b)=>b.s.localeCompare(a.s), old:(a,b)=>a.s.localeCompare(b.s), pd:(a,b)=>b.p-a.p, pa:(a,b)=>a.p-b.p, kf:(a,b)=>kv(a)-kv(b), ks:(a,b)=>(b.k==null?-1:b.k)-(a.k==null?-1:a.k)};
 function sdet(){ const B=$("#gb").value, q=$("#sq").value.trim().toLowerCase(), L=SR.filter(r=>(!B||r.b===B)&&speriod(r)&&(!q||(r.t+" "+r.id).toLowerCase().includes(q))).sort(SS[$("#sisrt").value]);
   $("#sback").hidden=!B; const kn=L.filter(r=>r.k!=null).length; $("#sbn").textContent=(B||"全ブランド")+"（"+L.length+"点・回転日数あり"+kn+"点）";
-  $("#sg").innerHTML=L.length?L.map(r=>`<a class="it" data-id="${esc(r.id)}" href="https://www.ebay.com/itm/${esc(r.id)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(IMG(r.img))}" alt=""><div class="b"><div class="h"><span class="id">${esc(r.id)}</span>${/返金|返品/.test(r.st)?`<span class="tag a">${esc(r.st)}</span>`:""}</div><p class="ti">${esc(r.t)}</p><dl style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>売れた価格</dt><dd>${r.p>0?"$"+esc(r.p.toLocaleString("en-US")):"-"}</dd></div><div><dt>売れた日</dt><dd>${esc(r.s.slice(5).replace("-","/"))}</dd></div><div><dt>仕入日</dt><dd>${r.buy?esc(r.buy.slice(2).replace(/-/g,"/")):"-"}</dd></div><div><dt>回転日数</dt><dd class="kt">${r.k!=null?r.k+"日":r.km?"仕入日なし":"未入力"}</dd></div></dl></div></a>`).join(""):'<div class="empty" style="grid-column:1/-1">該当なし</div>'; }
+  $("#sg").innerHTML=L.length?L.map(r=>`<a class="it" data-id="${esc(r.id)}" href="https://www.ebay.com/itm/${esc(r.id)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(IMG(r.img))}" alt=""><div class="b"><div class="h"><span class="id">${esc(r.id)}</span>${/返金|返品/.test(r.st)?`<span class="tag a">${esc(r.st)}</span>`:""}</div><p class="ti">${esc(r.t)}</p><dl style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><dt>売れた価格</dt><dd>${r.p>0?"$"+esc(r.p.toLocaleString("en-US"))+`<small class="yn">${yen(yenOf(r))}<br>1$=${rateOn(r.s).toFixed(2)}円</small>`:"-"}</dd></div><div><dt>売れた日</dt><dd>${esc(r.s.slice(5).replace("-","/"))}</dd></div><div><dt>仕入日</dt><dd>${r.buy?esc(r.buy.slice(2).replace(/-/g,"/")):"-"}</dd></div><div><dt>回転日数</dt><dd class="kt">${r.k!=null?r.k+"日":r.km?"仕入日なし":"未入力"}</dd></div></dl></div></a>`).join(""):'<div class="empty" style="grid-column:1/-1">該当なし</div>'; }
 $("#blist").addEventListener("click",e=>{ const b=e.target.closest(".brow"); if(!b) return; $("#gb").value=b.dataset.b; $("#sq").value=""; onBrand(); $("main").scrollTop=0; });
 $("#sback").addEventListener("click",()=>{ $("#gb").value=""; $("#smode").value="b"; ls.set("ebaylist-smode","b"); onBrand(); });
 function onBrand(){ draw(); sdraw(); }
@@ -192,7 +206,7 @@ tabs("ebaylist-tab","act",v=>{ $("#cp").hidden = v!=="act"; if(v==="sold") loadS
 $("#srt").value = ls.get("ebaylist-srt","bad");
 if(D) load(D);
 getJSON("data.json").then(d=>{ if(!D || d.updated!==D.updated){ ls.set(KEY,d); load(d); } }).catch(()=>{ if(!D) $("#upd").textContent="読み込めませんでした（電波を確認して開き直してください）"; });
-setTimeout(()=>{ loadSold(); loadFx(); }, 800); /* ブランドの選択肢に売れた数を出すため、少し後で裏で読み込む */
+setTimeout(()=>{ loadSold(); loadFx(); loadFxDaily(); }, 800); /* ブランドの選択肢に売れた数を出すため、少し後で裏で読み込む */
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
 <script src="../lib/voice.js"></script>
