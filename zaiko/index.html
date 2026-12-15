@@ -136,13 +136,46 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（未設定なら空） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ/exec";
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-15-search";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen = v => v==null || v==="" ? "—" : "¥" + Math.round(v).toLocaleString("ja-JP");
-const norm = s => String(s ?? "").normalize("NFKC").toLowerCase().replace(/\s+/g,"");
-const SYN = [["ヴィトン","ルイヴィトン","louisvuitton","vuitton"],["シャネル","chanel"],["グッチ","gucci"],["エルメス","hermes","hermès"],["プラダ","prada"],["フェンディ","fendi"],["ディオール","dior"],["セリーヌ","celine","céline"],["バーバリー","burberry"],["ロエベ","loewe"],["ボッテガ","bottega"],["サンローラン","saintlaurent","ysl"],["コーチ","coach"],["ミュウミュウ","miumiu"],["バレンシアガ","balenciaga"],["ゴヤール","goyard"],["カルティエ","cartier"],["ロレックス","rolex"],["モンクレール","moncler"],["マックスマーラ","maxmara"],["ジバンシィ","ジバンシー","givenchy"],["ヴァレンティノ","バレンティノ","valentino"],["フェラガモ","ferragamo"],["トッズ","tod's","tods"],["クロエ","chloe","chloé"],["ルブタン","louboutin"],["ジミーチュウ","jimmychoo"],["マルジェラ","margiela"],["アクネ","acne"],["サカイ","sacai"],["コムデギャルソン","ギャルソン","commedesgarcons","garcons"]].map(g=>g.map(norm));
+/* 検索用のそろえ方：全角半角・大文字小文字・ひらがな→カタカナ・空白や「・-.」などの記号を無視 */
+const norm = s => String(s ?? "").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0)+0x60)).replace(/[\s・･.\-'’"&,、。/／_()（）【】\[\]]+/g,"");
+/* 同じ意味の言葉（ブランド・ライン・種類・色）。どれで検索しても同じ商品がヒットする */
+const SYN = [
+ ["ルイヴィトン","ヴィトン","ルイビトン","ビトン","louisvuitton","vuitton","louis"],["シャネル","chanel"],["グッチ","gucci"],["エルメス","hermes","hermès"],["プラダ","prada"],["フェンディ","fendi"],["クリスチャンディオール","ディオール","christiandior","dior"],["セリーヌ","celine","céline"],["バーバリー","burberry"],["ロエベ","loewe"],["ボッテガヴェネタ","ボッテガ","bottegaveneta","bottega"],["イヴサンローラン","サンローラン","yvessaintlaurent","saintlaurent","ysl"],["コーチ","coach"],["ミュウミュウ","miumiu"],["バレンシアガ","balenciaga"],["ゴヤール","goyard"],["カルティエ","cartier"],["ロレックス","rolex"],["オメガ","omega"],["タグホイヤー","tagheuer"],["ティファニー","tiffany"],["ブルガリ","bvlgari","bulgari"],["モンクレール","moncler"],["マックスマーラ","maxmara"],["ジバンシィ","ジバンシー","givenchy"],["ヴァレンティノ","バレンティノ","valentino"],["サルヴァトーレフェラガモ","フェラガモ","salvatoreferragamo","ferragamo"],["トッズ","tods"],["クロエ","chloe","chloé"],["ルブタン","louboutin"],["ジミーチュウ","jimmychoo"],["マルジェラ","margiela"],["アクネ","acne"],["サカイ","sacai"],["コムデギャルソン","ギャルソン","commedesgarcons","garcons"],["ロンシャン","longchamp"],["マイケルコース","michaelkors"],["ケイトスペード","katespade"],["トリーバーチ","toryburch"],["ヴィヴィアンウエストウッド","ヴィヴィアン","viviennewestwood","vivienne"],["ドルチェアンドガッバーナ","ドルチェガッバーナ","ドルガバ","dolcegabbana","dolce"],["フルラ","furla"],["マルベリー","mulberry"],["アニヤハインドマーチ","anyahindmarch"],["ポールスミス","paulsmith"],["ダンヒル","dunhill"],["ステラマッカートニー","stellamccartney"],["マークジェイコブス","marcjacobs"],["トゥミ","tumi"],["ヴェルサーチ","ベルサーチ","versace"],["ジルサンダー","jilsander"],["マルニ","marni"],["ロロピアーナ","loropiana"],["ブルネロクチネリ","brunellocucinelli"],["ラルフローレン","ralphlauren"],["ノースフェイス","northface"],["シュプリーム","supreme"],["オフホワイト","offwhite"],["ディーゼル","diesel"],["モスキーノ","moschino"],["エムシーエム","mcm"],
+ ["モノグラム","monogram"],["ダミエ","damier"],["エピ","epi"],["タイガ","taiga"],["ヴェルニ","ベルニ","vernis"],["マヒナ","mahina"],["アンプラント","empreinte"],["マトラッセ","matelasse"],["キャビアスキン","caviar"],["イントレチャート","intrecciato"],["サフィアーノ","saffiano"],["テスート","tessuto"],["シグネチャー","signature"],
+ ["ハンドバッグ","handbag"],["ショルダーバッグ","shoulderbag"],["トートバッグ","totebag"],["バッグ","bag"],["ショルダー","shoulder"],["トート","tote"],["リュックサック","リュック","バックパック","backpack"],["ボストン","boston"],["クラッチ","clutch"],["ポーチ","pouch"],["長財布","ロングウォレット","longwallet"],["財布","ウォレット","wallet"],["カードケース","名刺入れ","cardcase"],["キーケース","keycase"],["コインケース","小銭入れ","coincase"],["腕時計","時計","ウォッチ","watch"],["ベルト","belt"],["スカーフ","scarf"],["ネックレス","necklace"],["ブレスレット","bracelet"],["サングラス","sunglasses"],["スニーカー","sneaker"],["パンプス","pumps"],["ブーツ","boots"],["キャンバス","canvas"],["レザー","本革","leather"],["ナイロン","nylon"],
+ ["ブラック","黒","black"],["ホワイト","白","white"],["ブラウン","茶","brown"],["ベージュ","beige"],["ネイビー","紺","navy"],["ピンク","pink"],["グレー","グレイ","gray","grey"],["ゴールド","金","gold"],["シルバー","銀","silver"]
+].map(g=>g.map(norm));
+const TERMS = SYN.flatMap((g,i)=>g.map(t=>[t,i])).sort((a,b)=>b[0].length-a[0].length);
 const variants = w => { const g = SYN.find(g=>g.some(v=>v===w || (w.length>=3 && v.startsWith(w)))); return g ? [w, ...g] : [w]; };
+/* 検索語を言葉ごとに分ける：辞書の言葉を切り出し（「LOUIS VUITTONモノグラム」→ ルイヴィトン＋モノグラム）、残りは英数字と日本語・漢字とカナの境目で分ける */
+function splitScript(s){ return s.match(/[a-z0-9]+|[一-鿿々〆]+|[^a-z0-9一-鿿々〆]+/g) || []; }
+function tokenize(q){
+  const parts = q.normalize("NFKC").split(/\s+/).filter(Boolean);
+  const chunks = [];
+  for(let i=0;i<parts.length;i++){
+    let j = i;   /* 「louis vuitton」「saint laurent」など、空白をまたぐ言葉はつなげる */
+    for(let k=Math.min(i+3,parts.length-1); k>i; k--){
+      const joined = norm(parts.slice(i,k+1).join("")), before = norm(parts.slice(i,k).join(""));
+      if(TERMS.some(([t])=> t.length>before.length && (joined.startsWith(t) || t===joined))){ j = k; break; }
+    }
+    chunks.push(norm(parts.slice(i,j+1).join(""))); i = j;
+  }
+  const out = [];
+  for(const c of chunks){
+    let rest = c, pos = 0, buf = "";
+    while(pos < rest.length){
+      const hit = TERMS.find(([t])=> rest.startsWith(t, pos));
+      if(hit){ if(buf){ out.push(...splitScript(buf).map(w=>({w,vs:variants(w)}))); buf=""; } out.push({w:hit[0], vs:SYN[hit[1]]}); pos += hit[0].length; }
+      else { buf += rest[pos]; pos++; }
+    }
+    if(buf) out.push(...splitScript(buf).map(w=>({w,vs:variants(w)})));
+  }
+  return out;
+}
 let pass = ""; try{ pass = localStorage.getItem("rekil-zaiko-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
 let rows = [], idx = [], st = "出品中", shown = 60, openKey = null, loadedAt = null;
 try{ st = localStorage.getItem("rekil-zaiko-st") ?? "出品中"; const so = localStorage.getItem("rekil-zaiko-sort"); if(so) $("#sort").value = so; }catch(_){}
@@ -162,14 +195,14 @@ function updSync(text){ $("#sync").textContent = text || (loadedAt ? `${loadedAt
 
 function filtered(){
   const q = $("#q").value.trim();
-  const words = q ? q.normalize("NFKC").split(/\s+/).map(norm).filter(Boolean) : [];
+  const toks = q ? tokenize(q) : [];
   const numOnly = /^\d+$/.test(q.normalize("NFKC")) ? q.normalize("NFKC") : null;
-  const wv = words.map(variants);
+  const wv = toks.map(t=>t.vs);
   let out = [];
   for(let i=0;i<rows.length;i++){
     const r = rows[i];
     if(st && r.st !== st) continue;
-    if(words.length && !wv.every(vs => vs.some(v => idx[i].includes(v)))) continue;
+    if(wv.length && !wv.every(vs => vs.some(v => idx[i].includes(v)))) continue;
     out.push(r);
   }
   if(numOnly){ out.sort((a,b)=> (String(b.no)===numOnly) - (String(a.no)===numOnly) || cmp(a,b)); return out; }
