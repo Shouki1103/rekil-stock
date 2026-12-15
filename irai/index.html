@@ -52,6 +52,15 @@ textarea{min-height:64px;resize:vertical}
 .btn.danger{border-color:var(--danger);color:var(--danger);background:transparent}
 .btn:disabled{opacity:.5;cursor:default}
 .wipm{color:var(--accent)}
+/* 依頼一覧のお知らせ（2026-12-16 代表「エラーや未記入があったら分かりやすく簡潔に」） */
+.alerts{display:grid;gap:6px;margin:0 0 10px}
+.al{display:flex;gap:10px;align-items:flex-start;border-radius:12px;padding:10px 12px;border:1px solid var(--line);background:var(--surface)}
+.al .ic{flex:0 0 26px;height:26px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px}
+.al.err{border-color:color-mix(in srgb,#ff6b6b 55%,var(--line))}.al.err .ic{background:#ff6b6b;color:#1a0d0d}
+.al.warn{border-color:color-mix(in srgb,#f5b14c 55%,var(--line))}.al.warn .ic{background:#f5b14c;color:#1d1406}
+.al.info .ic{background:var(--accent);color:#0d1014}
+.al .tx{flex:1;min-width:0}.al .tx b{display:block;font-size:14px}.al .tx small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
+.al .cds{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}.al .cds button{font:inherit;font-size:12px;border:1px solid var(--line);background:var(--bg);color:var(--fg);border-radius:14px;padding:3px 9px;cursor:pointer}
 .bar{position:sticky;bottom:0;background:var(--bg);padding-block:12px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
 .msg{font-size:13px;min-height:1.4em}
 .miss{outline:2px solid var(--danger);outline-offset:3px;border-radius:8px}
@@ -232,6 +241,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <label class="chk"><input type="checkbox" id="selAll"> 表示中をすべて選択</label>
       <span id="bulkAct" class="row"><button type="button" class="btn small danger" id="bulkDel" disabled>選択した依頼を削除</button></span>
     </div>
+    <div class="alerts" id="reqAlerts" hidden></div>
     <div class="list" id="reqList"><p class="empty">依頼はまだありません。「依頼を入力」から1件目を保存してください。</p></div>
   </div>
 
@@ -270,7 +280,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-16-wip";
+const APP_VERSION = "2026-12-16-alert";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -405,6 +415,22 @@ $("f").addEventListener("input",e=>{const w=e.target.closest&&e.target.closest("
 $("f").addEventListener("change",e=>{const w=e.target.closest&&e.target.closest(".miss");if(w)w.classList.remove("miss");});
 $("f").addEventListener("input",()=>{try{localStorage.setItem("irai-draft",JSON.stringify(readForm()));}catch(e){}});
 
+function drawAlerts(){const A=$("reqAlerts");A.replaceChildren();
+  const act=requests.filter(r=>r.data.status!=="done"||isWip(r.data));
+  const missOf=d=>FIELDS.filter(k=>!OPTIONAL.has(k)&&!d[k]);
+  const miss=act.filter(r=>missOf(r.data).length), nop=requests.filter(r=>r.data.status!=="done"&&!r.data.photo);
+  const ask=requests.filter(r=>/要確認|確認して|できません|できなかった|エラー|不足|不明|分かりません/.test(r.data.result||""));
+  const open=r=>{fill(r.data);$("note").value=noteBody(r.data.note);$("presetSel").value="";showTab("t-form");
+    const ms=missOf(r.data);ms.forEach(k=>{const w=fieldWrap(k);if(w)w.classList.add("miss");});
+    msg("「"+r.data.code+"」を読み込みました。"+(ms.length?"赤枠の"+ms.length+"項目が未入力です。":""),ms.length?"err":"ok");
+    const w=ms.length&&fieldWrap(ms[0]);if(w)setTimeout(()=>w.scrollIntoView({behavior:"smooth",block:"center"}),50);};
+  const card=(cls,ic,title,sub,rs)=>{const d=el("div","al "+cls);d.append(el("span","ic",ic));const t=el("div","tx");t.append(el("b",null,title));if(sub)t.append(el("small",null,sub));
+    if(rs&&rs.length){const c=el("div","cds");rs.slice(0,12).forEach(r=>{const b=el("button",null,r.data.code);b.type="button";b.onclick=()=>open(r);c.append(b);});if(rs.length>12)c.append(el("small",null,"ほか"+(rs.length-12)+"件"));t.append(c);}
+    d.append(t);A.append(d);};
+  if(ask.length)card("err","!","Claudeから確認があります（"+ask.length+"件）","番号を押すと入力画面で開きます",ask);
+  if(miss.length)card("warn","!","未入力があります（"+miss.length+"件）","番号を押すと未入力の項目が赤枠で出ます",miss);
+  if(nop.length)card("warn","📷","写真がありません（"+nop.length+"件）","「写真を入れる」から追加してください",nop);
+  A.hidden=!A.children.length;}
 /* ---------- 途中で保存（2026-12-16 代表「依頼項目の途中のどこでも、いつでも保存」）
    未入力があっても保存できる。追記の先頭に【途中保存】を付けて区別し、Claudeは下書きを作らない。「依頼を保存」で全部そろえると印が消えて未作成に入る */
 const WIP="【途中保存】";
@@ -475,6 +501,7 @@ function render(){
   const pend=requests.filter(r=>r.data.status!=="done"&&!isWip(r.data)).length;
   const label={wip:"途中",pending:"未作成",revise:"修正待ち",done:"作成済み"};
   $("n-pending").textContent=pend?pend:"";$("n-models").textContent=models.length?models.length:"";
+  drawAlerts();
   const L=$("reqList");L.replaceChildren();
   const st=r=>isWip(r.data)?"wip":r.data.status==="done"||r.data.status==="revise"?r.data.status:"pending";
   const rows=requests.filter(r=>filter==="all"||st(r)===filter)
