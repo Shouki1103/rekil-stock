@@ -74,7 +74,7 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-
 @media (max-width:499px){#sync{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;font-size:11px}#sync .tm{font-size:11px}}
 @media (max-width:380px){header{padding-left:10px;padding-right:10px;gap:6px}#sync,#sync .tm{font-size:10.5px}.hctl{gap:4px}#edit{padding-left:7px;padding-right:7px}}
 details.lg summary .gctl{display:flex;gap:4px;margin-left:auto;margin-right:8px}details.lg summary .gctl button{font:inherit;font-size:12px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer}details.lg summary h2 small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
-.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.kpis a{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-decoration:none;color:var(--fg)}.kpis span{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap}.kpis b{display:block;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.kpis b.neg{color:var(--danger)}
+.kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.kpis a{min-width:0;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-decoration:none;color:var(--fg)}.kpis span{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap}.kpis b{display:block;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.kpis b.neg{color:var(--danger)}
 .qbox{display:flex;gap:6px;margin-bottom:6px}.qbox input{flex:1;font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 12px}
 .news{display:block;font-size:12px;color:var(--muted);text-decoration:none;padding:2px 2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.news b{color:var(--accent);font-weight:700;margin-right:6px}
 .warnline{font-size:12px;color:var(--muted);padding:6px 0 0;border-top:1px solid var(--line);margin-top:4px}
@@ -140,7 +140,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-16-y4";
+const APP_VERSION = "2026-12-16-6";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -717,8 +717,13 @@ function renderKpi(){
   $("#kpis").insertAdjacentHTML("beforeend", `<button type="button" id="kpMore" style="grid-column:1/-1;font:inherit;font-size:13px;color:var(--accent);background:none;border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer">しまう ▴</button>`);
   /* ふだんは全部しまって、帯だけ出す（売上も隠す。2026-12-16 代表「売上の箇所も見えなくして」） */
   if(!kpAll) $("#kpis").innerHTML = `<button type="button" class="kpbar" id="kpMore"><span class="ic">📊</span><span class="tt"><b>${esc(ML)}の数字</b><small>売上・粗利・仕入・在庫${isOwner() ? "・経費・利益" : ""}</small></span><span class="op">開く ▾</span></button>`;
-  $("#kpis").hidden = false;
+  $("#kpis").hidden = false; fitKpi();
 }
+/* 数字がブロックからはみ出さないよう、入りきるまで文字を小さくする（年・決算期の大きな数字でも必ず収まる。2026-12-16 代表） */
+function fitKpi(){ requestAnimationFrame(()=>{ document.querySelectorAll("#kpis > a b").forEach(b=>{ b.style.fontSize=""; b.style.letterSpacing="";
+  let fs = parseFloat(getComputedStyle(b).fontSize)||16, n = 0; const w = b.parentElement.clientWidth - 2*parseFloat(getComputedStyle(b.parentElement).paddingLeft||0);
+  while(b.scrollWidth > w && fs > 9 && n++ < 30){ fs -= 0.5; b.style.fontSize = fs+"px"; if(fs < 13) b.style.letterSpacing = "-.02em"; } }); }); }
+addEventListener("resize", ()=>{ clearTimeout(fitKpi.t); fitKpi.t = setTimeout(fitKpi, 150); });
 /* 滞留在庫：タップで仕入年ごとの点数と明細（2026-12-11 代表） */
 let oldDays = 180;
 function openOld(){
