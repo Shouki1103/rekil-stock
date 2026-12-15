@@ -2310,6 +2310,30 @@
    "title": "売上入力に精算書の精査済み／未精査の表示と「精算書で精査してください」のお知らせを追加",
    "owner": false,
    "src": "chat"
+  },
+  {
+   "date": "2026-12-15",
+   "time": "10:35",
+   "cat": "eBay",
+   "title": "eBay滞留商品の再出品5件（Speedy 25×4・Speedy 30）、Holidayクーポンに5件追加",
+   "owner": false,
+   "src": "chat"
+  },
+  {
+   "date": "2026-12-15",
+   "time": "10:35",
+   "cat": "eBay",
+   "title": "eBay関税案内メッセージ（対象なし）",
+   "owner": false,
+   "src": "chat"
+  },
+  {
+   "date": "2026-12-15",
+   "time": "10:35",
+   "cat": "eBay",
+   "title": "eBayフィードバック依頼（2人に送信済み）",
+   "owner": false,
+   "src": "chat"
   }
  ]
 }
