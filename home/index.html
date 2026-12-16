@@ -717,23 +717,32 @@ function keieiMini(st){ try{
   const tax = h + Math.floor(h*0.103) + Math.floor(h*0.07) + 70000 + jg + Math.floor(jg*0.37) + Math.floor(Math.max(0,h-5e6)*0.04);
   let ach = null; const G = P && P.goal;   /* 売上目標の達成率（目標の期に入ってから。12か月均等で計算） */
   if(G && +G.sales && G.fy && G.fy <= a){ let act = 0, n = 0; for(let m=G.fy; m<=a && m<=add(G.fy,11); m=add(m,1)){ const x = v("売上高",m); if(x!=null){ act += x; n++; } } if(n) ach = act/(G.sales/12*n)*100; }
-  return {m: +a.slice(5)+"月", exp: v("販売費及び一般管理費計",a), ord: adj(a), tax, ach};
+  /* 月ごとの経費・経常利益（在庫反映）。ホームは選んだ月（期間）の分がTKCにあるときだけ出す（2026-12-17 代表「出せないなら表示させない」） */
+  const pm = {}; D.months.forEach(m=>{ const e = v("販売費及び一般管理費計",m), o = adj(m); if(e!=null && o!=null) pm[m] = [e, o]; });
+  return {m: +a.slice(5)+"月", exp: v("販売費及び一般管理費計",a), ord: adj(a), tax, ach, fy, pm};
 }catch(_){ return null; } }
-function keieiTiles(){ if(!isOwner()) return "";
+function keieiTiles(MS){ if(!isOwner()) return "";
   let s = LOAN; if(!s || !s.keiei){ try{ s = JSON.parse(localStorage.getItem("rekil-loan")||"null"); }catch(_){} }
   let k = s && s.keiei;
   /* まだ読めていないときは、経営分析アプリの保存分から計算する（端末の保存容量がいっぱいで rekil-loan が保存できない端末対策 2026-12-15） */
-  if(!k){ try{ const d = localStorage.getItem("rekil-keiei-cache"), pl = localStorage.getItem("rekil-keiei-set2"); if(d) k = keieiMini({keieiData: d, keieiPlan: pl}); }catch(_){} }
-  if(!k) return `<a href="#" data-loan="1"><span>経費・経常利益</span><b style="font-size:13px">${loanBusy ? "読み込み中…" : "タップで表示"}</b></a>`;
+  if(!k || !k.pm){ try{ const d = localStorage.getItem("rekil-keiei-cache"), pl = localStorage.getItem("rekil-keiei-set2"); if(d) k = keieiMini({keieiData: d, keieiPlan: pl}); }catch(_){} }
+  if(!k || !k.pm) return `<a href="#" data-loan="1"><span>経費・経常利益</span><b style="font-size:13px">${loanBusy ? "読み込み中…" : "タップで表示"}</b></a>`;
   const y = n => n==null ? "—" : Math.round(n).toLocaleString()+"円";
-  return `<a href="../keiei/?tab=acc"><span>経費</span><b>${y(k.exp)}</b></a><a href="../keiei/"><span>経常利益</span><b class="${k.ord<0?"neg":""}">${y(k.ord)}</b></a><a href="../keiei/"><span>決算の税金見込み</span><b>${y(k.tax)}</b></a>${k.ach!=null ? `<a href="../keiei/"><span>売上目標 達成率（累計）</span><b class="${k.ach<100?"neg":""}">${k.ach.toFixed(1)}%</b></a>` : ""}`; }
-function loanTile(){
+  /* 選んだ月（年・決算期なら今月までの各月）がすべてTKCに入っているときだけ、その合計を出す。入っていなければ枠ごと出さない */
+  const now = today().slice(0,7), ms = [...MS].filter(m=>m<=now), ok = ms.length && ms.every(m=>k.pm[m]);
+  let h = ok ? `<a href="../keiei/?tab=acc"><span>経費</span><b>${y(ms.reduce((t,m)=>t+k.pm[m][0],0))}</b></a><a href="../keiei/"><span>経常利益</span><b class="${ms.reduce((t,m)=>t+k.pm[m][1],0)<0?"neg":""}">${y(ms.reduce((t,m)=>t+k.pm[m][1],0))}</b></a>` : "";
+  /* 税金見込み・目標達成率は決算期の数字なので、「決算期」でその期を選んだときだけ出す */
+  if(KP.mode==="fy" && k.fy && MS.has(k.fy)) h += `<a href="../keiei/"><span>決算の税金見込み</span><b>${y(k.tax)}</b></a>${k.ach!=null ? `<a href="../keiei/"><span>売上目標 達成率（累計）</span><b class="${k.ach<100?"neg":""}">${k.ach.toFixed(1)}%</b></a>` : ""}`;
+  return h; }
+function loanTile(MS){
   if(!isOwner()) return "";
   let s = LOAN; if(!s){ try{ s = JSON.parse(localStorage.getItem("rekil-loan")||"null") || (JSON.parse(localStorage.getItem("rekil-shikin-cache")||"null")||{}).settings; }catch(_){} }
   const v = s && s.yakuinKariire;
   /* まだ読めていない端末（資金繰りの暗証番号が未入力）でも枠は出し、タップで暗証番号を入れて表示する（2026-12-12 代表「アプリに配置されてない」） */
   if(v===undefined || v===null || v==="") return `<a href="#" data-loan="1"><span>役員借入金</span><b style="font-size:13px">${loanBusy ? "読み込み中…" : "タップで表示"}</b></a>`;
-  let at = ""; if(s.yakuinKariireAt){ const d = new Date(s.yakuinKariireAt); if(!isNaN(d)){ const j = new Date(d.getTime()+9*3600e3); at = `${j.getUTCMonth()+1}/${j.getUTCDate()}`; } }
+  let at = "", atM = ""; if(s.yakuinKariireAt){ const d = new Date(s.yakuinKariireAt); if(!isNaN(d)){ const j = new Date(d.getTime()+9*3600e3); at = `${j.getUTCMonth()+1}/${j.getUTCDate()}`; atM = j.toISOString().slice(0,7); } }
+  /* 選んだ月（期間）の残高でなければ出さない（2026-12-17 代表） */
+  if(!atM || !MS.has(atM)) return "";
   return `<a href="../shikin/"><span>役員借入金${at?`<small style="font-size:10px;margin-left:3px">${at}時点</small>`:""}</span><b>${Math.round(+v).toLocaleString()}円</b></a>`;
 }
 let loanBusy = false, LOAN = null;   /* 端末の保存容量がいっぱいでも表示できるよう、読めた値はまずメモリに持つ（2026-12-12） */
@@ -764,7 +773,7 @@ function renderKpi(){
   const ML = kLabel();   /* 「今月」ではなく「26年12月」と年月で出す（2026-12-11 代表） */
   const man = v => Math.round(v).toLocaleString();   /* 売上・粗利・仕入とも同じ表示（例 1,710,000円）2026-12-11 代表 */
   $("#kpis").innerHTML = [["売上", man(sale)+"円"],["粗利", man(pf)+"円", pf<0],["利益率", sale ? (pf/sale*100).toFixed(1)+"%" : "—", pf<0],["仕入", man(buy)+"円"],["仕入/販売", bought.length+"点/"+sold.length+"点"],["在庫（出品中）", inv.length.toLocaleString()+"点"],["在庫金額", man(inv.reduce((t,r)=>t+(+r[2]||0),0))+"円"],["滞留180日超", old+"点", old>0]]
-    .map(([l,v,n])=>`<a href="../dash/"${l.startsWith("滞留")?' data-old="1"':""}><span>${l}</span><b class="${n?"neg":""}">${v}</b></a>` + (l==="在庫金額" ? loanTile() : "")).join("") + keieiTiles();
+    .map(([l,v,n])=>`<a href="../dash/"${l.startsWith("滞留")?' data-old="1"':""}><span>${l}</span><b class="${n?"neg":""}">${v}</b></a>` + (l==="在庫金額" ? loanTile(MS) : "")).join("") + keieiTiles(MS);
   $("#kpis").insertAdjacentHTML("afterbegin", `<div style="grid-column:1/-1;text-align:center;padding:2px 0 0"><button type="button" id="kpPill" style="font:inherit;display:inline-block;font-size:15px;font-weight:800;color:#14181d;background:var(--accent);border:0;border-radius:14px;padding:3px 16px;letter-spacing:.04em;cursor:pointer">${esc(ML)} ▾</button>${KP.open ? `<div style="display:flex;gap:6px;justify-content:center;margin:8px 0 2px">${[["m","月"],["y","年"],["fy","決算期"]].map(([k,t])=>`<button type="button" data-kpm="${k}" style="font:inherit;font-size:13px;min-height:32px;min-width:64px;border-radius:16px;border:1px solid var(--line);background:${KP.mode===k?"var(--fg)":"transparent"};color:${KP.mode===k?"#14181d":"var(--muted)"};font-weight:700">${t}</button>`).join("")}</div><div style="display:flex;gap:8px;justify-content:center;align-items:center"><button type="button" data-kps="-1" style="font:inherit;font-size:18px;min-width:44px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)">‹</button><button type="button" data-kps="0" style="font:inherit;font-size:12px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 10px">今月に戻す</button><button type="button" data-kps="1" style="font:inherit;font-size:18px;min-width:44px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)">›</button></div>` : ""}</div>`);
   const at = c.at ? new Date(c.at) : null;
   $("#kpis").insertAdjacentHTML("beforeend", `<div style="grid-column:1/-1;font-size:11px;color:var(--muted);text-align:right">${at ? `在庫/売上管理シートの ${at.getMonth()+1}/${at.getDate()} ${at.getHours()}:${String(at.getMinutes()).padStart(2,"0")} 時点の数字` : "前回読み込んだ数字"}（↻で更新）</div>`);
