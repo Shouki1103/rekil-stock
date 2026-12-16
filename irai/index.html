@@ -93,7 +93,7 @@ textarea{min-height:64px;resize:vertical}
 .pcur .thumb{width:40px;flex:0 0 40px;font-size:9px}.pcur .tx{flex:1;min-width:0}.pcur .tx b{display:block;font-size:14px}.pcur .tx small{display:block;color:var(--muted);font-size:12px}.pcur .op{color:var(--accent);font-size:13px;white-space:nowrap}
 .ppanel{margin-top:6px;display:grid;gap:5px}.pfam{font-size:13px;font-weight:700;color:var(--accent);margin:10px 2px 2px;padding-bottom:3px;border-bottom:1px solid var(--line)}.page{font-size:11px;font-weight:700;color:var(--muted);margin:4px 2px 0 6px}.ptip{background:#eef6ff;color:#1d3d66;border:1px solid #c9dcf5;border-left:4px solid #3a7bd5;border-radius:8px;padding:8px 10px;font-size:13.5px;line-height:1.55;margin-top:8px}.ptip .th{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ptip .tl{flex:0 0 auto;background:#3a7bd5;color:#fff;font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px}.ptip .tn{font-weight:700;font-size:14px}.ptip .tul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:3px}.ptip .tul li{position:relative;padding-left:14px}.ptip .tul li::before{content:"";position:absolute;left:3px;top:.62em;width:6px;height:6px;border-radius:50%;background:#3a7bd5}.ppanel .ptip{margin:-2px 0 6px 48px;font-size:12.5px;padding:6px 8px}.ppanel .ptip .tn{font-size:13px}.mrow .ptip{margin-top:6px}.phint{font-size:12px;color:var(--muted);margin:6px 2px 0}
 .pg{background:var(--bg);border:1px solid var(--line);border-radius:10px}.pg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:14px;cursor:pointer;font-weight:700}.pg>summary::-webkit-details-marker{display:none}
-.pg>summary span{flex:1}.pg>summary small{color:var(--muted);font-weight:400}.pg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent);font-weight:400}.pg[open]>summary::after{content:"しまう ▴"}
+.pf{margin:4px 6px 6px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03)}.pf>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:14px;cursor:pointer;font-weight:700;color:var(--accent)}.pf>summary::-webkit-details-marker{display:none}.pf>summary span{flex:1}.pf>summary small{color:var(--muted);font-weight:400}.pf>summary::after{content:"開く ▾";font-size:12px;font-weight:400}.pf[open]>summary::after{content:"しまう ▴"}.pf .prow,.pf .ptip,.pf .pfam,.pf .page{margin-left:6px;margin-right:6px}.pg>summary span{flex:1}.pg>summary small{color:var(--muted);font-weight:400}.pg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent);font-weight:400}.pg[open]>summary::after{content:"しまう ▴"}
 .prow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-top:1px solid var(--line)}.prow .thumb{width:38px;flex:0 0 38px;font-size:9px}
 .prow button.pn{flex:1;min-width:0;text-align:left;font:inherit;background:none;border:0;color:var(--fg);padding:4px 0;cursor:pointer;font-size:13.5px;line-height:1.3}.prow[aria-pressed="true"] button.pn{color:var(--accent);font-weight:700}
 .prow button.rn{font:inherit;font-size:11.5px;background:none;border:1px solid var(--line);border-radius:8px;color:var(--muted);padding:4px 7px;cursor:pointer;white-space:nowrap}
@@ -282,7 +282,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-16-order2";
+const APP_VERSION = "2026-12-16-order3";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -419,7 +419,16 @@ function drawPanel(){const P=$("presetPanel");P.replaceChildren();const col=new 
   Object.keys(by).sort(col.compare).forEach(k=>{const d=el("details","pg");d.dataset.b=k;d.open=pOpen.has(k)||by[k].some(m=>m.id===$("presetSel").value);
     const sm=el("summary");sm.append(el("span",null,k),el("small",null,by[k].length+"件"));d.append(sm);
     d.addEventListener("toggle",()=>{d.open?pOpen.add(k):pOpen.delete(k);try{localStorage.setItem("irai-popen",JSON.stringify([...pOpen]));}catch(e){}});
-    let lf=null,la=null;by[k].sort((a,b)=>cmpModel(a,b,col)).forEach(m=>{const fm=String(m.data.model||"").trim()||famOf(m.data),ag=/新型/.test(m.data.label||"")?"新型":/旧型/.test(m.data.label||"")?"旧型":"";if(fm&&fm!==lf){d.append(el("div","pfam",fm));lf=fm;la=null;}if(ag&&ag!==la){d.append(el("div","page",ag));la=ag;}const r=el("div","prow");r.setAttribute("aria-pressed",m.id===$("presetSel").value);
+    /* ブランドの中をモデル（スピーディ・ネヴァーフル…）ごとに開閉できる段に分ける（2026-12-16 代表）。モデルが1種類だけのブランドは段を作らない */
+    const sorted=by[k].sort((a,b)=>cmpModel(a,b,col)),fams=[...new Set(sorted.map(m=>famOf(m.data)))],nest=fams.length>1;
+    let box=d,cf=null,lf=null,la=null;sorted.forEach(m=>{
+      if(nest){const f=famOf(m.data);if(f!==cf){cf=f;const key=k+"/"+f,n=sorted.filter(x=>famOf(x.data)===f).length;box=el("details","pf");box.open=pOpen.has(key)||sorted.some(x=>famOf(x.data)===f&&x.id===$("presetSel").value);
+        const s2=el("summary");s2.append(el("span",null,f),el("small",null,n+"件"));box.append(s2);
+        ((bx,ky)=>bx.addEventListener("toggle",()=>{bx.open?pOpen.add(ky):pOpen.delete(ky);try{localStorage.setItem("irai-popen",JSON.stringify([...pOpen]));}catch(e){}}))(box,key);
+        d.append(box);lf=null;la=null;}}
+      const fm=String(m.data.model||"").trim()||famOf(m.data),ag=/新型/.test(m.data.label||"")?"新型":/旧型/.test(m.data.label||"")?"旧型":"";
+      if(fm&&fm!==lf&&!(nest&&fm===cf&&sorted.filter(x=>famOf(x.data)===cf).every(x=>String(x.data.model||"").trim()===cf))){box.append(el("div","pfam",fm));lf=fm;la=null;}
+      if(ag&&ag!==la){box.append(el("div","page",ag));la=ag;}const r=el("div","prow");r.setAttribute("aria-pressed",m.id===$("presetSel").value);
       const t=thumb(m.data.photo);t.style.cursor="pointer";t.onclick=()=>applyPreset(m.id);
       const b=el("button","pn",shortL(m));b.type="button";b.onclick=()=>applyPreset(m.id);
       const rn=el("button","rn","名前");rn.type="button";rn.onclick=()=>{const v=prompt("モデル名（ブランド名は入れなくても大丈夫です）",m.data.label||"");if(v==null||!v.trim()||v.trim()===m.data.label)return;const old=m.data.label;m.data.label=v.trim();drawPanel();drawCur();
@@ -429,7 +438,7 @@ function drawPanel(){const P=$("presetPanel");P.replaceChildren();const col=new 
       pf.onchange=async()=>{const f=pf.files[0];if(!f)return;const old=m.data.photo;let du;try{du=await toDataUrl(f);}catch(e){return;}
         m.data.photo=du;drawPanel();drawCur();toast("写真を保存しています…");
         api("modelPhoto",{id:m.id,photoData:du}).then(()=>toast("写真を変えました")).catch(e=>{m.data.photo=old;drawPanel();drawCur();showErr("写真を保存できませんでした。"+errText(e));});};
-      r.append(t,b,ph,rn,pf);d.append(r);const tp=tipEl(m.data);if(tp)d.append(tp);});
+      r.append(t,b,ph,rn,pf);box.append(r);const tp=tipEl(m.data);if(tp)box.append(tp);});
     P.append(d);});}
 $("presetCur").addEventListener("click",()=>{const P=$("presetPanel");P.hidden=!P.hidden;if(!P.hidden)drawPanel();drawCur();});
 function applyPreset(id){const m=models.find(x=>x.id===id);$("presetSel").value=m?id:"";$("presetPanel").hidden=true;drawCur();
