@@ -95,7 +95,7 @@ textarea{min-height:64px;resize:vertical}
 .pg{background:var(--bg);border:1px solid var(--line);border-radius:10px}.pg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:14px;cursor:pointer;font-weight:700}.pg>summary::-webkit-details-marker{display:none}
 .pf{margin:4px 6px 6px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03)}.pf>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:14px;cursor:pointer;font-weight:700;color:var(--accent)}.pf>summary::-webkit-details-marker{display:none}.pf>summary span{flex:1}.pf>summary small{color:var(--muted);font-weight:400}.pf>summary::after{content:"開く ▾";font-size:12px;font-weight:400}.pf[open]>summary::after{content:"しまう ▴"}.pf .prow,.pf .ptip,.pf .pfam,.pf .page{margin-left:6px;margin-right:6px}.pg>summary span{flex:1}.pg>summary small{color:var(--muted);font-weight:400}.pg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent);font-weight:400}.pg[open]>summary::after{content:"しまう ▴"}
 .prow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-top:1px solid var(--line)}.prow .thumb{width:38px;flex:0 0 38px;font-size:9px}
-.prow button.pn{flex:1;min-width:0;text-align:left;font:inherit;background:none;border:0;color:var(--fg);padding:4px 0;cursor:pointer;font-size:13.5px;line-height:1.3}.pn .l1,.pn .l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pn .l2{color:var(--muted);font-size:12.5px}.prow[aria-pressed="true"] button.pn{color:var(--accent);font-weight:700}
+.prow button.pn{flex:1;min-width:0;text-align:left;font:inherit;background:none;border:0;color:var(--fg);padding:4px 0;cursor:pointer;font-size:13.5px;line-height:1.3}/* 写真・名前のボタンは縦に並べて、名前（型番まで）を広く見せる */.prow .rbtn{display:flex;flex-direction:column;gap:4px;flex:none}.prow .rbtn .rn{padding:3px 8px}/* 2行の名前（nowrap）で一覧が画面より横に広がらないよう、入れ物の幅を画面に合わせる（2026-12-17 代表「切れてたりする」） */.ppanel{grid-template-columns:minmax(0,1fr)}.ppanel details,.ppanel .prow,.ppanel .ptip{min-width:0;max-width:100%}.pn{overflow:hidden}.pn .l1,.pn .l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pn .l2{color:var(--muted);font-size:12.5px;white-space:normal}@media (max-width:420px){#v-form .card{padding:12px 10px}.ppanel .prow{margin-left:2px;margin-right:2px;padding-left:6px;padding-right:6px;gap:6px}.ppanel .pf{margin-left:3px;margin-right:3px}.ppanel .ptip{margin-left:2px;margin-right:2px}}.prow[aria-pressed="true"] button.pn{color:var(--accent);font-weight:700}
 .prow button.rn{font:inherit;font-size:11.5px;background:none;border:1px solid var(--line);border-radius:8px;color:var(--muted);padding:4px 7px;cursor:pointer;white-space:nowrap}
 details.mg{margin-bottom:6px}details.mg>summary{list-style:none;display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700}details.mg>summary::-webkit-details-marker{display:none}details.mg>summary span{flex:1}details.mg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent);font-weight:400}details.mg[open]>summary::after{content:"しまう ▴"}details.mg>.mbody{padding-top:6px}
 .strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x proximity}
@@ -282,7 +282,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-17-name3";
+const APP_VERSION = "2026-12-17-name6";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -446,7 +446,7 @@ function drawPanel(){const P=$("presetPanel");P.replaceChildren();const col=new 
       pf.onchange=async()=>{const f=pf.files[0];if(!f)return;const old=m.data.photo;let du;try{du=await toDataUrl(f);}catch(e){return;}
         m.data.photo=du;drawPanel();drawCur();toast("写真を保存しています…");
         api("modelPhoto",{id:m.id,photoData:du}).then(()=>toast("写真を変えました")).catch(e=>{m.data.photo=old;drawPanel();drawCur();showErr("写真を保存できませんでした。"+errText(e));});};
-      r.append(t,b,ph,rn,pf);box.append(r);const tp=tipEl(m.data);if(tp)box.append(tp);});
+      const bx=el("div","rbtn");bx.append(ph,rn);r.append(t,b,bx,pf);box.append(r);const tp=tipEl(m.data);if(tp)box.append(tp);});
     P.append(d);});}
 $("presetCur").addEventListener("click",()=>{const P=$("presetPanel");P.hidden=!P.hidden;if(!P.hidden)drawPanel();drawCur();});
 function applyPreset(id){const m=models.find(x=>x.id===id);$("presetSel").value=m?id:"";$("presetPanel").hidden=true;drawCur();
