@@ -95,7 +95,7 @@ textarea{min-height:64px;resize:vertical}
 .pg{background:var(--bg);border:1px solid var(--line);border-radius:10px}.pg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:14px;cursor:pointer;font-weight:700}.pg>summary::-webkit-details-marker{display:none}
 .pf{margin:4px 6px 6px;border:1px solid var(--line);border-radius:9px;background:rgba(255,255,255,.03)}.pf>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:14px;cursor:pointer;font-weight:700;color:var(--accent)}.pf>summary::-webkit-details-marker{display:none}.pf>summary span{flex:1}.pf>summary small{color:var(--muted);font-weight:400}.pf>summary::after{content:"開く ▾";font-size:12px;font-weight:400}.pf[open]>summary::after{content:"しまう ▴"}.pf .prow,.pf .ptip,.pf .pfam,.pf .page{margin-left:6px;margin-right:6px}.pg>summary span{flex:1}.pg>summary small{color:var(--muted);font-weight:400}.pg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent);font-weight:400}.pg[open]>summary::after{content:"しまう ▴"}
 .prow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-top:1px solid var(--line)}.prow .thumb{width:38px;flex:0 0 38px;font-size:9px}
-.prow button.pn{flex:1;min-width:0;text-align:left;font:inherit;background:none;border:0;color:var(--fg);padding:4px 0;cursor:pointer;font-size:13.5px;line-height:1.3}.prow[aria-pressed="true"] button.pn{color:var(--accent);font-weight:700}
+.prow button.pn{flex:1;min-width:0;text-align:left;font:inherit;background:none;border:0;color:var(--fg);padding:4px 0;cursor:pointer;font-size:13.5px;line-height:1.3}.pn .l1,.pn .l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pn .l2{color:var(--muted);font-size:12.5px}.prow[aria-pressed="true"] button.pn{color:var(--accent);font-weight:700}
 .prow button.rn{font:inherit;font-size:11.5px;background:none;border:1px solid var(--line);border-radius:8px;color:var(--muted);padding:4px 7px;cursor:pointer;white-space:nowrap}
 details.mg{margin-bottom:6px}details.mg>summary{list-style:none;display:flex;gap:8px;align-items:center;padding:10px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700}details.mg>summary::-webkit-details-marker{display:none}details.mg>summary span{flex:1}details.mg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent);font-weight:400}details.mg[open]>summary::after{content:"しまう ▴"}details.mg>.mbody{padding-top:6px}
 .strip{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scroll-snap-type:x proximity}
@@ -282,7 +282,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-16-order7";
+const APP_VERSION = "2026-12-17-name2";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -408,6 +408,12 @@ function mRank(d){const f=famOf(d),fi=FAM_ORDER.indexOf(f),m=String(d.model||"")
 function cmpModel(a,b,col){const A=mRank(a.data),B=mRank(b.data);for(let i=0;i<A.length;i++){if(A[i]===B[i])continue;return typeof A[i]==="number"?A[i]-B[i]:col.compare(A[i],B[i]);}return col.compare(a.data.label||"",b.data.label||"");}
 
 /* ---------- 登録商品から選択 ---------- */
+/* 一覧の名前は必ず2行：1行目「モデル名＋型番」、2行目「柄・色など（新型/旧型）」。長くても各行1行で…にする（2026-12-17 代表「全部2行に分かりやすく」） */
+const twoL=(t)=>{t=String(t||"").trim();const c=t.match(/[A-Z]{1,2}\d{4,6}[A-Z]?/);let a,b;
+  if(c){a=t.slice(0,c.index+c[0].length).trim();b=t.slice(c.index+c[0].length).trim();}
+  else{const i=t.indexOf(" ")>=0?t.indexOf(" "):t.indexOf("　");a=i>0?t.slice(0,i):t;b=i>0?t.slice(i+1).trim():"";}
+  if(!b){const i=a.lastIndexOf(" ");if(c&&i>0){b=a.slice(i+1);a=a.slice(0,i);}}
+  return [el("span","l1",a),el("span","l2",b||"\u00a0")];};
 const shortL=(m)=>{const l=String(m.data.label||"").trim(),b=normBrand(m.data.brand);if(!b)return l;const re=new RegExp("^"+b.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*","i");const r=l.replace(re,"").trim();return r||l;};
 function drawCur(){const id=$("presetSel").value,m=models.find(x=>x.id===id),B=$("presetCur");B.replaceChildren();
   {const T=$("presetTip"),t=m?tipFor(m.data):"";T.replaceChildren();if(t)tipFill(T,t);T.hidden=!t;}
@@ -432,7 +438,7 @@ function drawPanel(){const P=$("presetPanel");P.replaceChildren();const col=new 
       if(fm&&fm!==lf&&!(nest&&fm===cf&&sorted.filter(x=>famOf(x.data)===cf).every(x=>String(x.data.model||"").trim()===cf))){box.append(el("div","pfam",fm));lf=fm;la=null;}
       if(ag&&ag!==la){box.append(el("div","page",ag));la=ag;lg=null;}{const g2=/新型/.test(m.data.label||"")?"新型":/旧型/.test(m.data.label||"")?"旧型":"";if(g2&&g2!==lg){box.append(el("div","pag",g2));lg=g2;}}const r=el("div","prow");r.setAttribute("aria-pressed",m.id===$("presetSel").value);
       const t=thumb(m.data.photo);t.style.cursor="pointer";t.onclick=()=>applyPreset(m.id);
-      const b=el("button","pn",shortL(m));b.type="button";b.onclick=()=>applyPreset(m.id);
+      const b=el("button","pn");b.append(...twoL(shortL(m)));b.title=shortL(m);b.type="button";b.onclick=()=>applyPreset(m.id);
       const rn=el("button","rn","名前");rn.type="button";rn.onclick=()=>{const v=prompt("モデル名（ブランド名は入れなくても大丈夫です）",m.data.label||"");if(v==null||!v.trim()||v.trim()===m.data.label)return;const old=m.data.label;m.data.label=v.trim();drawPanel();drawCur();
         api("renameModel",{id:m.id,label:v.trim()}).then(()=>toast("名前を変更しました")).catch(e=>{m.data.label=old;drawPanel();drawCur();showErr("名前を変更できませんでした。"+errText(e));});};
       const pf=document.createElement("input");pf.type="file";pf.accept="image/*";pf.hidden=true;
