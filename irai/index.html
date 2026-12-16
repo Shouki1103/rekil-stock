@@ -282,7 +282,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-17-name7";
+const APP_VERSION = "2026-12-17-name8";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -396,7 +396,7 @@ $("photo").addEventListener("change",()=>{const f=$("photo").files[0];const p=$(
 let TIPS=null;
 function tipFor(d){if(!TIPS||!d)return "";return (TIPS.byMpn||{})[String(d.mpn||"").trim().toUpperCase()]||(TIPS.byModel||{})[String(d.model||"").trim()]||"";}
 function tipFill(x,t){x.replaceChildren();const ss=String(t).split("。").map(v=>v.trim()).filter(Boolean);
-  const h=el("div","th");h.append(el("span","tl","見分け方"),el("span","tn",ss.shift()||""));x.append(h);
+  const h=el("div","th");ss.shift();h.append(el("span","tl","見分け方"));   /* 1文目（モデル名・柄・新旧）は上の名前と同じなので出さない（2026-12-17 代表） */x.append(h);
   if(ss.length){const u=el("ul","tul");ss.forEach(v=>{const li=el("li");li.textContent=v;u.append(li);});x.append(u);}}
 function tipEl(d){const t=tipFor(d);if(!t)return null;const x=el("div","ptip");tipFill(x,t);return x;}
 fetch("tips.json?v="+encodeURIComponent(APP_VERSION),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j){TIPS=j;try{render();}catch(_){}}}).catch(()=>{});
@@ -441,7 +441,7 @@ function drawPanel(){const P=$("presetPanel");P.replaceChildren();const col=new 
         d.append(box);lf=null;la=null;}}
       const fm=String(m.data.model||"").trim()||famOf(m.data),ag=(p=>/アズール/.test(p)?"ダミエ・アズール":/ダミエ/.test(p)?"ダミエ・エベヌ":/モノグラム/.test(p)?"モノグラム":p)(String(m.data.pattern||""));
       if(fm&&fm!==lf&&!(nest&&fm===cf&&sorted.filter(x=>famOf(x.data)===cf).every(x=>String(x.data.model||"").trim()===cf))){box.append(el("div","pfam",fm));lf=fm;la=null;}
-      if(ag&&ag!==la){box.append(el("div","page",ag));la=ag;lg=null;}{const g2=/新型/.test(m.data.label||"")?"新型":/旧型/.test(m.data.label||"")?"旧型":"";if(g2&&g2!==lg){box.append(el("div","pag",g2));lg=g2;}}const r=el("div","prow");r.setAttribute("aria-pressed",m.id===$("presetSel").value);
+      if(ag&&ag!==la){box.append(el("div","page",ag));la=ag;lg=null;}/* 新型・旧型の見出しは出さない（名前の2行目に書いてあるため。2026-12-17 代表） */const r=el("div","prow");r.setAttribute("aria-pressed",m.id===$("presetSel").value);
       const t=thumb(m.data.photo);t.style.cursor="pointer";t.onclick=()=>applyPreset(m.id);
       const b=el("button","pn");b.append(...twoL(shortL(m)));b.title=shortL(m);b.type="button";b.onclick=()=>applyPreset(m.id);
       const rn=el("button","rn","名前");rn.type="button";rn.onclick=()=>{const v=prompt("モデル名（ブランド名は入れなくても大丈夫です）",m.data.label||"");if(v==null||!v.trim()||v.trim()===m.data.label)return;const old=m.data.label;m.data.label=v.trim();drawPanel();drawCur();
