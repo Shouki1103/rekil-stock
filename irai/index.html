@@ -282,7 +282,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-17-name6";
+const APP_VERSION = "2026-12-17-name7";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -299,6 +299,11 @@ let pass="";try{pass=localStorage.getItem("rekil-irai-pass")||localStorage.getIt
 let requests=[], models=[], filter="pending", busy=false;
 /* 開いたブランド・モデルはアプリを閉じたらリセット（2026-12-16 代表「1回閉じたら閉まってるように」）。sessionStorage なので、開いている間の再読み込みでは保たれる */
 try{localStorage.removeItem("irai-popen");localStorage.removeItem("irai-mopen");}catch(e){}
+/* 開いたブランド・モデルは、ページを閉じたら全部しまう（2026-12-17 代表）。自動更新の読み直し（数秒以内）のときだけ開いたままにする */
+try{const t=+sessionStorage.getItem("irai-open-t")||0;if(Date.now()-t>15000){sessionStorage.removeItem("irai-popen");sessionStorage.removeItem("irai-mopen");}sessionStorage.removeItem("irai-open-t");}catch(e){}
+addEventListener("pagehide",()=>{try{sessionStorage.setItem("irai-open-t",String(Date.now()));}catch(e){}});
+/* 閉じたページが戻る形で開き直されたとき（ブラウザの保存分から復元）も全部しまう */
+addEventListener("pageshow",e=>{if(!e.persisted)return;try{sessionStorage.removeItem("irai-popen");sessionStorage.removeItem("irai-mopen");}catch(_){}try{pOpen.clear();mOpen.clear();document.querySelectorAll("details").forEach(d=>{d.open=false;});const P=document.getElementById("presetPanel");if(P&&!P.hidden){P.hidden=true;if(typeof drawCur==="function")drawCur();}}catch(_){}});
 let mOpen=new Set();try{mOpen=new Set(JSON.parse(sessionStorage.getItem("irai-mopen")||"[]"));}catch(e){}
 const selected=new Set();let visibleIds=[];
 const selectedM=new Set();let visibleM=[];
