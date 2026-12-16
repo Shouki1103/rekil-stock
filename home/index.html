@@ -148,7 +148,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-17-1";
+const APP_VERSION = "2026-12-17-3";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -726,13 +726,17 @@ function keieiTiles(MS){ if(!isOwner()) return "";
   let k = s && s.keiei;
   /* まだ読めていないときは、経営分析アプリの保存分から計算する（端末の保存容量がいっぱいで rekil-loan が保存できない端末対策 2026-12-15） */
   if(!k || !k.pm){ try{ const d = localStorage.getItem("rekil-keiei-cache"), pl = localStorage.getItem("rekil-keiei-set2"); if(d) k = keieiMini({keieiData: d, keieiPlan: pl}); }catch(_){} }
+  /* 前の版で保存した数字（月ごとの表なし）でも、その最新月の分は出す（2026-12-17 代表「でないけど」） */
+  if(k && !k.pm && k.m && k.exp!=null && k.ord!=null){ const mm = parseInt(k.m), now = today().slice(0,7); let y = +now.slice(0,4); if(`${y}-${String(mm).padStart(2,"0")}` > now) y--;
+    const am = `${y}-${String(mm).padStart(2,"0")}`; k = Object.assign({}, k, {pm: {[am]: [k.exp, k.ord]}, fy: `${mm>=4?y:y-1}-04`}); }
   if(!k || !k.pm) return `<a href="#" data-loan="1"><span>経費・経常利益</span><b style="font-size:13px">${loanBusy ? "読み込み中…" : "タップで表示"}</b></a>`;
   const y = n => n==null ? "—" : Math.round(n).toLocaleString()+"円";
   /* 選んだ月（年・決算期なら今月までの各月）がすべてTKCに入っているときだけ、その合計を出す。入っていなければ枠ごと出さない */
   const now = today().slice(0,7), ms = [...MS].filter(m=>m<=now), ok = ms.length && ms.every(m=>k.pm[m]);
   let h = ok ? `<a href="../keiei/?tab=acc"><span>経費</span><b>${y(ms.reduce((t,m)=>t+k.pm[m][0],0))}</b></a><a href="../keiei/"><span>経常利益</span><b class="${ms.reduce((t,m)=>t+k.pm[m][1],0)<0?"neg":""}">${y(ms.reduce((t,m)=>t+k.pm[m][1],0))}</b></a>` : "";
-  /* 税金見込み・目標達成率は決算期の数字なので、「決算期」でその期を選んだときだけ出す */
-  if(KP.mode==="fy" && k.fy && MS.has(k.fy)) h += `<a href="../keiei/"><span>決算の税金見込み</span><b>${y(k.tax)}</b></a>${k.ach!=null ? `<a href="../keiei/"><span>売上目標 達成率（累計）</span><b class="${k.ach<100?"neg":""}">${k.ach.toFixed(1)}%</b></a>` : ""}`;
+  /* 税金見込み・目標達成率は決算期（3月決算）の見込みなので、選んだ月（期間）がその期に入っていれば出す（2026-12-17 代表「税金見込みが出てない」） */
+  const inFy = m => { if(!k.fy) return false; const [y,mo] = k.fy.split("-").map(Number), e = `${y+1}-${String(mo-1||12).padStart(2,"0")}`; return m >= k.fy && m <= e; };
+  if([...MS].some(inFy)) h += `<a href="../keiei/"><span>決算の税金見込み</span><b>${y(k.tax)}</b></a>${k.ach!=null ? `<a href="../keiei/"><span>売上目標 達成率（累計）</span><b class="${k.ach<100?"neg":""}">${k.ach.toFixed(1)}%</b></a>` : ""}`;
   return h; }
 function loanTile(MS){
   if(!isOwner()) return "";
