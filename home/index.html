@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-17-4";
+const APP_VERSION = "2026-12-17-5";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -738,7 +738,7 @@ function keieiTiles(MS){ if(!isOwner()) return "";
   let h = ok ? `<a href="../keiei/?tab=acc"><span>経費</span><b>${y(ms.reduce((t,m)=>t+k.pm[m][0],0))}</b></a><a href="../keiei/"><span>経常利益</span><b class="${ms.reduce((t,m)=>t+k.pm[m][1],0)<0?"neg":""}">${y(ms.reduce((t,m)=>t+k.pm[m][1],0))}</b></a>` : "";
   /* 税金見込み・目標達成率は決算期（3月決算）の見込みなので、選んだ月（期間）がその期に入っていれば出す（2026-12-17 代表「税金見込みが出てない」） */
   const inFy = m => { if(!k.fy) return false; const [y,mo] = k.fy.split("-").map(Number), e = `${y+1}-${String(mo-1||12).padStart(2,"0")}`; return m >= k.fy && m <= e; };
-  if([...MS].some(inFy)) h += `<a href="../keiei/"><span>決算の税金見込み</span><b>${y(k.tax)}</b></a>${k.ach!=null ? `<a href="../keiei/"><span>売上目標 達成率（累計）</span><b class="${k.ach<100?"neg":""}">${k.ach.toFixed(1)}%</b></a>` : ""}`;
+  if([...MS].some(inFy)) h += `<a href="../keiei/"><span>決算の税金見込み${k.m?`<small style="font-size:10px;margin-left:3px">${k.m}時点</small>`:""}</span><b>${y(k.tax)}</b></a>${k.ach!=null ? `<a href="../keiei/"><span>売上目標 達成率（累計）</span><b class="${k.ach<100?"neg":""}">${k.ach.toFixed(1)}%</b></a>` : ""}`;
   return h; }
 function loanTile(MS){
   if(!isOwner()) return "";
