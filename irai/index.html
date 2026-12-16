@@ -91,7 +91,7 @@ textarea{min-height:64px;resize:vertical}
 /* 登録商品から選択：ボタン→ブランドごと（閉じて表示）→タップで写真とモデル名（2026-12-16 代表） */
 .pcur{width:100%;display:flex;align-items:center;gap:8px;font:inherit;text-align:left;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px;color:var(--fg);cursor:pointer}
 .pcur .thumb{width:40px;flex:0 0 40px;font-size:9px}.pcur .tx{flex:1;min-width:0}.pcur .tx b{display:block;font-size:14px}.pcur .tx small{display:block;color:var(--muted);font-size:12px}.pcur .op{color:var(--accent);font-size:13px;white-space:nowrap}
-.ppanel{margin-top:6px;display:grid;gap:5px}.ptip{background:#eef6ff;color:#1d3d66;border:1px solid #c9dcf5;border-left:4px solid #3a7bd5;border-radius:8px;padding:8px 10px;font-size:13.5px;line-height:1.55;margin-top:8px}.ptip .th{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ptip .tl{flex:0 0 auto;background:#3a7bd5;color:#fff;font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px}.ptip .tn{font-weight:700;font-size:14px}.ptip .tul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:3px}.ptip .tul li{position:relative;padding-left:14px}.ptip .tul li::before{content:"";position:absolute;left:3px;top:.62em;width:6px;height:6px;border-radius:50%;background:#3a7bd5}.ppanel .ptip{margin:-2px 0 6px 48px;font-size:12.5px;padding:6px 8px}.ppanel .ptip .tn{font-size:13px}.mrow .ptip{margin-top:6px}.phint{font-size:12px;color:var(--muted);margin:6px 2px 0}
+.ppanel{margin-top:6px;display:grid;gap:5px}.pfam{font-size:12px;font-weight:700;color:var(--accent);margin:8px 2px 2px;padding-bottom:2px;border-bottom:1px solid var(--line)}.ptip{background:#eef6ff;color:#1d3d66;border:1px solid #c9dcf5;border-left:4px solid #3a7bd5;border-radius:8px;padding:8px 10px;font-size:13.5px;line-height:1.55;margin-top:8px}.ptip .th{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ptip .tl{flex:0 0 auto;background:#3a7bd5;color:#fff;font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px}.ptip .tn{font-weight:700;font-size:14px}.ptip .tul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:3px}.ptip .tul li{position:relative;padding-left:14px}.ptip .tul li::before{content:"";position:absolute;left:3px;top:.62em;width:6px;height:6px;border-radius:50%;background:#3a7bd5}.ppanel .ptip{margin:-2px 0 6px 48px;font-size:12.5px;padding:6px 8px}.ppanel .ptip .tn{font-size:13px}.mrow .ptip{margin-top:6px}.phint{font-size:12px;color:var(--muted);margin:6px 2px 0}
 .pg{background:var(--bg);border:1px solid var(--line);border-radius:10px}.pg>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:14px;cursor:pointer;font-weight:700}.pg>summary::-webkit-details-marker{display:none}
 .pg>summary span{flex:1}.pg>summary small{color:var(--muted);font-weight:400}.pg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent);font-weight:400}.pg[open]>summary::after{content:"しまう ▴"}
 .prow{display:flex;align-items:center;gap:8px;padding:4px 8px;border-top:1px solid var(--line)}.prow .thumb{width:38px;flex:0 0 38px;font-size:9px}
@@ -282,7 +282,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-16-tips3";
+const APP_VERSION = "2026-12-16-order1";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -394,6 +394,17 @@ function tipFill(x,t){x.replaceChildren();const ss=String(t).split("。").map(v=
 function tipEl(d){const t=tipFor(d);if(!t)return null;const x=el("div","ptip");tipFill(x,t);return x;}
 fetch("tips.json?v="+encodeURIComponent(APP_VERSION),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j){TIPS=j;try{render();}catch(_){}}}).catch(()=>{});
 
+/* ---------- 登録商品の並び順：よく使うモデル順（2026-12-16 代表「スピーディやネヴァーフルを使うから使う順に」） ---------- */
+const FAM_ORDER=["スピーディ","ネヴァーフル","パピヨン","ミニスピーディ","ナノスピーディ","アルマ","ザ・シティ","ミニシティ","ジャイアントシティ","ザ・ファースト","ザ・ペーパー","ジャイアントサンデー","クラシックフラット","ル・シティ","スパイ","ミニ スパイ","サンルイ"];
+const SIZE_ORDER=["ナノ","ミニ","BB","PM","MM","GM"];
+function famOf(d){const m=String(d.model||"").trim();let best="";FAM_ORDER.forEach(f=>{if(m.startsWith(f)&&f.length>best.length)best=f;});return best||m;}
+function mRank(d){const f=famOf(d),fi=FAM_ORDER.indexOf(f),m=String(d.model||"").trim(),rest=m.slice(f.length).trim();
+  const n=parseFloat(rest);const si=SIZE_ORDER.indexOf(rest);const sz=!isNaN(n)?n:(si>=0?si:50);
+  const pt=String(d.pattern||"");const li=/アズール/.test(pt)?2:/ダミエ/.test(pt)?1:/モノグラム/.test(pt)?0:3;
+  const age=/新型/.test(String(d.label||""))?1:0;
+  return [fi<0?999:fi,f,f==="パピヨン"?-sz:sz,li,age];}  /* パピヨンは30の方がよく使うので30→26。同じ型は旧型→新型 */
+function cmpModel(a,b,col){const A=mRank(a.data),B=mRank(b.data);for(let i=0;i<A.length;i++){if(A[i]===B[i])continue;return typeof A[i]==="number"?A[i]-B[i]:col.compare(A[i],B[i]);}return col.compare(a.data.label||"",b.data.label||"");}
+
 /* ---------- 登録商品から選択 ---------- */
 const shortL=(m)=>{const l=String(m.data.label||"").trim(),b=normBrand(m.data.brand);if(!b)return l;const re=new RegExp("^"+b.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"\\s*","i");const r=l.replace(re,"").trim();return r||l;};
 function drawCur(){const id=$("presetSel").value,m=models.find(x=>x.id===id),B=$("presetCur");B.replaceChildren();
@@ -408,7 +419,7 @@ function drawPanel(){const P=$("presetPanel");P.replaceChildren();const col=new 
   Object.keys(by).sort(col.compare).forEach(k=>{const d=el("details","pg");d.dataset.b=k;d.open=pOpen.has(k)||by[k].some(m=>m.id===$("presetSel").value);
     const sm=el("summary");sm.append(el("span",null,k),el("small",null,by[k].length+"件"));d.append(sm);
     d.addEventListener("toggle",()=>{d.open?pOpen.add(k):pOpen.delete(k);try{localStorage.setItem("irai-popen",JSON.stringify([...pOpen]));}catch(e){}});
-    by[k].sort((a,b)=>col.compare(shortL(a),shortL(b))).forEach(m=>{const r=el("div","prow");r.setAttribute("aria-pressed",m.id===$("presetSel").value);
+    let lf=null;by[k].sort((a,b)=>cmpModel(a,b,col)).forEach(m=>{const fm=famOf(m.data);if(fm&&fm!==lf){d.append(el("div","pfam",fm));lf=fm;}const r=el("div","prow");r.setAttribute("aria-pressed",m.id===$("presetSel").value);
       const t=thumb(m.data.photo);t.style.cursor="pointer";t.onclick=()=>applyPreset(m.id);
       const b=el("button","pn",shortL(m));b.type="button";b.onclick=()=>applyPreset(m.id);
       const rn=el("button","rn","名前");rn.type="button";rn.onclick=()=>{const v=prompt("モデル名（ブランド名は入れなくても大丈夫です）",m.data.label||"");if(v==null||!v.trim()||v.trim()===m.data.label)return;const old=m.data.label;m.data.label=v.trim();drawPanel();drawCur();
@@ -560,7 +571,7 @@ function render(){
   const sel=$("presetSel"),cur=sel.value;sel.replaceChildren(new Option("（選ばない）",""));
   const col=new Intl.Collator("ja",{sensitivity:"base",numeric:true});
   const bk=m=>normBrand(m.data.brand)||"（ブランドなし）";
-  const ms=[...models].sort((a,b)=>col.compare(bk(a),bk(b))||col.compare(a.data.label||"",b.data.label||""));
+  const ms=[...models].sort((a,b)=>col.compare(bk(a),bk(b))||cmpModel(a,b,col));
   let og=null,last=null;
   ms.forEach(m=>{const k=bk(m);if(!og||col.compare(k,last)!==0){og=document.createElement("optgroup");og.label=k;sel.append(og);last=k;}og.append(new Option(m.data.label,m.id));});
   sel.value=models.some(m=>m.id===cur)?cur:"";
