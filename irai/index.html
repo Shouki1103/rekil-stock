@@ -282,7 +282,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-16-order5";
+const APP_VERSION = "2026-12-16-order6";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -399,7 +399,7 @@ const FAM_ORDER=["スピーディ","ネヴァーフル","パピヨン","ミニ�
 const SIZE_ORDER=["ナノ","ミニ","BB","PM","MM","GM"];
 function famOf(d){const m=String(d.model||"").trim();let best="";FAM_ORDER.forEach(f=>{if(m.startsWith(f)&&f.length>best.length)best=f;});return best||m;}
 function mRank(d){const f=famOf(d),fi=FAM_ORDER.indexOf(f),m=String(d.model||"").trim(),rest=m.slice(f.length).trim();
-  const n=parseFloat(rest);const si=SIZE_ORDER.indexOf(rest);const sz=!isNaN(n)?n:(si>=0?si:50);
+  const nm=rest.match(/(\d+(?:\.\d+)?)/),si=SIZE_ORDER.indexOf(rest);const sz=nm?(+nm[1]+(/バンドリエール/.test(rest)?0.5:0)):(si>=0?si:50);  /* バンドリエール25 は スピーディ25 のすぐ後 */
   const pt=String(d.pattern||"");const li=/アズール/.test(pt)?2:/ダミエ/.test(pt)?1:/モノグラム/.test(pt)?0:3;
   const age=/新型/.test(String(d.label||""))?1:0;
   return [fi<0?999:fi,f,f==="パピヨン"?-sz:sz,li,age];}  /* 2026-12-16 再指示：サイズ → 柄（モノグラム→ダミエ・エベヌ→ダミエ・アズール）→ 旧型→新型 */  /* パピヨンは30→26。同じサイズの中は 旧型→新型、その中で モノグラム→エベヌ→アズール（2026-12-16 代表「サイズごとに並べて旧型、新型」） */
