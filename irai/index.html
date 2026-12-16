@@ -282,7 +282,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-16-order6";
+const APP_VERSION = "2026-12-16-order7";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -297,7 +297,9 @@ const $=id=>document.getElementById(id);
 window.addEventListener("DOMContentLoaded",()=>{});
 let pass="";try{pass=localStorage.getItem("rekil-irai-pass")||localStorage.getItem("rekil-pass")||"";}catch(e){}
 let requests=[], models=[], filter="pending", busy=false;
-let mOpen=new Set();try{mOpen=new Set(JSON.parse(localStorage.getItem("irai-mopen")||"[]"));}catch(e){}
+/* 開いたブランド・モデルはアプリを閉じたらリセット（2026-12-16 代表「1回閉じたら閉まってるように」）。sessionStorage なので、開いている間の再読み込みでは保たれる */
+try{localStorage.removeItem("irai-popen");localStorage.removeItem("irai-mopen");}catch(e){}
+let mOpen=new Set();try{mOpen=new Set(JSON.parse(sessionStorage.getItem("irai-mopen")||"[]"));}catch(e){}
 const selected=new Set();let visibleIds=[];
 const selectedM=new Set();let visibleM=[];
 
@@ -411,20 +413,20 @@ function drawCur(){const id=$("presetSel").value,m=models.find(x=>x.id===id),B=$
   {const T=$("presetTip"),t=m?tipFor(m.data):"";T.replaceChildren();if(t)tipFill(T,t);T.hidden=!t;}
   if(m){B.append(thumb(m.data.photo));const t=el("span","tx");t.append(el("b",null,shortL(m)),el("small",null,normBrand(m.data.brand)||""));B.append(t,el("span","op",$("presetPanel").hidden?"変える ▾":"閉じる ▴"));}
   else{const t=el("span","tx");t.append(el("b",null,"登録商品から選ぶ"),el("small",null,models.length+"件・ブランドごと"));B.append(t,el("span","op",$("presetPanel").hidden?"開く ▾":"閉じる ▴"));}}
-let pOpen=new Set();try{pOpen=new Set(JSON.parse(localStorage.getItem("irai-popen")||"[]"));}catch(e){}
+let pOpen=new Set();try{pOpen=new Set(JSON.parse(sessionStorage.getItem("irai-popen")||"[]"));}catch(e){}
 function drawPanel(){const P=$("presetPanel");P.replaceChildren();const col=new Intl.Collator("ja",{sensitivity:"base",numeric:true});
   const by={};models.forEach(m=>{const k=normBrand(m.data.brand)||"（ブランドなし）";(by[k]=by[k]||[]).push(m);});
   if(!models.length){P.append(el("p","empty","登録商品はまだありません。依頼一覧の「モデルに登録」から追加できます。"));return;}
   if($("presetSel").value){const n=el("button","btn small ghost","選ばない（クリア）");n.type="button";n.onclick=()=>{applyPreset("");};P.append(n);}
   Object.keys(by).sort(col.compare).forEach(k=>{const d=el("details","pg");d.dataset.b=k;d.open=pOpen.has(k)||by[k].some(m=>m.id===$("presetSel").value);
     const sm=el("summary");sm.append(el("span",null,k),el("small",null,by[k].length+"件"));d.append(sm);
-    d.addEventListener("toggle",()=>{d.open?pOpen.add(k):pOpen.delete(k);try{localStorage.setItem("irai-popen",JSON.stringify([...pOpen]));}catch(e){}});
+    d.addEventListener("toggle",()=>{d.open?pOpen.add(k):pOpen.delete(k);try{sessionStorage.setItem("irai-popen",JSON.stringify([...pOpen]));}catch(e){}});
     /* ブランドの中をモデル（スピーディ・ネヴァーフル…）ごとに開閉できる段に分ける（2026-12-16 代表）。モデルが1種類だけのブランドは段を作らない */
     const sorted=by[k].sort((a,b)=>cmpModel(a,b,col)),fams=[...new Set(sorted.map(m=>famOf(m.data)))],nest=fams.length>1;
     let box=d,cf=null,lf=null,la=null,lg=null;sorted.forEach(m=>{
       if(nest){const f=famOf(m.data);if(f!==cf){cf=f;const key=k+"/"+f,n=sorted.filter(x=>famOf(x.data)===f).length;box=el("details","pf");box.open=pOpen.has(key)||sorted.some(x=>famOf(x.data)===f&&x.id===$("presetSel").value);
         const s2=el("summary");s2.append(el("span",null,f),el("small",null,n+"件"));box.append(s2);
-        ((bx,ky)=>bx.addEventListener("toggle",()=>{bx.open?pOpen.add(ky):pOpen.delete(ky);try{localStorage.setItem("irai-popen",JSON.stringify([...pOpen]));}catch(e){}}))(box,key);
+        ((bx,ky)=>bx.addEventListener("toggle",()=>{bx.open?pOpen.add(ky):pOpen.delete(ky);try{sessionStorage.setItem("irai-popen",JSON.stringify([...pOpen]));}catch(e){}}))(box,key);
         d.append(box);lf=null;la=null;}}
       const fm=String(m.data.model||"").trim()||famOf(m.data),ag=(p=>/アズール/.test(p)?"ダミエ・アズール":/ダミエ/.test(p)?"ダミエ・エベヌ":/モノグラム/.test(p)?"モノグラム":p)(String(m.data.pattern||""));
       if(fm&&fm!==lf&&!(nest&&fm===cf&&sorted.filter(x=>famOf(x.data)===cf).every(x=>String(x.data.model||"").trim()===cf))){box.append(el("div","pfam",fm));lf=fm;la=null;}
@@ -607,7 +609,7 @@ function render(){
     fi.onchange=()=>{const f=fi.files[0];if(!f)return;out.textContent="アップロード中…";act(async()=>{await api("modelPhoto",{id:m.id,photoData:await toDataUrl(f)});},out);};
     del.onclick=()=>confirmDelete(row,()=>act(()=>api("deleteModels",{ids:[m.id]}),out));
     row.append(up,fi,del);{const tp=tipEl(d);if(tp)body.append(tp);}body.append(row,out);it.append(thumb(d.photo),body);
-    const gk=bk(m);if(!MG[gk]){const g=el("details","mg");g.dataset.b=gk;g.open=mOpen.has(gk);const sm=el("summary");sm.append(el("span",null,gk),el("small",null,""));g.append(sm,el("div","mbody"));g.addEventListener("toggle",()=>{g.open?mOpen.add(gk):mOpen.delete(gk);try{localStorage.setItem("irai-mopen",JSON.stringify([...mOpen]));}catch(e){}});MG[gk]=g;M.append(g);}
+    const gk=bk(m);if(!MG[gk]){const g=el("details","mg");g.dataset.b=gk;g.open=mOpen.has(gk);const sm=el("summary");sm.append(el("span",null,gk),el("small",null,""));g.append(sm,el("div","mbody"));g.addEventListener("toggle",()=>{g.open?mOpen.add(gk):mOpen.delete(gk);try{sessionStorage.setItem("irai-mopen",JSON.stringify([...mOpen]));}catch(e){}});MG[gk]=g;M.append(g);}
     MG[gk].querySelector(".mbody").append(it);MG[gk].querySelector("summary small").textContent=MG[gk].querySelectorAll(".mrow").length+"件";
   });
 }
