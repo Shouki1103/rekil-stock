@@ -61,7 +61,7 @@ h3{font-size:13px;color:var(--muted);margin:16px 2px 8px;font-weight:700}
 .hint{font-size:12px;color:var(--muted)}.erow{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}.erow .en{flex:1;min-width:0}.erow button,.erow select,.ebar button{font:inherit;font-size:14px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 10px}.erow select{max-width:130px}.ebar{margin-top:14px}#edit{border:1px solid var(--line);border-radius:8px;padding:4px 10px}
 .tk{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.tk:first-of-type{border-top:0}.tk input{width:20px;height:20px;accent-color:var(--accent);flex:0 0 auto}.tk.done span{opacity:.45;text-decoration:line-through}.tk small{color:var(--danger);font-size:11px;margin-left:auto;flex:0 0 auto}.tk small.cdone{color:var(--accent)}
 #today summary,#todo summary,details.lg summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between}#today summary::-webkit-details-marker,#todo summary::-webkit-details-marker,details.lg summary::-webkit-details-marker{display:none}#today summary::after,#todo summary::after,details.lg summary::after{content:"▾ 開く";font-size:12px;color:var(--muted)}#today[open] summary::after,#todo[open] summary::after,details.lg[open] summary::after{content:"▴ 閉じる"}#today summary h2,#todo summary h2,details.lg summary h2{margin:0}#today[open] summary,#todo[open] summary,details.lg[open] summary{margin-bottom:6px}
-header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-items:center;gap:6px;min-width:0}.hctl .sync{white-space:nowrap}.wide{display:none}@media (min-width:900px){.wide{display:inline}}
+header{gap:8px}.brand{white-space:nowrap;flex:0 1 auto;min-width:0}.brand i{flex:0 0 auto}.brand .bt{min-width:0;overflow:hidden;text-overflow:ellipsis}.hctl{display:flex;align-items:center;gap:6px;flex:0 0 auto}.hctl>*{flex:0 0 auto}.hctl .sync{white-space:nowrap}.wide{display:none}@media (min-width:900px){.wide{display:inline}}
 .tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 612px)/2)) 0;background:var(--bg)}.tabs button{flex:1;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted)}.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
 .lk{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);color:var(--fg);text-decoration:none}.lk:first-of-type{border-top:0}.lk .t{flex:1;min-width:0}.lk .t b{color:var(--fg);display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk .t small{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk em{font-style:normal;font-size:10.5px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto}.lk em.claude{color:#c9a7ff}.lk em.sheet{color:#7fd38a}.lk .cp{font:inherit;font-size:12px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}
 .lbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.lbar button{font:inherit;font-size:13px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 10px}.lbar button.del{border-color:#e5483a;color:#e5483a}.lbar .n{font-size:13px;font-weight:700;margin-right:auto}.lk input[type=checkbox]{width:22px;height:22px;flex:0 0 auto;accent-color:var(--accent)}.lk .vis{font:inherit;font-size:11.5px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}.lk .vis.own{border-color:var(--accent);color:var(--accent)}.lk .lock{font-size:11px;color:var(--accent);flex:0 0 auto}.lk .ed{font:inherit;font-size:11.5px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}#lDlg{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);width:min(92vw,420px);padding:14px}#lDlg::backdrop{background:#0008}#lDlg label{display:block;font-size:12px;color:var(--muted);margin:8px 0 0}#lDlg input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:15px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;margin-top:3px}#lDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#lDlg .row button{font:inherit;font-size:14px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 14px}#lDlg .row .go{background:var(--accent);border-color:var(--accent);color:#fff}
@@ -79,7 +79,7 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 0 auto}.hctl{display:flex;align-
 @media (max-width:699px){.askc .askl{display:none}.askc{padding:4px 9px}}
 #lDlg label[hidden]{display:none!important}
 header.t1{padding-left:10px;padding-right:10px;gap:5px}header.t1 .brand{font-size:16px;gap:7px}header.t1 #sync,header.t1 #sync .tm{font-size:10px}header.t1 #edit{padding-left:6px;padding-right:6px;font-size:11px}
-header.t2 .brand{font-size:14px}header.t2 .brand i{display:none}header.t2 .askc{padding:3px 6px;font-size:10px}
+header.t2 .brand{font-size:14px}header.t2 .brand i{display:none}header.t0 .brand .bh{display:none}header.t3 .brand .bt{display:none}header.t3 .brand i{display:inline-block}header.t2 .askc{padding:3px 6px;font-size:10px}
 @media (max-width:380px){header{padding-left:10px;padding-right:10px;gap:6px}#sync,#sync .tm{font-size:10.5px}.hctl{gap:4px}#edit{padding-left:7px;padding-right:7px}}
 details.lg summary .gctl{display:flex;gap:4px;margin-left:auto;margin-right:8px}details.lg summary .gctl button{font:inherit;font-size:12px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer}details.lg summary h2 small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.kpis a{min-width:0;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-decoration:none;color:var(--fg)}.kpis span{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap}.kpis b{display:block;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.kpis b.neg{color:var(--danger)}
@@ -117,7 +117,7 @@ a.app:hover{background:#ffffff10}
 <body>
 <script>/* rekil-common */</script>
 
-<header><div class="brand"><i></i>ReKiL ホーム</div><div class="hctl"><button class="sync" id="sync" type="button">確認中…</button><button class="sync" id="edit" type="button">並べ替え</button></div></header>
+<header><div class="brand"><i></i><span class="bt">ReKiL<span class="bh"> ホーム</span></span></div><div class="hctl"><button class="sync" id="sync" type="button">確認中…</button><button class="sync" id="edit" type="button">並べ替え</button></div></header>
 <nav class="tabs"><button type="button" data-tab="apps">アプリ</button><button type="button" data-tab="links">リンク集</button></nav>
 <main>
  <div id="vApps">
@@ -148,7 +148,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-16-18";
+const APP_VERSION = "2026-12-16-20";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -517,7 +517,7 @@ document.addEventListener("click", e=>{
 let tab = "apps"; try{ tab = localStorage.getItem("rekil-home-tab") || "apps"; }catch(_){}
 if(matchMedia("(min-width:900px)").matches) ["today","todo"].forEach(id=>{ const d=document.getElementById(id); if(d) d.open=true; });
 function showTab(){ document.querySelectorAll("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===tab)); $("#vApps").hidden = tab!=="apps"; $("#vLinks").hidden = tab!=="links"; if(tab==="links") renderLinks(); }
-document.querySelector(".tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if(!b) return; tab = b.dataset.tab; try{ localStorage.setItem("rekil-home-tab", tab); }catch(_){} showTab(); if(tab==="links"){ loadLinks(); loadAccounts(); } };
+document.querySelector(".tabs").onclick = e => { const b = e.target.closest("[data-tab]"); if(!b) return; tab = b.dataset.tab; try{ localStorage.setItem("rekil-home-tab", tab); }catch(_){} showTab(); if(tab==="links"){ loadLinks(); } };
 let LINKS = {groups:[]}; try{ LINKS = JSON.parse(localStorage.getItem("rekil-home-links")||'{"groups":[]}'); }catch(_){}
 let ACC = []; try{ ACC = JSON.parse(localStorage.getItem("rekil-account-cache")||"[]"); }catch(_){}
 /* リンク集は「ReKiL 出品データ」のシート（id __links の行）に保存して全員で共有する（鍵なし。2026-12-16 代表「鍵なしで表示していいよ」） */
@@ -538,14 +538,8 @@ function renderLinks(){
   let h = LINKS.groups.map((g,gi)=>{ const ls = g.links.map((l,li)=>[l,gi+"-"+li]).filter(([l])=>/* リンク集は全員に見せる（2026-12-16 代表） */ true && (lEdit || !l.hidden) && hit(l.name+" "+(l.desc||""))); return ls.length ? `<details class="todo lg" data-gname="${esc(g.name)}"${(q || lEdit || lOpenG.has(g.name)) ? " open" : ""}><summary><h2>${esc(g.name)}<small>${ls.length}件</small></h2>${lEdit ? `<span class="gctl"><button type="button" data-gup="${gi}">↑</button><button type="button" data-gdn="${gi}">↓</button><button type="button" data-gren="${gi}">名前変更</button></span>` : ""}</summary>${ls.map(([l,k])=> lEdit
       ? `<label class="lk"><input type="checkbox" data-lsel="${k}" ${lSel.has(k)?"checked":""}><span class="t"><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</span>${l.hidden?'<span class="lock">非表示</span>':""}<button type="button" class="lmv" data-lmv="${k}:-1" aria-label="上へ">↑</button><button type="button" class="lmv" data-lmv="${k}:1" aria-label="下へ">↓</button><button type="button" class="ed" data-led="${k}">直す</button></label>`
       : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(l.url)}"${/^https?:/.test(l.url)?' target="_blank" rel="noopener"':''}><b>${esc(l.name)}</b>${l.desc?`<small>${esc(l.desc)}</small>`:""}</a>${KIND[l.kind]?`<em class="${esc(l.kind)}">${KIND[l.kind]}</em>`:""}${own?`<button type="button" class="ldx lrn" data-lrn="${k}" aria-label="名前を変える">✎</button><button type="button" class="ldx" data-ldx="${k}" aria-label="削除">×</button>`:""}</div>`).join("")}</details>` : ""; }).join("");
-  if(isOwner()){
-    let p = ""; try{ p = localStorage.getItem("rekil-account-pass")||""; }catch(_){}
-    const by = {}; ACC.filter(i=>hit([i.cat,i.name,i.member,i.person,i.memo].join(" "))).forEach(i=>{ (by[i.cat||"その他"] = by[i.cat||"その他"]||[]).push(i); });
-    h += `<h3>アカウント一覧（代表専用） <a href="../account/" style="color:var(--accent);font-weight:400">編集はこちら ›</a></h3>` + (!p ? `<section class="todo"><button type="button" class="sync" id="accPass" style="border:1px solid var(--line);border-radius:8px;padding:6px 10px">アカウント一覧の暗証番号を入れる</button></section>` :
-      Object.keys(by).map(c=>`<details class="todo lg" data-gname="${esc("acc:"+c)}"${(q || lEdit || lOpenG.has("acc:"+c)) ? " open" : ""}><summary><h2>${esc(c)}<small>${by[c].length}件</small></h2></summary>${by[c].map(i=> lEdit
-      ? `<label class="lk"><input type="checkbox" data-lsel="a:${esc(i.id)}" ${lSel.has("a:"+i.id)?"checked":""}><span class="t"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</span><button type="button" class="ed" data-led="a:${esc(i.id)}">直す</button><span class="lock">代表だけ</span></label>`
-      : `<div class="lk"><a class="t" style="color:var(--fg);text-decoration:none" href="${esc(i.url||"../account/")}" target="_blank" rel="noopener"><b>${esc(i.name)}</b>${i.member||i.person?`<small>${esc([i.member&&"会員 "+i.member, i.person].filter(Boolean).join("・"))}</small>`:""}</a>${i.member?`<button class="cp" type="button" data-cpv="${esc(i.member)}">番号コピー</button>`:""}<button type="button" class="ldx lrn" data-lrn="a:${esc(i.id)}" aria-label="名前を変える">✎</button><button type="button" class="ldx" data-ldx="a:${esc(i.id)}" aria-label="削除">×</button></div>`).join("")}</details>`).join("") || '<p class="hint">見つかりませんでした</p>');
-  }
+  /* アカウント一覧（代表専用）の欄は出さない（2026-12-16 代表「代表専用は消して、全員見れる業者オークションだけ残して」） */
+
   const nHid = lEdit ? 0 : LINKS.groups.reduce((t,g)=>t+g.links.filter(l=>l.hidden).length,0);
   if(nHid && own) h += `<p class="hint">非表示のリンク ${nHid}件（「選んで編集」で表示に戻せます）</p>`;
   if(own && TRASH.length && !q) h += `<details class="todo lg trash"><summary><h2>🗑 削除したリンク<small>${TRASH.length}件</small></h2></summary>${TRASH.map((x,i)=>`<div class="lk"><span class="t"><b>${esc(x.item.name)}</b><small>${esc(x.t==="a"?"アカウント一覧・"+(x.item.cat||""):"リンク集・"+(x.g||""))}／${new Date(x.at).getMonth()+1}/${new Date(x.at).getDate()} 削除</small></span><button type="button" class="cp" data-trs="${i}">戻す</button></div>`).join("")}</details>`;
@@ -868,9 +862,15 @@ function jpHoliday(y, m, d){
   return false;
 }
 /* ヘッダーが1行に入りきらない端末（文字が大きい設定など）は、入るまで段階的に詰める（2026-12-16 代表「時計・年月日が隠れてズレる」） */
-function fitHeader(){ const h = document.querySelector("header"); if(!h) return; h.classList.remove("t1","t2");
-  const over = () => [...h.children].some(e=>{ const r = e.getBoundingClientRect(); return r.right > innerWidth + 0.5 || r.left < -0.5; }) || h.scrollWidth > h.clientWidth + 1;
-  if(over()) h.classList.add("t1"); if(over()) h.classList.add("t2"); }
+/* 2026-12-16 再修正：時刻・ボタンは縮めない（flex:none）。足りない分は「ReKiL ホーム」の文字が先に縮む（…）→ t1 → t2 → t3（ロゴだけ）。
+   読み込み後だけでなく、時刻の文字が変わった・💬指示が後から入った・文字サイズが変わったときも毎回測り直すので、修正してもズレない。 */
+function fitHeader(){ const h = document.querySelector("header"); if(!h) return; fitHeader.busy = true; h.classList.remove("t0","t1","t2","t3");
+  const over = () => [...h.querySelectorAll(".hctl>*, .askc, .brand")].some(e=>{ const r = e.getBoundingClientRect(); return r.width && (r.right > innerWidth + 0.5 || r.left < -0.5); }) || h.scrollWidth > h.clientWidth + 1 || (()=>{ const b = h.querySelector(".bt"); return b && getComputedStyle(b).display!=="none" && b.scrollWidth > b.clientWidth + 1; })();
+  ["t0","t1","t2","t3"].forEach(c=>{ if(over()) h.classList.add(c); }); setTimeout(()=>{ fitHeader.busy = false; }, 0); }
+try{ const hh = document.querySelector("header"); if(hh){ const kick = ()=>{ if(fitHeader.busy) return; clearTimeout(fitHeader.t); fitHeader.t = setTimeout(fitHeader, 80); };
+  new MutationObserver(kick).observe(hh, {childList:true, subtree:true, characterData:true});
+  if(window.ResizeObserver) new ResizeObserver(kick).observe(hh);
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(kick); } }catch(_){}
 addEventListener("resize", ()=>{ clearTimeout(fitHeader.t); fitHeader.t = setTimeout(fitHeader, 120); }); addEventListener("load", ()=>setTimeout(fitHeader, 50));
 function homeClock(){
   if(syncBusy) return;
@@ -893,7 +893,7 @@ async function refresh(){
 }
 try{ Object.assign(items, JSON.parse(localStorage.getItem("rekil-home-items")||"{}")); }catch(_){}
 try{ sessionStorage.setItem("rekil-from-home","1"); }catch(_){}
-render(); loadNames(); renderToday(); renderKpi(); showTab(); loadKpi(); loadLoan(); /* 更新のお知らせはホームに出さない（2026-11-27 代表の希望。更新履歴アプリで見られる） */ loadCatalog(); loadTasks(); loadDone(); loadRenraku(); refresh(); if(tab==="links"){ loadLinks(); loadAccounts(); }
+render(); loadNames(); renderToday(); renderKpi(); showTab(); loadKpi(); loadLoan(); /* 更新のお知らせはホームに出さない（2026-11-27 代表の希望。更新履歴アプリで見られる） */ loadCatalog(); loadTasks(); loadDone(); loadRenraku(); refresh(); if(tab==="links"){ loadLinks(); }
 $("#sync").onclick = () => { refresh(); loadKpi(); loadLoan(); };
 document.addEventListener("click", e=>{ if(e.target.id!=="setPass") return; const v = prompt("社内の暗証番号（ReKiL Stockなどと同じ番号）。一度入れると、ホームから開くアプリで入力不要になります"); if(!v) return; try{ localStorage.setItem("rekil-pass", v.trim()); }catch(_){} refresh(); });
 $("#edit").onclick = ()=>{ if(!isOwner()){ ownerUnlock(); return; } editing = !editing; render(); };
