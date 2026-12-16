@@ -75,7 +75,9 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 1 auto;min-width:0}.brand i{flex
 .kpbar .ic{font-size:18px}.kpbar .tt{flex:1;min-width:0}.kpbar .tt b{display:block;font-size:14px}.kpbar .tt small{display:block;font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kpbar .op{font-size:12px;color:var(--accent);white-space:nowrap}
 .kpis a.km{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}.kpis a.km b{font-size:16px}
 #sync .hol{color:var(--danger)}
-@media (max-width:499px){#sync{display:flex;flex-direction:column;align-items:flex-end;line-height:1.15;font-size:11px}#sync .tm{font-size:11px}}
+/* スマホは日付と時刻を1行に固定（2段だと文字幅で右寄せがずれて見えるため。2026-12-17 代表「なんで毎回ズレちゃうの」） */
+#sync{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:499px){#sync{display:inline-flex;align-items:center;gap:3px;line-height:1.2;font-size:12px}#sync .tm{font-size:12px}}
 @media (max-width:699px){.askc .askl{display:none}.askc{padding:4px 9px}}
 #lDlg label[hidden]{display:none!important}
 header.t1{padding-left:10px;padding-right:10px;gap:5px}header.t1 .brand{font-size:16px;gap:7px}header.t1 #sync,header.t1 #sync .tm{font-size:10px}header.t1 #edit{padding-left:6px;padding-right:6px;font-size:11px}
@@ -148,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-17-3";
+const APP_VERSION = "2026-12-17-4";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -889,7 +891,7 @@ function homeClock(){
   if(syncBusy) return;
   const j = new Date(Date.now()+9*3600e3), y = j.getUTCFullYear(), m = j.getUTCMonth()+1, d = j.getUTCDate(), w = j.getUTCDay();
   const red = w===0 || w===6 || jpHoliday(y, m, d), W = "日月火水木金土"[w], t = `${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2,"0")}`;
-  const ds = innerWidth >= 700 ? `${y}年${m}月${d}日(${W})` : `${y}/${m}/${d}(${W})`;
+  const ds = innerWidth >= 700 ? `${y}年${m}月${d}日(${W})` : innerWidth >= 500 ? `${y}/${m}/${d}(${W})` : `${m}/${d}(${W})`;   /* スマホは年を省いて1行に収める */
   $("#sync").innerHTML = `<span class="${red ? "hol" : ""}">${ds}</span><span class="tm"> ${t} ↻</span>`; fitHeader();
 }
 setInterval(homeClock, 20000); addEventListener("resize", homeClock);
