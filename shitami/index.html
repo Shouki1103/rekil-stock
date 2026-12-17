@@ -269,7 +269,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbw7kz9QQt6CMQvwIC4IhtSekntc4xGCUAWuop6U7LO_3U6FMRo--X6wKI0F6hSx3n3Vng/exec";
-const APP_VERSION = "2026-12-17-alarm5";
+const APP_VERSION = "2026-12-17-alarm6";
 let selMode=false,selected=new Set(),shownIds=[];
 const DEF_AUC=["オークネット","エコオク","エコオク【タイムリミット】","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const DEF_STAFF=["俊輔","祥貴"],DEF_WHO="俊輔";
@@ -450,11 +450,11 @@ function alarmDoneHtml(l){if(!l.length)return'<div class="meta" style="padding:6
 function render(){
   fillSelects();
   $("cDone").textContent=items.filter(i=>i.status!=="bid").length;
-  $("cBid").textContent=items.filter(i=>i.status==="bid").length+Object.keys(alarmDone()).length;
+  $("cBid").textContent=items.filter(i=>i.status==="bid").length;
   {const d=alarmDone();$("cAlarm").textContent=alarmGroups().filter(x=>!d[x.k]).length}
   const fs=$("fStatus").value,fa=$("fAuc").value,fm=$("fMonth").value;
   document.querySelectorAll(".stat").forEach(s=>s.classList.toggle("on",s.dataset.f===fs));
-  if(fs==="alarm"){shownIds=[];selSync();$("list").innerHTML=alarmHtml()||'<div class="empty">🔔 今日・明日に入札リマインダーをセットするオークションはありません<br><small>対象（オークネット・コメ兵・プライム・アプレ・スターバイヤーズ・モノバンク・大吉・リバオク・ペンギン）の下見が入っていると、開催日の前日0時からここに出ます</small></div>';return}
+  if(fs==="alarm"){shownIds=[];selSync();const adl=alarmDoneList(fa,fm),aSet=adl.length?`<div class="secH">✅ セット済（${adl.length}件）</div>${alarmDoneHtml(adl)}`:"";$("list").innerHTML=(alarmHtml()+aSet)||'<div class="empty">🔔 今日・明日に入札リマインダーをセットするオークションはありません<br><small>対象（オークネット・コメ兵・プライム・アプレ・スターバイヤーズ・モノバンク・大吉・リバオク・ペンギン）の下見が入っていると、開催日の前日0時からここに出ます</small></div>';return}
   let list=items.filter(i=>{
     if(fs==="done"&&i.status==="bid")return false;
     if(fs==="bid"&&i.status!=="bid")return false;
@@ -467,9 +467,7 @@ function render(){
   shownIds=list.map(i=>i.id);
   for(const id of [...selected])if(!items.some(i=>i.id===id))selected.delete(id);
   selSync();
-  const isBid=fs==="bid"&&!selMode,adl=isBid?alarmDoneList(fa,fm):[];
-  const aSec=isBid?`<div class="secH">🔔 リマインダー（${adl.length}件）</div>${alarmDoneHtml(adl)}`:"";
-  if(!list.length){el.innerHTML=(isBid?`<div class="secH">指値（0件）</div><div class="meta" style="padding:6px 2px">まだありません</div>`+aSec:'<div class="empty">該当するものはありません<br>右下の「＋ 追加」から登録できます</div>');return}
+  if(!list.length){el.innerHTML='<div class="empty">該当するものはありません<br>右下の「＋ 追加」から登録できます</div>';return}
   const nth={},tot={};
   [...items].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(x=>{const k=(x.date||"")+"|"+(x.auction||"");tot[k]=(tot[k]||0)+1;nth[x.id]=tot[k]});
   let html="",last=null;
@@ -490,7 +488,7 @@ function render(){
       html+=`<div class="card sel-mode${i.status==="bid"?" is-bid":""}${on?" checked":""}" data-sel="${i.id}"><div class="cbox">${on?"✓":""}</div><div class="cbody">${inner}</div></div>`;}
     else html+=`<div class="card${i.status==="bid"?" is-bid":""}">${inner}<div class="acts">${acts}</div></div>`;
   }
-  el.innerHTML=isBid?`<div class="secH">指値（${list.length}件）</div>`+html+aSec:html;
+  el.innerHTML=html;
 }
 
 function openEdit(item){
@@ -578,7 +576,7 @@ function handleErr(e){
 }
 $("list").onclick=e=>{
   const sc=e.target.closest("[data-sel]");if(selMode&&sc){const id=sc.dataset.sel;selected.has(id)?selected.delete(id):selected.add(id);render();return}
-  const ab=e.target.closest("button[data-alarm]");if(ab){setAlarmDone(ab.dataset.alarm,ab.dataset.on==="1");render();toast(ab.dataset.on==="1"?"セット済にしました（登録済へ移しました）":"リマインダーに戻しました");return}
+  const ab=e.target.closest("button[data-alarm]");if(ab){setAlarmDone(ab.dataset.alarm,ab.dataset.on==="1");render();toast(ab.dataset.on==="1"?"セット済にしました（リマインダーの下の「セット済」へ移しました）":"リマインダーに戻しました");return}
   const b=e.target.closest("button[data-a]");if(!b)return;const id=b.dataset.id,a=b.dataset.a;
   if(a==="edit")openEdit(items.find(x=>x.id===id));else if(a==="del")askDel(id);else setStatus(id,a)};
 $("addBtn").onclick=()=>openEdit(null);
