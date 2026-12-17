@@ -125,6 +125,8 @@ label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
 .alarm .ad{font-weight:800;font-size:16px;flex:1;min-width:180px}
 .alarm .ad small{display:block;font-size:12px;color:var(--sub);font-weight:400;margin-top:2px}
 .alarm .ok{color:var(--bid);font-weight:700;font-size:13px}
+.acard{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:12px;padding:14px;margin-bottom:10px}
+.acard.is-set{border-left-color:var(--bid);opacity:.85}
 .alarm .steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .alarm .steps span{background:#3a2c14;border:1px solid #6b4a1f;border-radius:8px;padding:5px 9px;font-size:12px;color:#ffe2a8;white-space:nowrap}
 .alarm .steps b{color:var(--acc);margin-right:4px}
@@ -267,7 +269,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbw7kz9QQt6CMQvwIC4IhtSekntc4xGCUAWuop6U7LO_3U6FMRo--X6wKI0F6hSx3n3Vng/exec";
-const APP_VERSION = "2026-12-17-alarm4";
+const APP_VERSION = "2026-12-17-alarm5";
 let selMode=false,selected=new Set(),shownIds=[];
 const DEF_AUC=["オークネット","エコオク","エコオク【タイムリミット】","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const DEF_STAFF=["俊輔","祥貴"],DEF_WHO="俊輔";
@@ -429,17 +431,21 @@ function alarmGroups(){
   return Object.values(g).sort((a,b)=>a.date.localeCompare(b.date)||a.auc.localeCompare(b.auc,"ja"));
 }
 function alarmHtml(){
-  const done0=alarmDone();const gs=alarmGroups().filter(x=>!done0[x.k]);if(!gs.length)return"";const done=done0,t=today();
-  const rows=gs.map(x=>{const on=!!done[x.k];return `<div class="ar"><div class="ad">${x.date===t?"今日":"明日"} ${wd(x.date)}　${esc(x.auc)}${x.tks.length?`<small>${esc(x.tks.join("・"))}</small>`:""}</div>${on?`<span class="ok">✓ セット済</span><button class="btn ghost" data-alarm="${esc(x.k)}" data-on="0">戻す</button>`:`<button class="btn main" data-alarm="${esc(x.k)}" data-on="1">セット済にする</button>`}</div>`}).join("");
-  const left=gs.filter(x=>!done[x.k]).length;
-  return `<div class="alarm"><div class="ah">🔔 入札リマインダーをセット${left?`（${left}件）`:"（済み）"}</div>
-  <div class="steps"><span><b>①</b>PCのClaudeに「入札アラーム表作って」</span><span><b>②</b>iPhoneで「セットして」</span><span><b>③</b>下の「セット済にする」</span></div>${rows}</div>`;
+  const done=alarmDone();const gs=alarmGroups().filter(x=>!done[x.k]);if(!gs.length)return"";const t=today();
+  const head=`<div class="alarm"><div class="ah">🔔 入札リマインダーをセット（${gs.length}件）</div>
+  <div class="steps"><span><b>①</b>PCのClaudeに「入札アラーム表作って」</span><span><b>②</b>iPhoneで「セットして」</span><span><b>③</b>「セット済にする」</span></div></div>`;
+  return head+gs.map(x=>`<div class="acard"><div class="cdate">📅 ${x.date===t?"今日":"明日"} ${wd(x.date)} 開催</div>
+    <div class="row"><span class="auc">${esc(x.auc)}</span>${x.tks.length?`<span class="tk">${esc(x.tks.join("・"))}</span>`:""}<span class="pill p-done">未セット</span></div>
+    <div class="acts"><button class="btn main" style="flex:1" data-alarm="${esc(x.k)}" data-on="1">セット済にする</button></div></div>`).join("");
 }
 /* 登録済にしたリマインダー（新しい順。絞り込みのオークション・月も効く） */
 function alarmDoneList(fa,fm){const d=alarmDone();return Object.keys(d).map(k=>{const [date,auc]=k.split("|");return{k,date,auc,at:d[k]}})
   .filter(x=>x.date&&(!fa||x.auc===fa)&&(!fm||x.date.startsWith(fm))).sort((a,b)=>b.date.localeCompare(a.date)||a.auc.localeCompare(b.auc,"ja"))}
 function alarmDoneHtml(l){if(!l.length)return'<div class="meta" style="padding:6px 2px">まだありません</div>';const t=today();
-  return `<div class="alarm doneBox">${l.map(x=>{const m=alarmMemo(x.k);return `<div class="ar"><div class="ad">${x.date===t?"今日 ":x.date===addD(t,1)?"明日 ":""}${wd(x.date)}　${esc(x.auc)}<small>${x.at>1?"セット "+fmtTs(x.at):"セット済"}${m.who?"（"+esc(m.who)+"）":""}</small>${m.memo?`<small style="white-space:pre-wrap;color:#cfe9d8">${esc(m.memo)}</small>`:""}</div><span class="ok">✓ セット済</span><button class="btn ghost" data-alarm="${esc(x.k)}" data-on="0">戻す</button></div>`}).join("")}</div>`}
+  return l.map(x=>{const m=alarmMemo(x.k);return `<div class="acard is-set"><div class="cdate">📅 ${x.date===t?"今日 ":x.date===addD(t,1)?"明日 ":""}${wd(x.date)} 開催</div>
+    <div class="row"><span class="auc">${esc(x.auc)}</span><span class="pill p-bid">リマインダー済</span></div>
+    <div class="meta">${x.at>1?"セット "+fmtTs(x.at):"セット済"}${m.who?"（"+esc(m.who)+"）":""}</div>${m.memo?`<div class="memo">${esc(m.memo)}</div>`:""}
+    <div class="acts"><button class="btn ghost" data-alarm="${esc(x.k)}" data-on="0">リマインダーに戻す</button></div></div>`}).join("")}
 
 function render(){
   fillSelects();
