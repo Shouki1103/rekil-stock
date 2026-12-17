@@ -140,8 +140,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="t-form" aria-selected="true">依頼を入力</button>
-    <button class="tab" role="tab" id="t-list" aria-selected="false">依頼一覧<span class="n" id="n-pending"></span></button>
     <button class="tab" role="tab" id="t-wip" aria-selected="false">途中保存<span class="n" id="n-wip"></span></button>
+    <button class="tab" role="tab" id="t-list" aria-selected="false">依頼一覧<span class="n" id="n-pending"></span></button>
     <button class="tab" role="tab" id="t-models" aria-selected="false">登録商品<span class="n" id="n-models"></span></button>
   </div>
 
@@ -284,7 +284,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-17-wip2";
+const APP_VERSION = "2026-12-17-wip3";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
