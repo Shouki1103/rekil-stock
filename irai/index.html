@@ -33,6 +33,7 @@ h1{font-size:22px;font-weight:700;margin:0;text-wrap:balance}
 .tab{appearance:none;border:0;background:none;color:var(--muted);font:inherit;font-weight:500;padding:10px 12px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
 .tab[aria-selected="true"]{color:var(--accent);border-bottom-color:var(--accent)}
 .tab .n{font-family:var(--f-mono);font-size:12px;margin-left:4px}
+@media (max-width:480px){.tabs{gap:0}.tab{padding:10px 7px;font-size:14px;flex:1 1 auto}.tab .n{margin-left:2px}}
 .tab:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 section.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;display:grid;gap:12px;margin-bottom:14px}
 .card h2{font-size:14px;margin:0;color:var(--muted);font-weight:700;letter-spacing:.04em}
@@ -140,6 +141,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="t-form" aria-selected="true">依頼を入力</button>
     <button class="tab" role="tab" id="t-list" aria-selected="false">依頼一覧<span class="n" id="n-pending"></span></button>
+    <button class="tab" role="tab" id="t-wip" aria-selected="false">途中保存<span class="n" id="n-wip"></span></button>
     <button class="tab" role="tab" id="t-models" aria-selected="false">登録商品<span class="n" id="n-models"></span></button>
   </div>
 
@@ -233,7 +235,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   <!-- 一覧 -->
   <div id="v-list" hidden>
     <div class="filters" id="filters">
-      <button data-f="wip" aria-pressed="false">途中</button>
       <button data-f="pending" aria-pressed="true">未作成</button>
       <button data-f="revise" aria-pressed="false">修正待ち</button>
       <button data-f="done" aria-pressed="false">作成済み</button>
@@ -244,6 +245,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <span id="bulkAct" class="row"><button type="button" class="btn small danger" id="bulkDel" disabled>選択した依頼を削除</button></span>
     </div>
     <div class="alerts" id="reqAlerts" hidden></div>
+    <p class="note" id="wipNote" hidden>途中で保存した依頼です（未入力があってもOK）。Claudeはまだ下書きを作りません。「入力画面で直す」で続きを入れて「依頼を保存」を押すと、依頼一覧の「未作成」に移ります。</p>
     <div class="list" id="reqList"><p class="empty">依頼はまだありません。「依頼を入力」から1件目を保存してください。</p></div>
   </div>
 
@@ -282,7 +284,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-17-pack1";
+const APP_VERSION = "2026-12-17-wip2";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -344,11 +346,21 @@ function packRec(o){const r=Object.assign({},o),x={};PACK_KEYS.forEach(k=>{if(o[
 function unpackRec(r){const s=String(r.note||""),i=s.indexOf(PACK_TAG);if(i<0)return r;let x={};
   try{x=JSON.parse(s.slice(i+PACK_TAG.length).trim())||{};}catch(e){}
   const d=Object.assign({},r,{note:stripPack(s)});PACK_KEYS.forEach(k=>{if(!d[k]&&x[k])d[k]=x[k];});return d;}
+/* 保存後の確認（2026-12-17 代表「今後このようなことはないように」）：データ側から戻ってきた依頼と、送った内容を項目ごとに比べ、
+   残らなかった項目があれば赤でお知らせする（今回のタイプ・サイズ感・持ち手のように、保存したのに黙って消えることをなくす） */
+function verifySaved(o){const id=safeId(o.code),r=requests.find(x=>x.id===id);if(!r)return ["依頼そのもの"];
+  const nz=v=>String(v==null?"":v).trim();return FIELDS.filter(k=>k!=="note"&&nz(o[k])!==nz(r.data[k])).map(fieldName);}
+function warnUnsaved(o,bad){if(!bad.length)return;const t="「"+o.code+"」の次の項目がデータ側に保存されていません："+bad.join("、")+"。このまま下書きを作らず、Claudeに「保存されない項目がある」と伝えてください。";
+  showErr(t);msg(t,"err");toast("保存されなかった項目があります");}
 const errText=e=>({network:"通信できませんでした。電波を確認してください。",no_code:"管理番号を入力してください。",not_found:"見つかりませんでした（ほかの端末で削除された可能性があります）。",no_api:"データ側の接続先がまだ設定されていません。"}[e&&e.code]||("エラー："+(e&&e.code||"不明")));
 
 /* ---------- タブ ---------- */
-const views={"t-form":"v-form","t-list":"v-list","t-models":"v-models"};
-function showTab(id){for(const t in views){$(t).setAttribute("aria-selected",t===id);$(views[t]).hidden=t!==id;}window.scrollTo({top:0});}
+/* 途中保存は依頼一覧に入れず、専用の「途中保存」タブに出す（2026-12-17 代表）。表示は依頼一覧と同じ部品を使い、wipMode で切り替える */
+const views={"t-form":"v-form","t-list":"v-list","t-wip":"v-list","t-models":"v-models"};
+let wipMode=false;
+function showTab(id){const v=views[id];for(const t in views)$(t).setAttribute("aria-selected",t===id);
+  new Set(Object.values(views)).forEach(x=>{$(x).hidden=x!==v;});
+  const w=id==="t-wip";if(w!==wipMode){wipMode=w;selected.clear();render();}window.scrollTo({top:0});}
 for(const t in views)$(t).addEventListener("click",()=>showTab(t));
 
 /* ---------- インチ表示 ---------- */
@@ -479,9 +491,10 @@ $("f").addEventListener("change",e=>{const w=e.target.closest&&e.target.closest(
 $("f").addEventListener("input",()=>{try{localStorage.setItem("irai-draft",JSON.stringify(readForm()));}catch(e){}});
 
 function drawAlerts(){const A=$("reqAlerts");A.replaceChildren();
-  const act=requests.filter(r=>r.data.status!=="done"||isWip(r.data));
+  if(wipMode){A.hidden=true;return;}
+  const act=requests.filter(r=>r.data.status!=="done"&&!isWip(r.data));
   const missOf=d=>FIELDS.filter(k=>!OPTIONAL.has(k)&&!d[k]);
-  const miss=act.filter(r=>missOf(r.data).length), nop=requests.filter(r=>r.data.status!=="done"&&!r.data.photo);
+  const miss=act.filter(r=>missOf(r.data).length), nop=act.filter(r=>!r.data.photo);
   const ask=requests.filter(r=>/要確認|確認して|できません|できなかった|エラー|不足|不明|分かりません/.test(r.data.result||""));
   const open=r=>{fill(r.data);$("note").value=noteBody(r.data.note);$("presetSel").value="";showTab("t-form");
     const ms=missOf(r.data);ms.forEach(k=>{const w=fieldWrap(k);if(w)w.classList.add("miss");});
@@ -508,10 +521,10 @@ $("saveWip").addEventListener("click",()=>{
   const f=$("photo").files[0];
   const optimistic={id,data:Object.assign({},prev?prev.data:{},o,{id,status:"pending"},prev?{}:{createdAt:new Date().toISOString()})};
   const bak=requests;requests=[optimistic,...requests.filter(r=>r.id!==id)];render();
-  msg("「"+o.code+"」を途中で保存しました。続きは依頼一覧の「途中」から「入力画面で直す」で入力できます。","ok");toast("途中で保存しました");
+  msg("「"+o.code+"」を途中で保存しました。続きは「途中保存」タブの「入力画面で直す」で入力できます。","ok");toast("途中で保存しました");
   try{localStorage.setItem("irai-draft",JSON.stringify(readForm()));}catch(e){}
   (async()=>{try{const photoData=f?await toDataUrl(f):undefined;
-      for(let i=0;;i++){try{await api("saveRequest",{rec:packRec(o),photoData});break;}
+      for(let i=0;;i++){try{await api("saveRequest",{rec:packRec(o),photoData});warnUnsaved(o,verifySaved(o));break;}
         catch(err){if(i>=2||["network","passcode","passcode_not_set","no_api"].includes(err.code))throw err;await new Promise(r=>setTimeout(r,1200*(i+1)));}}
     }catch(err){requests=bak;render();msg("途中保存できませんでした。"+errText(err),"err");}})();
 });
@@ -542,7 +555,7 @@ $("f").addEventListener("submit",async e=>{
   (async()=>{
     try{
       const photoData=f?await toDataUrl(f):undefined;
-      for(let i=0;;i++){try{await api("saveRequest",{rec:packRec(o),photoData});break;}
+      for(let i=0;;i++){try{await api("saveRequest",{rec:packRec(o),photoData});warnUnsaved(o,verifySaved(o));break;}
         catch(err){if(i>=2||["network","passcode","passcode_not_set","no_api"].includes(err.code))throw err;await new Promise(r=>setTimeout(r,1200*(i+1)));}}
     }catch(err){
       requests=bak;render();
@@ -561,15 +574,17 @@ function confirmDelete(holder,onYes){
 }
 async function act(fn,out){try{await fn();}catch(e){if(out)out.textContent=errText(e);else showErr(errText(e));}}
 function render(){
-  const pend=requests.filter(r=>r.data.status!=="done"&&!isWip(r.data)).length;
+  const pend=requests.filter(r=>r.data.status!=="done"&&!isWip(r.data)).length,nw=requests.filter(r=>isWip(r.data)).length;
+  $("n-wip").textContent=nw?nw:"";$("filters").hidden=wipMode;$("wipNote").hidden=!wipMode;
   const label={wip:"途中",pending:"未作成",revise:"修正待ち",done:"作成済み"};
   $("n-pending").textContent=pend?pend:"";$("n-models").textContent=models.length?models.length:"";
   drawAlerts();
   const L=$("reqList");L.replaceChildren();
   const st=r=>isWip(r.data)?"wip":r.data.status==="done"||r.data.status==="revise"?r.data.status:"pending";
-  const rows=requests.filter(r=>filter==="all"||st(r)===filter)
+  const fl=wipMode?"wip":filter;
+  const rows=requests.filter(r=>fl==="wip"?st(r)==="wip":st(r)!=="wip"&&(fl==="all"||st(r)===fl))
     .sort((a,b)=>(b.data.createdAt||"").localeCompare(a.data.createdAt||""));
-  if(!rows.length)L.append(el("p","empty",filter==="all"?"依頼はまだありません。":(label[filter]+"の依頼はありません。")));
+  if(!rows.length)L.append(el("p","empty",fl==="wip"?"途中保存の依頼はありません。":fl==="all"?"依頼はまだありません。":(label[fl]+"の依頼はありません。")));
   visibleIds=rows.map(r=>r.id);
   [...selected].forEach(id=>{if(!visibleIds.includes(id))selected.delete(id);});
   updateBulk();
