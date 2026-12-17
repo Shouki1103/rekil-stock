@@ -125,6 +125,9 @@ label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
 .alarm .ad{font-weight:800;font-size:16px;flex:1;min-width:180px}
 .alarm .ad small{display:block;font-size:12px;color:var(--sub);font-weight:400;margin-top:2px}
 .alarm .ok{color:var(--bid);font-weight:700;font-size:13px}
+.alarm .steps{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.alarm .steps span{background:#3a2c14;border:1px solid #6b4a1f;border-radius:8px;padding:5px 9px;font-size:12px;color:#ffe2a8;white-space:nowrap}
+.alarm .steps b{color:var(--acc);margin-right:4px}
 .alarm .how{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.6}
 .warn{background:#3a2a1a;border:1px solid #6b4a1f;color:#ffd58a;border-radius:10px;padding:10px;font-size:13px;margin-bottom:10px}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
@@ -264,7 +267,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbw7kz9QQt6CMQvwIC4IhtSekntc4xGCUAWuop6U7LO_3U6FMRo--X6wKI0F6hSx3n3Vng/exec";
-const APP_VERSION = "2026-12-17-alarm3";
+const APP_VERSION = "2026-12-17-alarm4";
 let selMode=false,selected=new Set(),shownIds=[];
 const DEF_AUC=["オークネット","エコオク","エコオク【タイムリミット】","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const DEF_STAFF=["俊輔","祥貴"],DEF_WHO="俊輔";
@@ -401,8 +404,24 @@ function fillSelects(){
    セット済みの印はこの端末に保存（rekil-alarm-done。ReKiLホームの未対応も同じ印を見る） */
 const ALARM_AUC=["オークネット","コメ兵","プライム","アプレ","スターバイヤーズ","スタバ","モノバンク","ものバンク","大吉","リバオク","ペンギン"];
 function isAlarmAuc(a){const b=aBase(a);return ALARM_AUC.some(x=>b.includes(x))}
-function alarmDone(){try{return JSON.parse(localStorage.getItem("rekil-alarm-done")||"{}")}catch(_){return{}}}
-function setAlarmDone(k,on){const d=alarmDone();if(on)d[k]=Date.now();else delete d[k];try{localStorage.setItem("rekil-alarm-done",JSON.stringify(d))}catch(_){}}
+/* セット済の記録は「下見依頼」シートに 状態「リマインダー済」・ID「al-開催日-オークション」で保存（全端末で共有。ClaudeがiPhoneに登録したときも同じ形で書く）。
+   端末の保存（rekil-alarm-done）は電波がないときの控え */
+const ALARM_ST="リマインダー済";
+function alarmId(k){const [d,a]=k.split("|");return "al-"+d+"-"+a}
+function alarmLocal(){try{return JSON.parse(localStorage.getItem("rekil-alarm-done")||"{}")}catch(_){return{}}}
+function alarmSrv(){try{return (jk.reqs||[]).filter(q=>q.status===ALARM_ST&&q.date&&q.auction)}catch(_){return[]}}
+function tsOf(v){if(!v)return 0;const m=String(v).match(/(\d{4})\/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/);return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime():0}
+function alarmDone(){const d=alarmLocal();alarmSrv().forEach(q=>{const k=q.date+"|"+q.auction;d[k]=d[k]||tsOf(q.doneAt)||1});return d}
+function alarmMemo(k){const q=alarmSrv().find(q=>q.date+"|"+q.auction===k);return q?{memo:q.memo||"",who:q.who||""}:{memo:"",who:""}}
+async function jkSend(action,params){for(let n=0;n<3;n++){try{return await jkApi(action,params)}catch(e){if(["network","passcode","no_api"].includes(e.code)||n===2)throw e;await new Promise(r=>setTimeout(r,1500*(n+1)))}}}
+function setAlarmDone(k,on){
+  const d=alarmLocal();if(on)d[k]=Date.now();else delete d[k];try{localStorage.setItem("rekil-alarm-done",JSON.stringify(d))}catch(_){}
+  const [date,auc]=k.split("|"),id=alarmId(k);
+  if(on){const q={id,auction:auc,date,tk:"",memo:"",status:ALARM_ST,reqAt:nowTs(),notifiedAt:"",doneAt:nowTs(),result:"",who:"アプリ"};
+    jk.reqs=jk.reqs.filter(x=>x.id!==id).concat([q]);saveJkLocal();if(JK_URL)jkSend("saveReq",{req:q}).catch(handleErr)}
+  else{const ids=alarmSrv().filter(x=>x.date+"|"+x.auction===k).map(x=>x.id);jk.reqs=jk.reqs.filter(x=>!ids.includes(x.id));saveJkLocal();
+    if(JK_URL)ids.forEach(i=>jkSend("removeReq",{id:i}).catch(handleErr))}
+}
 function alarmGroups(){
   const t=today(),tm=addD(t,1),g={};
   items.forEach(i=>{if(!i.date||(i.date!==t&&i.date!==tm)||!isAlarmAuc(i.auction))return;const b=aBase(i.auction);const k=i.date+"|"+b;
@@ -413,14 +432,14 @@ function alarmHtml(){
   const done0=alarmDone();const gs=alarmGroups().filter(x=>!done0[x.k]);if(!gs.length)return"";const done=done0,t=today();
   const rows=gs.map(x=>{const on=!!done[x.k];return `<div class="ar"><div class="ad">${x.date===t?"今日":"明日"} ${wd(x.date)}　${esc(x.auc)}${x.tks.length?`<small>${esc(x.tks.join("・"))}</small>`:""}</div>${on?`<span class="ok">✓ セット済</span><button class="btn ghost" data-alarm="${esc(x.k)}" data-on="0">戻す</button>`:`<button class="btn main" data-alarm="${esc(x.k)}" data-on="1">セット済にする</button>`}</div>`}).join("");
   const left=gs.filter(x=>!done[x.k]).length;
-  return `<div class="alarm"><div class="ah">🔔 入札リマインダーをセット${left?`（${left}件）`:"（済み）"}</div>${rows}
-  <div class="how">① 指値を入れ終わったら、PCのClaudeに「入札アラーム表作って」<br>② iPhoneのClaudeアプリ（入札アラームのチャット）で「セットして」→ 終了2分前に鳴ります<br>「セット済にする」を押すと「登録済」へ移ります</div></div>`;
+  return `<div class="alarm"><div class="ah">🔔 入札リマインダーをセット${left?`（${left}件）`:"（済み）"}</div>
+  <div class="steps"><span><b>①</b>PCのClaudeに「入札アラーム表作って」</span><span><b>②</b>iPhoneで「セットして」</span><span><b>③</b>下の「セット済にする」</span></div>${rows}</div>`;
 }
 /* 登録済にしたリマインダー（新しい順。絞り込みのオークション・月も効く） */
 function alarmDoneList(fa,fm){const d=alarmDone();return Object.keys(d).map(k=>{const [date,auc]=k.split("|");return{k,date,auc,at:d[k]}})
   .filter(x=>x.date&&(!fa||x.auc===fa)&&(!fm||x.date.startsWith(fm))).sort((a,b)=>b.date.localeCompare(a.date)||a.auc.localeCompare(b.auc,"ja"))}
 function alarmDoneHtml(l){if(!l.length)return'<div class="meta" style="padding:6px 2px">まだありません</div>';const t=today();
-  return `<div class="alarm doneBox">${l.map(x=>`<div class="ar"><div class="ad">${x.date===t?"今日 ":x.date===addD(t,1)?"明日 ":""}${wd(x.date)}　${esc(x.auc)}<small>セット ${fmtTs(x.at)}</small></div><span class="ok">✓ セット済</span><button class="btn ghost" data-alarm="${esc(x.k)}" data-on="0">戻す</button></div>`).join("")}</div>`}
+  return `<div class="alarm doneBox">${l.map(x=>{const m=alarmMemo(x.k);return `<div class="ar"><div class="ad">${x.date===t?"今日 ":x.date===addD(t,1)?"明日 ":""}${wd(x.date)}　${esc(x.auc)}<small>${x.at>1?"セット "+fmtTs(x.at):"セット済"}${m.who?"（"+esc(m.who)+"）":""}</small>${m.memo?`<small style="white-space:pre-wrap;color:#cfe9d8">${esc(m.memo)}</small>`:""}</div><span class="ok">✓ セット済</span><button class="btn ghost" data-alarm="${esc(x.k)}" data-on="0">戻す</button></div>`}).join("")}</div>`}
 
 function render(){
   fillSelects();
@@ -628,9 +647,10 @@ async function jkApi(action,params={}){
   if(!j.ok){if(j.error==="passcode")showLock();throw new ApiError(j.error||"error")}
   jk={rules:j.rules||[],reqs:j.reqs||[]};saveJkLocal();jkRedraw();return j.result;
 }
-function jkRedraw(){renderJkBtn();if($("jk").classList.contains("open"))renderJk();if($("req").classList.contains("open"))renderReq()}
+function jkRedraw(){try{render()}catch(_){}renderJkBtn();if($("jk").classList.contains("open"))renderJk();if($("req").classList.contains("open"))renderReq()}
 async function jkRefresh(){if(!JK_URL||!pass)return;try{await jkApi("list")}catch(_){}}
 const isOpenReq=q=>q.status==="依頼中"||q.status==="作業中";
+const isReqRow=q=>q.status!=="リマインダー済";
 function renderJkBtn(){const n=jk.reqs.filter(isOpenReq).length;$("reqBdg").hidden=!n;$("reqBdg").textContent=n}
 function man(v){const n=Number(v);if(!v||!n)return"";return n>=10000?(Math.round(n/1000)/10)+"万円":n.toLocaleString()+"円"}
 function priceText(r){const a=man(r.priceMin),b=man(r.priceMax);if(!a&&!b)return"";return a&&b?`${a}〜${b}`:a?`${a}以上`:`〜${b}`}
@@ -729,7 +749,7 @@ function renderReq(){
   setupWarn("reqWarn");
   const a=$("qAuc").value;const rs=rulesOf(a);
   $("qCond").innerHTML=rs.length?rs.map(ruleCard).join("")+'<p class="meta">条件を変えるときは「📋 下見条件」から。</p>':`<div class="warn">${esc(a)}の下見条件がまだありません。先に「📋 下見条件」で登録してください（メモだけでも依頼できます）。</div>`;
-  const open=jk.reqs.filter(isOpenReq),past=jk.reqs.filter(q=>!isOpenReq(q)).slice(-15).reverse();
+  const open=jk.reqs.filter(isOpenReq),past=jk.reqs.filter(q=>!isOpenReq(q)&&isReqRow(q)).slice(-15).reverse();
   const card=q=>`<div class="qcard"><div class="row"><span class="t">${esc(q.auction)}${q.tk?`｜${esc(q.tk)}`:""}</span><span class="pill ${QCLS[q.status]||"p-wait"}">${esc(q.status||"依頼中")}</span></div>
     <div class="meta">開催 ${q.date?wd(q.date):"次回"}・依頼 ${esc(q.reqAt)}${q.notifiedAt?`・お知らせ ${esc(q.notifiedAt)}`:""}${q.doneAt?`・完了 ${esc(q.doneAt)}`:""}</div>
     ${q.memo?`<div class="memo">${esc(q.memo)}</div>`:""}${q.result?`<div class="memo">結果：${esc(q.result)}</div>`:""}

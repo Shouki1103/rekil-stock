@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-17-6";
+const APP_VERSION = "2026-12-17-7";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -428,13 +428,13 @@ const SRC = {
     const j = await call("https://script.google.com/macros/s/AKfycbw7kz9QQt6CMQvwIC4IhtSekntc4xGCUAWuop6U7LO_3U6FMRo--X6wKI0F6hSx3n3Vng/exec", needPass("rekil-shitami-pass"));
     const t = today(); const n = ((j.data||{}).items||[]).filter(i=>i.status!=="bid" && (!i.date || i.date >= t)).length;
     const items = n ? [{t:"指値の登録待ち", v:`${n}件`, u:"../shitami/"}] : [];
-    let q = 0; /* 下見の依頼（Claudeの作業待ち）。下見条件のApps Scriptがつながってから数える */
-    if(SHITAMI_JK_URL){ try{ const k = await call(SHITAMI_JK_URL, needPass("rekil-shitami-pass")); q = (k.reqs||[]).filter(r=>r.status==="依頼中"||r.status==="作業中").length; }catch(_){} }
+    let q = 0, kreqs = []; /* 下見の依頼（Claudeの作業待ち）。下見条件のApps Scriptがつながってから数える */
+    if(SHITAMI_JK_URL){ try{ const k = await call(SHITAMI_JK_URL, needPass("rekil-shitami-pass")); kreqs = k.reqs||[]; q = kreqs.filter(r=>r.status==="依頼中"||r.status==="作業中").length; }catch(_){} }
     if(q) items.push({t:"下見の依頼（Claudeの作業待ち）", v:`${q}件`, u:"../shitami/"});
     /* 入札リマインダー（対象オークションの開催前日・当日で、まだセット済にしていないもの） */
     let al = 0; try{ const AA=["オークネット","コメ兵","プライム","アプレ","スターバイヤーズ","スタバ","モノバンク","ものバンク","大吉","リバオク","ペンギン"];
       const tm = new Date(new Date(t+"T00:00:00").getTime()+864e5); const tms = `${tm.getFullYear()}-${String(tm.getMonth()+1).padStart(2,"0")}-${String(tm.getDate()).padStart(2,"0")}`;
-      const dn = JSON.parse(localStorage.getItem("rekil-alarm-done")||"{}"); const ks = new Set();
+      const dn = JSON.parse(localStorage.getItem("rekil-alarm-done")||"{}"); kreqs.forEach(r=>{ if(r.status==="リマインダー済") dn[r.date+"|"+r.auction]=1; }); const ks = new Set();
       ((j.data||{}).items||[]).forEach(i=>{ const b=String(i.auction||"").split("｜")[0]; if((i.date===t||i.date===tms) && AA.some(x=>b.includes(x))) ks.add(i.date+"|"+b); });
       al = [...ks].filter(k=>!dn[k]).length; }catch(_){}
     if(al) items.push({t:"入札リマインダーのセット", v:`${al}件`, u:"../shitami/"});
