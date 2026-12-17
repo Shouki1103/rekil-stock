@@ -282,7 +282,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-17-drop1";
+const APP_VERSION = "2026-12-17-pack1";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -328,11 +328,22 @@ async function apiRaw(action,params={}){
   catch(e){throw new ApiError("network");}
   let j;try{j=await res.json();}catch(e){throw new ApiError("bad_response");}
   if(!j.ok){if(j.error==="passcode"||j.error==="passcode_not_set")showLock(j.error);throw new ApiError(j.error||"error");}
-  requests=(j.requests||[]).map(r=>({id:r.id,data:r}));
+  requests=(j.requests||[]).map(r=>({id:r.id,data:unpackRec(r)}));
   models=(j.models||[]).map(m=>({id:m.id,data:m}));
   showErr("");if(window.RekilDate)$("sync").innerHTML="同期 "+RekilDate.html();else $("sync").textContent="同期 "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
   render();return j.result;
 }
+/* ---------- タイプ・サイズ感・持ち手のタイプの保存（2026-12-17 代表「赤文字のところ押して再度保存しても未入力として出る」）
+   データ側（Apps Script）がこの3項目の列を書かないため、保存しても空で戻り、いつまでも未入力に出ていた。
+   保存のときは追記（note）の末尾に「〔追加項目〕{…}」として一緒に送り、読み込んだときに元の項目へ戻す（画面の追記には出さない）。
+   列に値が入っていればそちらを優先する（Apps Script を直した後もそのまま動く）。 */
+const PACK_KEYS=["bagType","size","handleStyle"],PACK_TAG="〔追加項目〕";
+const stripPack=n=>{const s=String(n||""),i=s.indexOf(PACK_TAG);return (i<0?s:s.slice(0,i)).replace(/\s+$/,"");};
+function packRec(o){const r=Object.assign({},o),x={};PACK_KEYS.forEach(k=>{if(o[k])x[k]=o[k];});
+  r.note=stripPack(o.note)+(Object.keys(x).length?(stripPack(o.note)?"\n":"")+PACK_TAG+JSON.stringify(x):"");return r;}
+function unpackRec(r){const s=String(r.note||""),i=s.indexOf(PACK_TAG);if(i<0)return r;let x={};
+  try{x=JSON.parse(s.slice(i+PACK_TAG.length).trim())||{};}catch(e){}
+  const d=Object.assign({},r,{note:stripPack(s)});PACK_KEYS.forEach(k=>{if(!d[k]&&x[k])d[k]=x[k];});return d;}
 const errText=e=>({network:"通信できませんでした。電波を確認してください。",no_code:"管理番号を入力してください。",not_found:"見つかりませんでした（ほかの端末で削除された可能性があります）。",no_api:"データ側の接続先がまだ設定されていません。"}[e&&e.code]||("エラー："+(e&&e.code||"不明")));
 
 /* ---------- タブ ---------- */
@@ -500,7 +511,7 @@ $("saveWip").addEventListener("click",()=>{
   msg("「"+o.code+"」を途中で保存しました。続きは依頼一覧の「途中」から「入力画面で直す」で入力できます。","ok");toast("途中で保存しました");
   try{localStorage.setItem("irai-draft",JSON.stringify(readForm()));}catch(e){}
   (async()=>{try{const photoData=f?await toDataUrl(f):undefined;
-      for(let i=0;;i++){try{await api("saveRequest",{rec:o,photoData});break;}
+      for(let i=0;;i++){try{await api("saveRequest",{rec:packRec(o),photoData});break;}
         catch(err){if(i>=2||["network","passcode","passcode_not_set","no_api"].includes(err.code))throw err;await new Promise(r=>setTimeout(r,1200*(i+1)));}}
     }catch(err){requests=bak;render();msg("途中保存できませんでした。"+errText(err),"err");}})();
 });
@@ -531,7 +542,7 @@ $("f").addEventListener("submit",async e=>{
   (async()=>{
     try{
       const photoData=f?await toDataUrl(f):undefined;
-      for(let i=0;;i++){try{await api("saveRequest",{rec:o,photoData});break;}
+      for(let i=0;;i++){try{await api("saveRequest",{rec:packRec(o),photoData});break;}
         catch(err){if(i>=2||["network","passcode","passcode_not_set","no_api"].includes(err.code))throw err;await new Promise(r=>setTimeout(r,1200*(i+1)));}}
     }catch(err){
       requests=bak;render();
