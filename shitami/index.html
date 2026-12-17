@@ -26,10 +26,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding:14px 14px 8px;border-bottom:1px solid var(--line)}
 h1{font-size:18px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
 h1 small{font-size:12px;color:var(--sub);font-weight:400}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center;cursor:pointer}
 .stat b{display:block;font-size:26px}
-.stat[data-f="done"] b{color:var(--done)}.stat[data-f="bid"] b{color:var(--bid)}
+.stat[data-f="done"] b{color:var(--done)}.stat[data-f="bid"] b{color:var(--bid)}.stat[data-f="alarm"] b{color:#ffd58a}
 .stat span{font-size:11px;color:var(--sub)}
 .stat.on{outline:2px solid var(--acc)}
 .tools{display:flex;gap:8px;flex-wrap:wrap}
@@ -135,12 +135,14 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="stats">
     <div class="stat" data-f="done"><b id="cDone">0</b><span>指値待ち（下見済）</span></div>
     <div class="stat" data-f="bid"><b id="cBid">0</b><span>指値登録済</span></div>
+    <div class="stat" data-f="alarm"><b id="cAlarm">0</b><span>🔔 前日リマインド</span></div>
   </div>
   <div class="jkbar"><button class="btn" id="jkBtn">📋 下見条件</button><button class="btn" id="reqBtn">🤖 下見を依頼<span class="bdg" id="reqBdg" hidden>0</span></button></div>
   <div class="tools">
     <select id="fStatus">
       <option value="done">指値待ち</option>
       <option value="bid">指値登録済</option>
+      <option value="alarm">前日リマインダー</option>
       <option value="all">すべて</option>
     </select>
     <select id="fAuc"><option value="">全オークション</option></select>
@@ -258,7 +260,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbw7kz9QQt6CMQvwIC4IhtSekntc4xGCUAWuop6U7LO_3U6FMRo--X6wKI0F6hSx3n3Vng/exec";
-const APP_VERSION = "2026-12-17-alarm1";
+const APP_VERSION = "2026-12-17-alarm2";
 let selMode=false,selected=new Set(),shownIds=[];
 const DEF_AUC=["オークネット","エコオク","エコオク【タイムリミット】","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const DEF_STAFF=["俊輔","祥貴"],DEF_WHO="俊輔";
@@ -415,8 +417,10 @@ function render(){
   fillSelects();
   $("cDone").textContent=items.filter(i=>i.status!=="bid").length;
   $("cBid").textContent=items.filter(i=>i.status==="bid").length;
+  {const d=alarmDone();$("cAlarm").textContent=alarmGroups().filter(x=>!d[x.k]).length}
   const fs=$("fStatus").value,fa=$("fAuc").value,fm=$("fMonth").value;
   document.querySelectorAll(".stat").forEach(s=>s.classList.toggle("on",s.dataset.f===fs));
+  if(fs==="alarm"){shownIds=[];selSync();$("list").innerHTML=alarmHtml()||'<div class="empty">🔔 今日・明日に入札リマインダーをセットするオークションはありません<br><small>対象（オークネット・コメ兵・プライム・アプレ・スターバイヤーズ・モノバンク・大吉・リバオク・ペンギン）の下見が入っていると、開催日の前日0時からここに出ます</small></div>';return}
   let list=items.filter(i=>{
     if(fs==="done"&&i.status==="bid")return false;
     if(fs==="bid"&&i.status!=="bid")return false;
@@ -429,8 +433,7 @@ function render(){
   shownIds=list.map(i=>i.id);
   for(const id of [...selected])if(!items.some(i=>i.id===id))selected.delete(id);
   selSync();
-  const al=selMode?"":alarmHtml();
-  if(!list.length){el.innerHTML=al+'<div class="empty">該当するものはありません<br>右下の「＋ 追加」から登録できます</div>';return}
+  if(!list.length){el.innerHTML='<div class="empty">該当するものはありません<br>右下の「＋ 追加」から登録できます</div>';return}
   const nth={},tot={};
   [...items].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(x=>{const k=(x.date||"")+"|"+(x.auction||"");tot[k]=(tot[k]||0)+1;nth[x.id]=tot[k]});
   let html="",last=null;
@@ -451,7 +454,7 @@ function render(){
       html+=`<div class="card sel-mode${i.status==="bid"?" is-bid":""}${on?" checked":""}" data-sel="${i.id}"><div class="cbox">${on?"✓":""}</div><div class="cbody">${inner}</div></div>`;}
     else html+=`<div class="card${i.status==="bid"?" is-bid":""}">${inner}<div class="acts">${acts}</div></div>`;
   }
-  el.innerHTML=al+html;
+  el.innerHTML=html;
 }
 
 function openEdit(item){
