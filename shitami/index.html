@@ -115,6 +115,13 @@ label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
 .qcard{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .qcard .t{font-weight:700}.qcard .r{display:flex;gap:6px;margin-top:6px}
 .p-wait{background:#7cc4ff}.p-doing{background:var(--done)}.p-fin{background:var(--bid);color:#fff}.p-cancel{background:var(--plan);color:#fff}
+.alarm{background:#2a1f12;border:2px solid var(--acc);border-radius:14px;padding:12px 14px;margin:6px 0 12px}
+.alarm .ah{font-size:17px;font-weight:800;color:#ffd58a}
+.alarm .ar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid #4a3a20}
+.alarm .ad{font-weight:800;font-size:16px;flex:1;min-width:180px}
+.alarm .ad small{display:block;font-size:12px;color:var(--sub);font-weight:400;margin-top:2px}
+.alarm .ok{color:var(--bid);font-weight:700;font-size:13px}
+.alarm .how{font-size:12px;color:var(--sub);margin-top:8px;line-height:1.6}
 .warn{background:#3a2a1a;border:1px solid #6b4a1f;color:#ffd58a;border-radius:10px;padding:10px;font-size:13px;margin-bottom:10px}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
 </style>
@@ -251,7 +258,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbw7kz9QQt6CMQvwIC4IhtSekntc4xGCUAWuop6U7LO_3U6FMRo--X6wKI0F6hSx3n3Vng/exec";
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-17-alarm1";
 let selMode=false,selected=new Set(),shownIds=[];
 const DEF_AUC=["オークネット","エコオク","エコオク【タイムリミット】","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const DEF_STAFF=["俊輔","祥貴"],DEF_WHO="俊輔";
@@ -384,6 +391,26 @@ function fillSelects(){
   fm.value=cm;
 }
 
+/* ▼ 入札リマインダー（2026-12-17 代表）：対象オークションの開催前日（と当日）に「入札リマインダーをセット」を出す。
+   セット済みの印はこの端末に保存（rekil-alarm-done。ReKiLホームの未対応も同じ印を見る） */
+const ALARM_AUC=["オークネット","コメ兵","プライム","アプレ","スターバイヤーズ","スタバ","モノバンク","ものバンク","大吉","リバオク","ペンギン"];
+function isAlarmAuc(a){const b=aBase(a);return ALARM_AUC.some(x=>b.includes(x))}
+function alarmDone(){try{return JSON.parse(localStorage.getItem("rekil-alarm-done")||"{}")}catch(_){return{}}}
+function setAlarmDone(k,on){const d=alarmDone();if(on)d[k]=Date.now();else delete d[k];try{localStorage.setItem("rekil-alarm-done",JSON.stringify(d))}catch(_){}}
+function alarmGroups(){
+  const t=today(),tm=addD(t,1),g={};
+  items.forEach(i=>{if(!i.date||(i.date!==t&&i.date!==tm)||!isAlarmAuc(i.auction))return;const b=aBase(i.auction);const k=i.date+"|"+b;
+    if(!g[k])g[k]={k,date:i.date,auc:b,tks:[]};const tk=aTk(i.auction).replace(/（.*?）/g,"").trim();if(tk&&!g[k].tks.includes(tk))g[k].tks.push(tk)});
+  return Object.values(g).sort((a,b)=>a.date.localeCompare(b.date)||a.auc.localeCompare(b.auc,"ja"));
+}
+function alarmHtml(){
+  const gs=alarmGroups();if(!gs.length)return"";const done=alarmDone(),t=today();
+  const rows=gs.map(x=>{const on=!!done[x.k];return `<div class="ar"><div class="ad">${x.date===t?"今日":"明日"} ${wd(x.date)}　${esc(x.auc)}${x.tks.length?`<small>${esc(x.tks.join("・"))}</small>`:""}</div>${on?`<span class="ok">✓ セット済</span><button class="btn ghost" data-alarm="${esc(x.k)}" data-on="0">戻す</button>`:`<button class="btn main" data-alarm="${esc(x.k)}" data-on="1">セット済にする</button>`}</div>`}).join("");
+  const left=gs.filter(x=>!done[x.k]).length;
+  return `<div class="alarm"><div class="ah">🔔 入札リマインダーをセット${left?`（${left}件）`:"（済み）"}</div>${rows}
+  <div class="how">① 指値を入れ終わったら、PCのClaudeに「入札アラーム表作って」<br>② iPhoneのClaudeアプリ（入札アラームのチャット）で「セットして」→ 終了2分前に鳴ります</div></div>`;
+}
+
 function render(){
   fillSelects();
   $("cDone").textContent=items.filter(i=>i.status!=="bid").length;
@@ -402,7 +429,8 @@ function render(){
   shownIds=list.map(i=>i.id);
   for(const id of [...selected])if(!items.some(i=>i.id===id))selected.delete(id);
   selSync();
-  if(!list.length){el.innerHTML='<div class="empty">該当するものはありません<br>右下の「＋ 追加」から登録できます</div>';return}
+  const al=selMode?"":alarmHtml();
+  if(!list.length){el.innerHTML=al+'<div class="empty">該当するものはありません<br>右下の「＋ 追加」から登録できます</div>';return}
   const nth={},tot={};
   [...items].sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)).forEach(x=>{const k=(x.date||"")+"|"+(x.auction||"");tot[k]=(tot[k]||0)+1;nth[x.id]=tot[k]});
   let html="",last=null;
@@ -423,7 +451,7 @@ function render(){
       html+=`<div class="card sel-mode${i.status==="bid"?" is-bid":""}${on?" checked":""}" data-sel="${i.id}"><div class="cbox">${on?"✓":""}</div><div class="cbody">${inner}</div></div>`;}
     else html+=`<div class="card${i.status==="bid"?" is-bid":""}">${inner}<div class="acts">${acts}</div></div>`;
   }
-  el.innerHTML=html;
+  el.innerHTML=al+html;
 }
 
 function openEdit(item){
@@ -511,6 +539,7 @@ function handleErr(e){
 }
 $("list").onclick=e=>{
   const sc=e.target.closest("[data-sel]");if(selMode&&sc){const id=sc.dataset.sel;selected.has(id)?selected.delete(id):selected.add(id);render();return}
+  const ab=e.target.closest("button[data-alarm]");if(ab){setAlarmDone(ab.dataset.alarm,ab.dataset.on==="1");render();toast(ab.dataset.on==="1"?"セット済にしました":"未セットに戻しました");return}
   const b=e.target.closest("button[data-a]");if(!b)return;const id=b.dataset.id,a=b.dataset.a;
   if(a==="edit")openEdit(items.find(x=>x.id===id));else if(a==="del")askDel(id);else setStatus(id,a)};
 $("addBtn").onclick=()=>openEdit(null);
