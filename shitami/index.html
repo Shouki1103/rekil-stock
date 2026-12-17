@@ -52,6 +52,8 @@ main{padding:12px 14px 100px;max-width:760px;margin:0 auto}
 .p-plan{background:var(--plan)}.p-done{background:var(--done)}.p-bid{background:var(--bid)}
 .meta{font-size:13px;color:var(--sub);margin-top:4px}
 .memo{font-size:14px;margin-top:6px;white-space:pre-wrap}
+.memo .red,.memoRed{color:#ff5a5a;font-weight:700}
+.memoRed{font-size:14px;margin-top:6px}
 .acts{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .card.sel-mode{cursor:pointer;display:flex;gap:12px;align-items:flex-start}
 .card.sel-mode .cbox{flex:none;width:26px;height:26px;border:2px solid var(--sub);border-radius:7px;margin-top:2px;display:flex;align-items:center;justify-content:center;font-weight:900;color:#111}
@@ -269,7 +271,13 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbw7kz9QQt6CMQvwIC4IhtSekntc4xGCUAWuop6U7LO_3U6FMRo--X6wKI0F6hSx3n3Vng/exec";
-const APP_VERSION = "2026-12-17-kome4";
+const APP_VERSION = "2026-12-18-kome5";
+// コメ兵の注意書き（2026-12-18 代表）：表示のときだけ付ける（保存データは書き換えない）
+const KOME_NOTE="※注意：指値登録後、Claudeでメモ登録した商品を「お気に入り2」にも登録するよう依頼する";
+function memoHtml(m){return m.split("\n").map(l=>/^\s*(【テスト】)?※/.test(l)?`<span class="red">${esc(l)}</span>`:esc(l)).join("\n")}
+function itemMemoHtml(i){const m=i.memo||"";let h=m?`<div class="memo">${memoHtml(m)}</div>`:"";
+  if(aBase(i.auction).startsWith("コメ兵")&&!m.includes("お気に入り2"))h+=`<div class="memoRed">${esc(KOME_NOTE)}</div>`;return h}
+
 let selMode=false,selected=new Set(),shownIds=[];
 const DEF_AUC=["オークネット","エコオク","エコオク【タイムリミット】","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const DEF_STAFF=["俊輔","祥貴"],DEF_WHO="俊輔";
@@ -485,7 +493,7 @@ function render(){
       `<button class="btn del" data-a="del" data-id="${i.id}">削除</button>`].join("");
     const meta=[i.staff?`下見：${esc(i.staff)}`:"下見担当 未設定", i.doneAt?`下見済 ${fmtTs(i.doneAt)}`:"", i.bidAt?`指値登録 ${fmtTs(i.bidAt)}`:""].filter(Boolean).join("　");
     const inner=`<div class="cdate">📅 ${i.date?dayLabel(i.date)+" 開催分":"開催日なし"}</div><div class="row"><span class="auc">${esc(aBase(i.auction))}${aTk(i.auction)?`<span class="tk">${esc(aTk(i.auction))}</span>`:""}${nthTag}</span><span class="pill ${PCLS[i.status]||"p-plan"}">${ST[i.status]||""}</span></div>
-      <div class="meta">${meta}</div>${i.memo?`<div class="memo">${esc(i.memo)}</div>`:""}`;
+      <div class="meta">${meta}</div>${itemMemoHtml(i)}`;
     if(selMode){const on=selected.has(i.id);
       html+=`<div class="card sel-mode${i.status==="bid"?" is-bid":""}${on?" checked":""}" data-sel="${i.id}"><div class="cbox">${on?"✓":""}</div><div class="cbody">${inner}</div></div>`;}
     else html+=`<div class="card${i.status==="bid"?" is-bid":""}">${inner}<div class="acts">${acts}</div></div>`;
