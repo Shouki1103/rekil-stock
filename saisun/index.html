@@ -159,10 +159,15 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 <script>
 (() => {
 const $ = (s, r = document) => r.querySelector(s);
+/* 全角の英数字・記号・スペースを半角に直す（2026-12-18 代表「全角で入力されたのも自動的に半角に全部直して保存」）。
+   保存・コピーのときだけ直す（入力中は変えない。保存済みデータを裏で一括で書き直すことはしない）。 */
+const toHan = s => String(s ?? "").replace(/[\uFF01-\uFF5E]/g, c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/\u3000/g," ");
+function hanItem(d){ ["name","memo","kanri","gimmick","accessories","material","color"].forEach(k=>{ if(d[k]!=null) d[k]=toHan(d[k]); });
+  (d.measures||[]).forEach(r=>{ r.label=toHan(r.label); r.value=toHan(r.value); }); return d; }
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbymxFtpBAd8KiZMjoAyHEl8Tz8GQRjaVLlpAZfm3KGTeOa4Ifz4IHGjO_PZpiTJfx31/exec";
-const APP_VERSION = "2026-12-16-1";
+const APP_VERSION = "2026-12-18-1";
 const CACHE = "saisun-data";
 let items = [], tpls = [], query = "";
 let pass = ""; try{ pass = localStorage.getItem("rekil-saisun-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
@@ -542,8 +547,8 @@ function openItem(it){
   $("#file").onchange = async e=>{ const f=e.target.files[0]; if(!f) return;
     try{ pendingPhoto = await shrink(f, 1400, .85); drawPhoto(); }catch(err){ toast(err.message); } };
   $("#ph-del").onclick = ()=>{ pendingPhoto=null; d.photoId=""; d.photoUrl=""; drawPhoto(); };
-  $("#copy").onclick = ()=>copyText(render(tplById(d.templateId), d));
-  $("#copym").onclick = ()=>copyText(measText(d.measures));
+  $("#copy").onclick = ()=>copyText(render(tplById(d.templateId), hanItem(d)));
+  $("#copym").onclick = ()=>copyText(measText(hanItem(d).measures));
 
   if(!isNew) $("#del").onclick = ()=>{
     $("#confirm").innerHTML = `<div class="confirm">「${esc(d.name||"この商品")}」を削除します。元に戻せません。<div class="row" style="margin-top:8px"><span class="spacer"></span><button class="btn sm" id="nc">やめる</button><button class="btn sm danger" id="yc">削除する</button></div></div>`;
@@ -554,6 +559,7 @@ function openItem(it){
   /* 保存前のチェック：採寸の未入力・おかしな数値があれば確認を出す（2026-12-15 代表） */
   $("#save").onclick = async (ev, force)=>{
     if(!API_URL){ toast("データ側がまだ設定されていません"); return; }
+    hanItem(d);
     if(!force){ const w = measWarnings(d.measures);
       if(w.empty.length || w.odd.length){
         $("#confirm").innerHTML = `<div class="confirm warnbox">
