@@ -76,7 +76,7 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 1 auto;min-width:0}.brand i{flex
 .kpis a.km{border-color:color-mix(in srgb,var(--accent) 45%,var(--line))}.kpis a.km b{font-size:16px}
 #sync .hol{color:var(--danger)}
 /* スマホは日付と時刻を1行に固定（2段だと文字幅で右寄せがずれて見えるため。2026-12-17 代表「なんで毎回ズレちゃうの」） */
-#sync{white-space:nowrap;font-variant-numeric:tabular-nums}
+#sync{white-space:nowrap;font-variant-numeric:tabular-nums}#sync .rf{display:inline-block}#sync.busy .rf{animation:rfspin 1s linear infinite}@keyframes rfspin{to{transform:rotate(360deg)}}
 @media (max-width:499px){#sync{display:inline-flex;align-items:center;gap:3px;line-height:1.2;font-size:12px}#sync .tm{font-size:12px}}
 @media (max-width:699px){.askc .askl{display:none}.askc{padding:4px 9px}}
 #lDlg label[hidden]{display:none!important}
@@ -119,7 +119,7 @@ a.app:hover{background:#ffffff10}
 <body>
 <script>/* rekil-common */</script>
 
-<header><div class="brand"><i></i><span class="bt">ReKiL<span class="bh"> ホーム</span></span></div><div class="hctl"><button class="sync" id="sync" type="button">確認中…</button><button class="sync" id="edit" type="button">並べ替え</button></div></header>
+<header><div class="brand"><i></i><span class="bt">ReKiL<span class="bh"> ホーム</span></span></div><div class="hctl"><button class="sync" id="sync" type="button"></button><button class="sync" id="edit" type="button">並べ替え</button></div></header>
 <nav class="tabs"><button type="button" data-tab="apps">アプリ</button><button type="button" data-tab="links">リンク集</button></nav>
 <main>
  <div id="vApps">
@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-19-1";
+const APP_VERSION = "2026-12-19-2";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -367,8 +367,11 @@ async function ownerUnlock(){
   }catch(_){ alert("通信できませんでした。もう一度お試しください"); }
 }
 async function call(url, pass, action="list"){
-  const res = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action, pass})});
-  const j = await res.json(); if(!j.ok) throw new Error(j.error||"error"); return j;
+  /* 25秒で打ち切る（iPhoneで裏から戻った直後などに通信が返らず、いつまでも「確認中」になるのを防ぐ。2026-12-19） */
+  const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 25000);
+  try{ const res = await fetch(url, {method:"POST", signal:ac.signal, headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action, pass})});
+    const j = await res.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+  finally{ clearTimeout(tm); }
 }
 const SHITAMI_JK_URL = "https://script.google.com/macros/s/AKfycbzWNH9z2gJj6pvI0n33_r9ifXWg1r_st6YkElTX_I-hW9K3wtTjqVfWa488TsgE4HJ2TA/exec"; /* 下見条件・下見依頼のApps Script（shitami/joken-apps-script.gs）のURL */
 const NESAGE_API = "https://script.google.com/macros/s/AKfycbykSmIdyBkLEiDH2QtTQqyBeDjNl6HPcjRtKE2X7S1WbFA2u_ZOh3rAQD4B3UDdDeuiOA/exec"; /* メルカリ値下げ・再出品のApps Script（nesage/apps-script.gs）のURL */
@@ -918,23 +921,30 @@ try{ const hh = document.querySelector("header"); if(hh){ const kick = ()=>{ if(
   if(window.ResizeObserver) new ResizeObserver(kick).observe(hh);
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(kick); } }catch(_){}
 addEventListener("resize", ()=>{ clearTimeout(fitHeader.t); fitHeader.t = setTimeout(fitHeader, 120); }); addEventListener("load", ()=>setTimeout(fitHeader, 50));
+/* 2026-12-19 代表「また時間が隠れてズレてる、今後ならないように」：
+   原因は①未対応の確認中（refresh）は時計を「確認中…」に置き換え、確認が全部終わるまで時計を止めていた（通信が1つでも返らないと時刻が出ないまま）
+   ②iPhoneは裏にいる間タイマーが止まり、戻っても次の20秒まで古い時刻のままだった。
+   今の作り：時計は確認中でも常に表示して止めない（確認中は ↻ が回るだけ）。開いた・戻った瞬間（visibilitychange・pageshow・focus）にすぐ時刻を合わせ、5秒ごとに分が変わったか確かめる。
+   この形を崩さない：#sync の中身を時刻以外の文字に置き換えない／homeClock を確認中に止めない。 */
+let clockLast = "";
 function homeClock(){
-  if(syncBusy) return;
   const j = new Date(Date.now()+9*3600e3), y = j.getUTCFullYear(), m = j.getUTCMonth()+1, d = j.getUTCDate(), w = j.getUTCDay();
   const red = w===0 || w===6 || jpHoliday(y, m, d), W = "日月火水木金土"[w], t = `${j.getUTCHours()}:${String(j.getUTCMinutes()).padStart(2,"0")}`;
   const ds = innerWidth >= 700 ? `${y}年${m}月${d}日(${W})` : innerWidth >= 500 ? `${y}/${m}/${d}(${W})` : `${m}/${d}(${W})`;   /* スマホは年を省いて1行に収める */
-  $("#sync").innerHTML = `<span class="${red ? "hol" : ""}">${ds}</span><span class="tm"> ${t} ↻</span>`; fitHeader();
+  const html = `<span class="${red ? "hol" : ""}">${ds}</span><span class="tm"> ${t} <span class="rf">↻</span></span>`;
+  if(html === clockLast) return; clockLast = html; $("#sync").innerHTML = html; fitHeader();
 }
-setInterval(homeClock, 20000); addEventListener("resize", homeClock);
+setInterval(homeClock, 5000); addEventListener("resize", homeClock); addEventListener("focus", homeClock); addEventListener("pageshow", homeClock);
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") homeClock(); });
 async function refresh(){
-  syncBusy = true;
-  $("#sync").textContent = "確認中…";
+  if(syncBusy && Date.now() - (refresh.at||0) < 40000) return;   /* 確認中に重ねて呼ばれたら待つ（止まったままにはしない） */
+  syncBusy = true; refresh.at = Date.now(); homeClock(); $("#sync").classList.add("busy"); $("#sync").title = "未対応を確認中…";
   failed.length = 0;
   await Promise.all(Object.entries(SRC).map(async ([k,f])=>{
     try{ const r = await f(); badges[k] = r.n || 0; items[k] = r.items; }catch(e){ failed.push(SRC_NAME[k] + (e.message==="nopass"||e.message==="passcode" ? "（暗証番号）" : "（通信）")); }
   }));
   try{ localStorage.setItem("rekil-home-badges", JSON.stringify(badges)); localStorage.setItem("rekil-home-items", JSON.stringify(items)); }catch(_){}
-  syncBusy = false; homeClock();
+  syncBusy = false; $("#sync").classList.remove("busy"); $("#sync").title = ""; homeClock();
   render();
 }
 try{ Object.assign(items, JSON.parse(localStorage.getItem("rekil-home-items")||"{}")); }catch(_){}
