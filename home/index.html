@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-17-7";
+const APP_VERSION = "2026-12-19-1";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -776,7 +776,7 @@ async function loadLoan(ask){ if(!isOwner()) return;
   }catch(e){ if(ask) alert("読み込めませんでした（" + (e && e.message && !/fetch|network|Load failed/i.test(e.message) ? e.message : "電波を確認してください") + "）"); }
   loanBusy = false; renderKpi(); }
 function renderKpi(){
-  let c = null; try{ c = JSON.parse(localStorage.getItem("rekil-zaiko-cache")||"null"); }catch(_){}
+  let c = ZK; if(!c){ try{ c = JSON.parse(localStorage.getItem("rekil-zaiko-cache")||"null"); }catch(_){} if(c && c.result) ZK = c; }
   if(!c || !c.result){ $("#kpis").hidden = true; return; }
   if(!KP.ym){ KP.ym = today().slice(0,7); KP.yy = +KP.ym.slice(0,4); KP.fy = kFyOf(KP.ym); }
   const MS = new Set(kMonths()), inM = v => MS.has(String(v||"").slice(0,7)), rows = c.result, t0 = Date.now();
@@ -788,8 +788,10 @@ function renderKpi(){
   $("#kpis").innerHTML = [["売上", man(sale)+"円"],["粗利", man(pf)+"円", pf<0],["利益率", sale ? (pf/sale*100).toFixed(1)+"%" : "—", pf<0],["仕入", man(buy)+"円"],["仕入/販売", bought.length+"点/"+sold.length+"点"],["在庫（出品中）", inv.length.toLocaleString()+"点"],["在庫金額", man(inv.reduce((t,r)=>t+(+r[2]||0),0))+"円"],["滞留180日超", old+"点", old>0]]
     .map(([l,v,n])=>`<a href="../dash/"${l.startsWith("滞留")?' data-old="1"':""}><span>${l}</span><b class="${n?"neg":""}">${v}</b></a>` + (l==="在庫金額" ? loanTile(MS) : "")).join("") + keieiTiles(MS);
   $("#kpis").insertAdjacentHTML("afterbegin", `<div style="grid-column:1/-1;text-align:center;padding:2px 0 0"><button type="button" id="kpPill" style="font:inherit;display:inline-block;font-size:15px;font-weight:800;color:#14181d;background:var(--accent);border:0;border-radius:14px;padding:3px 16px;letter-spacing:.04em;cursor:pointer">${esc(ML)} ▾</button>${KP.open ? `<div style="display:flex;gap:6px;justify-content:center;margin:8px 0 2px">${[["m","月"],["y","年"],["fy","決算期"]].map(([k,t])=>`<button type="button" data-kpm="${k}" style="font:inherit;font-size:13px;min-height:32px;min-width:64px;border-radius:16px;border:1px solid var(--line);background:${KP.mode===k?"var(--fg)":"transparent"};color:${KP.mode===k?"#14181d":"var(--muted)"};font-weight:700">${t}</button>`).join("")}</div><div style="display:flex;gap:8px;justify-content:center;align-items:center"><button type="button" data-kps="-1" style="font:inherit;font-size:18px;min-width:44px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)">‹</button><button type="button" data-kps="0" style="font:inherit;font-size:12px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 10px">今月に戻す</button><button type="button" data-kps="1" style="font:inherit;font-size:18px;min-width:44px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)">›</button></div>` : ""}</div>`);
-  const at = c.at ? new Date(c.at) : null;
-  $("#kpis").insertAdjacentHTML("beforeend", `<div style="grid-column:1/-1;font-size:11px;color:var(--muted);text-align:right">${at ? `在庫/売上管理シートの ${at.getMonth()+1}/${at.getDate()} ${at.getHours()}:${String(at.getMinutes()).padStart(2,"0")} 時点の数字` : "前回読み込んだ数字"}（↻で更新）</div>`);
+  const hm = d => `${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,"0")}`;
+  const at = c.at ? new Date(c.at) : null, got = c.got ? new Date(c.got) : null;
+  const st = KPS.busy ? "最新の数字を読み込み中…" : KPS.err ? `<b style="color:var(--danger)">最新を読み込めませんでした（${esc(KPS.err)}）</b>・前回の数字を表示中` : "";
+  $("#kpis").insertAdjacentHTML("beforeend", `<div id="kpAt" style="grid-column:1/-1;font-size:11px;color:var(--muted);text-align:right">${at ? `在庫/売上管理シートの ${hm(at)} 時点の数字` : "前回読み込んだ数字"}${got && (!at || Math.abs(got-at) > 120000) ? `（${hm(got)} 取得）` : ""}${st ? `<br>${st}` : ""}（↻で更新）</div>`);
   [...document.querySelectorAll("#kpis > a")].forEach((a,i)=>{ if(i<3) a.classList.add("km"); });
   $("#kpis").classList.remove("shut");
   $("#kpis").insertAdjacentHTML("beforeend", `<button type="button" id="kpMore" style="grid-column:1/-1;font:inherit;font-size:13px;color:var(--accent);background:none;border:1px solid var(--line);border-radius:10px;padding:6px;cursor:pointer">しまう ▴</button>`);
@@ -860,7 +862,29 @@ document.addEventListener("click", e=>{
   if(e.target.id==="oldPdf"){ oldPdf(); return; }
   if(e.target.id==="oldClose" || e.target.id==="oldsheet") $("#oldsheet").hidden = true;
 });
-async function loadKpi(){ const p = getPass("rekil-zaiko-pass"); if(!p) return; try{ const r = await fetch(ZK_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"list", pass:p})}); const j = await r.json(); if(j.ok){ localStorage.setItem("rekil-zaiko-cache", JSON.stringify({at:j.at, result:j.result})); renderKpi(); } }catch(_){} }
+/* 売上などの数字：開くたび・アプリに戻るたび・開いている間も2分ごとに最新を読み込む（2026-12-19 代表「開いたら都度最新に同期」）。
+   以前は ①アプリに戻ったとき（iPhoneは開き直しても裏から復帰する）に読み込んでいなかった ②端末の保存容量がいっぱいだと保存に失敗し、
+   古い保存分を表示し続けていた ③失敗しても何も出さなかった、ため数日前の数字のままになっていた。
+   今は読めた数字をまずメモリ（ZK）に持って表示し、端末への保存は失敗しても構わない。失敗したら理由を出し、最大3回まで送り直す。 */
+let ZK = null; const KPS = { busy:false, err:"", last:0 };
+async function loadKpi(force){
+  const p = getPass("rekil-zaiko-pass"); if(!p) return;
+  if(KPS.busy) return; if(!force && Date.now()-KPS.last < 15000) return;
+  KPS.busy = true; KPS.err = ""; renderKpi();
+  for(let n=0; n<3; n++){
+    const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 45000);
+    try{
+      const r = await fetch(ZK_API + "?t=" + Date.now(), {method:"POST", cache:"no-store", signal:ac.signal, headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"list", pass:p})});
+      const j = await r.json(); clearTimeout(tm);
+      if(j.ok && j.result){ ZK = {at:j.at, got:new Date().toISOString(), result:j.result}; KPS.last = Date.now(); KPS.busy = false;
+        try{ localStorage.setItem("rekil-zaiko-cache", JSON.stringify(ZK)); }catch(_){ try{ localStorage.removeItem("rekil-zaiko-cache"); localStorage.setItem("rekil-zaiko-cache", JSON.stringify(ZK)); }catch(__){} }
+        renderKpi(); return; }
+      KPS.err = j.error==="passcode"||j.error==="passcode_not_set" ? "暗証番号" : (j.error || "データ側のエラー");
+      if(/passcode/.test(j.error||"")) break;
+    }catch(e){ clearTimeout(tm); KPS.err = navigator.onLine===false ? "電波なし" : e && e.name==="AbortError" ? "時間切れ" : "通信"; if(navigator.onLine===false) break; }
+    await new Promise(res=>setTimeout(res, 1500*(n+1)));
+  }
+  KPS.busy = false; renderKpi(); }
 /* アプリの更新履歴（最新1件をホームに表示） */
 async function loadNews(){ try{ const r = await fetch("../koushin/changelog.json?v="+Date.now(), {cache:"no-store"}); const j = await r.json(); const x = (j.items||[])[0]; if(x){ $("#news").innerHTML = `<b>更新 ${esc(x.date.slice(5).replace("-","/"))}</b>${esc(x.title)}`; $("#news").hidden = false; } }catch(_){} }
 /* 右上の時計：年月日・曜日・時刻。土日祝は赤（2026-12-16 代表）。スマホは短く */
@@ -916,7 +940,13 @@ async function refresh(){
 try{ Object.assign(items, JSON.parse(localStorage.getItem("rekil-home-items")||"{}")); }catch(_){}
 try{ sessionStorage.setItem("rekil-from-home","1"); }catch(_){}
 render(); loadNames(); renderToday(); renderKpi(); showTab(); loadKpi(); loadLoan(); /* 更新のお知らせはホームに出さない（2026-11-27 代表の希望。更新履歴アプリで見られる） */ loadCatalog(); loadTasks(); loadDone(); loadRenraku(); refresh(); if(tab==="links"){ loadLinks(); }
-$("#sync").onclick = () => { refresh(); loadKpi(); loadLoan(); };
+$("#sync").onclick = () => { refresh(); loadKpi(true); loadLoan(); };
+/* アプリに戻ったとき・電波が戻ったとき・開いている間（2分ごと）も数字を最新にする */
+let loanAt = Date.now();
+function kpiSync(){ if(document.visibilityState!=="visible") return; loadKpi(); if(Date.now()-loanAt > 60000){ loanAt = Date.now(); loadLoan(); } }
+document.addEventListener("visibilitychange", kpiSync); addEventListener("focus", kpiSync); addEventListener("online", ()=>loadKpi(true));
+addEventListener("pageshow", e=>{ if(e.persisted) loadKpi(true); });
+setInterval(()=>{ if(document.visibilityState==="visible") loadKpi(true); }, 120000);
 document.addEventListener("click", e=>{ if(e.target.id!=="setPass") return; const v = prompt("社内の暗証番号（ReKiL Stockなどと同じ番号）。一度入れると、ホームから開くアプリで入力不要になります"); if(!v) return; try{ localStorage.setItem("rekil-pass", v.trim()); }catch(_){} refresh(); });
 $("#edit").onclick = ()=>{ if(!isOwner()){ ownerUnlock(); return; } editing = !editing; render(); };
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ checkUpdate(); refresh(); } });
