@@ -204,7 +204,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <section class="card">
         <h2>サイズ（cm・数字のみ）</h2>
         <div class="grid sizes">
-          <label>横<input id="w" inputmode="decimal"><span class="inch" data-for="w"></span></label>
+          <label class="wdiff" style="grid-column:1/-1;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="wDiff" style="width:22px;height:22px;flex:none">横幅が上部と下部で違う</label>
+          <label id="wOne">横<input id="w" inputmode="decimal"><span class="inch" data-for="w"></span></label>
+          <label class="wtb" hidden>横（上部）<input id="wTop" inputmode="decimal"><span class="inch" data-for="wTop"></span></label>
+          <label class="wtb" hidden>横（下部）<input id="wBottom" inputmode="decimal"><span class="inch" data-for="wBottom"></span></label>
           <label>縦<input id="h" inputmode="decimal"><span class="inch" data-for="h"></span></label>
           <label>マチ<input id="d" inputmode="decimal"><span class="inch" data-for="d"></span></label>
           <label>持ち手高さ<input id="handleDrop" inputmode="decimal"><span class="inch" data-for="handleDrop"></span></label>
@@ -284,13 +287,19 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-17-wip3";
+const APP_VERSION = "2026-12-20-wtb";
 
-const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","h","d","handleDrop","strapDrop","size","rank","features","note"];
+const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
-const OPTIONAL=new Set(["model","mpn","serial","features","note","strapDrop","handleDrop"]);  /* ストラップ長さはストラップの無いバッグもあるので空でも保存できる（2026/12/07）。持ち手高さも持ち手の無いバッグがあるので空でOK（2026/12/17 代表） */
+const OPTIONAL=new Set(["model","mpn","serial","features","note","strapDrop","handleDrop","w","wTop","wBottom"]);  /* ストラップ長さはストラップの無いバッグもあるので空でも保存できる（2026/12/07）。持ち手高さも持ち手の無いバッグがあるので空でOK（2026/12/17 代表） */
+/* 横幅：上部と下部で違うバッグは「横（上部）」「横（下部）」に入れ、横は空にする。同じなら横だけ（2026-12-20 代表）。
+   横（上部・下部）はデータ側の列が無いので〔追加項目〕で送る */
+const sizeMiss=d=>{if(d.wTop||d.wBottom)return [!d.wTop&&"wTop",!d.wBottom&&"wBottom"].filter(Boolean);if(d.w)return [];return (d===curForm&&$("wDiff").checked)?["wTop","wBottom"]:["w"];};
+let curForm=null;
+const missFields=d=>FIELDS.filter(k=>!OPTIONAL.has(k)&&!d[k]).concat(sizeMiss(d));
+function setWDiff(on){$("wDiff").checked=on;$("wOne").hidden=on;document.querySelectorAll(".wtb").forEach(x=>x.hidden=!on);}
 function fieldWrap(k){const e=$(k);return e.closest(".accw")||e.closest("label");}
-function fieldName(k){const w=fieldWrap(k);if(!w)return k;const l=w.querySelector(".acclbl");
+function fieldName(k){if(k==="wTop")return "横（上部）";if(k==="wBottom")return "横（下部）";const w=fieldWrap(k);if(!w)return k;const l=w.querySelector(".acclbl");
   const t=l?l.textContent:[...w.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("");
   return t.replace(/（複数選べます）/,"").replace(/（.*?）$/,"").trim()||k;}
 function clearMiss(){document.querySelectorAll(".miss").forEach(x=>x.classList.remove("miss"));}
@@ -339,7 +348,7 @@ async function apiRaw(action,params={}){
    データ側（Apps Script）がこの3項目の列を書かないため、保存しても空で戻り、いつまでも未入力に出ていた。
    保存のときは追記（note）の末尾に「〔追加項目〕{…}」として一緒に送り、読み込んだときに元の項目へ戻す（画面の追記には出さない）。
    列に値が入っていればそちらを優先する（Apps Script を直した後もそのまま動く）。 */
-const PACK_KEYS=["bagType","size","handleStyle"],PACK_TAG="〔追加項目〕";
+const PACK_KEYS=["bagType","size","handleStyle","wTop","wBottom"],PACK_TAG="〔追加項目〕";
 const stripPack=n=>{const s=String(n||""),i=s.indexOf(PACK_TAG);return (i<0?s:s.slice(0,i)).replace(/\s+$/,"");};
 function packRec(o){const r=Object.assign({},o),x={};PACK_KEYS.forEach(k=>{if(o[k])x[k]=o[k];});
   r.note=stripPack(o.note)+(Object.keys(x).length?(stripPack(o.note)?"\n":"")+PACK_TAG+JSON.stringify(x):"");return r;}
@@ -366,6 +375,7 @@ for(const t in views)$(t).addEventListener("click",()=>showTab(t));
 /* ---------- インチ表示 ---------- */
 function inch(v){const n=parseFloat(String(v).replace(/[^\d.]/g,""));return isNaN(n)?"":(Math.round(n/2.54*10)/10)+" in";}
 document.querySelectorAll(".inch").forEach(s=>{const i=$(s.dataset.for);const u=()=>s.textContent=inch(i.value);i.addEventListener("input",u);u();});
+$("wDiff").addEventListener("change",e=>{const on=e.target.checked;if(on&&$("w").value&&!$("wTop").value)$("wTop").value=$("w").value;if(!on&&!$("w").value&&$("wTop").value)$("w").value=$("wTop").value;setWDiff(on);document.querySelectorAll(".inch").forEach(s=>s.textContent=inch($(s.dataset.for).value));});
 
 /* ---------- ブランド表記の統一 ---------- */
 const BRANDS=[
@@ -394,9 +404,11 @@ function normBrand(s){const t=String(s||"").trim();if(!t)return "";const n=bnorm
   for(const [name,al] of BRANDS){if(bnorm(name)===n||al.some(a=>bnorm(a)===n))return name;}
   for(const [name,al] of BRANDS){if(al.some(a=>{const b=bnorm(a);return b.length>=3&&n.includes(b);}))return name;}
   return t;}
-function readForm(){const o={};FIELDS.forEach(k=>o[k]=($(k).value||"").trim());o.brand=normBrand(o.brand);return o;}
+function readForm(){const o={};FIELDS.forEach(k=>o[k]=($(k).value||"").trim());o.brand=normBrand(o.brand);
+  if($("wDiff").checked){o.w="";if(o.wTop&&o.wBottom&&parseFloat(o.wTop)===parseFloat(o.wBottom)){o.w=o.wTop;o.wTop="";o.wBottom="";}}else{o.wTop="";o.wBottom="";}
+  curForm=o;return o;}
 $("brand").addEventListener("change",e=>{const v=normBrand(e.target.value);if(v)e.target.value=v;});
-function fill(o,skipCode){FIELDS.forEach(k=>{if(skipCode&&MODEL_SKIP.has(k))return;if(o[k]!==undefined){const el=$(k);if(el.tagName==="SELECT"&&o[k]&&![...el.options].some(x=>x.value===o[k])){const op=document.createElement("option");op.textContent=o[k];el.appendChild(op);}el.value=o[k];}});document.querySelectorAll(".inch").forEach(s=>s.textContent=inch($(s.dataset.for).value));}
+function fill(o,skipCode){FIELDS.forEach(k=>{if(skipCode&&MODEL_SKIP.has(k))return;if(o[k]!==undefined){const el=$(k);if(el.tagName==="SELECT"&&o[k]&&![...el.options].some(x=>x.value===o[k])){const op=document.createElement("option");op.textContent=o[k];el.appendChild(op);}el.value=o[k];}});setWDiff(!!(o.wTop||o.wBottom));document.querySelectorAll(".inch").forEach(s=>s.textContent=inch($(s.dataset.for).value));}
 function msg(t,cls){const m=$("formMsg");m.textContent=t;m.className="msg "+(cls||"");}
 const safeId=s=>s.replace(/[^A-Za-z0-9_\-.~:@+]/g,"_").replace(/_+/g,"_").slice(0,120)||"x";
 const hash=s=>{let h=0;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return h.toString(36);};
@@ -493,7 +505,7 @@ $("f").addEventListener("input",()=>{try{localStorage.setItem("irai-draft",JSON.
 function drawAlerts(){const A=$("reqAlerts");A.replaceChildren();
   if(wipMode){A.hidden=true;return;}
   const act=requests.filter(r=>r.data.status!=="done"&&!isWip(r.data));
-  const missOf=d=>FIELDS.filter(k=>!OPTIONAL.has(k)&&!d[k]);
+  const missOf=d=>missFields(d);
   const miss=act.filter(r=>missOf(r.data).length), nop=act.filter(r=>!r.data.photo);
   const ask=requests.filter(r=>/要確認|確認して|できません|できなかった|エラー|不足|不明|分かりません/.test(r.data.result||""));
   const open=r=>{fill(r.data);$("note").value=noteBody(r.data.note);$("presetSel").value="";showTab("t-form");
@@ -534,7 +546,7 @@ $("f").addEventListener("submit",async e=>{
   const o=readForm();o.note=noteBody(o.note);
   clearMiss();
   const id=safeId(o.code),prev=o.code?requests.find(r=>r.id===id):null,drafted=prev&&(prev.data.status==="done"||prev.data.status==="revise");
-  const miss=FIELDS.filter(k=>!OPTIONAL.has(k)&&!o[k]);
+  const miss=missFields(o);
   const noPhoto=!$("photo").files[0]&&!(prev&&prev.data.photo);
   if(miss.length||noPhoto){
     const names=miss.map(fieldName);if(noPhoto)names.push("1枚目の写真");
@@ -549,7 +561,7 @@ $("f").addEventListener("submit",async e=>{
   const bak=requests;requests=[optimistic,...requests.filter(r=>r.id!==id)];render();
   msg(drafted?"「"+o.code+"」を修正待ちにしました。作成済みの下書きをこの内容で直します。":"「"+o.code+"」を保存しました。続けて次の商品を入力できます。","ok");
   FIELDS.forEach(k=>$(k).value="");$("rank").value="B";$("presetSel").value="";drawCur();$("photo").value="";$("photoPrev").hidden=true;
-  document.querySelectorAll(".inch").forEach(s=>s.textContent="");document.querySelectorAll(".pick").forEach(p=>p.setAttribute("aria-pressed","false"));
+  document.querySelectorAll(".inch").forEach(s=>s.textContent="");setWDiff(false);document.querySelectorAll(".pick").forEach(p=>p.setAttribute("aria-pressed","false"));
   try{localStorage.removeItem("irai-draft");}catch(e){}
   window.scrollTo({top:0});
   (async()=>{
@@ -595,10 +607,10 @@ function render(){
     top.append(cl,el("span","chip "+st(r),label[st(r)]),el("span","code",d.code));
     const head=el("div","rhead"),txt=el("div","rtext");
     txt.append(top,el("div","name",[d.brand,d.model,d.shape].filter(Boolean).join(" ")||"（ブランド未入力）"));
-    txt.append(el("div","meta",[d.mpn&&("型番 "+d.mpn),d.color,d.w&&(`W${d.w}×H${d.h||"-"}×D${d.d||"-"}cm`),"ランク "+(d.rank||"B")].filter(Boolean).join("・")));
+    txt.append(el("div","meta",[d.mpn&&("型番 "+d.mpn),d.color,(d.w||d.wTop)&&(`W${d.w||("上"+d.wTop+"/下"+(d.wBottom||"-"))}×H${d.h||"-"}×D${d.d||"-"}cm`),"ランク "+(d.rank||"B")].filter(Boolean).join("・")));
     if(d.photo){const im=new Image();im.className="rphoto";im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";im.src=d.photo;im.onerror=()=>im.remove();head.append(im);}
     head.append(txt);it.append(head);
-    if(isWip(d)){const miss=FIELDS.filter(k=>!OPTIONAL.has(k)&&!d[k]).map(fieldName);it.append(el("div","meta wipm","途中保存（Claudeはまだ下書きを作りません）"+(miss.length?"・未入力："+miss.join("、"):"")));}
+    if(isWip(d)){const miss=missFields(d).map(fieldName);it.append(el("div","meta wipm","途中保存（Claudeはまだ下書きを作りません）"+(miss.length?"・未入力："+miss.join("、"):"")));}
     if(noteBody(d.note))it.append(el("div","meta","追記："+noteBody(d.note)));
     if(d.title)it.append(el("div","meta","タイトル案："+d.title));
     if(d.result)it.append(el("div","meta","Claude："+d.result));
@@ -641,7 +653,7 @@ function render(){
     sv.onclick=()=>{const v=inp.value.trim();if(!v){out.textContent="名前を入力してください。";return;}
       act(async()=>{await api("renameModel",{id:m.id,label:v});toast("名前を変更しました");},out);};
     rn.append(inp,sv);
-    body.append(rn,el("div","meta",[d.shape,d.color,d.extMat,d.pattern,d.w&&(`W${d.w}×H${d.h||"-"}×D${d.d||"-"}cm`)].filter(Boolean).join("・")));
+    body.append(rn,el("div","meta",[d.shape,d.color,d.extMat,d.pattern,(d.w||d.wTop)&&(`W${d.w||("上"+d.wTop+"/下"+(d.wBottom||"-"))}×H${d.h||"-"}×D${d.d||"-"}cm`)].filter(Boolean).join("・")));
     const row=el("div","row"),del=el("button","btn small danger","削除");del.type="button";
     const fi=document.createElement("input");fi.type="file";fi.accept="image/*";fi.hidden=true;fi.id="ph-"+m.id;
     const up=el("button","btn small ghost",d.photo?"写真を変える":"写真を入れる");up.type="button";up.onclick=()=>fi.click();
