@@ -231,7 +231,8 @@
      "name": "出張日当",
      "url": "../nittou/",
      "icon": "../nittou/icon-180.png",
-     "owner": true
+     "owner": true,
+     "badge": "nittou"
     },
     {
      "id": "yushi",

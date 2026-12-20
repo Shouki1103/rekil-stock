@@ -48,7 +48,7 @@ a{color:var(--accent)}
 </head>
 <body>
 <script>/* rekil-common */</script>
-<header><div class="brand"><i></i>出張日当</div><div></div></header>
+<header><div class="brand"><i></i>出張日当</div><div class="muted" id="sync"></div></header>
 <nav class="tabs"><button type="button" data-tab="add">出張を登録</button><button type="button" data-tab="list">一覧・精算書</button></nav>
 <main>
 
@@ -72,6 +72,7 @@ a{color:var(--accent)}
  </form>
 </section>
 <section data-view="list" hidden>
+ <div class="chips" id="stat"></div>
  <div style="display:flex;gap:8px"><select id="mon" style="flex:1"></select><button class="btn p" id="pdf" type="button">精算書を作る</button></div>
  <p class="muted" id="sum"></p><div id="rows"></div>
  <p><button class="btn" id="copy" type="button">チャットに送る用にコピー</button></p>
@@ -79,8 +80,9 @@ a{color:var(--accent)}
 <div id="print" hidden></div>
 
 </main>
+<script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-20-status";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -100,14 +102,45 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
 
 
 const MEM = ["俊輔","祥貴","賢汰","真由美"], RATE = 4000;
-let T = ls.get("nittou", []), sel = ls.get("nittou-last", ["俊輔"]), mode = "one";
+/* 出張は「ReKiL 出品データ」シートの id「__nittou」の行に保存して全端末・Claude と共有する（2026-12-20 代表「アプリの登録を見て給与シフト・日当を作る」）。
+   1件ごとに upd（更新時刻）を持ち、保存のたびにサーバーの最新と id ごとに新しい方を残して合わせる。削除は del 印（合わせたときに復活しないため）。
+   done＝処理済み（毎月20日の給与シフト・日当書類の作成で使ったもの。アプリのチェックか Claude が付ける） */
+const API = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", ROW_ID = "__nittou";
+let T = ls.get("nittou", []), sel = ls.get("nittou-last", ["俊輔"]), mode = "one", synced = ls.get("nittou-synced", false), stat = ls.get("nittou-stat", "todo");
+T.forEach(t=>{ if(!t.upd) t.upd = 1; });
+const live = () => T.filter(t=>!t.del);
 const days = (a,b) => Math.round((Date.parse(b)-Date.parse(a))/864e5)+1;
 const ym = d => d.slice(0,7);
+const pass = () => getPass("rekil-shuppin-pass");
+async function api(body){ const p = pass(); if(!p){ const e = new Error("nopass"); e.code = "nopass"; throw e; }
+  const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 25000);
+  try{ const r = await fetch(API, {method:"POST", signal:ac.signal, headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({...body, pass:p})}); const j = await r.json();
+    if(!j.ok){ const e = new Error(j.error||"error"); e.code = j.error; throw e; } return j; }
+  catch(e){ if(e instanceof TypeError || e.name==="AbortError"){ const n = new Error("network"); n.code = "network"; throw n; } throw e; }
+  finally{ clearTimeout(tm); } }
+const rowOf = j => ((j.data||{}).lists||[]).find(l=>l.id===ROW_ID);
+function merge(a, b){ const m = new Map(); [...a, ...b].forEach(t=>{ const o = m.get(t.id); if(!o || (+t.upd||0) > (+o.upd||0)) m.set(t.id, t); }); return [...m.values()]; }
+function keep(){ ls.set("nittou", T); }
+const saver = (typeof RekilFastSave === "function") ? RekilFastSave({ key:"nittou-pending",
+  send: async () => { const j = await api({action:"get"}); const row = rowOf(j); T = merge(row ? row.trips||[] : [], T); keep();
+    await api({action:"save", list:{id:ROW_ID, auction:"cfg", status:"cfg", trips:T, items:[]}}); synced = true; ls.set("nittou-synced", true); render(); },
+  onChange: n => { $("#sync").textContent = n ? `送信待ち ${n}件` : ""; }, toast }) : null;
+function push(){ keep(); render(); if(saver) saver.save({id:ROW_ID}); }
+async function pull(){ if(saver && saver.busy && saver.busy()) return; if(!pass()){ $("#sync").textContent = "暗証番号を入れると全員で共有できます"; return; }
+  try{ const j = await api({action:"get"}); const row = rowOf(j);
+    if(!row){ if(live().length && !synced) push(); return; }   /* まだ共有の行が無い：この端末の登録を最初の1回だけ上げる */
+    const mine = T.filter(t=>!(row.trips||[]).some(x=>x.id===t.id));
+    T = merge(row.trips||[], T); keep(); render();
+    if(mine.length && !synced) push(); else { synced = true; ls.set("nittou-synced", true); }
+  }catch(e){ $("#sync").textContent = e.code==="passcode"||e.code==="nopass" ? "暗証番号が違います" : "共有データを読めませんでした（この端末の分を表示中）"; } }
 function memChips(){ $("#mem").innerHTML = [...MEM.map(m=>`<button type="button" data-p="${m}" class="${sel.includes(m)?"on":""}">${m}</button>`), `<button type="button" data-p="*">全員</button>`].join(""); }
 document.addEventListener("click", e=>{
   const p = e.target.closest("[data-p]"); if(p){ const v = p.dataset.p; sel = v==="*" ? [...MEM] : sel.includes(v) ? sel.filter(x=>x!==v) : [...sel, v]; memChips(); }
-  const d = e.target.closest("[data-del]"); if(d && confirm("削除しますか？")){ T = T.filter(t=>t.id!==d.dataset.del); ls.set("nittou", T); render(); }
+  const d = e.target.closest("[data-del]"); if(d && confirm("削除しますか？")){ const t = T.find(x=>x.id===d.dataset.del); if(t){ t.del = true; t.upd = Date.now(); push(); } }
+  const s = e.target.closest("[data-st]"); if(s){ stat = s.dataset.st; ls.set("nittou-stat", stat); render(); }
 });
+document.addEventListener("change", e=>{ const c = e.target.closest("[data-done]"); if(!c) return; const t = T.find(x=>x.id===c.dataset.done); if(!t) return;
+  t.done = c.checked; t.doneAt = c.checked ? today() : ""; t.doneBy = c.checked ? "アプリ" : ""; t.upd = Date.now(); push(); toast(c.checked ? "処理済みにしました" : "未処理に戻しました"); });
 $("#f").elements.d1.onchange = e => { if(!$("#f").elements.d2.value || $("#f").elements.d2.value < e.target.value) $("#f").elements.d2.value = e.target.value; };
 const rowChips = cur => MEM.map(m=>`<button type="button" class="rp${cur.includes(m)?" on":""}" data-rp="${m}">${m}</button>`).join("") + `<button type="button" class="rp" data-rp="*">全員</button>`;
 function newRow(d1, d2, people){ d1 = d1 || today(); d2 = d2 || d1; people = people || sel.slice();
@@ -129,26 +162,35 @@ function setMode(m){ mode = m; $$("#mode button").forEach(b=>b.classList.toggle(
   if(m==="bulk" && !$("#brows").children.length) fillRows(3); }
 $("#mode").onclick = e => { const b = e.target.closest("[data-m]"); if(b) setMode(b.dataset.m); };
 $("#addRow").onclick = () => $("#brows").appendChild(newRow());
+const rid = ix => Date.now().toString(36) + Math.random().toString(36).slice(2,6) + (ix||"");
 $("#f").onsubmit = e => { e.preventDefault(); const f = e.target.elements;
-  const purpose = f.purpose.value.trim() || "仕入";
+  const purpose = f.purpose.value.trim() || "仕入", now = Date.now();
   if(mode === "bulk"){
     const rows = [...$("#brows").querySelectorAll(".brow")].map(r=>({d1:r.querySelector(".bd1").value, d2:r.querySelector(".bd2").value, place:r.querySelector(".bpl").value.trim(), people:rowPeople(r)})).filter(r=>r.d1 && r.place);
     if(!rows.length){ toast("日付と出張先を入れてください"); return; }
     if(rows.some(r=>!r.people.length)){ toast("各出張の行った人を選んでください"); return; }
-    rows.forEach((r,ix)=>T.push({id:Date.now().toString(36)+ix, d1:r.d1, d2:r.d2||r.d1, place:r.place, people:r.people, purpose})); ls.set("nittou", T); ls.set("nittou-last", rows[rows.length-1].people);
-    toast(`${rows.length}件登録しました`); fillRows(3); render(); return;
+    rows.forEach((r,ix)=>T.push({id:rid(ix), d1:r.d1, d2:r.d2||r.d1, place:r.place, people:r.people, purpose, upd:now})); ls.set("nittou-last", rows[rows.length-1].people);
+    toast(`${rows.length}件登録しました`); fillRows(3); push(); return;
   }
   if(!sel.length){ toast("行った人を選んでください"); return; }
   if(!f.d1.value || !f.place.value.trim()){ toast("日付と出張先を入れてください"); return; }
-  T.push({id:Date.now().toString(36), d1:f.d1.value, d2:f.d2.value||f.d1.value, place:f.place.value.trim(), people:[...sel], purpose}); ls.set("nittou", T); ls.set("nittou-last", sel);
-  toast("登録しました"); f.place.value = ""; render(); };
+  T.push({id:rid(), d1:f.d1.value, d2:f.d2.value||f.d1.value, place:f.place.value.trim(), people:[...sel], purpose, upd:now}); ls.set("nittou-last", sel);
+  toast("登録しました"); f.place.value = ""; push(); };
+const STAT = [["todo","未処理"],["done","処理済み"],["all","すべて"]];
 function render(){
-  $("#places").innerHTML = [...new Set(T.map(t=>t.place))].map(p=>`<option value="${esc(p)}">`).join("");
-  const ms = [...new Set([ym(today()), ...T.map(t=>ym(t.d1))])].sort().reverse(), cur = $("#mon").value || ms[0];
-  $("#mon").innerHTML = ms.map(m=>`<option value="${m}" ${m===cur?"selected":""}>${m.replace("-","年")}月の出張</option>`).join("");
-  const v = T.filter(t=>ym(t.d1)===cur).sort((a,b)=>a.d1.localeCompare(b.d1)), sheets = v.reduce((s,t)=>s+t.people.length,0), total = v.reduce((s,t)=>s+t.people.length*days(t.d1,t.d2)*RATE,0);
+  const L = live();
+  $("#places").innerHTML = [...new Set(L.map(t=>t.place))].map(p=>`<option value="${esc(p)}">`).join("");
+  const ms = [...new Set([ym(today()), ...L.map(t=>ym(t.d1))])].sort().reverse(), prev = $("#mon").value, cur = prev || "all";
+  $("#mon").innerHTML = `<option value="all" ${cur==="all"?"selected":""}>すべての月</option>` + ms.map(m=>`<option value="${m}" ${m===cur?"selected":""}>${m.replace("-","年")}月の出張</option>`).join("");
+  const cnt = {todo: L.filter(t=>!t.done).length, done: L.filter(t=>t.done).length, all: L.length};
+  $("#stat").innerHTML = STAT.map(([k,n])=>`<button type="button" data-st="${k}" class="${stat===k?"on":""}">${n}（${cnt[k]}）</button>`).join("");
+  const v = L.filter(t=>(cur==="all" || ym(t.d1)===cur) && (stat==="all" || (stat==="done" ? t.done : !t.done))).sort((a,b)=>a.d1.localeCompare(b.d1)),
+    sheets = v.reduce((s,t)=>s+t.people.length,0), total = v.reduce((s,t)=>s+t.people.length*days(t.d1,t.d2)*RATE,0);
   $("#sum").textContent = `${v.length}件の出張・精算書${sheets}枚・日当合計 ${yen(total)}`;
-  $("#rows").innerHTML = v.map(t=>`<div class="card" style="display:flex;gap:8px;align-items:center"><div style="flex:1"><b>${md(t.d1)}${t.d2!==t.d1?"〜"+md(t.d2):""} ${esc(t.place)}</b><small class="muted" style="display:block">${t.people.map(esc).join("・")}（${t.people.length}人×${days(t.d1,t.d2)}日）・${esc(t.purpose)}・${yen(t.people.length*days(t.d1,t.d2)*RATE)}</small></div><button class="btn" data-del="${t.id}" type="button">削除</button></div>`).join("") || '<div class="empty">この月の出張はありません</div>';
+  $("#rows").innerHTML = v.map(t=>`<div class="card" style="display:flex;gap:10px;align-items:center${t.done?";opacity:.75":""}">
+    <label style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:0 0 auto;font-size:11px;color:var(--muted)"><input type="checkbox" data-done="${t.id}" ${t.done?"checked":""} style="width:24px;height:24px;min-height:0;accent-color:var(--ok)">処理済み</label>
+    <div style="flex:1"><b>${md(t.d1)}${t.d2!==t.d1?"〜"+md(t.d2):""} ${esc(t.place)}</b> ${t.done?'<span class="tag g">処理済み</span>':'<span class="tag a">未処理</span>'}<small class="muted" style="display:block">${t.people.map(esc).join("・")}（${t.people.length}人×${days(t.d1,t.d2)}日）・${esc(t.purpose)}・${yen(t.people.length*days(t.d1,t.d2)*RATE)}${t.done&&t.doneAt?`<br>処理日 ${esc(t.doneAt)}${t.doneBy?"（"+esc(t.doneBy)+"）":""}`:""}</small></div>
+    <button class="btn" data-del="${t.id}" type="button">削除</button></div>`).join("") || `<div class="empty">${stat==="todo"?"未処理の出張はありません":stat==="done"?"処理済みの出張はありません":"出張はありません"}</div>`;
   return {v, cur, total};
 }
 $("#mon").onchange = render;
@@ -159,9 +201,10 @@ $("#pdf").onclick = () => { const {v} = render(); if(!v.length){ toast("出張�
    <tr><th>日当</th><td class="r">${RATE.toLocaleString()}円 × ${n}日 ＝ ${(RATE*n).toLocaleString()}円</td></tr><tr><th>合計支給額</th><td class="r"><b>${(RATE*n).toLocaleString()}円</b></td></tr></table>
    <p style="font-size:10pt">出張旅費規程に基づき、上記のとおり精算します。</p><div class="sign"><div>承認</div><div>受領</div></div></div>`; })).join("");
   setTimeout(()=>window.print(), 100); };
-$("#copy").onclick = async () => { const {v, cur, total} = render(); const s = `${cur.replace("-","年")}月の出張日当\n` + v.map(t=>`${t.d1}${t.d2!==t.d1?"〜"+t.d2:""} ${t.place} ${t.people.join("・")}（${t.purpose}）`).join("\n") + `\n日当合計 ${total.toLocaleString()}円`;
+$("#copy").onclick = async () => { const {v, cur, total} = render(); const s = `${cur==="all"?"":cur.replace("-","年")+"月の"}出張日当${stat==="todo"?"（未処理）":""}\n` + v.map(t=>`${t.d1}${t.d2!==t.d1?"〜"+t.d2:""} ${t.place} ${t.people.join("・")}（${t.purpose}）`).join("\n") + `\n日当合計 ${total.toLocaleString()}円`;
   try{ await navigator.clipboard.writeText(s); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } };
 memChips(); tabs("nittou-tab", "add", render); render(); $("#f").elements.d1.value = $("#f").elements.d2.value = today();
+pull(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pull(); }); window.addEventListener("pageshow", pull); setInterval(()=>{ if(document.visibilityState==="visible") pull(); }, 60000);
 
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
