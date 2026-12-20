@@ -204,7 +204,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <section class="card">
         <h2>サイズ（cm・数字のみ）</h2>
         <div class="grid sizes">
-          <label class="wdiff" style="grid-column:1/-1;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="wDiff" style="width:22px;height:22px;flex:none">横幅が上部と下部で違う</label>
+          <label class="wdiff" style="grid-column:1/-1;display:flex;flex-direction:row;align-items:center;gap:10px;font-size:16px;font-weight:600;cursor:pointer"><input type="checkbox" id="wDiff" style="width:24px;height:24px;flex:none;margin:0;padding:0">横幅が上部と下部で違う</label>
           <label id="wOne">横<input id="w" inputmode="decimal"><span class="inch" data-for="w"></span></label>
           <label class="wtb" hidden>横（上部）<input id="wTop" inputmode="decimal"><span class="inch" data-for="wTop"></span></label>
           <label class="wtb" hidden>横（下部）<input id="wBottom" inputmode="decimal"><span class="inch" data-for="wBottom"></span></label>
@@ -287,7 +287,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-20-wtb";
+const APP_VERSION="2026-12-20-wtb2";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
