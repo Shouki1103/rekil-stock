@@ -89,7 +89,7 @@ a{color:var(--accent)}
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-20-sum";
+const APP_VERSION = "2026-12-20-ki";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -210,7 +210,7 @@ function sumRender(){
   const L = live(), key = smode==="ki" ? kiOf : (d => +d.slice(0,4));
   const ys = [...new Set([key(today()), ...L.map(t=>key(t.d1))])].sort((a,b)=>b-a);
   const prev = +$("#sy").value, cur = ys.includes(prev) ? prev : ys[0];
-  const lbl = y => smode==="ki" ? `${y}年4月〜${y+1}年3月` : `${y}年`;
+  const lbl = y => smode==="ki" ? (y-2024 >= 1 ? `第${y-2024}期（${y}年4月〜${y+1}年3月）` : `${y}年4月〜${y+1}年3月`) : `${y}年`;   /* 会社設立 2025年4月＝第1期 */
   $("#sy").innerHTML = ys.map(y=>`<option value="${y}" ${y===cur?"selected":""}>${lbl(y)}</option>`).join("");
   $$("#smode button").forEach(b=>b.classList.toggle("on", b.dataset.sm===smode));
   const months = smode==="ki" ? [4,5,6,7,8,9,10,11,12,1,2,3] : [1,2,3,4,5,6,7,8,9,10,11,12];
@@ -225,7 +225,7 @@ function sumRender(){
   $("#stbl").innerHTML = `<tr class="muted" style="font-size:12px"><td>月</td><td style="text-align:right">${smode==="ki"?"今期":"今年"}</td><td style="text-align:right">${pl}</td><td style="text-align:right">差</td></tr>${rows}
     <tr style="border-top:2px solid var(--line);font-weight:700"><td style="padding:6px 4px">合計</td><td class="num" style="text-align:right">${yen(a)}</td><td class="num" style="text-align:right">${yen(b)}</td><td class="num" style="text-align:right">${diff(a,b)}</td></tr>`;
   const pct = b ? Math.round((a/b)*100) + "%" : "—";
-  $("#stot").innerHTML = `<div class="muted">${lbl(cur)}の日当合計</div><div style="font-size:24px;font-weight:900" class="num">${yen(a)}</div><div class="muted">出張${n}件 ・ ${pl}（${lbl(cur-1)}）${yen(b)} ・ ${pl}比 ${pct}</div>`;
+  $("#stot").innerHTML = `<div class="muted">${lbl(cur)}の日当合計</div><div style="font-size:24px;font-weight:900" class="num">${yen(a)}</div><div class="muted">出張${n}件 ・ ${pl}（${smode==="ki" && cur-1-2024>=1 ? `第${cur-1-2024}期` : lbl(cur-1)}）${yen(b)} ・ ${pl}比 ${pct}</div>`;
 }
 $("#smode").onclick = e => { const b = e.target.closest("[data-sm]"); if(!b) return; smode = b.dataset.sm; ls.set("nittou-smode", smode); $("#sy").innerHTML = ""; sumRender(); };
 $("#sy").onchange = sumRender;
