@@ -127,6 +127,17 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;max-width:90vw}
 .accw{display:flex;flex-direction:column;gap:4px;grid-column:1/-1}.accw .acclbl{font-size:13px;font-weight:500;color:var(--fg)}.accdd{border:1px solid var(--line);border-radius:8px;background:var(--bg)}/* 複数選択の欄も「持ち手のタイプ」などのプルダウンと同じ濃い背景に（2026-12-17 代表） */.accdd summary{padding:9px 32px 9px 10px;cursor:pointer;list-style:none;min-height:44px;box-sizing:border-box;font-size:16px;position:relative}.accdd summary::after{content:"";position:absolute;right:10px;top:50%;width:14px;height:9px;margin-top:-4.5px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M2 2l5 5 5-5' fill='none' stroke='%239aa4af' stroke-width='2'/%3E%3C/svg%3E") no-repeat center/14px 9px}/* 1つだけ選ぶプルダウンも同じ形・同じ矢印・同じ高さにそろえる（2026-12-17 代表「統一して」） */select{-webkit-appearance:none;appearance:none;min-height:44px;padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9' viewBox='0 0 14 9'%3E%3Cpath d='M2 2l5 5 5-5' fill='none' stroke='%239aa4af' stroke-width='2'/%3E%3C/svg%3E");background-position:right 10px center;background-size:14px 9px;background-repeat:no-repeat}.acclist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px;padding:4px 10px 12px;border-top:1px solid var(--line)}.accopt{display:flex;align-items:center;gap:6px;font-size:13px;letter-spacing:0;white-space:nowrap;min-height:40px;flex-direction:row!important;overflow:hidden}.accopt input{width:20px;height:20px;padding:0;flex:0 0 auto;accent-color:var(--accent)}
 .mother{grid-column:1/-1;display:flex;gap:6px;margin-top:6px}.mother input{flex:1 1 auto}.mother button{flex:0 0 auto;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:inherit}
+
+/* 登録商品の一覧：サイズ（スピーディ25・30…）は色付きの帯、柄は色分けの札で境目をはっきり（2026-12-20 代表） */
+.ppanel .pfam{font-size:14.5px;font-weight:800;color:#fff;background:linear-gradient(90deg,#2f5fa8,#3a7bd5);margin:14px 0 4px;padding:7px 10px;border:0;border-radius:8px;letter-spacing:.3px}
+.ppanel .pf .pfam:first-of-type,.ppanel .pg>.pfam:first-of-type{margin-top:6px}
+.ppanel .page{display:inline-block;justify-self:start;font-size:12.5px;font-weight:700;margin:8px 0 2px 6px;padding:3px 10px;border:0;border-radius:12px;background:#3a3f48;color:#fff}
+.ppanel .page[data-p="mo"]{background:#7a5532;color:#fff3df}
+.ppanel .page[data-p="eb"]{background:#4a2f22;color:#f3d9b6;box-shadow:inset 0 0 0 1px #8a6a4a}
+.ppanel .page[data-p="az"]{background:#dfe8f3;color:#1d3d66}
+.ppanel .page+.prow{border-top:0}
+.ppanel .pf{border-width:1.5px}
+.ppanel .pf>summary{font-size:15px}
 </style>
 </head>
 <body>
@@ -287,7 +298,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-20-wtb4";
+const APP_VERSION = "2026-12-20-plist";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -437,10 +448,11 @@ function tipEl(d){const t=tipFor(d);if(!t)return null;const x=el("div","ptip");t
 fetch("tips.json?v="+encodeURIComponent(APP_VERSION),{cache:"no-store"}).then(r=>r.ok?r.json():null).then(j=>{if(j){TIPS=j;try{render();}catch(_){}}}).catch(()=>{});
 
 /* ---------- 登録商品の並び順：よく使うモデル順（2026-12-16 代表「スピーディやネヴァーフルを使うから使う順に」） ---------- */
-const FAM_ORDER=["スピーディ","ネヴァーフル","パピヨン","ミニスピーディ","ナノスピーディ","アルマ","ザ・シティ","ミニシティ","ジャイアントシティ","ザ・ファースト","ザ・ペーパー","ジャイアントサンデー","クラシックフラット","ル・シティ","スパイ","ミニ スパイ","サンルイ"];
+const FAM_ORDER=["スピーディ","ネヴァーフル","パピヨン","アルマ","ザ・シティ","ミニシティ","ジャイアントシティ","ザ・ファースト","ザ・ペーパー","ジャイアントサンデー","クラシックフラット","ル・シティ","スパイ","ミニ スパイ","サンルイ"];
 const SIZE_ORDER=["ナノ","ミニ","BB","PM","MM","GM"];
-function famOf(d){const m=String(d.model||"").trim();let best="";FAM_ORDER.forEach(f=>{if(m.startsWith(f)&&f.length>best.length)best=f;});return best||m;}
-function mRank(d){const f=famOf(d),fi=FAM_ORDER.indexOf(f),m=String(d.model||"").trim(),rest=m.slice(f.length).trim();
+/* ミニスピーディ・ナノスピーディもスピーディの中にまとめる（2026-12-20 代表「同じモデルが多いと境が分からない」） */
+function famOf(d){const m=String(d.model||"").trim();let best="";FAM_ORDER.forEach(f=>{if(m.includes(f)&&f.length>best.length)best=f;});return best||m;}
+function mRank(d){const f=famOf(d),fi=FAM_ORDER.indexOf(f),m=String(d.model||"").trim(),rest=m.replace(f,"").trim();
   const nm=rest.match(/(\d+(?:\.\d+)?)/),si=SIZE_ORDER.indexOf(rest);const sz=nm?(+nm[1]+(/バンドリエール/.test(rest)?0.5:0)):(si>=0?si:50);  /* バンドリエール25 は スピーディ25 のすぐ後 */
   const pt=String(d.pattern||"");const li=/アズール/.test(pt)?2:/ダミエ/.test(pt)?1:/モノグラム/.test(pt)?0:3;
   const age=/新型/.test(String(d.label||""))?1:0;
@@ -478,7 +490,7 @@ function drawPanel(){const P=$("presetPanel");P.replaceChildren();const col=new 
         d.append(box);lf=null;la=null;}}
       const fm=String(m.data.model||"").trim()||famOf(m.data),ag=(p=>/アズール/.test(p)?"ダミエ・アズール":/ダミエ/.test(p)?"ダミエ・エベヌ":/モノグラム/.test(p)?"モノグラム":p)(String(m.data.pattern||""));
       if(fm&&fm!==lf&&!(nest&&fm===cf&&sorted.filter(x=>famOf(x.data)===cf).every(x=>String(x.data.model||"").trim()===cf))){box.append(el("div","pfam",fm));lf=fm;la=null;}
-      if(ag&&ag!==la){box.append(el("div","page",ag));la=ag;lg=null;}/* 新型・旧型の見出しは出さない（名前の2行目に書いてあるため。2026-12-17 代表） */const r=el("div","prow");r.setAttribute("aria-pressed",m.id===$("presetSel").value);
+      if(ag&&ag!==la&&!fm.includes(ag)){const pe=el("div","page",ag);pe.dataset.p=/アズール/.test(ag)?"az":/エベヌ/.test(ag)?"eb":/モノグラム/.test(ag)?"mo":"x";box.append(pe);la=ag;lg=null;}/* 新型・旧型の見出しは出さない（名前の2行目に書いてあるため。2026-12-17 代表） */const r=el("div","prow");r.setAttribute("aria-pressed",m.id===$("presetSel").value);
       const t=thumb(m.data.photo);t.style.cursor="pointer";t.onclick=()=>applyPreset(m.id);
       const b=el("button","pn");b.append(...twoL(shortL(m),ag));b.title=shortL(m);b.type="button";b.onclick=()=>applyPreset(m.id);
       const rn=el("button","rn","名前");rn.type="button";rn.onclick=()=>{const v=prompt("モデル名（ブランド名は入れなくても大丈夫です）",m.data.label||"");if(v==null||!v.trim()||v.trim()===m.data.label)return;const old=m.data.label;m.data.label=v.trim();drawPanel();drawCur();
