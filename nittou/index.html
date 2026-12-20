@@ -49,7 +49,7 @@ a{color:var(--accent)}
 <body>
 <script>/* rekil-common */</script>
 <header><div class="brand"><i></i>出張日当</div><div class="muted" id="sync"></div></header>
-<nav class="tabs"><button type="button" data-tab="add">出張を登録</button><button type="button" data-tab="list">一覧・精算書</button></nav>
+<nav class="tabs"><button type="button" data-tab="add">出張を登録</button><button type="button" data-tab="list">一覧・精算書</button><button type="button" data-tab="sum">集計</button></nav>
 <main>
 
 <section data-view="add">
@@ -77,12 +77,19 @@ a{color:var(--accent)}
  <p class="muted" id="sum"></p><div id="rows"></div>
  <p><button class="btn" id="copy" type="button">チャットに送る用にコピー</button></p>
 </section>
+<section data-view="sum" hidden>
+ <div class="chips" id="smode"><button type="button" data-sm="ki" class="on">期（4月〜3月）</button><button type="button" data-sm="y">年（1月〜12月）</button></div>
+ <select id="sy"></select>
+ <div class="card" style="margin-top:8px"><div id="stot"></div></div>
+ <div class="card"><table id="stbl" style="width:100%;border-collapse:collapse;font-size:14px"></table></div>
+ <p class="muted">日当は出発日の月で数えます（1人1日4,000円）。アプリに登録した出張だけを数えます（削除したものは除く）。</p>
+</section>
 <div id="print" hidden></div>
 
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-20-status";
+const APP_VERSION = "2026-12-20-sum";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -191,8 +198,37 @@ function render(){
     <label style="display:flex;flex-direction:column;align-items:center;gap:2px;flex:0 0 auto;font-size:11px;color:var(--muted)"><input type="checkbox" data-done="${t.id}" ${t.done?"checked":""} style="width:24px;height:24px;min-height:0;accent-color:var(--ok)">処理済み</label>
     <div style="flex:1"><b>${md(t.d1)}${t.d2!==t.d1?"〜"+md(t.d2):""} ${esc(t.place)}</b> ${t.done?'<span class="tag g">処理済み</span>':'<span class="tag a">未処理</span>'}<small class="muted" style="display:block">${t.people.map(esc).join("・")}（${t.people.length}人×${days(t.d1,t.d2)}日）・${esc(t.purpose)}・${yen(t.people.length*days(t.d1,t.d2)*RATE)}${t.done&&t.doneAt?`<br>処理日 ${esc(t.doneAt)}${t.doneBy?"（"+esc(t.doneBy)+"）":""}`:""}</small></div>
     <button class="btn" data-del="${t.id}" type="button">削除</button></div>`).join("") || `<div class="empty">${stat==="todo"?"未処理の出張はありません":stat==="done"?"処理済みの出張はありません":"出張はありません"}</div>`;
+  try{ sumRender(); }catch(_){}
   return {v, cur, total};
 }
+
+/* 集計：年（1〜12月）・期（4月〜翌3月）ごとに月別の日当合計と、前年・前期との比較（2026-12-20 代表） */
+let smode = ls.get("nittou-smode", "ki");
+const amt = t => t.people.length*days(t.d1,t.d2)*RATE;
+const kiOf = d => { const y = +d.slice(0,4), m = +d.slice(5,7); return m >= 4 ? y : y-1; };   /* 期の始まりの年（2026年4月〜2027年3月＝2026） */
+function sumRender(){
+  const L = live(), key = smode==="ki" ? kiOf : (d => +d.slice(0,4));
+  const ys = [...new Set([key(today()), ...L.map(t=>key(t.d1))])].sort((a,b)=>b-a);
+  const prev = +$("#sy").value, cur = ys.includes(prev) ? prev : ys[0];
+  const lbl = y => smode==="ki" ? `${y}年4月〜${y+1}年3月` : `${y}年`;
+  $("#sy").innerHTML = ys.map(y=>`<option value="${y}" ${y===cur?"selected":""}>${lbl(y)}</option>`).join("");
+  $$("#smode button").forEach(b=>b.classList.toggle("on", b.dataset.sm===smode));
+  const months = smode==="ki" ? [4,5,6,7,8,9,10,11,12,1,2,3] : [1,2,3,4,5,6,7,8,9,10,11,12];
+  const ymOf = (y, m) => `${smode==="ki" && m<4 ? y+1 : y}-${String(m).padStart(2,"0")}`;
+  const byYm = {}; L.forEach(t=>{ const k = ym(t.d1); byYm[k] = (byYm[k]||0) + amt(t); });
+  const cnt = {}; L.forEach(t=>{ const k = ym(t.d1); cnt[k] = (cnt[k]||0) + 1; });
+  let a = 0, b = 0, n = 0;
+  const diff = (x, y) => { const d = x - y; return d ? `<span style="color:${d>0?"var(--danger)":"var(--ok)"}">${d>0?"+":"−"}${yen(Math.abs(d))}</span>` : '<span class="muted">±0</span>'; };
+  const rows = months.map(m=>{ const x = byYm[ymOf(cur,m)]||0, y = byYm[ymOf(cur-1,m)]||0; a += x; b += y; n += cnt[ymOf(cur,m)]||0;
+    return `<tr style="border-top:1px solid var(--line)"><td style="padding:6px 4px">${m}月</td><td class="num" style="text-align:right">${x?yen(x):'<span class="muted">0円</span>'}</td><td class="num muted" style="text-align:right">${y?yen(y):"0円"}</td><td class="num" style="text-align:right">${diff(x,y)}</td></tr>`; }).join("");
+  const pl = smode==="ki" ? "前期" : "前年";
+  $("#stbl").innerHTML = `<tr class="muted" style="font-size:12px"><td>月</td><td style="text-align:right">${smode==="ki"?"今期":"今年"}</td><td style="text-align:right">${pl}</td><td style="text-align:right">差</td></tr>${rows}
+    <tr style="border-top:2px solid var(--line);font-weight:700"><td style="padding:6px 4px">合計</td><td class="num" style="text-align:right">${yen(a)}</td><td class="num" style="text-align:right">${yen(b)}</td><td class="num" style="text-align:right">${diff(a,b)}</td></tr>`;
+  const pct = b ? Math.round((a/b)*100) + "%" : "—";
+  $("#stot").innerHTML = `<div class="muted">${lbl(cur)}の日当合計</div><div style="font-size:24px;font-weight:900" class="num">${yen(a)}</div><div class="muted">出張${n}件 ・ ${pl}（${lbl(cur-1)}）${yen(b)} ・ ${pl}比 ${pct}</div>`;
+}
+$("#smode").onclick = e => { const b = e.target.closest("[data-sm]"); if(!b) return; smode = b.dataset.sm; ls.set("nittou-smode", smode); $("#sy").innerHTML = ""; sumRender(); };
+$("#sy").onchange = sumRender;
 $("#mon").onchange = render;
 $("#pdf").onclick = () => { const {v} = render(); if(!v.length){ toast("出張がありません"); return; }
   const w = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCFullYear()}年${x.getUTCMonth()+1}月${x.getUTCDate()}日`; };
