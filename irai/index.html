@@ -298,7 +298,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-20-plist";
+const APP_VERSION = "2026-12-20-colorfree";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -314,6 +314,8 @@ function fieldName(k){if(k==="wTop")return "横（上部）";if(k==="wBottom")re
   const t=l?l.textContent:[...w.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join("");
   return t.replace(/（複数選べます）/,"").replace(/（.*?）$/,"").trim()||k;}
 function clearMiss(){document.querySelectorAll(".miss").forEach(x=>x.classList.remove("miss"));}
+const COLOR_FREE=/GOYARD|BALENCIAGA|FENDI/i;
+const COLOR_KEYS=["color","handleColor","liningColor","hwColor"];
 const MODEL_SKIP=new Set(["code","serial","rank","note","acc"]);
 const $=id=>document.getElementById(id);
 window.addEventListener("DOMContentLoaded",()=>{});
@@ -504,7 +506,9 @@ function drawPanel(){const P=$("presetPanel");P.replaceChildren();const col=new 
     P.append(d);});}
 $("presetCur").addEventListener("click",()=>{const P=$("presetPanel");P.hidden=!P.hidden;if(!P.hidden)drawPanel();drawCur();});
 function applyPreset(id){const m=models.find(x=>x.id===id);$("presetSel").value=m?id:"";$("presetPanel").hidden=true;drawCur();
-  if(m){fill(m.data,true);msg("「"+m.data.label+"」の内容を入れました。管理番号と状態を入力してください。","ok");}
+  /* GOYARD・BALENCIAGA・FENDIは同じモデルでも色違いが多いので、色の項目は入れずに空にする（2026-12-20 代表） */
+  if(m){const isG=COLOR_FREE.test(normBrand(m.data.brand)||"");const d=isG?{...m.data,...Object.fromEntries(COLOR_KEYS.map(k=>[k,""]))}:m.data;fill(d,true);
+    msg("「"+m.data.label+"」の内容を入れました。管理番号と状態を入力してください。"+(isG?"（このブランドは色違いが多いので、色の項目は空にしています。商品を見て選んでください）":""),"ok");}
   document.querySelectorAll(".pick").forEach(p=>p.setAttribute("aria-pressed",p.dataset.id===id));}
 $("presetSel").addEventListener("change",e=>applyPreset(e.target.value));
 
