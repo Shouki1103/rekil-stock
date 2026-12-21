@@ -145,6 +145,8 @@ def stj(s):
         if s.startswith(k): return v
     return s[:20]
 PERMIT={(x['order'],x['item']):x for x in (json.load(open('permit_map.json')) if os.path.exists('permit_map.json') else [])}
+PERMIT_O={}
+for (o_,i_),x in PERMIT.items(): PERMIT_O.setdefault(o_,x)  # 同じ注文（同梱）の他の商品にも同じ許可書
 HF=Font(bold=True,color='FFFFFF');HB=PatternFill('solid',fgColor='305496');thin=Side(style='thin',color='BBBBBB')
 YEL=PatternFill('solid',fgColor='FFF2CC');GRY=PatternFill('solid',fgColor='EDEDED')
 def sheet(ws,head,rows,widths,fills=None):
@@ -177,7 +179,7 @@ def taiou(m):
         else:
             ok='返品・キャンセル(シート対象外)' if sj in('鑑定機関から返送','返品','返金','キャンセル','返品待ち') else 'シートに該当なし(要確認)'
             mk=['','','','']
-        pm=PERMIT.get((o['Order number'],o['Item ID']),{})
+        pm=PERMIT.get((o['Order number'],o['Item ID'])) or PERMIT_O.get(o['Order number'],{})
         pmc=[pm.get('date',''),pm.get('no',''),pm.get('ref',''),(f"{pm['file']} {pm['page']}ページ" if pm else '')]
         rows.append([o['_d'].strftime('%Y/%m/%d'),o['Order number'],o['Item ID'],o['Item title'],num(o['Quantity']),o['_usd'],num(o['Net amount']),o['Payout ID'],o['Payout date'],meth,tk,sj]+pmc+mk+[ok])
         fills.append(YEL if '要確認' in ok else (GRY if '対象外' in ok else None))

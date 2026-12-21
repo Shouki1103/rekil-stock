@@ -20,8 +20,12 @@ for arg in sys.argv[1:]:
         ds=re.findall(r'^\s*(\d{4}/\d{2}/\d{2})\s+\S*税関',t,re.M)
         r['date']=ds[-1] if ds else m.group(1)
         m=re.search(r'USD\s*-\s*([\d,]+\.\d+)',t); r['usd']=float(m.group(1).replace(',','')) if m else 0
-        m=re.search(r'\b(ESJP\d+|\d{6,12})\s+(DD[PU])-USD',t); r['ref']=m.group(1) if m else ''
-        m=re.search(r'\n\s*-\s+-\s+-\s*\n\s*-\s+([^\n]+?)\s*\n',t); r['consignee']=m.group(1).strip() if m else ''
+        m=re.search(r'\b(ESJP\d+|\d{6,12})\s+(DD[PU])-USD',t) or re.search(r'\b(ECE-BYJP\d+)',t) or re.search(r'ＨＡＷＢ番号\s*([\d-]+)',t)
+        r['ref']=m.group(1) if m else ''
+        m=re.search(r'\n\s*-\s+-\s+-\s*\n\s*-\s+([^\n]+?)\s*\n',t) or re.search(r'仕向人\s+([^\n]+?)\s*\n',t)
+        r['consignee']=m.group(1).strip() if m else ''
+        m2=re.search(r'輸出許可年月日\s+(\d{4}/\d{2}/\d{2})',t)
+        if m2: r['date']=m2.group(1)
         P.append(r)
 def num(x):
     try: return float((x or '').replace(',',''))
