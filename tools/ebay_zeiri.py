@@ -137,7 +137,7 @@ ALL={}
 for m in months:
     h,R=load_tr(m); ALL[m]=R
 months_out=OUTM
-trk={(a,b):(c,d,e) for a,b,c,d,e in json.load(open('orders_trk.json'))}
+trk={(a,b):(re.sub(r'ZIP$','',c),d,e) for a,b,c,d,e in json.load(open('orders_trk.json'))}
 def stj(s):
     s=s or ''
     for k,v in [('Partially refunded','一部返金'),('Returned by authenticator','鑑定機関から返送'),('Return','返品'),('Refunded','返金'),('Canceled','キャンセル'),('Delivered','配達済み'),('Authenticated','鑑定済・発送'),('Inspected','検品済・発送'),('Shipped','発送済み'),('Awaiting','返品待ち')]:
