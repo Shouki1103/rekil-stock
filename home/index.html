@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-19-2";
+const APP_VERSION = "2026-12-21-1";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -709,7 +709,7 @@ const ZK_API = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v1
 /* 期間の選択：年月の帯をタップ → 月／年／決算期と ‹ › で切り替え（2026-12-11 代表）。第N期＝(2024+N)年4月〜翌3月 */
 const KP = { mode:"m", ym:"", yy:0, fy:0, open:false };
 /* 売上などの数字は、ふだんは全部しまって帯だけ。タップで全部開く（2026-12-16 代表） */
-let kpAll = false; try{ kpAll = localStorage.getItem("rekil-home-kpall")==="1"; }catch(_){}
+let kpAll = false;   /* 開いたときは毎回しまった状態から（2026-12-21 代表「デフォルトでしまった状態に」） */
 const kAddM = (m, d) => { const [y,mm] = m.split("-").map(Number); return new Date(Date.UTC(y, mm-1+d, 1)).toISOString().slice(0,7); };
 const kFyOf = m => (+m.slice(5,7) >= 4 ? +m.slice(0,4) : +m.slice(0,4)-1) - 2024;
 function kMonths(){ const out = []; if(KP.mode==="m") return [KP.ym];
@@ -859,7 +859,7 @@ document.addEventListener("click", e=>{
   const k = e.target.closest("#kpis a[data-old]"); if(k){ e.preventDefault(); openOld(); return; }
   if(e.target.closest("#kpis a[data-loan]")){ e.preventDefault(); if(!loanBusy) loadLoan(true); return; }
   if(e.target.closest("#kpPill")){ KP.open = !KP.open; renderKpi(); return; }
-  if(e.target.closest("#kpMore")){ kpAll = !kpAll; try{ localStorage.setItem("rekil-home-kpall", kpAll?"1":"0"); }catch(_){} renderKpi(); return; }
+  if(e.target.closest("#kpMore")){ kpAll = !kpAll; renderKpi(); return; }
   const km = e.target.closest("[data-kpm]"); if(km){ KP.mode = km.dataset.kpm; if(KP.mode==="y") KP.yy = +KP.ym.slice(0,4); if(KP.mode==="fy") KP.fy = kFyOf(KP.ym); renderKpi(); return; }
   const ks = e.target.closest("[data-kps]"); if(ks){ const d = +ks.dataset.kps;
     if(d===0){ KP.mode = "m"; KP.ym = today().slice(0,7); KP.yy = +KP.ym.slice(0,4); KP.fy = kFyOf(KP.ym); }
