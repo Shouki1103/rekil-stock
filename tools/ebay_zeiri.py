@@ -99,6 +99,7 @@ for i,o in enumerate(O):
     t=o['Item title'].lower()
     stt=ordst.get((o['Order number'],o['Item ID']),'')
     bad= stt.startswith(BAD) or 'Returned by' in stt
+    if stt.startswith(('Canceled','Refunded','Returned by','Awaiting return','Return')) or 'Returned by' in stt: continue
     for j,s in enumerate(SE):
         dd=(s['date']-o['_d']).days
         if dd<-12 or dd>28: continue
@@ -143,6 +144,7 @@ def stj(s):
     for k,v in [('Partially refunded','一部返金'),('Returned by authenticator','鑑定機関から返送'),('Return','返品'),('Refunded','返金'),('Canceled','キャンセル'),('Delivered','配達済み'),('Authenticated','鑑定済・発送'),('Inspected','検品済・発送'),('Shipped','発送済み'),('Awaiting','返品待ち')]:
         if s.startswith(k): return v
     return s[:20]
+PERMIT={(x['order'],x['item']):x for x in (json.load(open('permit_map.json')) if os.path.exists('permit_map.json') else [])}
 HF=Font(bold=True,color='FFFFFF');HB=PatternFill('solid',fgColor='305496');thin=Side(style='thin',color='BBBBBB')
 YEL=PatternFill('solid',fgColor='FFF2CC');GRY=PatternFill('solid',fgColor='EDEDED')
 def sheet(ws,head,rows,widths,fills=None):
@@ -157,8 +159,8 @@ def sheet(ws,head,rows,widths,fills=None):
     for row in ws.iter_rows():
         for c in row: c.border=Border(top=thin,bottom=thin,left=thin,right=thin)
 # 対応表
-TH=['注文日(米国時間)','注文番号','商品ID','商品名(eBay)','数量','売上USD(商品+送料)','手取りUSD','送金ID','送金日','発送方法','送り状番号','注文の状態','管理番号','商品名(在庫売上シート)','売却日(シート)','売上円(シート)','照合']
-TW=[13,17,14,48,6,12,11,13,12,12,30,14,9,36,12,12,12]
+TH=['注文日(米国時間)','注文番号','商品ID','商品名(eBay)','数量','売上USD(商品+送料)','手取りUSD','送金ID','送金日','発送方法','送り状番号','注文の状態','輸出許可日','輸出申告番号','参照番号(ESJP等)','輸出許可書（ファイル・ページ）','管理番号','商品名(在庫売上シート)','売却日(シート)','売上円(シート)','照合']
+TW=[13,17,14,48,6,12,11,13,12,12,30,14,12,15,16,34,9,36,12,12,12]
 def taiou(m):
     rows,fills=[],[]
     for i,o in enumerate(O):
@@ -175,7 +177,9 @@ def taiou(m):
         else:
             ok='返品・キャンセル(シート対象外)' if sj in('鑑定機関から返送','返品','返金','キャンセル','返品待ち') else 'シートに該当なし(要確認)'
             mk=['','','','']
-        rows.append([o['_d'].strftime('%Y/%m/%d'),o['Order number'],o['Item ID'],o['Item title'],num(o['Quantity']),o['_usd'],num(o['Net amount']),o['Payout ID'],o['Payout date'],meth,tk,sj]+mk+[ok])
+        pm=PERMIT.get((o['Order number'],o['Item ID']),{})
+        pmc=[pm.get('date',''),pm.get('no',''),pm.get('ref',''),(f"{pm['file']} {pm['page']}ページ" if pm else '')]
+        rows.append([o['_d'].strftime('%Y/%m/%d'),o['Order number'],o['Item ID'],o['Item title'],num(o['Quantity']),o['_usd'],num(o['Net amount']),o['Payout ID'],o['Payout date'],meth,tk,sj]+pmc+mk+[ok])
         fills.append(YEL if '要確認' in ok else (GRY if '対象外' in ok else None))
     return rows,fills
 # 送金
