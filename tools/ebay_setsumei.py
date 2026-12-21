@@ -73,22 +73,23 @@ if not INIT:
 
 changed = sorted({v[0] for k, v in rowsig.items() if rowsig_prev.get(k) != v} | {p['month'] for p in new_res.values()}) if rowsig_prev else list(MONTHS)
 
-CSS = """@page{size:A4;margin:14mm 12mm} body{font-family:'Noto Sans CJK JP',sans-serif;font-size:10pt;line-height:1.55;color:#222}
+CSS = """@page{size:A4 landscape;margin:11mm 11mm} body{font-family:'Noto Sans CJK JP',sans-serif;font-size:10pt;line-height:1.55;color:#222}
 h1{font-size:15pt;border-bottom:3px solid #305496;padding-bottom:4px;margin:0 0 4px} h2{font-size:11.5pt;background:#305496;color:#fff;padding:3px 8px;margin:12px 0 5px}
 table{border-collapse:collapse;width:100%;font-size:8.2pt} th,td{border:1px solid #aaa;padding:2px 4px;vertical-align:top} th{background:#dde5f2}
-td{word-break:break-word} td.o{white-space:nowrap;font-size:8pt} td.n{text-align:right;white-space:nowrap} .m{color:#555;font-size:9pt} ul{margin:2px 0 2px 1.2em;padding:0} .ok{color:#1a7f37;font-weight:bold} .w{color:#b45309;font-weight:bold}"""
+td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} th{white-space:nowrap} td.o{white-space:nowrap;font-size:8pt} td.n{text-align:right;white-space:nowrap} .m{color:#555;font-size:9pt} ul{margin:2px 0 2px 1.2em;padding:0} .ok{color:#1a7f37;font-weight:bold} .w{color:#b45309;font-weight:bold}"""
 
 
 def reason(p, latest):
+    """1行に収まる短い「内容」と「今後の対応」"""
     if p['type'] == 'kanri':
         if p.get('note', '').startswith('シート'):
-            return '管理番号未確定', '在庫/売上管理シートに該当する売却記録がまだありません。記帳され次第、翌月以降の作業で反映します。'
-        cand = p.get('note', '').split('候補:')[-1] if '候補:' in p.get('note', '') else ''
-        return '管理番号の確定待ち（推定）', f"同じモデル・同じ金額の売却が複数あり確定できていません（候補 {cand or p['kanri']}）。表には最有力の番号を記載。確定次第反映します。"
+            return 'シートに該当なし', 'シートに記帳され次第反映'
+        cand = p.get('note', '').split('候補:')[-1].strip() if '候補:' in p.get('note', '') else ''
+        return '管理番号 推定', f"候補 {cand or p['kanri']}／確定次第反映"
     d = str(p['date'] or '')
     if latest and d[-2:] >= '24':
-        return '輸出許可書 未着', '月末の発送のため、輸出許可書は翌月に発行されます。翌月の許可書が届いた時点で、この月のファイルに反映します。'
-    return '輸出許可書 未確認', '保存済みの輸出許可書の中に該当がまだ見つかっていません。翌月以降に届く許可書で見つかり次第この月のファイルに反映し、見つからない場合は発送業者に確認します。'
+        return '許可書 未着', '翌月発行の許可書で反映'
+    return '許可書なし', '未申請か未受領→再申請して反映'
 
 
 today = datetime.date.today()
@@ -108,17 +109,18 @@ for m in MONTHS:
          "<div class=m>※輸出許可書は返品・キャンセルを除いた販売分の件数です。詳しくは同じフォルダの「" + f"{m}_eBay送金明細・対応表.xlsx" + "」をご覧ください。</div>"]
     h.append(f"<h2>2. まだ対応できていないもの（{len(pend)}件）</h2>")
     if pend:
-        h.append("<table style='table-layout:fixed'><colgroup><col style='width:10%'><col style='width:13%'><col style='width:21%'><col style='width:15%'><col style='width:7%'><col style='width:12%'><col style='width:22%'></colgroup><tr><th>注文日<br>(米国)</th><th>注文番号</th><th>商品名(eBay)</th><th>発送方法<br>送り状番号</th><th>管理番号</th><th>未対応の内容</th><th>今後の対応</th></tr>")
+        h.append("<table style='table-layout:fixed'><colgroup><col style='width:7.5%'><col style='width:10.5%'><col style='width:22%'><col style='width:7%'><col style='width:14.5%'><col style='width:5.5%'><col style='width:9%'><col style='width:24%'></colgroup><tr><th>注文日(米国)</th><th>注文番号</th><th>商品名(eBay)</th><th>発送</th><th>送り状番号</th><th>管理番号</th><th>内容</th><th>今後の対応</th></tr>")
         for p in pend:
             t, why = reason(p, latest)
-            h.append(f"<tr><td class=o>{E(str(p['date']))}</td><td class=o>{E(p['order'])}</td><td>{E(p['title'])}</td><td>{E(p['ship'])}<br>{E(str(p['trk']))}</td><td>{E(str(p['kanri']))}</td><td class=w>{t}</td><td>{why}</td></tr>")
+            sp = '真贋保証' if '真贋' in (p['ship'] or '') else (p['ship'] or '')
+            h.append(f"<tr><td>{E(str(p['date']))}</td><td>{E(p['order'])}</td><td>{E(p['title'])}</td><td>{E(sp)}</td><td>{E(str(p['trk']))}</td><td>{E(str(p['kanri']))}</td><td class=w>{t}</td><td>{E(why)}</td></tr>")
         h.append("</table>")
     else:
         h.append("<div>この月の分は、すべて対応済みです。</div>")
     if done_here:
         h.append(f"<h2>3. この月の分で、後から対応したもの（{len(done_here)}件）</h2><table><tr><th>注文日</th><th>注文番号</th><th>商品名(eBay)</th><th>管理番号</th><th>対応した内容</th><th>対応した月</th></tr>")
         for p in sorted(done_here, key=lambda p: str(p['date'])):
-            h.append(f"<tr><td class=o>{E(str(p['date']))}</td><td class=o>{E(p['order'])}</td><td>{E(p['title'])}</td><td>{E(str(p['kanri']))}</td><td class=ok>{E(p['detail'])}</td><td>{lab(p['at'])}分の作業</td></tr>")
+            h.append(f"<tr><td class=o>{E(str(p['date']))}</td><td class=o>{E(p['order'])}</td><td>{E(p['title'])}</td><td>{E(str(p['kanri']))}</td><td class=ok>{E(p['detail'][:70])}</td><td>{lab(p['at'])}分の作業</td></tr>")
         h.append("</table>")
     if fixed_now:
         h.append(f"<h2>{4 if done_here else 3}. 前月以前に対応できなかった商品で、今回対応できたもの（{len(fixed_now)}件）</h2>"
@@ -127,7 +129,17 @@ for m in MONTHS:
         for p in fixed_now:
             h.append(f"<tr><td>{lab(p['month'])}</td><td>{E(str(p['date']))}</td><td class=o>{E(p['order'])}</td><td>{E(p['title'])}</td><td>{E(str(p['kanri']))}</td><td class=ok>{E(p['detail'])}</td></tr>")
         h.append("</table>")
+    HS = json.load(open(f'{OUT}/hosoku.json')) if os.path.exists(f'{OUT}/hosoku.json') else {}
+    if m in HS:
+        x = HS[m]
+        h.append(f"<h2>補足資料の要点（{m}_eBay補足資料（残高・入金・為替・輸出売上・経費）.xlsx）</h2><table><tr><th>資料</th><th>この月の要点</th></tr>"
+                 f"<tr><td>① eBayの月末残高（売掛金）</td><td>未送金 {x['ebay_bal']:,.2f} USD（円換算 約{x['ebay_bal_jpy']:,}円・月末レート {x['rate_end']}）／Payoneer 残高 {x['pyn_bal']:,.2f} USD（帳簿価額 {x['pyn_book']:,}円）</td></tr>"
+                 f"<tr><td>② 入金の照合</td><td>eBay送金 {x['payouts']}回 {x['payout_usd']:,.2f} USD → Payoneer 入金と {x['payout_ok']}/{x['payouts']}件一致／GMOあおぞらへ出金 {x['wd']}回 {x['wd_usd']:,.2f} USD → 着金 {x['wd_jpy']:,}円</td></tr>"
+                 f"<tr><td>③ 為替の差額（参考）</td><td>両替時の差額 {x['fx_real']:+,}円／月末の評価差額 {x['fx_val']:+,}円（計上の要否はご判断ください）</td></tr>"
+                 f"<tr><td>④ 輸出売上（免税）</td><td>{x['exp_n']}件 {x['exp_yen']:,}円（輸出許可書あり {x['exp_p']}件 {x['exp_yen_p']:,}円）</td></tr>"
+                 f"<tr><td>⑤ eBay関係の経費</td><td>eBay手数料・広告費など {x['fee_usd']:,.2f} USD（約{x['fee_jpy']:,}円）／SpeedPAK送料 {x['oc_ship']:,}円・関税等 {x['oc_duty']:,}円（請求書 {x['oc_docs']}通）</td></tr></table>")
     h.append("<h2>補足</h2><ul>"
+             "<li>内容の見方：「許可書 未着」＝月末発送で翌月に許可書が出るもの／「許可書なし」＝保存済みの許可書に無いもの（申請していないか、届いていない）／「管理番号 推定」＝同じモデル・同じ金額の売却が複数あり、表には最有力の番号を入れているもの／「シートに該当なし」＝在庫/売上管理シートに売却の記帳がまだないもの。</li>"
              "<li>未対応のものは、翌月以降の作業（毎月5日）で輸出許可書・在庫/売上管理シートを確認し、対応でき次第この月のファイルを更新して、対応した月の説明PDFに一覧で載せます。</li>"
              "<li>「推定」は、同じモデルが同じ値段で複数売れている等で、管理番号を1つに決めきれないものです（売上金額・売却日は合っています）。</li>"
              "<li>真贋保証の注文は、商品がeBayの鑑定機関を経由してお客様へ届きます。送り状番号・輸出許可書は鑑定機関あての発送分です。</li>"

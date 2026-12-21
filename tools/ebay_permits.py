@@ -36,7 +36,16 @@ for f in sorted(os.listdir('.')):
         rows=list(csv.reader(open(f,encoding='utf-8-sig')))
         i=[k for k,x in enumerate(rows) if x and x[0]=='Transaction creation date'][0]; h=rows[i]
         O+=[d for d in (dict(zip(h,x)) for x in rows[i+1:] if len(x)>5) if d['Type']=='Order' and (num(d['Item subtotal']) or 0)>0]
-norm=lambda s:re.sub(r'[^A-Z]','',(s or '').upper())
+import unicodedata
+norm=lambda s:re.sub(r'[^A-Z]','',unicodedata.normalize('NFKD',(s or '').upper()).replace('Ø','O').replace('Æ','AE'))
+# 発送前にキャンセルされた注文には許可書を付けない（同じ人がキャンセル後に買い直した場合に正しい注文へ付けるため。返品は輸出済みなので付ける）
+BAD=set()
+if os.path.exists('orders_trk.json'):
+    _st={}
+    for o_ in json.load(open('orders_trk.json')):
+        _st.setdefault(o_[0],[]).append((o_[4] or '').startswith('Canceled') and not o_[2])
+    BAD={k for k,v in _st.items() if all(v)}  # 注文の全商品が発送前キャンセル（送り状なし）のときだけ
+O=[o for o in O if o['Order number'] not in BAD]
 M={(x['order'],x['item']):x for x in (json.load(open('permit_map.json')) if os.path.exists('permit_map.json') else [])}
 used=set(); un=[]
 for p in sorted(P,key=lambda p:p['usd']):
