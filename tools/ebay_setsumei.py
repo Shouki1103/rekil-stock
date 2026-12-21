@@ -15,7 +15,9 @@
 """
 import sys, os, json, html, subprocess, datetime, openpyxl
 
-a = [x for x in sys.argv[1:] if x != '--init']
+# --requested=YYYY/MM/DD:注文番号,注文番号  … 許可書を再申請した注文を記録（説明PDFに「再申請済み」と出す）
+REQ_ARGS = [x for x in sys.argv[1:] if x.startswith('--requested=')]
+a = [x for x in sys.argv[1:] if x != '--init' and not x.startswith('--requested=')]
 INIT = '--init' in sys.argv
 OUT, RUN, STATE = a[0], a[1], a[2]
 MONTHS = a[3:]
@@ -23,6 +25,10 @@ E = html.escape
 st = json.load(open(STATE)) if os.path.exists(STATE) else {}
 prev_pending = st.get('pending', {})
 resolved = st.get('resolved', {})
+requested = st.get('requested', {})
+for x in REQ_ARGS:
+    d_, os_ = x.split('=', 1)[1].split(':', 1)
+    for o_ in os_.split(','): requested[o_.strip()] = d_
 rowsig_prev = st.get('rowsig', {})
 
 
@@ -76,7 +82,7 @@ changed = sorted({v[0] for k, v in rowsig.items() if rowsig_prev.get(k) != v} | 
 CSS = """@page{size:A4 landscape;margin:11mm 11mm} body{font-family:'Noto Sans CJK JP',sans-serif;font-size:10pt;line-height:1.55;color:#222}
 h1{font-size:15pt;border-bottom:3px solid #305496;padding-bottom:4px;margin:0 0 4px} h2{font-size:11.5pt;background:#305496;color:#fff;padding:3px 8px;margin:12px 0 5px}
 table{border-collapse:collapse;width:100%;font-size:8.2pt} th,td{border:1px solid #aaa;padding:2px 4px;vertical-align:top} th{background:#dde5f2}
-td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} th{white-space:nowrap} td.o{white-space:nowrap;font-size:8pt} td.n{text-align:right;white-space:nowrap} .m{color:#555;font-size:9pt} ul{margin:2px 0 2px 1.2em;padding:0} .ok{color:#1a7f37;font-weight:bold} .w{color:#b45309;font-weight:bold}"""
+td{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} li{white-space:normal} .wr td{white-space:normal} th{white-space:nowrap} td.o{white-space:nowrap;font-size:8pt} td.n{text-align:right;white-space:nowrap} .m{color:#555;font-size:9pt} ul{margin:2px 0 2px 1.2em;padding:0} .ok{color:#1a7f37;font-weight:bold} .w{color:#b45309;font-weight:bold}"""
 
 
 def reason(p, latest):
@@ -89,6 +95,8 @@ def reason(p, latest):
     d = str(p['date'] or '')
     if latest and d[-2:] >= '24':
         return '許可書 未着', '翌月発行の許可書で反映'
+    if p['order'] in requested:
+        return '許可書なし', f"{requested[p['order']]} 再申請済み・届き次第反映"
     return '許可書なし', '未申請か未受領→再申請して反映'
 
 
@@ -132,12 +140,24 @@ for m in MONTHS:
     HS = json.load(open(f'{OUT}/hosoku.json')) if os.path.exists(f'{OUT}/hosoku.json') else {}
     if m in HS:
         x = HS[m]
-        h.append(f"<h2>補足資料の要点（{m}_eBay補足資料（残高・入金・為替・輸出売上・経費）.xlsx）</h2><table><tr><th>資料</th><th>この月の要点</th></tr>"
+        h.append(f"<h2>補足資料の要点（{m}_eBay補足資料（残高・入金・為替・輸出売上・経費）.xlsx）</h2><table class=wr><tr><th>資料</th><th>この月の要点</th></tr>"
                  f"<tr><td>① eBayの月末残高（売掛金）</td><td>未送金 {x['ebay_bal']:,.2f} USD（円換算 約{x['ebay_bal_jpy']:,}円・月末レート {x['rate_end']}）／Payoneer 残高 {x['pyn_bal']:,.2f} USD（帳簿価額 {x['pyn_book']:,}円）</td></tr>"
                  f"<tr><td>② 入金の照合</td><td>eBay送金 {x['payouts']}回 {x['payout_usd']:,.2f} USD → Payoneer 入金と {x['payout_ok']}/{x['payouts']}件一致／GMOあおぞらへ出金 {x['wd']}回 {x['wd_usd']:,.2f} USD → 着金 {x['wd_jpy']:,}円</td></tr>"
                  f"<tr><td>③ 為替の差額（参考）</td><td>両替時の差額 {x['fx_real']:+,}円／月末の評価差額 {x['fx_val']:+,}円（計上の要否はご判断ください）</td></tr>"
                  f"<tr><td>④ 輸出売上（免税）</td><td>{x['exp_n']}件 {x['exp_yen']:,}円（輸出許可書あり {x['exp_p']}件 {x['exp_yen_p']:,}円）</td></tr>"
                  f"<tr><td>⑤ eBay関係の経費</td><td>eBay手数料・広告費など {x['fee_usd']:,.2f} USD（約{x['fee_jpy']:,}円）／SpeedPAK送料 {x['oc_ship']:,}円・関税等 {x['oc_duty']:,}円（請求書 {x['oc_docs']}通）</td></tr></table>")
+    cau = []
+    if m in HS:
+        x = HS[m]
+        if x['pyn_bal']:
+            cau.append(f"Payoneer の残高 {x['pyn_bal']:,.2f} USD（帳簿価額 約{x['pyn_book']:,}円）は外貨預金です。決算（3月末）では期末のレートで円に換算し直す（評価替え）扱いが必要になります。今月末のレートでの評価差額は {x['fx_val']:+,}円（参考）です。")
+        if x['ebay_bal']:
+            cau.append(f"eBay の未送金残高 {x['ebay_bal']:,.2f} USD は外貨建ての売掛金です。決算月は同様に期末レートでの換算をご確認ください。")
+    noper = [p for p in pend if p['type'] == 'permit' and not (latest and str(p['date'] or '')[-2:] >= '24')]
+    if noper:
+        cau.append(f"輸出許可書が無い販売が {len(noper)}件あります（翌月発行予定の分を除く）：" + '、'.join(f"{p['order']}（{p['date']}）" for p in noper) + "。輸出免税の証明のため再申請しています（上の表の「今後の対応」）。")
+    if cau:
+        h.append("<h2>決算・税務で気をつける点</h2><ul>" + ''.join(f"<li>{E(c)}</li>" for c in cau) + "</ul>")
     h.append("<h2>補足</h2><ul>"
              "<li>内容の見方：「許可書 未着」＝月末発送で翌月に許可書が出るもの／「許可書なし」＝保存済みの許可書に無いもの（申請していないか、届いていない）／「管理番号 推定」＝同じモデル・同じ金額の売却が複数あり、表には最有力の番号を入れているもの／「シートに該当なし」＝在庫/売上管理シートに売却の記帳がまだないもの。</li>"
              "<li>未対応のものは、翌月以降の作業（毎月5日）で輸出許可書・在庫/売上管理シートを確認し、対応でき次第この月のファイルを更新して、対応した月の説明PDFに一覧で載せます。</li>"
@@ -150,5 +170,5 @@ for m in MONTHS:
                     f'--print-to-pdf={OUT}/{m}_eBay資料のご説明.pdf', 'file://' + os.path.abspath(hp)], capture_output=True, timeout=120)
     os.remove(hp)
 
-json.dump({'pending': now_pending, 'resolved': resolved, 'rowsig': rowsig, 'updated': RUN}, open(STATE, 'w'), ensure_ascii=False)
+json.dump({'pending': now_pending, 'resolved': resolved, 'rowsig': rowsig, 'requested': requested, 'updated': RUN}, open(STATE, 'w'), ensure_ascii=False)
 print(json.dumps({'changed': changed, 'resolved': len(new_res), 'pending': len(now_pending)}, ensure_ascii=False))
