@@ -45,6 +45,13 @@ for m in months:
         if x['Type'] in ('Refund','Claim','Payment dispute'): RF[x['Order number']]=RF.get(x['Order number'],0)-(num(x['Gross transaction amount']) or 0)
 for o in O: OT[o['Order number']]=OT.get(o['Order number'],0)+o['_usd']
 FULLREF={k for k,v in RF.items() if OT.get(k,0)>0 and v>=OT[k]-0.01}
+# 注文番号→管理番号を確定させる（eBayの商品ページの ITEM NO で確認したもの等。照合は「一致」になる。2026-12-22）
+#  ・売上が有効なのにeBayの表示が「返金」「返品」の注文もここに入れる：販売した月の売上のまま残し、返金は返金した月にシートでマイナス記帳する
+#  ・3番目は「注文の状態」の表示（空なら eBay の表示のまま）
+FIX={'04-15442-65277':('3326',''),                       # ITEM NO O887-2425（オークネット887）。2924（P260818-1488）は誤記帳で未販売
+     '06-15357-59187':('3440','返金(eBay補填)'),          # 配送中の紛失。購入者への返金はeBayが負担し、売上金は受取＝10月の売上のまま
+     '22-15401-43586':('2881','返品手続き中(未返金)')}     # 11月の売上のまま。返金したら返金した月にマイナス記帳
+FULLREF-=set(FIX)
 SE=[s for s in S if s['src']=='eBay' and s['date'] and s['date']>=dt.date(2026,4,1)]
 ordst={(a,b):e for a,b,c,d,e in json.load(open('orders_trk.json'))}
 BAD=('Returned','Canceled','Refunded','Return')
@@ -122,7 +129,12 @@ for i,o in enumerate(O):
         if bad: sc-=2.5
         C2.append((sc,i,j,dd,ex))
 C2.sort(reverse=True)
-U2={};J2=set()
+U2={};J2=set();FIXI=set()
+for i,o in enumerate(O):
+    if o['Order number'] in FIX and o['_usd']>0:
+        j=next((j for j,s in enumerate(SE) if s['no']==FIX[o['Order number']][0]),None)
+        if j is None or j in J2: continue
+        U2[i]=(j,99,(SE[j]['date']-o['_d']).days,2); J2.add(j); FIXI.add(i)
 for sc,i,j,dd,ex in C2:
     if i in U2 or j in J2 or sc<-3: continue
     U2[i]=(j,sc,dd,ex); J2.add(j)
@@ -132,6 +144,7 @@ def ambiguous(i):
     alt=[x for x in C2 if x[1]==i and x[2]!=j and x[0]>=sc-1.0 and x[4]==ex] + [x for x in C2 if x[2]==j and x[1]!=i and x[0]>=sc-1.0 and x[4]==ex]
     return alt
 def cls(i):
+    if i in FIXI: return '一致'
     j,sc,dd,ex=U2[i]; a=ambiguous(i)
     if ex==2 and not a: return '一致'
     if ex==1 and not a: return '一致'
@@ -179,6 +192,7 @@ def taiou(m):
         meth='真贋保証(鑑定機関経由)' if ag==1 else ('直送' if ag==0 else '')
         sj=stj(st)
         if sj=='一部返金' and o['Order number'] in FULLREF: sj='全額返金'
+        if o['Order number'] in FIX and FIX[o['Order number']][1]: sj=FIX[o['Order number']][1]
         if i in U2:
             j,sc,dd,ex=U2[i]; s=SE[j]; ok=cls(i)
             mk=[s['no'],s['name'],s['date'].strftime('%Y/%m/%d'),s['jpy']]

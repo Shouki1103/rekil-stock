@@ -57,6 +57,7 @@ for f in sorted(glob.glob(f'{OUT}/26??_eBay送金明細・対応表.xlsx') + glo
     it = ws.iter_rows(values_only=True); h = next(it)
     rows = [dict(zip(h, r)) for r in it if any(r)]; TAIOU[m] = rows
     for r in rows:
+        if r.get('注文番号')=='04-15442-65277': continue  # シートの円が値引き後の金額から計算されていて、レートがずれるため
         if str(r.get('照合') or '').startswith('一致') and r.get('売上円(シート)') and num(r.get('売上USD(商品+送料)')) > 0 and r.get('売却日(シート)'):
             rt = num(r['売上円(シート)']) / num(r['売上USD(商品+送料)'])
             if 120 < rt < 200: RATE.setdefault(pdate(str(r['売却日(シート)'])), []).append(rt)
