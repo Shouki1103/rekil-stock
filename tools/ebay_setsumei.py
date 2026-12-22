@@ -17,7 +17,11 @@ import sys, os, json, html, subprocess, datetime, openpyxl
 
 # --requested=YYYY/MM/DD:注文番号,注文番号  … 許可書を再申請した注文を記録（説明PDFに「再申請済み」と出す）
 REQ_ARGS = [x for x in sys.argv[1:] if x.startswith('--requested=')]
-a = [x for x in sys.argv[1:] if x != '--init' and not x.startswith('--requested=')]
+# --memo=YYMM:文章  … その月の「決算・税務で気をつける点」に出す個別の注意（STATE に残る。文章を空にすると消える）
+# --note=注文番号:文章 … 全額返金などで対象外になった注文の説明（「後から対応したもの」に出す）
+MEMO_ARGS = [x[7:] for x in sys.argv[1:] if x.startswith('--memo=')]
+NOTE_ARGS = [x[7:] for x in sys.argv[1:] if x.startswith('--note=')]
+a = [x for x in sys.argv[1:] if x != '--init' and not x.startswith(('--requested=', '--memo=', '--note='))]
 INIT = '--init' in sys.argv
 OUT, RUN, STATE = a[0], a[1], a[2]
 MONTHS = a[3:]
@@ -29,6 +33,13 @@ requested = st.get('requested', {})
 for x in REQ_ARGS:
     d_, os_ = x.split('=', 1)[1].split(':', 1)
     for o_ in os_.split(','): requested[o_.strip()] = d_
+memo = st.get('memo', {}); note = st.get('note', {})
+for x in MEMO_ARGS:
+    m_, t_ = x.split(':', 1)
+    if t_.strip(): memo[m_] = t_.strip()
+    else: memo.pop(m_, None)
+for x in NOTE_ARGS:
+    o_, t_ = x.split(':', 1); note[o_] = t_
 rowsig_prev = st.get('rowsig', {})
 
 
@@ -70,6 +81,11 @@ if not INIT:
         k = pk.rsplit('#', 1)[0]
         r = next((x for x in data[p['month']][0] if x['_k'] == k), None)
         if r is None: continue
+        if str(r.get('照合') or '').startswith('返品'):   # 全額返金・返送で販売の対象外になった
+            if any(q['order'] == p['order'] for q in new_res.values()): continue   # 1注文1行
+            new_res[pk] = dict(p, at=RUN, kanri='', detail=note.get(p['order']) or '全額返金のため販売の対象外（売上なし・許可書の確認は不要）')
+            requested.pop(p['order'], None)
+            continue
         if p['type'] == 'permit':
             det = f"輸出許可 {r.get('輸出許可日')}（申告番号 {r.get('輸出申告番号') or '-'}／{r.get('輸出許可書（ファイル・ページ）') or ''}）"
         else:
@@ -128,7 +144,7 @@ for m in MONTHS:
     if done_here:
         h.append(f"<h2>3. この月の分で、後から対応したもの（{len(done_here)}件）</h2><table><tr><th>注文日</th><th>注文番号</th><th>商品名(eBay)</th><th>管理番号</th><th>対応した内容</th><th>対応した月</th></tr>")
         for p in sorted(done_here, key=lambda p: str(p['date'])):
-            h.append(f"<tr><td class=o>{E(str(p['date']))}</td><td class=o>{E(p['order'])}</td><td>{E(p['title'])}</td><td>{E(str(p['kanri']))}</td><td class=ok>{E(p['detail'][:70])}</td><td>{lab(p['at'])}分の作業</td></tr>")
+            h.append(f"<tr><td class=o>{E(str(p['date']))}</td><td class=o>{E(p['order'])}</td><td>{E(p['title'][:36])}</td><td>{E(str(p['kanri']))}</td><td class=ok>{E(p['detail'][:90])}</td><td>{lab(p['at'])}分の作業</td></tr>")
         h.append("</table>")
     if fixed_now:
         h.append(f"<h2>{4 if done_here else 3}. 前月以前に対応できなかった商品で、今回対応できたもの（{len(fixed_now)}件）</h2>"
@@ -159,6 +175,7 @@ for m in MONTHS:
     nkan = [p for p in pend if p['type'] == 'kanri']
     if nkan:
         cau.append(f"管理番号が推定の販売が {len(nkan)}件あります。候補の商品はいずれもeBay売却一覧に売却済みとして記帳済みのため、売上・売上原価の合計（決算の数字）には影響しません。")
+    if memo.get(m): cau.append(memo[m])
     if cau:
         h.append("<h2>決算・税務で気をつける点</h2><ul>" + ''.join(f"<li>{E(c)}</li>" for c in cau) + "</ul>")
     h.append("<h2>補足</h2><ul>"
@@ -173,5 +190,5 @@ for m in MONTHS:
                     f'--print-to-pdf={OUT}/{m}_eBay資料のご説明.pdf', 'file://' + os.path.abspath(hp)], capture_output=True, timeout=120)
     os.remove(hp)
 
-json.dump({'pending': now_pending, 'resolved': resolved, 'rowsig': rowsig, 'requested': requested, 'updated': RUN}, open(STATE, 'w'), ensure_ascii=False)
+json.dump({'pending': now_pending, 'resolved': resolved, 'rowsig': rowsig, 'requested': requested, 'memo': memo, 'note': note, 'updated': RUN}, open(STATE, 'w'), ensure_ascii=False)
 print(json.dumps({'changed': changed, 'resolved': len(new_res), 'pending': len(now_pending)}, ensure_ascii=False))

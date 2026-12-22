@@ -60,7 +60,8 @@ for f in sorted(glob.glob(f'{OUT}/26??_eBay送金明細・対応表.xlsx') + glo
         if str(r.get('照合') or '').startswith('一致') and r.get('売上円(シート)') and num(r.get('売上USD(商品+送料)')) > 0 and r.get('売却日(シート)'):
             rt = num(r['売上円(シート)']) / num(r['売上USD(商品+送料)'])
             if 120 < rt < 200: RATE.setdefault(pdate(str(r['売却日(シート)'])), []).append(rt)
-RD = sorted((k, sum(v) / len(v)) for k, v in RATE.items() if k)
+# クーポン値引きの注文だけの日（円÷値引き後ドルが 175 超）は、その日のレートとして使わない（2026-12-22）
+RD = sorted((k, sum(v) / len(v)) for k, v in RATE.items() if k and min(v) <= 175)
 def rate(d):
     i = bisect.bisect_right([x[0] for x in RD], d) - 1
     return RD[max(i, 0)][1] if RD else 0

@@ -38,11 +38,19 @@ for m in months:
     for x in R:
         if x['Type']=='Order':
             x['_m']=m; x['_d']=pd(x['Transaction creation date']); x['_usd']=(num(x['Item subtotal']) or 0)+(num(x['Shipping and handling']) or 0); O.append(x)
+# 全額返金の注文（eBayの表示が「Partially refunded」でも、返金の合計が注文の金額と同じなら全額返金＝販売の対象外。2026-12-22）
+RF={};OT={}
+for m in months:
+    for x in load_tr(m)[1]:
+        if x['Type'] in ('Refund','Claim','Payment dispute'): RF[x['Order number']]=RF.get(x['Order number'],0)-(num(x['Gross transaction amount']) or 0)
+for o in O: OT[o['Order number']]=OT.get(o['Order number'],0)+o['_usd']
+FULLREF={k for k,v in RF.items() if OT.get(k,0)>0 and v>=OT[k]-0.01}
 SE=[s for s in S if s['src']=='eBay' and s['date'] and s['date']>=dt.date(2026,4,1)]
 ordst={(a,b):e for a,b,c,d,e in json.load(open('orders_trk.json'))}
 BAD=('Returned','Canceled','Refunded','Return')
 cands=[]
 for i,o in enumerate(O):
+    if o['Order number'] in FULLREF: continue
     t=o['Item title'].lower()
     for j,s in enumerate(SE):
         dd=(s['date']-o['_d']).days
@@ -95,7 +103,7 @@ def rexact(s,o):
     return 0
 C2=[]
 for i,o in enumerate(O):
-    if o['_usd']<=0: continue
+    if o['_usd']<=0 or o['Order number'] in FULLREF: continue
     t=o['Item title'].lower()
     stt=ordst.get((o['Order number'],o['Item ID']),'')
     bad= stt.startswith(BAD) or 'Returned by' in stt
@@ -170,6 +178,7 @@ def taiou(m):
         tk,ag,st=trk.get((o['Order number'],o['Item ID']),('',None,''))
         meth='真贋保証(鑑定機関経由)' if ag==1 else ('直送' if ag==0 else '')
         sj=stj(st)
+        if sj=='一部返金' and o['Order number'] in FULLREF: sj='全額返金'
         if i in U2:
             j,sc,dd,ex=U2[i]; s=SE[j]; ok=cls(i)
             mk=[s['no'],s['name'],s['date'].strftime('%Y/%m/%d'),s['jpy']]
@@ -177,7 +186,7 @@ def taiou(m):
                 alt=[SE[x[2]]['no'] for x in ambiguous(i) if x[1]==i]
                 if alt: ok='推定(要確認) 候補:'+','.join([s['no']]+alt[:4])
         else:
-            ok='返品・キャンセル(シート対象外)' if sj in('鑑定機関から返送','返品','返金','キャンセル','返品待ち') else 'シートに該当なし(要確認)'
+            ok='返品・キャンセル(シート対象外)' if sj in('鑑定機関から返送','返品','返金','全額返金','キャンセル','返品待ち') else 'シートに該当なし(要確認)'
             mk=['','','','']
         pm=PERMIT.get((o['Order number'],o['Item ID'])) or PERMIT_O.get(o['Order number'],{})
         pmc=[pm.get('date',''),pm.get('no',''),pm.get('ref',''),(f"{pm['file']} {pm['page']}ページ" if pm else '')]
