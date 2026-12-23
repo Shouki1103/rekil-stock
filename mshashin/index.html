@@ -36,7 +36,7 @@ h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
 input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
 textarea{min-height:90px}
 label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.cat{flex-wrap:nowrap}.cat button{flex:1;min-height:42px;font-size:15px;border-radius:10px;padding:0 4px;color:var(--fg)}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.need{white-space:pre-line;border:1px solid var(--danger);border-radius:10px;color:var(--danger);font-size:14px;padding:10px 12px;margin-top:10px}.ng{outline:2px solid var(--danger);outline-offset:2px;border-radius:10px}.cat{flex-wrap:nowrap}.cat button{flex:1;min-height:42px;font-size:15px;border-radius:10px;padding:0 4px;color:var(--fg)}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
 .muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
 .empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
 .sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
@@ -66,25 +66,25 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <section data-view="new">
  <div class="card">
   <label class="f" for="code">管理番号（必須）</label><input id="code" autocomplete="off" inputmode="text" placeholder="例：3763">
-  <label class="f" for="hint">ブランド名（ひらがな・カタカナ・英字のどれでもOK）</label><input id="hint" autocomplete="off" placeholder="例：ディオール">
+  <label class="f" for="hint">ブランド名（必須・ひらがな／カタカナ／英字OK）</label><input id="hint" autocomplete="off" placeholder="例：ディオール">
   <label class="f">カテゴリー（必須）</label><div class="chips cat" id="cat"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div>
   <label class="f" for="memo">メモ（なくてもOK）</label><input id="memo" autocomplete="off" placeholder="例：角スレのアップも入れて">
   <input id="file" type="file" accept="image/*" multiple hidden>
   <div class="blk"><div class="bh2"><b>1枚ずつ載せる写真</b><span class="muted" id="cnt"></span></div>
-   <button class="pick" type="button" data-pick="s">＋ 写真を選ぶ</button><div class="pg" id="pg"></div></div>
+   <button class="pick" type="button" data-pick="s" id="pickS">＋ 写真を選ぶ</button><div class="pg" id="pg"></div></div>
   <div id="blocks"></div>
   <div class="ordn" id="ordn"></div>
   <button class="btn" id="addBlk" type="button" style="width:100%;margin-top:8px">＋ コラージュを追加</button>
-  <button class="btn p full" id="send" type="button">写真依頼する</button>
+  <div class="need" id="need" role="alert" hidden></div><button class="btn p full" id="send" type="button">写真依頼する</button>
  </div>
 </section>
 <section data-view="todo"><div class="card"><div style="font-size:14px"><b>いつものメルカリ用PC</b>のChromeのClaudeパネルに、この文を送ってください。<div class="err">※ほかのPCでは、メルカリにログインしないでください（BANのおそれ）</div></div><button class="btn p full" id="copy" type="button">「メルカリ写真依頼の未処理分やって」をコピー</button></div><div class="lst" id="L-todo"></div></section>
 <section data-view="err"><div class="lst" id="L-err"></div></section>
 <section data-view="done"><button class="btn" id="cleanAll" type="button" style="width:100%;margin-bottom:8px">完了した商品の写真をまとめて削除</button><div class="lst" id="L-done"></div></section>
 </main>
-<div class="sheet" id="ed" role="dialog" aria-modal="true" hidden><div class="box"><b id="edT"></b><label class="f" for="edH">ブランド名</label><input id="edH" autocomplete="off"><label class="f">カテゴリー</label><div class="chips cat" id="edC"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div><div class="acts"><button class="btn p" type="button" id="edOk">保存</button><button class="btn" type="button" id="edNo">閉じる</button></div></div></div>
+<div class="sheet" id="ed" role="dialog" aria-modal="true" hidden><div class="box"><b id="edT"></b><label class="f" for="edH">ブランド名（必須）</label><input id="edH" autocomplete="off"><label class="f">カテゴリー（必須）</label><div class="chips cat" id="edC"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div><div class="need" id="edNeed" role="alert" hidden></div><div class="acts"><button class="btn p" type="button" id="edOk">保存</button><button class="btn" type="button" id="edNo">閉じる</button></div></div></div>
 <script>
-const APP_VERSION = "2026-12-23-9";
+const APP_VERSION = "2026-12-23-10";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -214,6 +214,7 @@ function drawPics(){
   $("#cnt").textContent = (pics.length ? `${pics.length}枚` : "");
   $("#pg").innerHTML = cells(pics, "s");
   $("#blocks").innerHTML = blocks.map((b, k) => `<div class="blk c"><div class="bh2"><b>コラージュ ${k+1}</b><span class="muted">${b.length}枚</span><button class="btn d" type="button" data-bdel="${k}">外す</button></div><label class="at">このコラージュを入れる場所<select data-at="${k}"${b.slot ? ' class="on"' : ""}><option value="0">おまかせ</option>${Array.from({length:20}, (_, i) => i + 1).map(n => `<option value="${n}"${b.slot === n ? " selected" : ""}${blocks.some(x => x !== b && x.slot === n) ? " disabled" : ""}>${n}枚目</option>`).join("")}</select></label>${b.length < BMAX ? `<button class="pick" type="button" data-pick="${k}">＋ 写真を選ぶ（2〜4枚）</button>` : ""}<div class="pg">${cells(b, k)}</div>${POS[b.length] ? `<div class="muted">中の並び（タップした順）：${POS[b.length].map((t, i) => `${i+1} ${t}`).join("　")}</div>` : ""}</div>`).join("");
+  if(total()) fixed($("#pickS"), "#need");
   drawNo();
 }
 /* 番号だけを書き換える（写真は描き直さない） */
@@ -235,14 +236,19 @@ document.addEventListener("click", e => { const q = s => e.target.closest(s); le
   else if(q("#ordClr")){ ord = []; blocks.forEach(b => { b.ord = []; b.slot = 0; }); drawPics(); }
   else if(b = q("[data-o]")){ const [k, i] = b.dataset.o.split(":"); k === "s" ? tapOrd(ord, pics[+i]) : tapOrd(blocks[+k].ord, blocks[+k][+i]); }
   else if(b = q("[data-bdel]")){ const k = +b.dataset.bdel; if(!blocks[k].length || confirm(`コラージュ ${k+1} の写真${blocks[k].length}枚を外しますか？`)){ blocks.splice(k, 1); drawPics(); } } });
+/* 必須の欄：足りない所を全部まとめて出し、欄を赤い枠にして、最初の欄へ動かす。埋めたら消える */
+function lack(box, list){ const ng = list.filter(x => x[1]); list.forEach(x => $(x[0]).classList.toggle("ng", x[1])); $(box).hidden = !ng.length; $(box).textContent = ng.length ? "まだ依頼できません\n".replace("依頼", box === "#need" ? "依頼" : "保存") + ng.map(x => "・" + x[2]).join("\n") : "";
+  if(ng.length){ const e = $(ng[0][0]); e.scrollIntoView({block:"center", behavior:"smooth"}); if(e.tagName === "INPUT") e.focus({preventScroll:true});  } return !ng.length; }
+const fixed = (e, box) => { if(!e.classList.contains("ng")) return; e.classList.remove("ng"); const t = {code:"管理番号", hint:"ブランド名", edH:"ブランド名", cat:"カテゴリー", edC:"カテゴリー", pickS:"写真"}[e.id], l = $(box).textContent.split("\n").filter(x => !x.startsWith("・" + t)); $(box).textContent = l.join("\n"); $(box).hidden = l.length < 2; };
+document.addEventListener("input", e => { if(["code","hint"].includes(e.target.id) && e.target.value.trim()) fixed(e.target, "#need"); if(e.target.id === "edH" && e.target.value.trim()) fixed(e.target, "#edNeed"); });
 /* カテゴリー（データ側の rank 列に入れる） */
 const catOf = i => { const b = $(`#${i} .on`); return b ? b.dataset.cat : ""; }, setCat = (i, v) => $$(`#${i} [data-cat]`).forEach(b => b.classList.toggle("on", b.dataset.cat === v));
-document.addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if(b) setCat(b.parentNode.id, b.dataset.cat); });
+document.addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if(b){ setCat(b.parentNode.id, b.dataset.cat); fixed(b.parentNode, b.parentNode.id === "cat" ? "#need" : "#edNeed"); } });
 let edId = "";
 const edClose = () => { $("#ed").hidden = true; edId = ""; };
 $("#edNo").addEventListener("click", edClose);
 $("#ed").addEventListener("click", e => { if(e.target.id === "ed") edClose(); });
-$("#edOk").addEventListener("click", () => { const id = edId, j = jobs.find(x => x.id === id), hint = $("#edH").value.trim(), rank = catOf("edC"); edClose(); if(!j) return;
+$("#edOk").addEventListener("click", () => { const id = edId, j = jobs.find(x => x.id === id), hint = $("#edH").value.trim(), rank = catOf("edC"); if(!lack("#edNeed", [["#edH", !hint, "ブランド名が入っていません"], ["#edC", !rank, "カテゴリーが選択されていません"]])) return; edClose(); if(!j) return;
   if(j.status !== "pending"){ showMsg("Claudeが作業を始めたので、変えられませんでした。"); return; }
   act(J => J.map(x => x.id === id ? {...x, hint, rank} : x), "mcSave", {rec:{id, code:j.code, hint, rank, memo:j.memo, thumb:j.thumb, photos:[]}}, "保存しました"); });
 /* 押した瞬間に一覧へ出し、端末への控え・縮小・送信は裏で */
@@ -253,11 +259,9 @@ function queue(j, ps){
 }
 $("#send").addEventListener("click", () => {
   const code = $("#code").value.trim(); showMsg("");
-  if(!code){ showMsg("管理番号を入れてください。"); $("#code").focus(); return; }
-  if(!catOf("cat")){ showMsg("カテゴリー（レディース・メンズ・その他）を選んでください。"); $("#cat").scrollIntoView({block:"center"}); return; }
+  if(!lack("#need", [["#code", !code, "管理番号が入っていません"], ["#hint", !$("#hint").value.trim(), "ブランド名が入っていません"], ["#cat", !catOf("cat"), "カテゴリーが選択されていません"], ["#pickS", !total(), "写真が選択されていません"]])) return;
   const B = blocks.filter(b => b.length), one = blocks.findIndex(b => b.length === 1);
   if(one >= 0){ showMsg(`コラージュ ${one+1} の写真が1枚だけです。2〜4枚にするか、「1枚ずつ載せる写真」に入れてください。`); return; }
-  if(!total()){ showMsg("写真を選んでください。"); return; }
   if(B.length && pics.length + B.length > 20){ showMsg(`下書きに入る写真が${pics.length + B.length}枚になります。メルカリは20枚までなので、減らすかコラージュにまとめてください。`); return; }
   const dup = [...local, ...jobs.filter(x => x.status !== "done")].some(x => x.code === code);
   if(dup && !confirm(`${code} は、まだ終わっていない依頼があります。別の依頼としてもう1つ送りますか？`)) return;
@@ -278,7 +282,7 @@ function card(j){
   const busy = local.some(l => l.id === j.id), B = (a, t, c="") => `<button class="btn ${c}" type="button" data-a="${a}" data-id="${esc(j.id)}">${t}</button>`;
   const A = j.status === "done" ? [B("again","未処理に戻す"), np ? B("clean","写真を削除") : ""] : j.status === "error" ? [B("again","もう一度依頼","p"), B("more","写真を足す"), B("del","取り消す","d")] : j.status === "working" ? [B("again","未処理に戻す")] : [B("edit","ブランド・カテゴリー"), B("more","写真を足す"), B("del","取り消す","d")];
   if(j.status === "done" && !np) A.shift();
-  return `<div class="card"><div class="job">${/^data:image\//.test(j.thumb) ? `<img alt="" src="${esc(j.thumb)}">` : '<div class="ni"></div>'}<div class="t"><b>${esc(j.code)}</b> <span class="tag ${st[0]}">${esc(st[1])}</span><small>${esc([j.hint, j.rank].filter(Boolean).join("・"))}</small>${j.status === "pending" && !j.rank ? `<small style="color:var(--danger)">カテゴリーがまだです</small>` : ""}<small>${esc(j.count)}枚・依頼 ${jst(j.createdAt)}${j.doneAt ? "・完了 " + jst(j.doneAt) : ""}</small>${memoOf(j) ? `<small>メモ：${esc(memoOf(j))}</small>` : ""}${colOf(j) ? `<small>${esc(colOf(j))}</small>` : ""}</div></div>
+  return `<div class="card"><div class="job">${/^data:image\//.test(j.thumb) ? `<img alt="" src="${esc(j.thumb)}">` : '<div class="ni"></div>'}<div class="t"><b>${esc(j.code)}</b> <span class="tag ${st[0]}">${esc(st[1])}</span><small>${esc([j.hint, j.rank].filter(Boolean).join("・"))}</small>${j.status === "pending" && (!j.rank || !j.hint) ? `<small style="color:var(--danger)">${[j.hint ? "" : "ブランド名", j.rank ? "" : "カテゴリー"].filter(Boolean).join("と")}がまだです</small>` : ""}<small>${esc(j.count)}枚・依頼 ${jst(j.createdAt)}${j.doneAt ? "・完了 " + jst(j.doneAt) : ""}</small>${memoOf(j) ? `<small>メモ：${esc(memoOf(j))}</small>` : ""}${colOf(j) ? `<small>${esc(colOf(j))}</small>` : ""}</div></div>
    ${j.title ? `<div class="ttl">${esc(j.title)}</div>` : ""}${j.result ? `<div class="muted">${esc(j.result)}</div>` : ""}${j.status === "error" ? `<div class="why">${esc(j.reason || "理由が書かれていません")}</div>` : ""}${busy ? "" : `<div class="acts">${A.join("")}</div>`}</div>`;
 }
 function lcard(j){ const d = j.photos.filter(p => p.fid).length, n = j.photos.length;
@@ -301,7 +305,7 @@ document.addEventListener("click", e => { if(e.target.closest("#moreDone")){ don
   if(a === "resume"){ if(!getPass(PASS_K) && !askPass()) return; resume(); }
   else if(a === "ldel"){ const l = local.find(x => x.id === id); if(l && confirm(`${l.code} の送信をやめますか？この端末の写真の控えも消えます。`)){ l.stop = "x"; local = local.filter(x => x !== l); delL(l).catch(() => {}); render(); } }
   else if(!j) return;
-  else if(a === "edit"){ edId = id; $("#edT").textContent = j.code; $("#edH").value = j.hint || ""; setCat("edC", j.rank || ""); $("#ed").hidden = false; }
+  else if(a === "edit"){ edId = id; $("#edT").textContent = j.code; $("#edH").value = j.hint || ""; setCat("edC", j.rank || ""); $("#edNeed").hidden = true; ["#edH","#edC"].forEach(x => $(x).classList.remove("ng")); $("#ed").hidden = false; }
   else if(a === "again") act(J => J.map(x => x.id === id ? {...x, status:"pending", reason:"", doneAt:""} : x), "mcStatus", {id, status:"pending"}, "未処理に戻しました");
   else if(a === "more"){ if(+j.count >= MAX){ showMsg("写真は40枚までです。"); return; } addTo = id; $("#file").click(); }
   else if(a === "del"){ if(confirm(`${j.code} の依頼を取り消しますか？送った写真も削除します。`)) act(J => J.filter(x => x.id !== id), "mcDelete", {ids:[id]}, "取り消しました"); }
