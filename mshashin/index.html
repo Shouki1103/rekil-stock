@@ -36,7 +36,7 @@ h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
 input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
 textarea{min-height:90px}
 label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.need{white-space:pre-line;border:1px solid var(--danger);border-radius:10px;color:var(--danger);font-size:14px;padding:10px 12px;margin-top:10px}.ng{outline:2px solid var(--danger);outline-offset:2px;border-radius:10px}.cat{flex-wrap:nowrap}.cat button{flex:1;min-height:42px;font-size:15px;border-radius:10px;padding:0 4px;color:var(--fg)}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.cap{margin-top:10px;font-size:14px;font-weight:700}.cap.over{color:var(--danger)}.need{white-space:pre-line;border:1px solid var(--danger);border-radius:10px;color:var(--danger);font-size:14px;padding:10px 12px;margin-top:10px}.ng{outline:2px solid var(--danger);outline-offset:2px;border-radius:10px}.cat{flex-wrap:nowrap}.cat button{flex:1;min-height:42px;font-size:15px;border-radius:10px;padding:0 4px;color:var(--fg)}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
 .muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
 .empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
 .sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
@@ -73,6 +73,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="blk"><div class="bh2"><b>1枚ずつ載せる写真</b><span class="muted" id="cnt"></span></div>
    <button class="pick" type="button" data-pick="s" id="pickS">＋ 写真を選ぶ</button><div class="pg" id="pg"></div></div>
   <div id="blocks"></div>
+  <div class="cap" id="cap" hidden></div>
   <div class="ordn" id="ordn"></div>
   <button class="btn" id="addBlk" type="button" style="width:100%;margin-top:8px">＋ コラージュを追加</button>
   <div class="need" id="need" role="alert" hidden></div><button class="btn p full" id="send" type="button">写真依頼する</button>
@@ -84,7 +85,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <div class="sheet" id="ed" role="dialog" aria-modal="true" hidden><div class="box"><b id="edT"></b><label class="f" for="edH">ブランド名（必須）</label><input id="edH" autocomplete="off"><label class="f">カテゴリー（必須）</label><div class="chips cat" id="edC"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div><div class="need" id="edNeed" role="alert" hidden></div><div class="acts"><button class="btn p" type="button" id="edOk">保存</button><button class="btn" type="button" id="edNo">閉じる</button></div></div></div>
 <script>
-const APP_VERSION = "2026-12-23-10";
+const APP_VERSION = "2026-12-23-11";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -203,6 +204,8 @@ function addFiles(files, onto, max, blk){
   if(list.length < files.length) showMsg(`${files.length - list.length}枚は1枚35MBを超えているため、入れていません。`);
   if(over) showMsg(blk ? `コラージュは1ブロック4枚までです。${over}枚は入れていません。「コラージュを追加」で別のブロックに入れてください。` : `40枚を超えた${over}枚は入れていません。`);
 }
+/* メルカリの下書きに入るのは20枚まで。コラージュは1ブロック＝1枚で数える */
+const LIM = 20, outN = () => pics.length + blocks.filter(b => b.length).length, overT = n => `写真が${n}枚で、${n - LIM}枚オーバーしています。規定内の枚数（${LIM}枚まで）にしてください`;
 const BMAX = 4, total = () => pics.length + blocks.reduce((n, b) => n + b.length, 0);
 /* 順番：コラージュは b.slot＝何枚目に入れるか（0＝おまかせ）。ord＝写真をタップした順で、コラージュが使っていない番号を前から付ける。ブロックの b.ord＝コラージュの中の並び。外した物は描くときに抜く */
 const POS = {2:["左","右"], 3:["上","左下","右下"], 4:["左上","右上","左下","右下"]};
@@ -214,7 +217,9 @@ function drawPics(){
   $("#cnt").textContent = (pics.length ? `${pics.length}枚` : "");
   $("#pg").innerHTML = cells(pics, "s");
   $("#blocks").innerHTML = blocks.map((b, k) => `<div class="blk c"><div class="bh2"><b>コラージュ ${k+1}</b><span class="muted">${b.length}枚</span><button class="btn d" type="button" data-bdel="${k}">外す</button></div><label class="at">このコラージュを入れる場所<select data-at="${k}"${b.slot ? ' class="on"' : ""}><option value="0">おまかせ</option>${Array.from({length:20}, (_, i) => i + 1).map(n => `<option value="${n}"${b.slot === n ? " selected" : ""}${blocks.some(x => x !== b && x.slot === n) ? " disabled" : ""}>${n}枚目</option>`).join("")}</select></label>${b.length < BMAX ? `<button class="pick" type="button" data-pick="${k}">＋ 写真を選ぶ（2〜4枚）</button>` : ""}<div class="pg">${cells(b, k)}</div>${POS[b.length] ? `<div class="muted">中の並び（タップした順）：${POS[b.length].map((t, i) => `${i+1} ${t}`).join("　")}</div>` : ""}</div>`).join("");
-  if(total()) fixed($("#pickS"), "#need");
+  const n = outN(), c = $("#cap"); c.hidden = !n; c.classList.toggle("over", n > LIM); c.textContent = n > LIM ? overT(n) : `下書きに入る写真：${n} / ${LIM}枚`;
+  if(n && n <= LIM) fixed($("#pickS"), "#need");
+  else if(n > LIM && $("#pickS").classList.contains("ng")) $("#need").textContent = $("#need").textContent.replace(/・写真.*/, "・" + overT(n));
   drawNo();
 }
 /* 番号だけを書き換える（写真は描き直さない） */
@@ -224,7 +229,7 @@ function drawNo(){
   $("#ordn").innerHTML = all ? `<span>${!ord.length ? "載せたい順に写真をタップすると番号が付きます。付けない写真はClaudeが並べます。" : rest ? `番号のない${rest}つは、空いている所にClaudeが並べます。` : "全部に番号が付きました。"}</span>${any ? '<button class="btn" type="button" id="ordClr">番号を消す</button>' : ""}` : "";
 }
 $("#file").addEventListener("change", e => { const fs = [...e.target.files]; e.target.value = ""; showMsg("");
-  if(addTo){ const j = jobs.find(x => x.id === addTo); addTo = null; if(!j) return; const more = []; addFiles(fs, more, MAX - (+j.count || 0));
+  if(addTo){ const j = jobs.find(x => x.id === addTo); addTo = null; if(!j) return; const n = outOf(j) + fs.length; if(n > LIM){ showMsg(`${j.code}：${overT(n)}。写真は足していません。`); return; } const more = []; addFiles(fs, more, MAX - (+j.count || 0));
     if(more.length) queue({id:j.id, code:j.code, hint:j.hint, memo:j.memo, rank:j.rank, thumb:j.thumb, more:true}, more.map(p => [p.n, p])); return; }
   const b = pickTo === "s" ? null : blocks[+pickTo]; if(pickTo !== "s" && !b) return;
   addFiles(fs, b || pics, b ? Math.min(BMAX, b.length + MAX - total()) : pics.length + MAX - total(), !!b); });
@@ -259,10 +264,9 @@ function queue(j, ps){
 }
 $("#send").addEventListener("click", () => {
   const code = $("#code").value.trim(); showMsg("");
-  if(!lack("#need", [["#code", !code, "管理番号が入っていません"], ["#hint", !$("#hint").value.trim(), "ブランド名が入っていません"], ["#cat", !catOf("cat"), "カテゴリーが選択されていません"], ["#pickS", !total(), "写真が選択されていません"]])) return;
+  if(!lack("#need", [["#code", !code, "管理番号が入っていません"], ["#hint", !$("#hint").value.trim(), "ブランド名が入っていません"], ["#cat", !catOf("cat"), "カテゴリーが選択されていません"], ["#pickS", !total() || outN() > LIM, total() ? overT(outN()) : "写真が選択されていません"]])) return;
   const B = blocks.filter(b => b.length), one = blocks.findIndex(b => b.length === 1);
   if(one >= 0){ showMsg(`コラージュ ${one+1} の写真が1枚だけです。2〜4枚にするか、「1枚ずつ載せる写真」に入れてください。`); return; }
-  if(B.length && pics.length + B.length > 20){ showMsg(`下書きに入る写真が${pics.length + B.length}枚になります。メルカリは20枚までなので、減らすかコラージュにまとめてください。`); return; }
   const dup = [...local, ...jobs.filter(x => x.status !== "done")].some(x => x.code === code);
   if(dup && !confirm(`${code} は、まだ終わっていない依頼があります。別の依頼としてもう1つ送りますか？`)) return;
   /* メモの後ろに印を付けて送る：〔順番〕＝何枚目に何を載せるか、〔中の並び〕＝コラージュの中の順（写真の名前） */
@@ -275,6 +279,8 @@ $("#send").addEventListener("click", () => {
 
 /* ---------- 一覧 ---------- */
 const memoOf = j => String(j.memo || "").split(/〔(?:コラージュ|順番|中の並び)〕/)[0].trim(), colOf = j => { const m = String(j.memo || "").match(/〔コラージュ〕(.+)/); return [m ? "コラージュ " + m[1].split(",").map(x => x.split(":")[1] + "枚").join("・") : "", /〔順番〕|〔中の並び〕/.test(j.memo || "") ? "順番の指定あり" : ""].filter(Boolean).join("／"); };
+/* 送信済みの依頼が下書きで何枚になるか */
+const outOf = j => { const m = String(j.memo || "").match(/〔コラージュ〕(.+)/), c = m ? m[1].split(",").map(x => +x.split(":")[1] || 0) : []; return (+j.count || 0) - c.reduce((a, b) => a + b, 0) + c.length; };
 const jst = s => { const d = new Date(s); return isNaN(d) ? "" : new Date(+d + 9*3600e3).toISOString().slice(5,16).replace("-","/").replace("T"," "); };
 function card(j){
   const st = {pending:["a","未処理"], working:["a","作業中"], error:["r","確認が必要"], done:["g","完了"]}[j.status] || ["", j.status];
@@ -307,7 +313,7 @@ document.addEventListener("click", e => { if(e.target.closest("#moreDone")){ don
   else if(!j) return;
   else if(a === "edit"){ edId = id; $("#edT").textContent = j.code; $("#edH").value = j.hint || ""; setCat("edC", j.rank || ""); $("#edNeed").hidden = true; ["#edH","#edC"].forEach(x => $(x).classList.remove("ng")); $("#ed").hidden = false; }
   else if(a === "again") act(J => J.map(x => x.id === id ? {...x, status:"pending", reason:"", doneAt:""} : x), "mcStatus", {id, status:"pending"}, "未処理に戻しました");
-  else if(a === "more"){ if(+j.count >= MAX){ showMsg("写真は40枚までです。"); return; } addTo = id; $("#file").click(); }
+  else if(a === "more"){ if(outOf(j) >= LIM || +j.count >= MAX){ showMsg(`${j.code}：もう${LIM}枚入っているので、足せません。`); return; } addTo = id; $("#file").click(); }
   else if(a === "del"){ if(confirm(`${j.code} の依頼を取り消しますか？送った写真も削除します。`)) act(J => J.filter(x => x.id !== id), "mcDelete", {ids:[id]}, "取り消しました"); }
   else if(a === "clean"){ if(confirm(`${j.code} の写真をドライブから削除しますか？メルカリの下書きには影響しません。`)) act(J => J.map(x => x.id === id ? {...x, photos:"[]"} : x), "mcClean", {ids:[id]}, "写真を削除しました"); }
 });
