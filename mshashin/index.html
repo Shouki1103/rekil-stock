@@ -46,7 +46,7 @@ a{color:var(--accent)}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
 
 .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px;margin:8px 0}.pg div{position:relative;aspect-ratio:1}.pg img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}.pg button{position:absolute;right:0;top:0;width:28px;height:28px;border:0;border-radius:0 8px 0 8px;background:#000b;color:#fff;font-size:15px}
-.pg div[data-o]{cursor:pointer}.pg .no{position:absolute;left:4px;top:4px;min-width:26px;height:26px;border-radius:13px;background:var(--accent);color:#14181d;font-weight:700;font-size:15px;line-height:26px;text-align:center;box-shadow:0 0 0 2px #000a}.blk.c .pg .no{background:#fff;border-radius:6px}.pg div.on img{outline:2px solid var(--accent);outline-offset:-2px}.blk.c .pg div.on img{outline-color:#fff}.bh2 .btn.on{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+.pg div[data-o]{cursor:pointer}.pg .no{position:absolute;left:4px;top:4px;min-width:26px;height:26px;border-radius:13px;background:var(--accent);color:#14181d;font-weight:700;font-size:15px;line-height:26px;text-align:center;box-shadow:0 0 0 2px #000a}.blk.c .pg .no{background:#fff;border-radius:6px}.pg div.on img{outline:2px solid var(--accent);outline-offset:-2px}.blk.c .pg div.on img{outline-color:#fff}.at{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;margin-top:8px}.at select{font:inherit;font-size:16px;width:auto;min-height:40px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 10px}.at select.on{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
 .ordn{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}.ordn span{flex:1}.ordn .btn{min-height:32px;font-size:12px;padding:0 10px}
 .blk{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}.blk.c{border-color:var(--accent)}.bh2{display:flex;align-items:center;gap:8px;font-size:14px}.bh2 b{flex:1}.bh2 .btn{min-height:32px;font-size:12px;padding:0 10px}
 .pick{width:100%;font:inherit;background:none;display:flex;align-items:center;justify-content:center;min-height:64px;border:2px dashed var(--accent);border-radius:12px;color:var(--accent);font-weight:700;cursor:pointer;margin-top:8px}
@@ -82,7 +82,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <section data-view="done"><button class="btn" id="cleanAll" type="button" style="width:100%;margin-bottom:8px">完了した商品の写真をまとめて削除</button><div id="L-done"></div></section>
 </main>
 <script>
-const APP_VERSION = "2026-12-23-6";
+const APP_VERSION = "2026-12-23-7";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -177,17 +177,18 @@ async function addFiles(files, onto, max, blk){
   if(ng || over) showMsg((ng ? `${ng}枚は読み込めませんでした（PCのHEIC形式など）。JPEGで選び直してください。\n` : "") + (over ? (blk ? `コラージュは1ブロック4枚までです。${over}枚は入れていません。「コラージュを追加」で別のブロックに入れてください。` : `40枚を超えた${over}枚は入れていません。`) : ""));
 }
 const BMAX = 4, total = () => pics.length + blocks.reduce((n, b) => n + b.length, 0);
-/* 順番：ord＝載せる順（写真 または コラージュのブロック）、ブロックの b.ord＝コラージュの中の並び。外した物は描くときに抜く */
+/* 順番：コラージュは b.slot＝何枚目に入れるか（0＝おまかせ）。ord＝写真をタップした順で、コラージュが使っていない番号を前から付ける。ブロックの b.ord＝コラージュの中の並び。外した物は描くときに抜く */
 const POS = {2:["左","右"], 3:["上","左下","右下"], 4:["左上","右上","左下","右下"]};
-const cells = (a, k, o) => a.map((p, i) => { const n = o.indexOf(p) + 1; return `<div data-o="${k}:${i}"${n ? ' class="on"' : ""}><img alt="" src="${p.th}">${n ? `<span class="no">${n}</span>` : ""}<button type="button" data-x="${k}:${i}" aria-label="この写真を外す">×</button></div>`; }).join("");
+const cells = (a, k, o, sl) => a.map((p, i) => { const at = o.indexOf(p), n = at < 0 ? 0 : sl ? sl[at] : at + 1; return `<div data-o="${k}:${i}"${n ? ' class="on"' : ""}><img alt="" src="${p.th}">${n ? `<span class="no">${n}</span>` : ""}<button type="button" data-x="${k}:${i}" aria-label="この写真を外す">×</button></div>`; }).join("");
+const slots = () => { const used = blocks.filter(b => b.length && b.slot).map(b => b.slot), out = []; for(let n = 1; out.length < ord.length; n++) if(!used.includes(n)) out.push(n); return out; };
 const tapOrd = (o, x) => { const i = o.indexOf(x); if(i < 0) o.push(x); else o.splice(i, 1); drawPics(); };
 function drawPics(){
-  ord = ord.filter(x => pics.includes(x) || (blocks.includes(x) && x.length)); blocks.forEach(b => { b.ord = (b.ord || []).filter(x => b.includes(x)); });
+  ord = ord.filter(x => pics.includes(x)); blocks.forEach(b => { b.ord = (b.ord || []).filter(x => b.includes(x)); });
   $("#cnt").textContent = (reading ? "読み込み中… " : "") + (pics.length ? `${pics.length}枚` : "");
-  $("#pg").innerHTML = cells(pics, "s", ord);
-  $("#blocks").innerHTML = blocks.map((b, k) => { const n = ord.indexOf(b) + 1; return `<div class="blk c"><div class="bh2"><b>コラージュ ${k+1}</b><span class="muted">${b.length}枚</span>${b.length ? `<button class="btn${n ? " on" : ""}" type="button" data-bo="${k}">${n ? n + "番目" : "順番を付ける"}</button>` : ""}<button class="btn d" type="button" data-bdel="${k}">外す</button></div>${b.length < BMAX ? `<button class="pick" type="button" data-pick="${k}">＋ 写真を選ぶ（2〜4枚）</button>` : ""}<div class="pg">${cells(b, k, b.ord)}</div>${POS[b.length] ? `<div class="muted">中の並び（タップした順）：${POS[b.length].map((t, i) => `${i+1} ${t}`).join("　")}</div>` : ""}</div>`; }).join("");
-  const all = pics.length + blocks.filter(b => b.length).length, rest = all - ord.length, any = ord.length || blocks.some(b => b.ord.length);
-  $("#ordn").innerHTML = all ? `<span>${!ord.length ? "載せたい順に写真をタップすると番号が付きます。付けなければClaudeが並べます。" : rest ? `番号のない${rest}つは、後ろにClaudeが並べます。` : "全部に番号が付きました。"}</span>${any ? '<button class="btn" type="button" id="ordClr">番号を消す</button>' : ""}` : "";
+  $("#pg").innerHTML = cells(pics, "s", ord, slots());
+  $("#blocks").innerHTML = blocks.map((b, k) => `<div class="blk c"><div class="bh2"><b>コラージュ ${k+1}</b><span class="muted">${b.length}枚</span><button class="btn d" type="button" data-bdel="${k}">外す</button></div><label class="at">このコラージュを入れる場所<select data-at="${k}"${b.slot ? ' class="on"' : ""}><option value="0">おまかせ</option>${Array.from({length:20}, (_, i) => i + 1).map(n => `<option value="${n}"${b.slot === n ? " selected" : ""}${blocks.some(x => x !== b && x.slot === n) ? " disabled" : ""}>${n}枚目</option>`).join("")}</select></label>${b.length < BMAX ? `<button class="pick" type="button" data-pick="${k}">＋ 写真を選ぶ（2〜4枚）</button>` : ""}<div class="pg">${cells(b, k, b.ord)}</div>${POS[b.length] ? `<div class="muted">中の並び（タップした順）：${POS[b.length].map((t, i) => `${i+1} ${t}`).join("　")}</div>` : ""}</div>`).join("");
+  const all = pics.length + blocks.filter(b => b.length).length, nAt = blocks.filter(b => b.length && b.slot).length, rest = all - ord.length - nAt, any = ord.length || blocks.some(b => b.slot) || blocks.some(b => b.ord.length);
+  $("#ordn").innerHTML = all ? `<span>${!ord.length ? "載せたい順に写真をタップすると番号が付きます。付けない写真はClaudeが並べます。" : rest ? `番号のない${rest}つは、空いている所にClaudeが並べます。` : "全部に番号が付きました。"}</span>${any ? '<button class="btn" type="button" id="ordClr">番号を消す</button>' : ""}` : "";
   $("#send").disabled = !!reading;
 }
 $("#file").addEventListener("change", async e => { const fs = [...e.target.files]; e.target.value = ""; showMsg("");
@@ -195,13 +196,13 @@ $("#file").addEventListener("change", async e => { const fs = [...e.target.files
     if(more.length) queue({id:j.id, code:j.code, hint:j.hint, memo:j.memo, thumb:j.thumb, photos:more, more:true}); return; }
   const b = pickTo === "s" ? null : blocks[+pickTo]; if(pickTo !== "s" && !b) return;
   await addFiles(fs, b || pics, b ? Math.min(BMAX, b.length + MAX - total()) : pics.length + MAX - total(), !!b); });
+document.addEventListener("change", e => { const t = e.target; if(t.dataset && t.dataset.at){ blocks[+t.dataset.at].slot = +t.value; drawPics(); } });
 $("#addBlk").addEventListener("click", () => { blocks.push([]); drawPics(); pickTo = String(blocks.length - 1); addTo = null; $("#file").click(); });
 document.addEventListener("click", e => { const q = s => e.target.closest(s); let b;
   if(b = q("[data-pick]")){ pickTo = b.dataset.pick; addTo = null; $("#file").click(); }
   else if(reading) return;   /* 読み込み中は番号がずれないように待つ */
   else if(b = q("[data-x]")){ const [k, i] = b.dataset.x.split(":"); (k === "s" ? pics : blocks[+k]).splice(+i, 1); drawPics(); }
-  else if(q("#ordClr")){ ord = []; blocks.forEach(b => { b.ord = []; }); drawPics(); }
-  else if(b = q("[data-bo]")) tapOrd(ord, blocks[+b.dataset.bo]);
+  else if(q("#ordClr")){ ord = []; blocks.forEach(b => { b.ord = []; b.slot = 0; }); drawPics(); }
   else if(b = q("[data-o]")){ const [k, i] = b.dataset.o.split(":"); k === "s" ? tapOrd(ord, pics[+i]) : tapOrd(blocks[+k].ord, blocks[+k][+i]); }
   else if(b = q("[data-bdel]")){ const k = +b.dataset.bdel; if(!blocks[k].length || confirm(`コラージュ ${k+1} の写真${blocks[k].length}枚を外しますか？`)){ blocks.splice(k, 1); drawPics(); } } });
 async function queue(j){
@@ -218,9 +219,9 @@ $("#send").addEventListener("click", async () => {
   if(B.length && pics.length + B.length > 20){ showMsg(`下書きに入る写真が${pics.length + B.length}枚になります。メルカリは20枚までなので、減らすかコラージュにまとめてください。`); return; }
   const dup = [...local, ...jobs.filter(x => x.status !== "done")].some(x => x.code === code);
   if(dup && !confirm(`${code} は、まだ終わっていない依頼があります。別の依頼としてもう1つ送りますか？`)) return;
-  /* メモの後ろに印を付けて送る：〔順番〕＝載せる順、〔中の並び〕＝コラージュの中の順（写真の名前） */
-  const nm = x => B.includes(x) ? `c${B.indexOf(x)+1}` : x.n, O = ord.filter(x => pics.includes(x) || B.includes(x)), I = B.map((b, k) => b.ord.length ? `c${k+1}:${b.ord.map(p => `c${k+1}${p.n}`).join(">")}` : "").filter(Boolean);
-  const j = {id:newId(), code, hint:$("#hint").value.trim(), memo:$("#memo").value.trim() + (B.length ? `\n〔コラージュ〕${B.map((b, k) => `c${k+1}:${b.length}`).join(",")}` : "") + (O.length ? `\n〔順番〕${O.map(nm).join(">")}` : "") + (I.length ? `\n〔中の並び〕${I.join(",")}` : ""), thumb:(pics.includes(O[0]) ? O[0] : pics[0] || B[0][0]).th,
+  /* メモの後ろに印を付けて送る：〔順番〕＝何枚目に何を載せるか、〔中の並び〕＝コラージュの中の順（写真の名前） */
+  const sl = slots(), O = [...ord.map((x, i) => [sl[i], x.n, x]), ...B.map((b, k) => [b.slot || 0, `c${k+1}`, b[0]])].filter(x => x[0]).sort((a, b) => a[0] - b[0]), I = B.map((b, k) => b.ord.length ? `c${k+1}:${b.ord.map(p => `c${k+1}${p.n}`).join(">")}` : "").filter(Boolean);
+  const j = {id:newId(), code, hint:$("#hint").value.trim(), memo:$("#memo").value.trim() + (B.length ? `\n〔コラージュ〕${B.map((b, k) => `c${k+1}:${b.length}`).join(",")}` : "") + (O.length ? `\n〔順番〕${O.map(x => x[0] + "=" + x[1]).join(",")}` : "") + (I.length ? `\n〔中の並び〕${I.join(",")}` : ""), thumb:((O[0] && O[0][0] === 1 ? O[0][2] : 0) || pics[0] || B[0][0]).th,
     photos:[...pics, ...B.flatMap((b, k) => b.map(p => ({...p, n:`c${k+1}${p.n}`})))]};   /* 写真の名前の c1・c2… がコラージュの番号 */
   pics = []; blocks = []; ord = []; ["code","hint","memo"].forEach(k => { $("#"+k).value = ""; }); drawPics();
   toast(code + " を依頼しました。続けて次の商品を入れられます"); queue(j);
