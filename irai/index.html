@@ -169,7 +169,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   <p class="sub">バッグの採寸・状態を入力して保存すると、Claudeが下書きを作成します。</p>
 
   <div class="tabs" role="tablist">
-    <button class="tab" role="tab" id="t-form" aria-selected="true">依頼を入力</button>
+    <button class="tab" role="tab" id="t-form" aria-selected="true">下書依頼</button>
     <button class="tab" role="tab" id="t-wip" aria-selected="false">途中保存<span class="n" id="n-wip"></span></button>
     <button class="tab" role="tab" id="t-photo" aria-selected="false">写真待ち<span class="n" id="n-photo"></span></button>
     <button class="tab" role="tab" id="t-list" aria-selected="false">依頼一覧<span class="n" id="n-pending"></span></button>
@@ -296,7 +296,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     <p class="note" id="pjCopyNote" hidden>PCのChromeのClaudeパネルで「写真依頼の未処理分やって」と送ると、加工して下書きに入れます。入ったら「依頼一覧」の「完了商品」に移ります。</p>
     <div class="alerts" id="reqAlerts" hidden></div>
     <p class="note" id="wipNote" hidden>途中で保存した依頼です（未入力があってもOK）。Claudeはまだ下書きを作りません。「入力画面で直す」で続きを入れて「依頼を保存」を押すと、依頼一覧の「未作成」に移ります。</p>
-    <div class="list" id="reqList"><p class="empty">依頼はまだありません。「依頼を入力」から1件目を保存してください。</p></div>
+    <div class="list" id="reqList"><p class="empty">依頼はまだありません。「下書依頼」から1件目を保存してください。</p></div>
   </div>
   <input type="file" id="pjFile" accept="image/*" multiple hidden>
 
@@ -336,7 +336,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-23-ue";
+const APP_VERSION = "2026-12-23-shitagaki";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -828,7 +828,7 @@ async function checkUpdate(){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();refresh();}});
 
 </script>
-<script src="photo.js?v=2026-12-23-ue"></script>
+<script src="photo.js?v=2026-12-23-shitagaki"></script>
 <script>
 /* ---------- 起動 ---------- */
 checkUpdate();
