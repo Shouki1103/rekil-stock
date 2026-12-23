@@ -46,7 +46,8 @@ a{color:var(--accent)}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
 
 .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(68px,1fr));gap:6px;margin:8px 0}.pg div{position:relative;aspect-ratio:1}.pg img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block}.pg button{position:absolute;right:0;top:0;width:28px;height:28px;border:0;border-radius:0 8px 0 8px;background:#000b;color:#fff;font-size:15px}
-.pick{display:flex;align-items:center;justify-content:center;min-height:64px;border:2px dashed var(--accent);border-radius:12px;color:var(--accent);font-weight:700;cursor:pointer;margin-top:8px}
+.blk{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px}.blk.c{border-color:var(--accent)}.bh2{display:flex;align-items:center;gap:8px;font-size:14px}.bh2 b{flex:1}.bh2 .btn{min-height:32px;font-size:12px;padding:0 10px}
+.pick{width:100%;font:inherit;background:none;display:flex;align-items:center;justify-content:center;min-height:64px;border:2px dashed var(--accent);border-radius:12px;color:var(--accent);font-weight:700;cursor:pointer;margin-top:8px}
 .job{display:flex;gap:10px}.job>img,.job>.ni{width:72px;height:72px;border-radius:8px;object-fit:cover;background:var(--bg);flex:0 0 auto}.job .t{flex:1}.job .t b{font-size:16px}.job .t small{display:block;color:var(--muted);font-size:12px}
 .ttl{margin-top:4px;font-size:14px;word-break:break-all}.why{margin-top:6px;padding:8px 10px;border-radius:8px;background:#ff5d4d22;border:1px solid var(--danger);font-size:13px;white-space:pre-wrap}
 .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.acts .btn{min-height:36px;font-size:13px;padding:0 12px}.btn.d{color:var(--danger)}.btn:disabled{opacity:.5}
@@ -65,9 +66,11 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <label class="f" for="code">管理番号（必須）</label><input id="code" autocomplete="off" inputmode="text" placeholder="例：3763">
   <label class="f" for="hint">ブランド・モデル（分かれば。商品名が正確になります）</label><input id="hint" autocomplete="off" placeholder="例：Dior パナレア トート">
   <label class="f" for="memo">メモ（なくてもOK）</label><input id="memo" autocomplete="off" placeholder="例：角スレのアップも入れて">
-  <label class="pick" for="file">＋ 写真をまとめて選ぶ</label><input id="file" type="file" accept="image/*" multiple hidden>
-  <div class="muted" id="cnt">1商品分をまとめて選択（最大40枚・順番はバラバラでOK）</div>
-  <div class="pg" id="pg"></div>
+  <input id="file" type="file" accept="image/*" multiple hidden>
+  <div class="blk"><div class="bh2"><b>1枚ずつ載せる写真</b><span class="muted" id="cnt"></span></div>
+   <button class="pick" type="button" data-pick="s">＋ 写真を選ぶ</button><div class="pg" id="pg"></div></div>
+  <div id="blocks"></div>
+  <button class="btn" id="addBlk" type="button" style="width:100%;margin-top:8px">＋ コラージュを追加</button>
   <button class="btn p full" id="send" type="button">写真依頼する</button>
  </div>
 </section>
@@ -76,7 +79,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <section data-view="done"><button class="btn" id="cleanAll" type="button" style="width:100%;margin-bottom:8px">完了した商品の写真をまとめて削除</button><div id="L-done"></div></section>
 </main>
 <script>
-const APP_VERSION = "2026-12-23-4";
+const APP_VERSION = "2026-12-23-5";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -99,7 +102,7 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
 /* データ側は eBay出品依頼と同じ Apps Script（mshashin/apps-script.gs を参照）。暗証番号も共通 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
 const PASS_K = "rekil-irai-pass", MAX = 40;
-let acting = 0, jobs = ls.get("mshashin-jobs", []), local = [], pics = [], addTo = null, seq = 0;
+let acting = 0, jobs = ls.get("mshashin-jobs", []), local = [], pics = [], blocks = [], pickTo = "s", addTo = null, seq = 0;
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b%36]).join("");
 const codeOf = e => e && (e.code || e.message) || "";
 const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -129,7 +132,7 @@ const putL = j => idb("readwrite", s => s.put(j)), delL = id => idb("readwrite",
 const b64 = buf => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(new Blob([buf], {type:"image/jpeg"})); });
 let pumping = false;
 /* 写真を選んでいる途中・送信中・入力途中は、更新の読み直しを待つ */
-window.rekilCanReload = () => !(pics.length || reading || pumping || acting || ["code","hint","memo"].some(k => $("#"+k).value));
+window.rekilCanReload = () => !(pics.length || blocks.length || reading || pumping || acting || ["code","hint","memo"].some(k => $("#"+k).value));
 async function pump(){
   if(pumping) return; pumping = true;
   try{
@@ -165,22 +168,30 @@ async function shrink(file){
   }finally{ URL.revokeObjectURL(url); }
 }
 let reading = 0;
-async function addFiles(files, onto, max){
+async function addFiles(files, onto, max, blk){
   const list = [...files]; let ng = 0; const room = Math.max(0, max - onto.length); const over = Math.max(0, list.length - room);
   for(const f of list.slice(0, room)){ reading++; drawPics(); try{ const s = await shrink(f); onto.push({n:"p" + String(++seq).padStart(3,"0") + newId().slice(0,4), ...s}); }catch(_){ ng++; } reading--; drawPics(); }
-  if(ng || over) showMsg((ng ? `${ng}枚は読み込めませんでした（PCのHEIC形式など）。JPEGで選び直してください。\n` : "") + (over ? `40枚を超えた${over}枚は入れていません。` : ""));
+  if(ng || over) showMsg((ng ? `${ng}枚は読み込めませんでした（PCのHEIC形式など）。JPEGで選び直してください。\n` : "") + (over ? (blk ? `コラージュは1ブロック4枚までです。${over}枚は入れていません。「コラージュを追加」で別のブロックに入れてください。` : `40枚を超えた${over}枚は入れていません。`) : ""));
 }
+const BMAX = 4, total = () => pics.length + blocks.reduce((n, b) => n + b.length, 0);
+const cells = (a, k) => a.map((p, i) => `<div><img alt="" src="${p.th}"><button type="button" data-x="${k}:${i}" aria-label="この写真を外す">×</button></div>`).join("");
 function drawPics(){
-  $("#cnt").textContent = reading ? `写真を読み込み中… ${pics.length}枚` : pics.length ? `${pics.length}枚` : "1商品分をまとめて選択（最大40枚・順番はバラバラでOK）";
-  $("#pg").innerHTML = pics.map((p, i) => `<div><img alt="" src="${p.th}"><button type="button" data-x="${i}" aria-label="この写真を外す">×</button></div>`).join("");
+  $("#cnt").textContent = (reading ? "読み込み中… " : "") + (pics.length ? `${pics.length}枚` : "順番はバラバラでOK");
+  $("#pg").innerHTML = cells(pics, "s");
+  $("#blocks").innerHTML = blocks.map((b, k) => `<div class="blk c"><div class="bh2"><b>コラージュ ${k+1}</b><span class="muted">${b.length}枚 → 1枚に</span><button class="btn d" type="button" data-bdel="${k}">外す</button></div>${b.length < BMAX ? `<button class="pick" type="button" data-pick="${k}">＋ 写真を選ぶ（2〜4枚）</button>` : ""}<div class="pg">${cells(b, k)}</div></div>`).join("");
   $("#send").disabled = !!reading;
 }
 $("#file").addEventListener("change", async e => { const fs = [...e.target.files]; e.target.value = ""; showMsg("");
   if(addTo){ const j = jobs.find(x => x.id === addTo); addTo = null; if(!j) return; const more = []; toast("写真を読み込んでいます…"); await addFiles(fs, more, MAX - (+j.count || 0));
     if(more.length) queue({id:j.id, code:j.code, hint:j.hint, memo:j.memo, thumb:j.thumb, photos:more, more:true}); return; }
-  addFiles(fs, pics, MAX); });
-$("#pg").addEventListener("click", e => { const b = e.target.closest("[data-x]"); if(b){ pics.splice(+b.dataset.x, 1); drawPics(); } });
-$(".pick").addEventListener("click", () => { addTo = null; });
+  const b = pickTo === "s" ? null : blocks[+pickTo]; if(pickTo !== "s" && !b) return;
+  await addFiles(fs, b || pics, b ? Math.min(BMAX, b.length + MAX - total()) : pics.length + MAX - total(), !!b); });
+$("#addBlk").addEventListener("click", () => { blocks.push([]); drawPics(); pickTo = String(blocks.length - 1); addTo = null; $("#file").click(); });
+document.addEventListener("click", e => { const q = s => e.target.closest(s); let b;
+  if(b = q("[data-pick]")){ pickTo = b.dataset.pick; addTo = null; $("#file").click(); }
+  else if(reading) return;   /* 読み込み中は番号がずれないように待つ */
+  else if(b = q("[data-x]")){ const [k, i] = b.dataset.x.split(":"); (k === "s" ? pics : blocks[+k]).splice(+i, 1); drawPics(); }
+  else if(b = q("[data-bdel]")){ const k = +b.dataset.bdel; if(!blocks[k].length || confirm(`コラージュ ${k+1} の写真${blocks[k].length}枚を外しますか？`)){ blocks.splice(k, 1); drawPics(); } } });
 async function queue(j){
   j.photos = j.photos.map(p => ({n:p.n, buf:p.buf, fid:""})); j.at = Date.now();
   try{ await putL(j); }catch(_){ toast("この端末に控えを残せませんでした。送信が終わるまで閉じないでください"); }
@@ -189,15 +200,20 @@ async function queue(j){
 $("#send").addEventListener("click", async () => {
   const code = $("#code").value.trim(); showMsg("");
   if(!code){ showMsg("管理番号を入れてください。"); $("#code").focus(); return; }
-  if(!pics.length){ showMsg("写真を選んでください。"); return; }
+  const B = blocks.filter(b => b.length), one = blocks.findIndex(b => b.length === 1);
+  if(one >= 0){ showMsg(`コラージュ ${one+1} の写真が1枚だけです。2〜4枚にするか、「1枚ずつ載せる写真」に入れてください。`); return; }
+  if(!total()){ showMsg("写真を選んでください。"); return; }
+  if(B.length && pics.length + B.length > 20){ showMsg(`下書きに入る写真が${pics.length + B.length}枚になります。メルカリは20枚までなので、減らすかコラージュにまとめてください。`); return; }
   const dup = [...local, ...jobs.filter(x => x.status !== "done")].some(x => x.code === code);
   if(dup && !confirm(`${code} は、まだ終わっていない依頼があります。別の依頼としてもう1つ送りますか？`)) return;
-  const j = {id:newId(), code, hint:$("#hint").value.trim(), memo:$("#memo").value.trim(), thumb:pics[0].th, photos:pics};
-  pics = []; ["code","hint","memo"].forEach(k => { $("#"+k).value = ""; }); drawPics();
+  const j = {id:newId(), code, hint:$("#hint").value.trim(), memo:$("#memo").value.trim() + (B.length ? `\n〔コラージュ〕${B.map((b, k) => `c${k+1}:${b.length}`).join(",")}` : ""), thumb:(pics[0] || B[0][0]).th,
+    photos:[...pics, ...B.flatMap((b, k) => b.map(p => ({...p, n:`c${k+1}${p.n}`})))]};   /* 写真の名前の c1・c2… がコラージュの番号 */
+  pics = []; blocks = []; ["code","hint","memo"].forEach(k => { $("#"+k).value = ""; }); drawPics();
   toast(code + " を依頼しました。続けて次の商品を入れられます"); queue(j);
 });
 
 /* ---------- 一覧 ---------- */
+const memoOf = j => String(j.memo || "").split("〔コラージュ〕")[0].trim(), colOf = j => { const m = String(j.memo || "").match(/〔コラージュ〕(.+)/); return m ? "コラージュ " + m[1].split(",").map(x => x.split(":")[1] + "枚").join("・") : ""; };
 const jst = s => { const d = new Date(s); return isNaN(d) ? "" : new Date(+d + 9*3600e3).toISOString().slice(5,16).replace("-","/").replace("T"," "); };
 function card(j){
   const st = {pending:["a","未処理"], working:["a","作業中"], error:["r","確認が必要"], done:["g","完了"]}[j.status] || ["", j.status];
@@ -205,7 +221,7 @@ function card(j){
   const busy = local.some(l => l.id === j.id), B = (a, t, c="") => `<button class="btn ${c}" type="button" data-a="${a}" data-id="${esc(j.id)}">${t}</button>`;
   const A = j.status === "done" ? [B("again","未処理に戻す"), np ? B("clean","写真を削除") : ""] : j.status === "error" ? [B("again","もう一度依頼","p"), B("more","写真を足す"), B("del","取り消す","d")] : j.status === "working" ? [B("again","未処理に戻す")] : [B("more","写真を足す"), B("del","取り消す","d")];
   if(j.status === "done" && !np) A.shift();
-  return `<div class="card"><div class="job">${/^data:image\//.test(j.thumb) ? `<img alt="" src="${esc(j.thumb)}">` : '<div class="ni"></div>'}<div class="t"><b>${esc(j.code)}</b> <span class="tag ${st[0]}">${esc(st[1])}</span><small>${esc(j.hint)}</small><small>${esc(j.count)}枚・依頼 ${jst(j.createdAt)}${j.doneAt ? "・完了 " + jst(j.doneAt) : ""}</small>${j.memo ? `<small>メモ：${esc(j.memo)}</small>` : ""}</div></div>
+  return `<div class="card"><div class="job">${/^data:image\//.test(j.thumb) ? `<img alt="" src="${esc(j.thumb)}">` : '<div class="ni"></div>'}<div class="t"><b>${esc(j.code)}</b> <span class="tag ${st[0]}">${esc(st[1])}</span><small>${esc(j.hint)}</small><small>${esc(j.count)}枚・依頼 ${jst(j.createdAt)}${j.doneAt ? "・完了 " + jst(j.doneAt) : ""}</small>${memoOf(j) ? `<small>メモ：${esc(memoOf(j))}</small>` : ""}${colOf(j) ? `<small>${esc(colOf(j))}</small>` : ""}</div></div>
    ${j.title ? `<div class="ttl">${esc(j.title)}</div>` : ""}${j.result ? `<div class="muted">${esc(j.result)}</div>` : ""}${j.status === "error" ? `<div class="why">${esc(j.reason || "理由が書かれていません")}</div>` : ""}${busy ? "" : `<div class="acts">${A.join("")}</div>`}</div>`;
 }
 function lcard(j){ const d = j.photos.filter(p => p.fid).length, n = j.photos.length;

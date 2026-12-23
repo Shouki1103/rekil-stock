@@ -8,7 +8,7 @@
   {"kind":"nuki","src":"a.jpg"}      白抜き＋影、全体が入る大きさ（正面・背面・底・持ち手）
   {"kind":"narabe","srcs":[2枚]}     左右の側面を白抜きして横に並べる
   {"kind":"sonomama","src":"a.jpg"}  背景を残して正方形に切り取る（着画・ロゴ・傷）
-  {"kind":"kado","srcs":[4枚]}       2×2のコラージュ（白いすき間・角丸。角4枚／内側4枚）
+  {"kind":"kado","srcs":[2〜4枚]}    コラージュ（白いすき間・角丸。4枚＝2×2、3枚＝上1枚＋下2枚、2枚＝左右）
   srcs の中身は "a.jpg" でも {"src":"a.jpg","box":…,"how":…} でもよい
   "box":[左,上,右,下]（0〜1）… 先にその範囲だけに切り取る
   "logo":[左,上,右,下]（0〜1）… ロゴ・刻印の文字を囲む範囲を書くと、文字が横幅の約7割になる正方形に寄せて切り取る（2026-12-23 代表）
@@ -103,12 +103,15 @@ def square(im, size=MAX):
     return im.resize((size, size), Image.LANCZOS) if s > size else im
 
 def kado(srcs):
-    if len(srcs) != 4: raise SystemExit("コラージュの写真が4枚ではありません")
-    ims = [load(s) for s in srcs]; c = min(MAX//2, max(min(i.size) for i in ims)); g = max(4, c//33); cv = Image.new("RGB", (c*2+g*3,)*2, "white")
-    m = Image.new("L", (c*2,)*2, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, c*2-1, c*2-1), c*2//22, fill=255); m = m.resize((c, c), Image.LANCZOS)
-    for i, im in enumerate(ims):
-        t = square(im, c); t = t if t.width == c else t.resize((c, c), Image.LANCZOS)
-        cv.paste(t, (g+(i % 2)*(c+g), g+(i//2)*(c+g)), m)
+    """2枚＝左右、3枚＝上に横長1枚＋下に2枚、4枚＝2×2。白いすき間・角丸"""
+    if not 2 <= len(srcs) <= 4: raise SystemExit("コラージュの写真は2〜4枚にしてください")
+    ims = [load(s) for s in srcs]; c = min(MAX//2, max(min(i.size) for i in ims)); g = max(4, c//33); L = c*2+g
+    cells = {2: [(0, 0, c, L), (c+g, 0, c, L)], 3: [(0, 0, L, c), (0, c+g, c, c), (c+g, c+g, c, c)],
+             4: [(0, 0, c, c), (c+g, 0, c, c), (0, c+g, c, c), (c+g, c+g, c, c)]}[len(ims)]
+    cv = Image.new("RGB", (L+g*2,)*2, "white")
+    for im, (x, y, w, h) in zip(ims, cells):
+        m = Image.new("L", (w*2, h*2), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, w*2-1, h*2-1), c*2//22, fill=255)
+        cv.paste(ImageOps.fit(im, (w, h), Image.LANCZOS), (g+x, g+y), m.resize((w, h), Image.LANCZOS))
     return cv
 
 def ichiran(out, files):
