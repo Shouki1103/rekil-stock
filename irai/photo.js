@@ -15,8 +15,8 @@
    ・順番：コラージュは何枚目かを選び、写真は押した順に空いている番号が前から付く（メルカリ写真依頼と同じ）。PJ.todo() の order に並べて出す
    ・データは「写真依頼」シート。依頼・登録モデルのデータは変えない（「完了にする」だけ結果の文末に印を足す） */
 const PJ = (() => {
-  const MAX = 40, ROW = 24, SUB = "_2", CG = 4, OUT = 24, TAG = "〔コラージュ〕", FIN = "【写真済み】", K_DEL = "irai-pj-del";
-  let jobs = [], ready = false, recs = [], db = null, target = null, comp = 0, pt = 0, sending = false, again = false, bar = "";
+  const MAX = 40, ROW = 24, SUB = "_2", CG = 4, OUT = 24, TAG = "〔コラージュ〕", FIN = "【写真済み】";
+  let jobs = [], ready = false, recs = [], db = null, target = null, comp = 0, pt = 0, sending = false, again = false;
   const urls = new Map();
   const paint = () => { if(!pt) pt = setTimeout(() => { pt = 0; if((document.activeElement || {}).tagName === "SELECT") return paint(); render(); }, 250); };   /* 写真1枚ごとに一覧を作り直さない */
   const uid = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); return "p" + Date.now().toString(36) + [...a].map(x => (x % 36).toString(36)).join(""); };
@@ -54,8 +54,6 @@ const PJ = (() => {
     was.c.forEach((x, i) => { if(!cg.some(y => y.some(f => x.includes(f)))){ w.c.push(x); w.a.push(was.a[i]); } }); cg.forEach((x, i) => { w.c.push(x); w.a.push(at[i] || 0); });
     await tries(() => api("pjStatus", {id, status:"pending", note:noteStr(noteOf(q), w)}), STOP.concat("network", "not_found"));
   }
-  const getDel = () => { try{ return localStorage.getItem(K_DEL); }catch(_){ return null; } };
-  const setDel = v => { try{ localStorage.setItem(K_DEL, v); }catch(_){} };
 
   /* ---- 端末の置き場所 ---- */
   const open = () => new Promise(ok => { try{ const q = indexedDB.open("irai-photo", 1); q.onupgradeneeded = () => q.result.createObjectStore("rec", {keyPath:"id"}); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); }catch(_){ ok(null); } });
@@ -167,8 +165,8 @@ const PJ = (() => {
   function submit(code){
     const a = drafts(code); if(!a.length) return;
     if(!ready){ showErr("写真依頼は、データ側の準備がまだ終わっていないため送れません。選んだ写真はこの端末に残っています。"); toast("まだ送れません"); return; }
-    if(getDel() === null){ bar = "ask"; render(); return; }
-    a.forEach(r => { r.state = "send"; r.delOk = getDel() === "1"; keepOrd(r); });
+    a.forEach(r => { r.state = "send"; r.delOk = true;   /* 下書きに入れ終わったら、ドライブの控えは自動でゴミ箱へ（2026-12-23 代表「自動削除にして全て」） */
+       keepOrd(r); });
     showErr(""); toast(a.length > 1 ? a.length + "商品の写真を依頼しました" : a[0].code + " の写真を依頼しました" + (comp ? "。読み込みが終わるまで画面は開いたままにしてください" : "")); if(code) closePhoto(); render(); run();
   }
 
@@ -262,10 +260,8 @@ const PJ = (() => {
     $("pjTop").hidden = !!code || !(photoMode && fl === "photo");
     $("pjNote").textContent = "下書きができて、写真を待っている商品です。商品を押すと、写真と順番を入れる画面が開きます。";
     $("pjCopyNote").hidden = !!code || !(photoMode && fl === "req");
-    const a = drafts(code), B = $("pjBar"); B.hidden = !photoMode || !a.length; B.replaceChildren(); if(!a.length){ bar = ""; return; }
-    if(bar === "ask"){ const c = x => () => { setDel(x); bar = ""; submit(code); };
-      B.append(el("b", "pjq", "eBayの下書きに入れ終わったら、アプリに入れた写真（Googleドライブの控え）を自動でゴミ箱に移してよいですか？（eBayに入れた写真は消えません。ゴミ箱に30日残ります）"), btn("削除してよい", "", c("1")), btn("残しておく", "ghost", c("0")));
-    }else{ const n = a.reduce((s, r) => s + r.ph.length, 0), b = el("button", "btn", code ? "この商品を写真依頼する（" + n + "枚）" : "まとめて写真依頼（" + a.length + "商品・" + n + "枚）"); b.type = "button"; b.onclick = () => submit(code); B.append(b); }
+    const a = drafts(code), B = $("pjBar"); B.hidden = !photoMode || !a.length; B.replaceChildren(); if(!a.length) return;
+    const n = a.reduce((s, r) => s + r.ph.length, 0), b = el("button", "btn", code ? "この商品を写真依頼する（" + n + "枚）" : "まとめて写真依頼（" + a.length + "商品・" + n + "枚）"); b.type = "button"; b.onclick = () => submit(code); B.append(b);
   }
   $("pjFile").addEventListener("change", e => add([...e.target.files]));
   window.rekilCanReload = () => !comp && !sending && !photoOpen();   /* 詳細を開いている間は読み直さない */
@@ -278,6 +274,8 @@ const PJ = (() => {
     todo:() => jobs.filter(j => j.status === "pending" || j.status === "working").sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")).map(j => ({id:j.id, code:j.code, status:j.status, note:noteOf(j), result:j.result, photos:ids(j), collage:colOf(j), order:orderOf(j)})),
     async set(id, status, o = {}){ const q = jobs.find(x => x.id === id);
       if(q && q.part && status === "done") await tries(() => api("pjStatus", {id:q.part, status}), STOP.concat("network", "not_found"));
-      await tries(() => api("pjStatus", {id, status, ...o}), STOP.concat("network", "not_found")); const j = jobs.find(x => x.id === id); return j ? j.code + "：" + j.status : "なし"; }
+      await tries(() => api("pjStatus", {id, status, ...o}), STOP.concat("network", "not_found")); let j = jobs.find(x => x.id === id);
+      if(j && status === "done" && ids(j).length) await tries(() => api("pjClean", {ids:both(j)}), STOP.concat("network", "not_found"));   /* 前に「残す」で送った依頼も片付ける */
+      j = jobs.find(x => x.id === id); return j ? j.code + "：" + j.status : "なし"; }
   };
 })();

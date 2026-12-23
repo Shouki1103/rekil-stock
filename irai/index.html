@@ -334,7 +334,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-23-sukkiri";
+const APP_VERSION = "2026-12-23-jidou";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -826,7 +826,7 @@ async function checkUpdate(){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();refresh();}});
 
 </script>
-<script src="photo.js?v=2026-12-23-sukkiri"></script>
+<script src="photo.js?v=2026-12-23-jidou"></script>
 <script>
 /* ---------- 起動 ---------- */
 checkUpdate();
