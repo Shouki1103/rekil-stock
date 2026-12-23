@@ -64,8 +64,6 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
  <div class="card">
   <label class="f" for="code">管理番号（必須）</label><input id="code" autocomplete="off" inputmode="text" placeholder="例：3763">
   <label class="f" for="hint">ブランド・モデル（分かれば。商品名が正確になります）</label><input id="hint" autocomplete="off" placeholder="例：Dior パナレア トート">
-  <label class="f">状態（商品名の先頭に付けます）</label>
-  <div class="chips" id="rank"><button type="button" data-r="" class="on">付けない</button><button type="button" data-r="美品">美品</button><button type="button" data-r="良品">良品</button></div>
   <label class="f" for="memo">メモ（なくてもOK）</label><input id="memo" autocomplete="off" placeholder="例：角スレのアップも入れて">
   <label class="pick" for="file">＋ 写真をまとめて選ぶ</label><input id="file" type="file" accept="image/*" multiple hidden>
   <div class="muted" id="cnt">1商品分をまとめて選択（最大40枚・順番はバラバラでOK）</div>
@@ -78,7 +76,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <section data-view="done"><button class="btn" id="cleanAll" type="button" style="width:100%;margin-bottom:8px">完了した商品の写真をまとめて削除</button><div id="L-done"></div></section>
 </main>
 <script>
-const APP_VERSION = "2026-12-23-2";
+const APP_VERSION = "2026-12-23-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -143,7 +141,7 @@ async function pump(){
           const data = await b64(p.buf);
           p.fid = (await retry(() => api("mcPhoto", {key:j.id, n:p.n, photoData:data}, 90000))).fileId; await putL(j); render(); } }));
         if(!local.includes(j)) continue;
-        await retry(() => api("mcSave", {rec:{id:j.id, code:j.code, hint:j.hint, rank:j.rank, memo:j.memo, thumb:j.thumb, photos:j.photos.map(p => p.fid)}}));
+        await retry(() => api("mcSave", {rec:{id:j.id, code:j.code, hint:j.hint, memo:j.memo, thumb:j.thumb, photos:j.photos.map(p => p.fid)}}));
         const sv = jobs.find(x => x.id === j.id);
         if(!sv || !j.photos.every(p => String(sv.photos).includes(p.fid))) throw Object.assign(new Error("保存の確認ができません"), {code:"保存の確認ができません"});
         local = local.filter(x => x !== j); await delL(j.id); toast(j.code + " を送りました");
@@ -179,11 +177,10 @@ function drawPics(){
 }
 $("#file").addEventListener("change", async e => { const fs = [...e.target.files]; e.target.value = ""; showMsg("");
   if(addTo){ const j = jobs.find(x => x.id === addTo); addTo = null; if(!j) return; const more = []; toast("写真を読み込んでいます…"); await addFiles(fs, more, MAX - (+j.count || 0));
-    if(more.length) queue({id:j.id, code:j.code, hint:j.hint, rank:j.rank, memo:j.memo, thumb:j.thumb, photos:more, more:true}); return; }
+    if(more.length) queue({id:j.id, code:j.code, hint:j.hint, memo:j.memo, thumb:j.thumb, photos:more, more:true}); return; }
   addFiles(fs, pics, MAX); });
 $("#pg").addEventListener("click", e => { const b = e.target.closest("[data-x]"); if(b){ pics.splice(+b.dataset.x, 1); drawPics(); } });
 $(".pick").addEventListener("click", () => { addTo = null; });
-$("#rank").addEventListener("click", e => { const b = e.target.closest("button"); if(b) $$("#rank button").forEach(x => x.classList.toggle("on", x === b)); });
 async function queue(j){
   j.photos = j.photos.map(p => ({n:p.n, buf:p.buf, fid:""})); j.at = Date.now();
   try{ await putL(j); }catch(_){ toast("この端末に控えを残せませんでした。送信が終わるまで閉じないでください"); }
@@ -195,8 +192,8 @@ $("#send").addEventListener("click", async () => {
   if(!pics.length){ showMsg("写真を選んでください。"); return; }
   const dup = [...local, ...jobs.filter(x => x.status !== "done")].some(x => x.code === code);
   if(dup && !confirm(`${code} は、まだ終わっていない依頼があります。別の依頼としてもう1つ送りますか？`)) return;
-  const j = {id:newId(), code, hint:$("#hint").value.trim(), rank:$("#rank .on").dataset.r, memo:$("#memo").value.trim(), thumb:pics[0].th, photos:pics};
-  pics = []; ["code","hint","memo"].forEach(k => { $("#"+k).value = ""; }); $$("#rank button").forEach((b,i) => b.classList.toggle("on", !i)); drawPics();
+  const j = {id:newId(), code, hint:$("#hint").value.trim(), memo:$("#memo").value.trim(), thumb:pics[0].th, photos:pics};
+  pics = []; ["code","hint","memo"].forEach(k => { $("#"+k).value = ""; }); drawPics();
   toast(code + " を依頼しました。続けて次の商品を入れられます"); queue(j);
 });
 
@@ -208,7 +205,7 @@ function card(j){
   const busy = local.some(l => l.id === j.id), B = (a, t, c="") => `<button class="btn ${c}" type="button" data-a="${a}" data-id="${esc(j.id)}">${t}</button>`;
   const A = j.status === "done" ? [B("again","未処理に戻す"), np ? B("clean","写真を削除") : ""] : j.status === "error" ? [B("again","もう一度依頼","p"), B("more","写真を足す"), B("del","取り消す","d")] : j.status === "working" ? [B("again","未処理に戻す")] : [B("more","写真を足す"), B("del","取り消す","d")];
   if(j.status === "done" && !np) A.shift();
-  return `<div class="card"><div class="job">${/^data:image\//.test(j.thumb) ? `<img alt="" src="${esc(j.thumb)}">` : '<div class="ni"></div>'}<div class="t"><b>${esc(j.code)}</b> <span class="tag ${st[0]}">${esc(st[1])}</span><small>${esc([j.rank, j.hint].filter(Boolean).join(" "))}</small><small>${esc(j.count)}枚・依頼 ${jst(j.createdAt)}${j.doneAt ? "・完了 " + jst(j.doneAt) : ""}</small>${j.memo ? `<small>メモ：${esc(j.memo)}</small>` : ""}</div></div>
+  return `<div class="card"><div class="job">${/^data:image\//.test(j.thumb) ? `<img alt="" src="${esc(j.thumb)}">` : '<div class="ni"></div>'}<div class="t"><b>${esc(j.code)}</b> <span class="tag ${st[0]}">${esc(st[1])}</span><small>${esc(j.hint)}</small><small>${esc(j.count)}枚・依頼 ${jst(j.createdAt)}${j.doneAt ? "・完了 " + jst(j.doneAt) : ""}</small>${j.memo ? `<small>メモ：${esc(j.memo)}</small>` : ""}</div></div>
    ${j.title ? `<div class="ttl">${esc(j.title)}</div>` : ""}${j.result ? `<div class="muted">${esc(j.result)}</div>` : ""}${j.status === "error" ? `<div class="why">${esc(j.reason || "理由が書かれていません")}</div>` : ""}${busy ? "" : `<div class="acts">${A.join("")}</div>`}</div>`;
 }
 function lcard(j){ const d = j.photos.filter(p => p.fid).length, n = j.photos.length;
