@@ -150,7 +150,7 @@ const PJ = (() => {
   }
   function draw(fl){
     const F = $("pjTop"), show = !wipMode && (fl === "photo" || fl === "req"); F.hidden = !show; $("pjFree").hidden = fl !== "photo";
-    $("pjNote").textContent = fl === "req" ? "PCのChromeのClaudeパネルで「写真依頼の未処理分やって」と送ると、加工して下書きに入れます。" : "下書きができた商品です。写真を順番バラバラで1商品" + MAX + "枚まで入れて、下の「写真依頼」を押してください。";
+    $("pjNote").textContent = fl === "req" ? "PCのChromeのClaudeパネルで「写真依頼の未処理分やって」と送ると、加工して下書きに入れます。" : "下書きができた商品です。写真を順番バラバラで1商品" + MAX + "枚まで入れて、下の「写真依頼」を押してください。下書きに入るのはここで入れた写真だけです（依頼のときの1枚目は区別用なので入りません）。";
     const v = getDel(), D = $("pjDel"); D.replaceChildren(); if(v !== null){ D.append(document.createTextNode("完了した商品のドライブの写真：" + (v === "1" ? "自動で削除" : "残す") + " "), btn("変える", "ghost", () => { setDel(v === "1" ? "0" : "1"); render(); })); }
     const a = drafts(), B = $("pjBar"); B.hidden = wipMode || !a.length; B.replaceChildren(); if(!a.length){ bar = ""; return; }
     if(bar === "ask"){ const c = x => () => { setDel(x); bar = ""; submit(); };
