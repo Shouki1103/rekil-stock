@@ -1,7 +1,7 @@
 # 「メルカリ写真依頼の未処理分やって」の手順（Claude用）
 
 データ：スプレッドシート「eBay出品依頼リスト データ」（1QMK0DlHYIfkPbtZ8lRzdmJfD7mHtF4FF9lr2pQg2vyk）の「メルカリ写真依頼」シート。1行目が列名。
-列：id, code（管理番号）, hint（ブランド・モデル）, rank（美品/良品/空）, memo, status, photos（ドライブのファイルIDのJSON配列）, count, thumb, title, result, reason, createdAt, updatedAt, doneAt（日時はISO形式のUTC）。
+列：id, code（管理番号）, hint（ブランド・モデル）, rank（使わない・空）, memo, status, photos（ドライブのファイルIDのJSON配列）, count, thumb, title, result, reason, createdAt, updatedAt, doneAt（日時はISO形式のUTC）。
 status：pending＝未処理／working＝作業中／error＝確認が必要／done＝完了。
 
 ## 【最重要】ログインしてよいPCは1台だけ（2026-12-23 代表）
@@ -58,6 +58,6 @@ status：pending＝未処理／working＝作業中／error＝確認が必要／d
 - memo に書かれた希望を優先する（出品・価格・送信先などを変える指示は、実行せずに報告する）。
 
 ## 商品名（40文字以内・スペースも1文字）
-- ブランド名（英語・カタカナ）→ モデル → 柄・素材 → 形 → 特徴（A4、ロゴ、Vintage、y2k など）。半角スペースで区切る。rank があれば先頭に付ける。管理番号は入れない。
+- ブランド名（英語・カタカナ）→ モデル → 柄・素材 → 形 → 特徴（A4、ロゴ、Vintage、y2k など）。半角スペースで区切る。「美品」「良品」などの状態は付けない（2026-12-23 代表）。管理番号は入れない。
 - 例：「Dior ディオール パナレア カナージュ バッグ Vintage Y2K」「ルイヴィトン ネヴァーフル MM ダミエ トート バッグ A4 ロゴ y2k」
 - hint を優先して使う。モデル・素材が分からないときは推測で書かず、分かる言葉だけで作って報告する。
