@@ -122,6 +122,13 @@
      "badge": "henpin"
     },
     {
+     "id": "mshashin",
+     "name": "メルカリ写真依頼",
+     "url": "../mshashin/",
+     "icon": "../mshashin/icon-180.png",
+     "badge": "mshashin"
+    },
+    {
      "id": "mercari",
      "name": "メルカリ再出品",
      "url": "../mercari/",

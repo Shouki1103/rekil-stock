@@ -1,6 +1,6 @@
 {
- "at": "2026-12-23 21:13",
- "total": 51,
+ "at": "2026-12-23 21:21",
+ "total": 52,
  "ng": 0,
  "apps": [
   {
@@ -162,6 +162,12 @@
   {
    "app": "mercari",
    "title": "ReKiL メルカリ再出品",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "mshashin",
+   "title": "メルカリ写真依頼",
    "ok": true,
    "errors": []
   },

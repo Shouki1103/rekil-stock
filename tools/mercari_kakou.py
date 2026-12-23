@@ -1,0 +1,125 @@
+"""メルカリ用の商品写真の加工（メルカリ写真依頼で使う。2026-12-23）
+準備：pip install --break-system-packages rembg onnxruntime opencv-python-headless pillow
+      ~/.u2net/ に isnet-general-use.onnx と u2net.onnx（https://github.com/danielgatis/rembg/releases/download/v0.0.0/ から）
+一覧：python3 tools/mercari_kakou.py ichiran 出力.jpg 写真1 写真2 …   （番号つき。何の写真か見分ける・加工後の確認）
+加工：python3 tools/mercari_kakou.py kakou 計画.json 出力フォルダ 管理番号   （最後に _kakunin.jpg ができるので必ず見る）
+計画.json は、メルカリに入れる順番に並べた配列（1〜20枚）：
+  {"kind":"yori","src":"a.jpg"}      1枚目用。白抜き＋影、バッグを横幅いっぱいに大きく（持ち手の上は切れてよい）
+  {"kind":"nuki","src":"a.jpg"}      白抜き＋影、全体が入る大きさ（正面・背面・底・持ち手）
+  {"kind":"narabe","srcs":[2枚]}     左右の側面を白抜きして横に並べる
+  {"kind":"sonomama","src":"a.jpg"}  背景を残して正方形に切り取る（着画・ロゴ・傷）
+  {"kind":"kado","srcs":[4枚]}       2×2のコラージュ（白いすき間・角丸。角4枚／内側4枚）
+  srcs の中身は "a.jpg" でも {"src":"a.jpg","box":…,"how":…} でもよい
+  "box":[左,上,右,下]（0〜1）… 先にその範囲だけに切り取る
+  "how":"u2net" … 欠けるときの別の方式／"how":"waku","waku":[左,上,右,下] … 商品を囲む枠の中から切り抜く／"how":"shiro" … 白抜き済みの写真
+どの方式でも欠ける・背景が残るときは、その商品は「確認が必要」にする（欠けた写真を下書きに入れない）。
+色・傷・汚れは直さない。小さい写真を引き伸ばさない。"""
+import json, os, sys
+import cv2, numpy as np
+from PIL import Image, ImageOps, ImageDraw, ImageFont
+MAX = 1600
+_s = {}
+
+def load(it):
+    it = {"src": it} if isinstance(it, str) else it
+    im = ImageOps.exif_transpose(Image.open(it["src"]))
+    if im.mode in ("RGBA", "LA", "P"):
+        im = im.convert("RGBA"); bg = Image.new("RGBA", im.size, "white"); bg.alpha_composite(im); im = bg
+    im = im.convert("RGB"); b = it.get("box")
+    if b: w, h = im.size; im = im.crop((int(b[0]*w), int(b[1]*h), int(b[2]*w), int(b[3]*h)))
+    return im
+
+def mask_of(im, it):
+    how = it.get("how", "isnet") if isinstance(it, dict) else "isnet"; g = np.array(im)
+    if how == "shiro":
+        a = np.where(cv2.medianBlur((255-g.min(2)).astype(np.uint8), 5) > 10, 255, 0).astype(np.uint8)
+    elif how == "waku":
+        k = min(1, 700/max(g.shape[:2])); q = cv2.resize(g[:, :, ::-1], None, fx=k, fy=k, interpolation=cv2.INTER_AREA); h, w = q.shape[:2]; r = it["waku"]
+        x, y = max(1, int(r[0]*w)), max(1, int(r[1]*h)); m = np.zeros((h, w), np.uint8)
+        cv2.grabCut(q, m, (x, y, min(w-2, int(r[2]*w))-x, min(h-2, int(r[3]*h))-y), np.zeros((1, 65)), np.zeros((1, 65)), 8, cv2.GC_INIT_WITH_RECT)
+        a = cv2.morphologyEx(np.where((m == 1) | (m == 3), 255, 0).astype(np.uint8), cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+        a = cv2.GaussianBlur(cv2.resize(a, im.size, interpolation=cv2.INTER_LINEAR), (0, 0), 1/k)
+    else:
+        from rembg import new_session, remove
+        n = {"isnet": "isnet-general-use", "u2net": "u2net"}[how]
+        if n not in _s: _s[n] = new_session(n)
+        a = np.array(remove(im, session=_s[n], only_mask=True))
+    n, lab, st, _ = cv2.connectedComponentsWithStats((a > 40).astype(np.uint8))      # 離れた小さなゴミは消す
+    if n > 1:
+        big = st[1:, 4].max()
+        for i in range(1, n):
+            if st[i, 4] < big*0.02: a[lab == i] = 0
+    # 商品の内側が半透明だと色が薄くなるので、ふちから離れた所は必ず不透明にする（持ち手の間などの抜けた所はそのまま）
+    b = (a > 40).astype(np.uint8); n, lab, st, _ = cv2.connectedComponentsWithStats(1-b)
+    for i in range(1, n):                                                            # 商品に囲まれた薄い所を埋める（ほぼ0なら本当の穴）
+        x, y, w, h = st[i, :4]
+        if x and y and x+w < b.shape[1] and y+h < b.shape[0] and (st[i, 4] < 400 or a[lab == i].mean() > 6): b[lab == i] = 1
+    d = cv2.distanceTransform(b, cv2.DIST_L2, 3); a[d > max(3, max(a.shape)/400)] = 255
+    return a
+
+def cut(it):
+    im = load(it); a = mask_of(im, it); ys, xs = np.where(a > 40)
+    if not len(xs): raise SystemExit("商品が見つかりません")
+    s = np.s_[ys.min():ys.max()+1, xs.min():xs.max()+1]
+    return np.array(im)[s], a[s]
+
+def paste(cv, rgb, al, x, y, w, h):
+    """影（右下にぼかした薄い灰色。今の出品と同じ形）→ 商品 の順に重ねる。枠からはみ出す分は切れる"""
+    H, W = cv.shape[:2]
+    rgb = cv2.resize(rgb, (w, h), interpolation=cv2.INTER_AREA); al = cv2.resize(al, (w, h), interpolation=cv2.INTER_AREA)
+    M = np.float32([[1, 0, x], [0, 1, y]])
+    m = cv2.warpAffine(al, M, (W, H)); img = cv2.warpAffine(rgb, M, (W, H), borderMode=cv2.BORDER_REPLICATE)
+    q = cv2.resize(m, (W//4, H//4), interpolation=cv2.INTER_AREA); d = W/4
+    q = cv2.warpAffine(q, np.float32([[1, 0, d*0.035], [0, 1, d*0.02]]), (W//4, H//4))
+    sh = cv2.resize(cv2.GaussianBlur(q, (0, 0), d*0.012), (W, H), interpolation=cv2.INTER_LINEAR)
+    cv = cv2.multiply(cv, cv2.merge([255-cv2.convertScaleAbs(sh, alpha=0.42)]*3), scale=1/255)
+    m3 = cv2.merge([m]*3)
+    return cv2.add(cv2.multiply(img, m3, scale=1/255), cv2.multiply(cv, 255-m3, scale=1/255))
+
+def white(n): return np.full((n, n, 3), 255, np.uint8)
+
+def nuki(it, yori=False):
+    rgb, al = cut(it); h, w = al.shape
+    side = w/0.95 if yori else max(w/0.86, h/0.90); n = int(min(side, MAX)); k = n/side; w, h = round(w*k), round(h*k)
+    y = (n-h)//2 if h <= n*0.92 else int(n*0.93)-h if yori else (n-h)//2
+    return Image.fromarray(paste(white(n), rgb, al, int((n-w)*0.35), y, w, h))
+
+def narabe(srcs):
+    if len(srcs) != 2: raise SystemExit("側面の写真が2枚ではありません")
+    c = [cut(s) for s in srcs]; hh = max(a.shape[0] for _, a in c); r = [a.shape[1]/a.shape[0] for _, a in c]
+    n = int(min(MAX, hh/0.86)); H = min(n*0.86, n*0.84/sum(r)); ws = [round(H*x) for x in r]; gap = (n-sum(ws))/3; x, cv = gap*0.85, white(n)
+    for (rgb, al), w in zip(c, ws): cv = paste(cv, rgb, al, int(x), int((n-H)/2), w, round(H)); x += w+gap
+    return Image.fromarray(cv)
+
+def square(im, size=MAX):
+    s = min(im.size); l, t = (im.width-s)//2, (im.height-s)//2; im = im.crop((l, t, l+s, t+s))
+    return im.resize((size, size), Image.LANCZOS) if s > size else im
+
+def kado(srcs):
+    if len(srcs) != 4: raise SystemExit("コラージュの写真が4枚ではありません")
+    ims = [load(s) for s in srcs]; c = min(MAX//2, max(min(i.size) for i in ims)); g = max(4, c//33); cv = Image.new("RGB", (c*2+g*3,)*2, "white")
+    m = Image.new("L", (c*2,)*2, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, c*2-1, c*2-1), c*2//22, fill=255); m = m.resize((c, c), Image.LANCZOS)
+    for i, im in enumerate(ims):
+        t = square(im, c); t = t if t.width == c else t.resize((c, c), Image.LANCZOS)
+        cv.paste(t, (g+(i % 2)*(c+g), g+(i//2)*(c+g)), m)
+    return cv
+
+def ichiran(out, files):
+    T, n = 380, len(files); col = 4 if n > 4 else max(1, n); cv = Image.new("RGB", (col*T, -(-n//col)*T), "#777"); d = ImageDraw.Draw(cv); f = ImageFont.load_default(34)
+    for i, p in enumerate(files):
+        im = load(p); im.thumbnail((T-8, T-8)); x, y = (i % col)*T, (i//col)*T
+        cv.paste(im, (x+(T-im.width)//2, y+(T-im.height)//2)); d.rectangle((x+4, y+4, x+58, y+46), fill="black"); d.text((x+12, y+5), str(i+1), fill="white", font=f)
+    cv.save(out, quality=85); print(out, n, "枚")
+
+def main():
+    if len(sys.argv) < 4: raise SystemExit(__doc__)
+    if sys.argv[1] == "ichiran": return ichiran(sys.argv[2], sys.argv[3:])
+    plan, od, code = json.load(open(sys.argv[2])), os.path.abspath(sys.argv[3]), sys.argv[4]
+    if not 1 <= len(plan) <= 20: raise SystemExit("メルカリの写真は1〜20枚にしてください")
+    os.makedirs(od, exist_ok=True); outs = []
+    F = {"yori": lambda i: nuki(i, True), "nuki": nuki, "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
+    for i, it in enumerate(plan, 1):
+        if it["kind"] not in F: raise SystemExit("kind が違います: "+it["kind"])
+        im = F[it["kind"]](it); p = os.path.join(od, f"{code}_{i:02d}.jpg"); im.save(p, quality=90); outs.append(p); print(p, im.size, it["kind"])
+    ichiran(os.path.join(od, "_kakunin.jpg"), outs)
+if __name__ == "__main__": main()

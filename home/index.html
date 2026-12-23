@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-21-1";
+const APP_VERSION = "2026-12-23-m1";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -402,7 +402,7 @@ async function flushHaiki(){
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
 }
-const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当"};
+const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当"};
 const failed = [];
 const SRC = {
   nittou: async () => {   /* 出張日当：締め（毎月20日）を過ぎたのに未処理の出張（2026-12-20） */
@@ -449,6 +449,11 @@ const SRC = {
       al = [...ks].filter(k=>!dn[k]).length; }catch(_){}
     if(al) items.push({t:"入札リマインダーのセット", v:`${al}件`, u:"../shitami/"});
     return {n: n+q+al, items};
+  },
+  mshashin: async () => {   /* メルカリ写真依頼（2026-12-23） */
+    const j = await call("https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec", needPass("rekil-irai-pass"), "mcList");
+    const c = f => (j.jobs||[]).filter(x=>f.includes(x.status)).length, a = c(["pending","working"]), b = c(["error"]);
+    return {n:a+b, items:[...(a?[{t:"メルカリ写真依頼の未処理", v:`${a}件`, u:"../mshashin/"}]:[]), ...(b?[{t:"メルカリ写真依頼の確認が必要", v:`${b}件`, u:"../mshashin/"}]:[])]};
   },
   irai: async () => {
     const j = await call("https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec", needPass("rekil-irai-pass"));
