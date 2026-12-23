@@ -1,6 +1,6 @@
 {
- "at": "2026-12-23 23:31",
- "total": 52,
+ "at": "2026-12-24 00:33",
+ "total": 53,
  "ng": 0,
  "apps": [
   {
@@ -96,6 +96,12 @@
   {
    "app": "home",
    "title": "ReKiL ホーム",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "houshu",
+   "title": "役員報酬の計算",
    "ok": true,
    "errors": []
   },

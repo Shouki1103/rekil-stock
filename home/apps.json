@@ -220,6 +220,13 @@
      "icon": "../shorui/icon-180.png"
     },
     {
+     "id": "houshu",
+     "name": "役員報酬",
+     "url": "../houshu/",
+     "icon": "../houshu/icon-180.png",
+     "owner": true
+    },
+    {
      "id": "shohizei",
      "name": "消費税",
      "url": "../shohizei/",
