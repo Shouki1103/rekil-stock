@@ -146,7 +146,7 @@ const PJ = (() => {
   /* 送る写真を順に：依頼を押した商品が先、次に選んだだけの商品（先に送っておく）。同時に4枚まで */
   const PAR = 4; let chain = Promise.resolve();
   const bad = new Set(), next1 = () => { for(const st of ["send", "draft"]) for(const r of recs) if(r.state === st && !bad.has(r.id)){ const p = r.ph.find(p => p.blob && !p.fid && !p.busy); if(p) return [r, p]; } return null; };
-  const upText = () => { const e = document.getElementById("pjUp"); if(!e) return; const r = recOf(e.dataset.code); if(!r) return; const n = r.ph.filter(p => p.fid).length; e.textContent = r.ph.some(p => !p.blob && !p.fid) ? "読み込み中…（番号はもう付けられます）" : n < r.ph.length ? "先に送っています " + n + "/" + r.ph.length + "枚" : "✓ 送る準備ができました"; };
+  const upText = () => { const e = document.getElementById("pjUp"); if(!e) return; const r = recOf(e.dataset.code); if(!r) return; const n = r.ph.filter(p => p.fid).length; e.textContent = r.ph.some(p => !p.blob && !p.fid) ? "読み込み中…（番号はもう付けられます）" : n < r.ph.length ? "自動で保存・先に送っています " + n + "/" + r.ph.length + "枚" : "✓ 自動で保存しました（一覧に戻っても残ります）"; };
   const fail = (r, e) => { bad.add(r.id); if(e.code === "already_done"){ r.join = ""; keepOrd(r); } if(r.state === "send"){ r.err = e.code === "too_many" ? "写真が" + MAX + "枚を超えています。" : errText(e); paint(); } };
   const finish = r => { chain = chain.then(async () => { if(!recs.includes(r) || r.state !== "send" || bad.has(r.id) || !r.ph.length || !r.ph.every(p => p.fid)) return; try{ await save(r); await drop(r); paint(); }catch(e){ fail(r, e); } }); return chain; };
   async function run(){
@@ -210,7 +210,10 @@ const PJ = (() => {
     if(r){
       const sent = r.ph.filter(p => p.fid).length;
       B.append(el("div", "pjs " + (S ? "working" : ""), S ? (r.err ? "送れていません（" + sent + "/" + r.ph.length + "枚）" : "送信中 " + sent + "/" + r.ph.length + "枚") : (live ? "足す写真 " : "選んだ写真 ") + r.ph.length + "枚"));
-      if(!S){ const u = el("div", "meta"); u.id = "pjUp"; u.dataset.code = d.code; B.append(u); setTimeout(upText, 0); }
+      if(!S){ const u = el("div", "meta"); u.id = "pjUp"; u.dataset.code = d.code; B.append(u); setTimeout(upText, 0);
+        const top = el("div", "row"), no = btn("番号を全部消す", "ghost", () => { r.ord = []; r.at = {}; r.inn = {}; keepOrd(r); render(); });   /* 上に置く（2026-12-23 代表） */
+        no.disabled = !r.ord.length && !Object.values(r.at).some(Boolean) && !Object.values(r.inn).some(a => a.length);
+        top.append(btn("選んだ写真を全部外す", "ghost", () => confirmDelete(top, () => { bin(r.ph.map(p => p.fid)); drop(r); render(); run(); }))); if(!live) top.append(no); B.append(top); }
       if(r.err) B.append(el("div", "pjerr", r.err));
       const it = p => { if(!p.th && p.blob && !urls.has(p.k)) urls.set(p.k, URL.createObjectURL(p.blob)); return {k:p.k, src:p.th || urls.get(p.k), ok:S && p.fid, del:S ? null : () => {
         r.ph = r.ph.filter(x => x !== p); r.ord = r.ord.filter(k => k !== p.k); if(p.g){ r.inn[p.g] = (r.inn[p.g] || []).filter(k => k !== p.k); if(!r.ph.some(x => x.g === p.g)) delete r.at[p.g]; }
@@ -219,14 +222,12 @@ const PJ = (() => {
         ord:r.ord, at:r.at, inn:r.inn, base:live ? colOf(live).length : 0, edit:!S && !live, save:() => keepOrd(r), add:room ? addOne() : null});
       if(live && !S) B.append(el("p", "note", "足した写真の順番は、送ったあとに決められます。"));
       if(r.err) row.append(btn("送り直す", "", () => run()));
-      if(!S) row.append(btn("選んだ写真を全部外す", "ghost", () => confirmDelete(row, () => { bin(r.ph.map(p => p.fid)); drop(r); render(); run(); })));
     }
     if(can && !total) B.append(addOne());
     if(room) B.append(btn("＋ コラージュを追加（2〜4枚を1枚に）", "ghost pjadd", () => pick(d.code, "new")));
-    if(can && total){ const V = r && !live ? {n:r.ord.length + groups(r).filter(x => x.ph.length > 1 && r.at[x.g]).length} : null, out = total - (live ? colOf(live) : []).concat(r ? groups(r).map(x => x.ph) : []).reduce((n, g) => n + g.length - 1, 0);
+    if(can && total){ const out = total - (live ? colOf(live) : []).concat(r ? groups(r).map(x => x.ph) : []).reduce((n, g) => n + g.length - 1, 0);
       B.append(el("div", out > OUT ? "pjerr" : "meta", "eBayに入る枚数：" + out + "／" + OUT + "枚" + (out > OUT ? "　あと" + (out - OUT) + "枚分、コラージュにまとめるか外してください" : "")));
-      if(!(live && r)) B.append(el("p", "note", "入れたい順に写真を押すと番号が付きます（1番がメイン写真。もう一度押すと外れます）。番号のない写真は、空いている所にClaudeが並べます。"));
-      if(V && V.n) row.append(btn("番号を全部消す", "ghost", () => { r.ord = []; r.at = {}; r.inn = {}; keepOrd(r); render(); })); }
+      if(!(live && r)) B.append(el("p", "note", "入れたい順に写真を押すと番号が付きます（1番がメイン写真。もう一度押すと外れます）。番号のない写真は、空いている所にClaudeが並べます。")); }
     if(live && live.status === "error" && !r) row.append(btn("このまま進める", "ghost", () => send(live.id, () => api("pjStatus", {id:live.id, status:"pending", note:"このまま進めてOK：" + live.reason + tagOf(live)}))));
     if(live && live.status !== "working" && !r) row.append(btn("写真依頼を取り消す", "danger", () => confirmDelete(row, () => send(live.id, () => api("pjDelete", {ids:both(live)})))));
     if(s === "photo" && !r && !d.free) row.append(btn("写真は入れ済み（完了にする）", "ghost", () => { closePhoto(); mark([d], true); }));
@@ -261,10 +262,10 @@ const PJ = (() => {
     $("pjTop").hidden = !!code || !(photoMode && fl === "photo");
     $("pjNote").textContent = "下書きができて、写真を待っている商品です。商品を押すと、写真と順番を入れる画面が開きます。";
     $("pjCopyNote").hidden = !!code || !(photoMode && fl === "req");
-    const v = getDel(), D = $("pjDel"); D.replaceChildren(); if(v !== null){ D.append(document.createTextNode("完了した商品のドライブの写真：" + (v === "1" ? "自動で削除" : "残す") + " "), btn("変える", "ghost", () => { setDel(v === "1" ? "0" : "1"); render(); })); }
+    const v = getDel(), D = $("pjDel"); D.replaceChildren(); if(v !== null){ D.append(document.createTextNode("アプリに入れた写真は、eBayの下書きに入れ終わったら：" + (v === "1" ? "自動でゴミ箱へ（eBayの写真は消えません）" : "ドライブに残す") + " "), btn("変える", "ghost", () => { setDel(v === "1" ? "0" : "1"); render(); })); }
     const a = drafts(code), B = $("pjBar"); B.hidden = !photoMode || !a.length; B.replaceChildren(); if(!a.length){ bar = ""; return; }
     if(bar === "ask"){ const c = x => () => { setDel(x); bar = ""; submit(code); };
-      B.append(el("b", "pjq", "完了した商品の写真は、ドライブから自動で削除してよいですか？（eBayに入れた写真は消えません。ゴミ箱に30日残ります）"), btn("削除してよい", "", c("1")), btn("残しておく", "ghost", c("0")));
+      B.append(el("b", "pjq", "eBayの下書きに入れ終わったら、アプリに入れた写真（Googleドライブの控え）を自動でゴミ箱に移してよいですか？（eBayに入れた写真は消えません。ゴミ箱に30日残ります）"), btn("削除してよい", "", c("1")), btn("残しておく", "ghost", c("0")));
     }else{ const n = a.reduce((s, r) => s + r.ph.length, 0), b = el("button", "btn", code ? "この商品を写真依頼する（" + n + "枚）" : "まとめて写真依頼（" + a.length + "商品・" + n + "枚）"); b.type = "button"; b.onclick = () => submit(code); B.append(b); }
   }
   $("pjFile").addEventListener("change", e => add([...e.target.files]));

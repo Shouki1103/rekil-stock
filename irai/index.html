@@ -155,7 +155,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .pjat{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px}.pjat select{width:auto;min-height:42px}.pjat select.on{background:var(--accent);color:#0d1014;font-weight:700}
 @media (max-width:480px){.tabs .tab{padding:10px 2px;font-size:12px;letter-spacing:-.04em}.tabs .tab .n{font-size:11px;margin-left:1px}#n-models{display:none}}
 .pjt.wait{background:linear-gradient(110deg,var(--bg) 30%,#2b333d 50%,var(--bg) 70%) 0/200% 100%;animation:pjw 1.1s linear infinite}@keyframes pjw{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.pjt.wait{animation:none}}
-#pjBar{z-index:5}#pjBar>.btn:not(.small){width:100%}.pjq{font-size:14px;width:100%}
+#pjBar{z-index:5;padding-right:64px}#pjBar>.btn:not(.small){width:100%}.pjq{font-size:14px;width:100%}
 .qsearch{position:relative;margin:0 0 8px}.qsearch input{width:100%;box-sizing:border-box;padding:10px 36px 10px 12px;font-size:16px;border-radius:10px}.qsearch button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font-size:20px;padding:4px 8px;cursor:pointer}.qinfo{font-size:12.5px;color:var(--muted);margin:2px 2px 6px}
 </style>
 </head>
@@ -336,7 +336,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-23-gashitsu";
+const APP_VERSION = "2026-12-23-ue";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -828,7 +828,7 @@ async function checkUpdate(){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();refresh();}});
 
 </script>
-<script src="photo.js?v=2026-12-23-gashitsu"></script>
+<script src="photo.js?v=2026-12-23-ue"></script>
 <script>
 /* ---------- 起動 ---------- */
 checkUpdate();
