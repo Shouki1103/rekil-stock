@@ -11,6 +11,7 @@
   {"kind":"kado","srcs":[4枚]}       2×2のコラージュ（白いすき間・角丸。角4枚／内側4枚）
   srcs の中身は "a.jpg" でも {"src":"a.jpg","box":…,"how":…} でもよい
   "box":[左,上,右,下]（0〜1）… 先にその範囲だけに切り取る
+  "logo":[左,上,右,下]（0〜1）… ロゴ・刻印の文字を囲む範囲を書くと、文字が横幅の約7割になる正方形に寄せて切り取る（2026-12-23 代表）
   "how":"u2net" … 欠けるときの別の方式／"how":"waku","waku":[左,上,右,下] … 商品を囲む枠の中から切り抜く／"how":"shiro" … 白抜き済みの写真
 どの方式でも欠ける・背景が残るときは、その商品は「確認が必要」にする（欠けた写真を下書きに入れない）。
 色・傷・汚れは直さない。小さい写真を引き伸ばさない。"""
@@ -20,12 +21,18 @@ from PIL import Image, ImageOps, ImageDraw, ImageFont
 MAX = 1600
 _s = {}
 
+def logo_box(size, t):
+    """文字の範囲 t から、文字が中央に大きく（幅の約7割）入る正方形を返す。写真からはみ出す分は内側へずらす"""
+    w, h = size; tw, th = (t[2]-t[0])*w, (t[3]-t[1])*h; s = min(max(tw/0.68, th/0.68), w, h)
+    x = min(max((t[0]+t[2])/2*w-s/2, 0), w-s); y = min(max((t[1]+t[3])/2*h-s/2, 0), h-s)
+    return [x/w, y/h, (x+s)/w, (y+s)/h]
+
 def load(it):
     it = {"src": it} if isinstance(it, str) else it
     im = ImageOps.exif_transpose(Image.open(it["src"]))
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA"); bg = Image.new("RGBA", im.size, "white"); bg.alpha_composite(im); im = bg
-    im = im.convert("RGB"); b = it.get("box")
+    im = im.convert("RGB"); b = logo_box(im.size, it["logo"]) if it.get("logo") else it.get("box")
     if b: w, h = im.size; im = im.crop((int(b[0]*w), int(b[1]*h), int(b[2]*w), int(b[3]*h)))
     return im
 
