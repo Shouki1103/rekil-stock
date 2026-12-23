@@ -10,6 +10,8 @@
   {"kind":"sonomama","src":"a.jpg"}  背景を残して正方形に切り取る（着画・ロゴ・傷）
   {"kind":"kado","srcs":[2〜4枚]}    コラージュ（白いすき間・角丸。4枚＝2×2、3枚＝上1枚＋下2枚、2枚＝左右）
   srcs の中身は "a.jpg" でも {"src":"a.jpg","box":…,"how":…} でもよい
+  "rot":90 … 時計回りに回して正しい向きにする（90・180・270 は画素を並べ替えるだけで劣化なし。傾きは "rot":3 や "rot":-2 のように書く）。左右反転はしない。
+              box・logo・waku は、回した後の写真での位置を書く
   "box":[左,上,右,下]（0〜1）… 先にその範囲だけに切り取る
   "logo":[左,上,右,下]（0〜1）… ロゴ・刻印の文字を囲む範囲を書くと、文字が横幅の約7割になる正方形に寄せて切り取る（2026-12-23 代表）
   "how":"u2net" … 欠けるときの別の方式／"how":"waku","waku":[左,上,右,下] … 商品を囲む枠の中から切り抜く／"how":"shiro" … 白抜き済みの写真
@@ -30,7 +32,18 @@ def logo_box(size, t):
     x = min(max((t[0]+t[2])/2*w-s/2, 0), w-s); y = min(max((t[1]+t[3])/2*h-s/2, 0), h-s)
     return [x/w, y/h, (x+s)/w, (y+s)/h]
 
-def load(it):
+def kaiten(im, d, nokosu):
+    """d度、時計回りに回す。傾き直し（90の倍数以外）は、背景を残す写真なら四隅の空きが出ないように内側で切り、白抜きする写真なら全体を残す"""
+    d = d % 360
+    if d % 90 == 0: return im.transpose({90: Image.ROTATE_270, 180: Image.ROTATE_180, 270: Image.ROTATE_90}[d]) if d else im
+    q = round(d/90)*90; im = kaiten(im, q, nokosu); r = d-q; w, h = im.size; a = math.radians(abs(r)); s, c = math.sin(a), math.cos(a)
+    W, H = math.ceil(w*c+h*s), math.ceil(w*s+h*c); M = cv2.getRotationMatrix2D((w/2, h/2), -r, 1); M[0, 2] += (W-w)/2; M[1, 2] += (H-h)/2
+    im = Image.fromarray(cv2.warpAffine(np.array(im), M, (W, H), flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_CONSTANT, borderValue=(255, 255, 255)))
+    if not nokosu: return im
+    k = min(w/W, h/H); x, y = (w*k)/2, (h*k)/2                                          # 縦横の比はそのままで、回した写真の中に収まる大きさ
+    return im.crop((math.ceil(W/2-x)+1, math.ceil(H/2-y)+1, int(W/2+x)-1, int(H/2+y)-1))
+
+def load(it, nokosu=True):
     it = {"src": it} if isinstance(it, str) else it
     im = Image.open(it["src"]); icc = im.info.get("icc_profile"); im = ImageOps.exif_transpose(im)
     if icc and im.mode in ("RGB", "RGBA"):                                           # iPhoneの広い色（Display P3）を、どの画面でも同じ色に見える sRGB へ
@@ -38,7 +51,7 @@ def load(it):
         except ImageCms.PyCMSError: pass
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA"); bg = Image.new("RGBA", im.size, "white"); bg.alpha_composite(im); im = bg
-    im = im.convert("RGB"); b = logo_box(im.size, it["logo"]) if it.get("logo") else it.get("box")
+    im = kaiten(im.convert("RGB"), it.get("rot", 0), nokosu); b = logo_box(im.size, it["logo"]) if it.get("logo") else it.get("box")
     if b: w, h = im.size; im = im.crop((int(b[0]*w), int(b[1]*h), int(b[2]*w), int(b[3]*h)))
     return im
 
@@ -71,7 +84,7 @@ def mask_of(im, it):
     return a
 
 def cut(it):
-    im = load(it); a = mask_of(im, it); ys, xs = np.where(a > 40)
+    im = load(it, False); a = mask_of(im, it); ys, xs = np.where(a > 40)
     if not len(xs): raise SystemExit("商品が見つかりません")
     s = np.s_[ys.min():ys.max()+1, xs.min():xs.max()+1]
     return np.array(im)[s], a[s]
