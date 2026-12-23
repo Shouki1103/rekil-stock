@@ -36,7 +36,7 @@ h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
 input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
 textarea{min-height:90px}
 label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.cap{margin-top:10px;font-size:14px;font-weight:700}.cap.over{color:var(--danger)}.need{white-space:pre-line;border:1px solid var(--danger);border-radius:10px;color:var(--danger);font-size:14px;padding:10px 12px;margin-top:10px}.ng{outline:2px solid var(--danger);outline-offset:2px;border-radius:10px}.cat{flex-wrap:nowrap}.cat button{flex:1;min-height:42px;font-size:15px;border-radius:10px;padding:0 4px;color:var(--fg)}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.selb{display:flex;gap:8px;margin-bottom:8px;position:sticky;top:-10px;z-index:5;background:var(--bg);padding:6px 0}.selb .btn{flex:1;font-size:13px;padding:0 6px}.selb .btn.del{flex:1.5;background:var(--danger);border-color:var(--danger);color:#fff;font-weight:700}.card.pk{cursor:pointer}.card.pk .job::before{content:"";flex:0 0 26px;height:26px;border:2px solid var(--muted);border-radius:7px;align-self:center;text-align:center;line-height:22px;font-weight:700}.card.pk.sel{border-color:var(--danger);outline:1px solid var(--danger)}.card.pk.sel .job::before{content:"✓";background:var(--danger);border-color:var(--danger);color:#fff}.cap{margin-top:10px;font-size:14px;font-weight:700}.cap.over{color:var(--danger)}.need{white-space:pre-line;border:1px solid var(--danger);border-radius:10px;color:var(--danger);font-size:14px;padding:10px 12px;margin-top:10px}.ng{outline:2px solid var(--danger);outline-offset:2px;border-radius:10px}.cat{flex-wrap:nowrap}.cat button{flex:1;min-height:42px;font-size:15px;border-radius:10px;padding:0 4px;color:var(--fg)}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
 .muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
 .empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
 .sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
@@ -79,13 +79,13 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="need" id="need" role="alert" hidden></div><button class="btn p full" id="send" type="button">写真依頼する</button>
  </div>
 </section>
-<section data-view="todo"><div class="card"><div style="font-size:14px"><b>いつものメルカリ用PC</b>のChromeのClaudeパネルに、この文を送ってください。<div class="err">※ほかのPCでは、メルカリにログインしないでください（BANのおそれ）</div></div><button class="btn p full" id="copy" type="button">「メルカリ写真依頼の未処理分やって」をコピー</button></div><div class="lst" id="L-todo"></div></section>
+<section data-view="todo"><div class="card"><div style="font-size:14px"><b>いつものメルカリ用PC</b>のChromeのClaudeパネルに、この文を送ってください。<div class="err">※ほかのPCでは、メルカリにログインしないでください（BANのおそれ）</div></div><button class="btn p full" id="copy" type="button">「メルカリ写真依頼の未処理分やって」をコピー</button></div><div class="selb" id="selb" hidden></div><div class="lst" id="L-todo"></div></section>
 <section data-view="err"><div class="lst" id="L-err"></div></section>
 <section data-view="done"><button class="btn" id="cleanAll" type="button" style="width:100%;margin-bottom:8px">完了した商品の写真をまとめて削除</button><div class="lst" id="L-done"></div></section>
 </main>
 <div class="sheet" id="ed" role="dialog" aria-modal="true" hidden><div class="box"><b id="edT"></b><label class="f" for="edH">ブランド名（必須）</label><input id="edH" autocomplete="off"><label class="f">カテゴリー（必須）</label><div class="chips cat" id="edC"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div><div class="need" id="edNeed" role="alert" hidden></div><div class="acts"><button class="btn p" type="button" id="edOk">保存</button><button class="btn" type="button" id="edNo">閉じる</button></div></div></div>
 <script>
-const APP_VERSION = "2026-12-23-11";
+const APP_VERSION = "2026-12-23-12";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -129,7 +129,8 @@ async function api(action, params = {}, ms = 60000){
 }
 /* 混み合い等は最大3回まで送り直す。電波なし・暗証番号はすぐ止める */
 async function retry(fn){ for(let i=0;;i++){ try{ return await fn(); }catch(e){ if(i >= 2 || ["network","passcode","nopass","too_many","not_found","unknown_action"].includes(codeOf(e))) throw e; await wait(900*(i+1)); } } }
-function setJobs(a){ a = a.slice().sort((x,y) => String(y.createdAt).localeCompare(String(x.createdAt))); if(JSON.stringify(a) === JSON.stringify(jobs)) return; jobs = a; ls.set("mshashin-jobs", jobs); render(); }   /* 前と同じなら描き直さない */
+const gone = new Set();   /* 削除中の依頼。1件ずつ消している間、最新の一覧に残っていても出さない */
+function setJobs(a){ a = a.filter(x => !gone.has(x.id)).sort((x,y) => String(y.createdAt).localeCompare(String(x.createdAt))); if(JSON.stringify(a) === JSON.stringify(jobs)) return; jobs = a; ls.set("mshashin-jobs", jobs); render(); }   /* 前と同じなら描き直さない */
 
 /* ---------- 送信待ち（この端末に残す。途中で閉じても、開き直すと続きから送る） ----------
    依頼（jobs）と写真（photos、1枚＝1件）を分けて置く。1枚送るたびに全部の写真を書き直さない */
@@ -147,7 +148,7 @@ async function blobOf(j, p){ const m = mem.get(kOf(j, p)); if(m) return m.big; i
 const b64 = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(b); });
 let pumping = false;
 /* 写真を選んでいる途中・送信中・入力途中は、更新の読み直しを待つ */
-window.rekilCanReload = () => !(pics.length || blocks.length || pumping || acting || edId || ["code","hint","memo"].some(k => $("#"+k).value));
+window.rekilCanReload = () => !(pics.length || blocks.length || pumping || acting || sel || edId || ["code","hint","memo"].some(k => $("#"+k).value));
 async function pump(){
   if(pumping) return; pumping = true;
   try{
@@ -282,20 +283,49 @@ const memoOf = j => String(j.memo || "").split(/〔(?:コラージュ|順番|中
 /* 送信済みの依頼が下書きで何枚になるか */
 const outOf = j => { const m = String(j.memo || "").match(/〔コラージュ〕(.+)/), c = m ? m[1].split(",").map(x => +x.split(":")[1] || 0) : []; return (+j.count || 0) - c.reduce((a, b) => a + b, 0) + c.length; };
 const jst = s => { const d = new Date(s); return isNaN(d) ? "" : new Date(+d + 9*3600e3).toISOString().slice(5,16).replace("-","/").replace("T"," "); };
+/* 未処理の「選択して削除」。sel＝選んでいる依頼（null＝ふだんの画面） */
+let sel = null;
+const canDel = () => jobs.filter(j => j.status === "pending" && !local.some(l => l.id === j.id));
+function drawSel(){ const c = canDel(), b = $("#selb"); if(sel){ [...sel].forEach(id => { if(!c.some(j => j.id === id)) sel.delete(id); }); if(!c.length) sel = null; }
+  b.hidden = !c.length; const all = sel && sel.size === c.length;
+  b.innerHTML = sel ? `<button class="btn" type="button" data-s="all">${all ? "選択を外す" : "すべて選択"}</button><button class="btn del" type="button" data-s="del"${sel.size ? "" : " disabled"}>${sel.size ? sel.size + "件を削除" : "削除する依頼を選択"}</button><button class="btn" type="button" data-s="end">やめる</button>` : `<button class="btn d" type="button" data-s="start">選択して削除</button>`; }
+const pick1 = d => { const id = d.dataset.pk, on = !sel.has(id); on ? sel.add(id) : sel.delete(id); d.classList.toggle("sel", on); d.setAttribute("aria-checked", on); drawSel(); };
+document.addEventListener("keydown", e => { if(e.key === " " && e.target.dataset && e.target.dataset.pk){ e.preventDefault(); pick1(e.target); } });
+document.addEventListener("click", e => { const d = e.target.closest("[data-pk]"); if(d && sel){ pick1(d); return; }
+  const b = e.target.closest("[data-s]"); if(!b) return; const a = b.dataset.s;
+  if(a === "start"){ sel = new Set(); render(); } else if(a === "end"){ sel = null; render(); }
+  else if(a === "all"){ const c = canDel(); sel = sel.size === c.length ? new Set() : new Set(c.map(j => j.id)); render(); }
+  else if(a === "del"){ const l = canDel().filter(j => sel.has(j.id)), n = l.length, code = l.slice(0, 10).map(j => j.code).join("、") + (n > 10 ? ` ほか${n - 10}件` : "");
+    if(n && confirm(`未処理の依頼${n}件を削除しますか？\n${code}\n\n送った写真も削除します。メルカリに保存済みの下書きは消えません。`)) delMany(l); } });
+/* 押した瞬間に一覧から消し、裏で1件ずつ削除。失敗した分だけ一覧に戻す。Claudeが作業を始めた依頼は消さない */
+async function delMany(l){
+  sel = null; l.forEach(j => gone.add(j.id)); jobs = jobs.filter(j => !gone.has(j.id)); render(); showMsg(""); acting++; let ok = 0, kept = [], err = "", back = [];
+  try{ const now = (await retry(() => api("mcList", {}, 45000))).jobs || [];
+    for(const j of l){ const f = now.find(x => x.id === j.id); if(f && f.status !== "pending"){ kept.push(j); gone.delete(j.id); continue; }
+      if(f) try{ await retry(() => api("mcDelete", {ids:[j.id]}, 120000)); }catch(e){ err = errText(e); break; }
+      ok++; }
+  }catch(e){ err = errText(e); }
+  const left = err ? l.slice(ok + kept.length) : []; back = [...left, ...kept]; back.forEach(j => gone.delete(j.id));
+  if(back.length) setJobs([...jobs, ...back.filter(j => !jobs.some(x => x.id === j.id))]);
+  acting--; if(ok) toast(ok + "件を削除しました");
+  const m = [err ? `${left.length}件は削除できませんでした。${err}もう一度削除してください。` : "", kept.length ? `${kept.map(j => j.code).join("、")} は、Claudeが作業を始めたので残しました。` : ""].filter(Boolean).join("\n"); if(m) showMsg(m);
+  if(kept.length) refresh(); }
 function card(j){
   const st = {pending:["a","未処理"], working:["a","作業中"], error:["r","確認が必要"], done:["g","完了"]}[j.status] || ["", j.status];
   let np = 0; try{ np = JSON.parse(j.photos || "[]").length; }catch(_){}
   const busy = local.some(l => l.id === j.id), B = (a, t, c="") => `<button class="btn ${c}" type="button" data-a="${a}" data-id="${esc(j.id)}">${t}</button>`;
   const A = j.status === "done" ? [B("again","未処理に戻す"), np ? B("clean","写真を削除") : ""] : j.status === "error" ? [B("again","もう一度依頼","p"), B("more","写真を足す"), B("del","取り消す","d")] : j.status === "working" ? [B("again","未処理に戻す")] : [B("edit","ブランド・カテゴリー"), B("more","写真を足す"), B("del","取り消す","d")];
   if(j.status === "done" && !np) A.shift();
-  return `<div class="card"><div class="job">${/^data:image\//.test(j.thumb) ? `<img alt="" src="${esc(j.thumb)}">` : '<div class="ni"></div>'}<div class="t"><b>${esc(j.code)}</b> <span class="tag ${st[0]}">${esc(st[1])}</span><small>${esc([j.hint, j.rank].filter(Boolean).join("・"))}</small>${j.status === "pending" && (!j.rank || !j.hint) ? `<small style="color:var(--danger)">${[j.hint ? "" : "ブランド名", j.rank ? "" : "カテゴリー"].filter(Boolean).join("と")}がまだです</small>` : ""}<small>${esc(j.count)}枚・依頼 ${jst(j.createdAt)}${j.doneAt ? "・完了 " + jst(j.doneAt) : ""}</small>${memoOf(j) ? `<small>メモ：${esc(memoOf(j))}</small>` : ""}${colOf(j) ? `<small>${esc(colOf(j))}</small>` : ""}</div></div>
-   ${j.title ? `<div class="ttl">${esc(j.title)}</div>` : ""}${j.result ? `<div class="muted">${esc(j.result)}</div>` : ""}${j.status === "error" ? `<div class="why">${esc(j.reason || "理由が書かれていません")}</div>` : ""}${busy ? "" : `<div class="acts">${A.join("")}</div>`}</div>`;
+  const pk = sel && j.status === "pending" && !busy;
+  return `<div class="card${pk ? " pk" + (sel.has(j.id) ? " sel" : "") : ""}"${pk ? ` data-pk="${esc(j.id)}" role="checkbox" aria-checked="${sel.has(j.id)}" tabindex="0"` : ""}><div class="job">${/^data:image\//.test(j.thumb) ? `<img alt="" src="${esc(j.thumb)}">` : '<div class="ni"></div>'}<div class="t"><b>${esc(j.code)}</b> <span class="tag ${st[0]}">${esc(st[1])}</span><small>${esc([j.hint, j.rank].filter(Boolean).join("・"))}</small>${j.status === "pending" && (!j.rank || !j.hint) ? `<small style="color:var(--danger)">${[j.hint ? "" : "ブランド名", j.rank ? "" : "カテゴリー"].filter(Boolean).join("と")}がまだです</small>` : ""}<small>${esc(j.count)}枚・依頼 ${jst(j.createdAt)}${j.doneAt ? "・完了 " + jst(j.doneAt) : ""}</small>${memoOf(j) ? `<small>メモ：${esc(memoOf(j))}</small>` : ""}${colOf(j) ? `<small>${esc(colOf(j))}</small>` : ""}</div></div>
+   ${j.title ? `<div class="ttl">${esc(j.title)}</div>` : ""}${j.result ? `<div class="muted">${esc(j.result)}</div>` : ""}${j.status === "error" ? `<div class="why">${esc(j.reason || "理由が書かれていません")}</div>` : ""}${busy || sel && j.status === "pending" ? "" : `<div class="acts">${A.join("")}</div>`}</div>`;
 }
 function lcard(j){ const d = j.photos.filter(p => p.fid).length, n = j.photos.length;
   return `<div class="card" data-l="${esc(j.id)}"><div class="job">${j.thumb ? `<img alt="" src="${esc(j.thumb)}">` : '<div class="ni"></div>'}<div class="t"><b>${esc(j.code)}</b> <span class="tag">${j.stop ? "送信待ち" : "送信中"}</span><small>${j.more ? "追加の写真 " : ""}<span class="pn">${d} / ${n}枚</span></small><div class="bar"><i style="width:${Math.round(d/n*100)}%"></i></div></div></div>${j.stop ? `<div class="why">${esc(j.stop)}</div><div class="acts"><button class="btn p" type="button" data-a="resume">送り直す</button><button class="btn d" type="button" data-a="ldel" data-id="${esc(j.id)}">やめる</button></div>` : ""}</div>`; }
 /* 送信の進み具合だけを書き換える（一覧は描き直さない） */
 function prog(j){ const d = j.photos.filter(p => p.fid).length, n = j.photos.length; $$(`[data-l="${j.id}"]`).forEach(c => { c.querySelector(".pn").textContent = `${d} / ${n}枚`; c.querySelector(".bar i").style.width = Math.round(d/n*100) + "%"; }); }
 function render(){
+  drawSel();
   const by = f => jobs.filter(f).map(card).join(""), none = t => `<div class="empty">${t}</div>`;
   const nt = jobs.filter(j => j.status === "pending" || j.status === "working").length + local.filter(l => !l.more).length, ne = jobs.filter(j => j.status === "error").length;
   $("#nTodo").textContent = nt || ""; $("#nErr").textContent = ne || "";
