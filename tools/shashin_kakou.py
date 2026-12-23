@@ -13,6 +13,8 @@
      どの方式でも欠ける・背景が残るときは入れずに「確認が必要」にする（欠けた写真を下書きに入れない）
   {"src":"a.jpg","kind":"shiro"}    白抜き済みの写真を正方形に切り取るだけ
   {"src":"a.jpg","kind":"sonomama"} 背景を残して正方形に切り取る（内側・ロゴ・シリアル・傷）
+  {"src":"a.jpg","kind":"logo","moji":[左,上,右,下]}  ブランドロゴ・刻印のアップ。moji＝ロゴの文字全体を囲む枠（0〜1の割合、®や made in ○○ も含む）。
+     文字が幅の約7割になるまで寄って正方形に切り取る（2026-12-23 代表の見本どおり）。背景はそのまま。小さいときだけ1200pxまで拡大する
   {"kind":"kado","srcs":[4枚]}      角4枚を2×2の1枚に（すき間なし。"sukima":true で角丸・すき間あり）
   どの写真にも "box":[左,上,右,下]（0〜1の割合）を付けると、先にその範囲だけに切り取る
 色・傷・汚れは直さない。小さい写真を引き伸ばさない（出力は最大1600px）。"""
@@ -35,6 +37,14 @@ def center_square(im, size=MAX):
     s = min(im.size); l, t = (im.width-s)//2, (im.height-s)//2
     im = im.crop((l, t, l+s, t+s))
     return im.resize((size, size), Image.LANCZOS) if s > size else im
+
+def logo(im, moji):
+    if not moji: raise SystemExit("moji（ロゴの文字の枠）を指定してください")
+    W, H = im.size; l, t, r, b = moji[0]*W, moji[1]*H, moji[2]*W, moji[3]*H
+    s = int(min(max((r-l)/0.68, (b-t)/0.62), W, H))
+    x = int(min(max((l+r)/2-s/2, 0), W-s)); y = int(min(max((t+b)/2-s*0.45, 0), H-s))
+    im = im.crop((x, y, x+s, y+s)); o = min(MAX, max(s, 1200))
+    return im.resize((o, o), Image.LANCZOS) if o != s else im
 
 def mask_ten(im, ten, haba=8):
     k = min(1, 1400/max(im.size)); q = np.array(im)[:, :, ::-1]
@@ -134,6 +144,7 @@ def main():
             im = load(it["src"], it.get("box"))
             if k == "nuki": im = place(im, mask_of(im, it.get("how", "isnet"), it.get("waku"), it.get("ten"), it.get("haba", 8)), it.get("kage", True), True)
             elif k == "shiro": im = place(im, white_mask(im), False)
+            elif k == "logo": im = logo(im, it.get("moji"))
             elif k == "sonomama": im = center_square(im)
             else: raise SystemExit("kind が違います: "+k)
         p = os.path.join(os.path.abspath(od), f"{code}_{i:02d}.jpg"); im.save(p, quality=90); outs.append(p); print(p, im.size, k)
