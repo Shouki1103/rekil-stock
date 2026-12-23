@@ -161,9 +161,16 @@ const PJ = (() => {
   /* 先に送ったあとで外した写真の片付け */
   const bin = fids => { fids = fids.filter(Boolean); if(!fids.length) return; const a = ls(K_BIN, "[]"); for(let i = 0; i < fids.length; i += ROW) a.push({id:"x" + uid(), f:fids.slice(i, i + ROW)}); try{ localStorage.setItem(K_BIN, JSON.stringify(a)); }catch(_){} };
   async function empty(){ for(const b of ls(K_BIN, "[]")){ try{ await call({action:"pjSave", rec:{id:b.id, code:"片付け", photos:b.f}}); await call({action:"pjDelete", ids:[b.id]}); }catch(_){ return; } try{ localStorage.setItem(K_BIN, JSON.stringify(ls(K_BIN, "[]").filter(x => x.id !== b.id))); }catch(_){} } }
+  /* eBayに入る枚数（コラージュは1組で1枚）。24枚を超えたら依頼を送らず知らせる（2026-12-23 代表） */
+  const outOf = code => { const j = jobOf(code), r = recOf(code), live = j && j.status !== "done" ? j : null;
+    return (live ? ids(live).length : 0) + (r ? r.ph.length : 0) - (live ? colOf(live) : []).concat(r ? groups(r).map(x => x.ph) : []).reduce((n, g) => n + g.length - 1, 0); };
+  const overMsg = n => "枚数オーバーしています（" + n + "／" + OUT + "枚）。規定内の枚数にしてください。あと" + (n - OUT) + "枚分、写真を外すかコラージュにまとめてください。";
   const drafts = code => recs.filter(r => r.state === "draft" && r.ph.length && (!code || r.code === code));
   function submit(code){
-    const a = drafts(code); if(!a.length) return;
+    let a = drafts(code); if(!a.length) return;
+    const over = a.filter(r => outOf(r.code) > OUT); a = a.filter(r => !over.includes(r));
+    if(over.length) alert(over.map(r => r.code + "\n" + overMsg(outOf(r.code))).join("\n\n") + (a.length ? "\n\nほかの" + a.length + "商品は依頼しました。" : ""));
+    if(!a.length) return;
     if(!ready){ showErr("写真依頼は、データ側の準備がまだ終わっていないため送れません。選んだ写真はこの端末に残っています。"); toast("まだ送れません"); return; }
     a.forEach(r => { r.state = "send"; r.delOk = true;   /* 下書きに入れ終わったら、ドライブの控えは自動でゴミ箱へ（2026-12-23 代表「自動削除にして全て」） */
        keepOrd(r); });
@@ -223,8 +230,8 @@ const PJ = (() => {
     }
     if(can && !total) B.append(addOne());
     if(room) B.append(btn("＋ コラージュを追加（2〜4枚を1枚に）", "ghost pjadd", () => pick(d.code, "new")));
-    if(can && total){ const out = total - (live ? colOf(live) : []).concat(r ? groups(r).map(x => x.ph) : []).reduce((n, g) => n + g.length - 1, 0);
-      B.append(el("div", out > OUT ? "pjerr" : "meta", "eBayに入る枚数：" + out + "／" + OUT + "枚" + (out > OUT ? "　あと" + (out - OUT) + "枚分、コラージュにまとめるか外してください" : "")));
+    if(can && total){ const out = outOf(d.code);;
+      B.append(el("div", out > OUT ? "pjerr" : "meta", "eBayに入る枚数：" + out + "／" + OUT + "枚"));
       if(!(live && r)) B.append(el("p", "note", "入れたい順に写真を押すと番号が付きます（1番がメイン写真。もう一度押すと外れます）。番号のない写真は、空いている所にClaudeが並べます。")); }
     if(live && live.status === "error" && !r) row.append(btn("このまま進める", "ghost", () => send(live.id, () => api("pjStatus", {id:live.id, status:"pending", note:"このまま進めてOK：" + live.reason + tagOf(live)}))));
     if(live && live.status !== "working" && !r) row.append(btn("写真依頼を取り消す", "danger", () => confirmDelete(row, () => send(live.id, () => api("pjDelete", {ids:both(live)})))));
@@ -240,7 +247,8 @@ const PJ = (() => {
   }
   /* 写真待ちの一覧の1行に出す言葉 */
   function line(d){
-    const j = jobOf(d.code), r = recOf(d.code), n = r ? r.ph.length : 0;
+    const j = jobOf(d.code), r = recOf(d.code), n = r ? r.ph.length : 0, out = outOf(d.code);
+    if(out > OUT && !(r && r.state === "send") && !(j && j.status === "working")) return ["err", "枚数オーバー（" + out + "／" + OUT + "枚）。規定内の枚数にしてください"];
     if(r && r.state === "send") return r.err ? ["err", "送れていません：" + r.err] : ["go", "送信中 " + r.ph.filter(p => p.fid).length + "/" + n + "枚"];
     if(j && j.status === "error") return ["err", "確認が必要：" + (j.reason || "")];
     if(j && j.status !== "done") return ["go", LB[j.status] + "　写真" + ids(j).length + "枚" + (n ? "（まだ送っていない写真" + n + "枚）" : "")];
@@ -261,7 +269,7 @@ const PJ = (() => {
     $("pjNote").textContent = "下書きができて、写真を待っている商品です。商品を押すと、写真と順番を入れる画面が開きます。";
     $("pjCopyNote").hidden = !!code || !(photoMode && fl === "req");
     const a = drafts(code), B = $("pjBar"); B.hidden = !photoMode || !a.length; B.replaceChildren(); if(!a.length) return;
-    const n = a.reduce((s, r) => s + r.ph.length, 0), b = el("button", "btn", code ? "この商品を写真依頼する（" + n + "枚）" : "まとめて写真依頼（" + a.length + "商品・" + n + "枚）"); b.type = "button"; b.onclick = () => submit(code); B.append(b);
+    const n = a.reduce((s, r) => s + r.ph.length, 0), b = el("button", "btn", code ? "この商品を写真依頼する（" + n + "枚）" : "まとめて写真依頼（" + a.length + "商品・" + n + "枚）"); b.type = "button"; b.onclick = () => submit(code); if(code && outOf(code) > OUT) B.append(el("div", "pjerr", overMsg(outOf(code)))); B.append(b);
   }
   $("pjFile").addEventListener("change", e => add([...e.target.files]));
   window.rekilCanReload = () => !comp && !sending && !photoOpen();   /* 詳細を開いている間は読み直さない */
@@ -269,7 +277,7 @@ const PJ = (() => {
   addEventListener("online", run); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") run(); });
   return {
     take(j){ ready = Array.isArray(j.photoJobs); raw = j.photoJobs || []; jobs = merge(raw); if(ready) setTimeout(run, 0); },
-    stage, extra, errors, paint, block, line, isErr, draw, leave(){ ed = null; }, mark, isReady:() => ready,
+    stage, extra, errors, paint, block, line, isErr, draw, over:code => drafts(code).length && outOf(code) > OUT ? overMsg(outOf(code)) : "", leave(){ ed = null; }, mark, isReady:() => ready,
     /* Claude用（PCのChromeのこの画面で使う）：未処理の一覧／状態の変更。例 await PJ.set("id","done",{result:"12枚入れました"}) */
     todo:() => jobs.filter(j => j.status === "pending" || j.status === "working").sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")).map(j => ({id:j.id, code:j.code, status:j.status, note:noteOf(j), result:j.result, photos:ids(j), collage:colOf(j), order:orderOf(j)})),
     async set(id, status, o = {}){ const q = jobs.find(x => x.id === id);
