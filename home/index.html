@@ -453,7 +453,13 @@ const SRC = {
   irai: async () => {
     const j = await call("https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec", needPass("rekil-irai-pass"));
     const n = (j.requests||[]).filter(r=>r.status!=="done" && !String(r.note||"").startsWith("【途中保存】")).length;
-    return {n, items: n ? [{t:"eBay下書きの未作成・修正待ち", v:`${n}件`, u:"../irai/"}] : []};
+    /* 写真待ち・写真依頼（2026-12-23）。データ側が写真依頼に対応してから数える。写真待ち＝下書きはあるが写真の依頼も【写真済み】の印もないもの */
+    const pj = Array.isArray(j.photoJobs) ? j.photoJobs : null, items = n ? [{t:"eBay下書きの未作成・修正待ち", v:`${n}件`, u:"../irai/"}] : []; let m = 0;
+    if(pj){ const has = new Set(pj.map(x=>x.code));
+      [["写真依頼の未処理", pj.filter(x=>x.status==="pending"||x.status==="working").length], ["写真依頼の確認が必要", pj.filter(x=>x.status==="error").length],
+       ["eBay下書きの写真待ち", (j.requests||[]).filter(r=>r.status==="done" && !String(r.note||"").startsWith("【途中保存】") && !String(r.result||"").includes("【写真済み】") && !has.has(r.code)).length]]
+        .forEach(([t,c])=>{ if(c){ m += c; items.push({t, v:`${c}件`, u:"../irai/"}); } }); }
+    return {n: n+m, items};
   },
   uriage: async () => {
     const j = await call("https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec", needPass("rekil-uriage-pass"));

@@ -1,0 +1,121 @@
+"""eBay用の商品写真の加工（写真依頼・下書き写真入れで使う。2026-12-23）
+準備：pip install --break-system-packages rembg onnxruntime opencv-python-headless pillow
+      ~/.u2net/isnet-general-use.onnx が無ければ https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx を入れる
+一覧：python3 tools/shashin_kakou.py ichiran 出力.jpg 写真1 写真2 …      （番号つきの一覧1枚。何の写真か見分ける・加工後の確認）
+加工：python3 tools/shashin_kakou.py kakou 計画.json 出力フォルダ 管理番号
+計画.json は、eBayに入れる順番に並べた配列：
+  {"src":"a.jpg","kind":"nuki"}     白抜き＋影＋正方形（全体・側面・底・持ち手・着画）
+     背景がごちゃごちゃで欠けるときは方式を変える："how":"u2net"、または "how":"waku","waku":[左,上,右,下]（商品を囲む枠、0〜1。枠の外は全部消える）
+     どの方式でも欠ける・背景が残るときは入れずに「確認が必要」にする（欠けた写真を下書きに入れない）
+  {"src":"a.jpg","kind":"shiro"}    白抜き済みの写真を正方形に切り取るだけ
+  {"src":"a.jpg","kind":"sonomama"} 背景を残して正方形に切り取る（内側・ロゴ・シリアル・傷）
+  {"kind":"kado","srcs":[4枚]}      角4枚を2×2の1枚に（すき間なし。"sukima":true で角丸・すき間あり）
+  どの写真にも "box":[左,上,右,下]（0〜1の割合）を付けると、先にその範囲だけに切り取る
+色・傷・汚れは直さない。小さい写真を引き伸ばさない（出力は最大1600px）。"""
+import json, os, sys
+import cv2, numpy as np
+from PIL import Image, ImageOps, ImageDraw, ImageFont
+MAX, FILL = 1600, 0.90
+_s = {}
+
+def load(p, box=None):
+    im = ImageOps.exif_transpose(Image.open(p))
+    if im.mode in ("RGBA", "LA", "P"):
+        im = im.convert("RGBA"); bg = Image.new("RGBA", im.size, "white"); bg.alpha_composite(im); im = bg
+    im = im.convert("RGB")
+    if box:
+        w, h = im.size; im = im.crop((int(box[0]*w), int(box[1]*h), int(box[2]*w), int(box[3]*h)))
+    return im
+
+def center_square(im, size=MAX):
+    s = min(im.size); l, t = (im.width-s)//2, (im.height-s)//2
+    im = im.crop((l, t, l+s, t+s))
+    return im.resize((size, size), Image.LANCZOS) if s > size else im
+
+def mask_of(im, how="isnet", waku=None):
+    if how == "waku":                                             # 枠の中から商品を切り抜く（GrabCut）
+        if not waku: raise SystemExit("waku（枠）を指定してください")
+        g = np.array(im)[:, :, ::-1].copy(); k = min(1, 700/max(g.shape[:2]))
+        q = cv2.resize(g, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); h, w = q.shape[:2]
+        x, y = max(1, int(waku[0]*w)), max(1, int(waku[1]*h)); r, b = min(w-2, int(waku[2]*w)), min(h-2, int(waku[3]*h))
+        m = np.zeros((h, w), np.uint8)
+        cv2.grabCut(q, m, (x, y, r-x, b-y), np.zeros((1, 65)), np.zeros((1, 65)), 8, cv2.GC_INIT_WITH_RECT)
+        a = np.where((m == 1) | (m == 3), 255, 0).astype(np.uint8)
+        a = cv2.morphologyEx(a, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
+        a = cv2.GaussianBlur(cv2.resize(a, im.size, interpolation=cv2.INTER_LINEAR), (0, 0), 1/k)
+    else:
+        from rembg import new_session, remove
+        n = {"isnet": "isnet-general-use", "u2net": "u2net"}[how]
+        if n not in _s: _s[n] = new_session(n)
+        a = np.array(remove(im, session=_s[n], only_mask=True))
+    n, lab, st, _ = cv2.connectedComponentsWithStats((a > 40).astype(np.uint8))   # 離れた小さなゴミは消す
+    if n > 1:
+        big = st[1:, 4].max()
+        for i in range(1, n):
+            if st[i, 4] < big*0.02: a[lab == i] = 0
+    return a
+
+def place(im, a, shadow):
+    ys, xs = np.where(a > 40)
+    if len(xs) == 0: raise SystemExit("商品が見つかりません")
+    l, r, t, b = xs.min(), xs.max()+1, ys.min(), ys.max()+1
+    rgb, al = np.array(im)[t:b, l:r], a[t:b, l:r]
+    side = int(round(max(r-l, b-t)/FILL)); out = min(side, MAX); k = out/side
+    w, h = max(1, round((r-l)*k)), max(1, round((b-t)*k))
+    rgb, al = cv2.resize(rgb, (w, h), interpolation=cv2.INTER_AREA), cv2.resize(al, (w, h), interpolation=cv2.INTER_AREA)
+    x, y = (out-w)//2, (out-h)//2
+    cv = np.full((out, out, 3), 255, np.uint8)
+    if shadow:                                                    # 足元だけの薄い影
+        sh = np.zeros((out, out), np.uint8); q = max(2, out//90)
+        cols = np.where((al[int(h*0.9):] > 128).any(0))[0]
+        if len(cols): cv2.ellipse(sh, (x+int(cols.min()+cols.max())//2, y+h-q), (max(4, int(cols.max()-cols.min())//2), q), 0, 0, 360, 120, -1)
+        sh = cv2.GaussianBlur(sh, (0, 0), out/110)
+        cv = (cv*(1-sh[..., None]/255*0.55)).astype(np.uint8)
+    m = al[..., None].astype(np.float32)/255
+    cv[y:y+h, x:x+w] = (rgb*m + cv[y:y+h, x:x+w]*(1-m)).round().astype(np.uint8)
+    return Image.fromarray(cv)
+
+def white_mask(im):
+    g = np.array(im); d = (255-g.min(2)).astype(np.uint8)
+    return np.where(cv2.medianBlur(d, 5) > 10, 255, 0).astype(np.uint8)
+
+def kado(srcs, sukima):
+    ims = [load(s) if isinstance(s, str) else load(s["src"], s.get("box")) for s in srcs]
+    if len(ims) != 4: raise SystemExit("角の写真が4枚ではありません")
+    c = min(MAX//2, min(min(i.size) for i in ims)); g = c//40 if sukima else 0
+    cv = Image.new("RGB", (c*2+g*3, c*2+g*3), "white")
+    for i, im in enumerate(ims):
+        t = center_square(im, c)
+        if t.width != c: t = t.resize((c, c), Image.LANCZOS)
+        m = Image.new("L", (c, c), 255)
+        if sukima: m = Image.new("L", (c, c), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, c-1, c-1), c//14, fill=255)
+        cv.paste(t, (g+(i % 2)*(c+g), g+(i//2)*(c+g)), m)
+    return cv
+
+def ichiran(out, files):
+    T, n = 380, len(files); col = 4 if n > 4 else max(1, n); row = -(-n//col)
+    cv = Image.new("RGB", (col*T, row*T), "#777"); d = ImageDraw.Draw(cv); f = ImageFont.load_default(34)
+    for i, p in enumerate(files):
+        im = load(p); im.thumbnail((T-8, T-8)); x, y = (i % col)*T, (i//col)*T
+        cv.paste(im, (x+(T-im.width)//2, y+(T-im.height)//2))
+        d.rectangle((x+4, y+4, x+58, y+46), fill="black"); d.text((x+12, y+5), str(i+1), fill="white", font=f)
+    cv.save(out, quality=85); print(out, n, "枚")
+
+def main():
+    if len(sys.argv) < 4: raise SystemExit(__doc__)
+    if sys.argv[1] == "ichiran": return ichiran(sys.argv[2], sys.argv[3:])
+    plan, od, code = json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4]
+    if not 1 <= len(plan) <= 24: raise SystemExit("写真は1〜24枚にしてください")
+    os.makedirs(od, exist_ok=True); outs = []
+    for i, it in enumerate(plan, 1):
+        k = it["kind"]
+        if k == "kado": im = kado(it["srcs"], it.get("sukima"))
+        else:
+            im = load(it["src"], it.get("box"))
+            if k == "nuki": im = place(im, mask_of(im, it.get("how", "isnet"), it.get("waku")), True)
+            elif k == "shiro": im = place(im, white_mask(im), False)
+            elif k == "sonomama": im = center_square(im)
+            else: raise SystemExit("kind が違います: "+k)
+        p = os.path.join(os.path.abspath(od), f"{code}_{i:02d}.jpg"); im.save(p, quality=90); outs.append(p); print(p, im.size, k)
+    ichiran(os.path.join(od, "_kakunin.jpg"), outs)
+if __name__ == "__main__": main()
