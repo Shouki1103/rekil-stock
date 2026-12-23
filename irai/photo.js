@@ -262,15 +262,12 @@ const PJ = (() => {
     $("pjTop").hidden = !!code || !(photoMode && fl === "photo");
     $("pjNote").textContent = "下書きができて、写真を待っている商品です。商品を押すと、写真と順番を入れる画面が開きます。";
     $("pjCopyNote").hidden = !!code || !(photoMode && fl === "req");
-    const v = getDel(), D = $("pjDel"); D.replaceChildren(); if(v !== null){ D.append(document.createTextNode("アプリに入れた写真は、eBayの下書きに入れ終わったら：" + (v === "1" ? "自動でゴミ箱へ（eBayの写真は消えません）" : "ドライブに残す") + " "), btn("変える", "ghost", () => { setDel(v === "1" ? "0" : "1"); render(); })); }
     const a = drafts(code), B = $("pjBar"); B.hidden = !photoMode || !a.length; B.replaceChildren(); if(!a.length){ bar = ""; return; }
     if(bar === "ask"){ const c = x => () => { setDel(x); bar = ""; submit(code); };
       B.append(el("b", "pjq", "eBayの下書きに入れ終わったら、アプリに入れた写真（Googleドライブの控え）を自動でゴミ箱に移してよいですか？（eBayに入れた写真は消えません。ゴミ箱に30日残ります）"), btn("削除してよい", "", c("1")), btn("残しておく", "ghost", c("0")));
     }else{ const n = a.reduce((s, r) => s + r.ph.length, 0), b = el("button", "btn", code ? "この商品を写真依頼する（" + n + "枚）" : "まとめて写真依頼（" + a.length + "商品・" + n + "枚）"); b.type = "button"; b.onclick = () => submit(code); B.append(b); }
   }
   $("pjFile").addEventListener("change", e => add([...e.target.files]));
-  $("pjFree").addEventListener("submit", e => { e.preventDefault(); const c = $("pjCode").value.normalize("NFKC").trim(); if(!c){ toast("管理番号を入れてください"); return; }
-    const hit = requests.filter(r => r.data.code === c || r.data.code.endsWith("-" + c)); $("pjCode").value = ""; $("pjCode").blur(); openPhoto(hit.length === 1 ? hit[0].data.code : c); });
   window.rekilCanReload = () => !comp && !sending && !photoOpen();   /* 詳細を開いている間は読み直さない */
   setInterval(() => { if(document.visibilityState === "visible" && !sending && recs.some(r => r.state === "send" || r.ph.some(p => p.blob && !p.fid))) run(); }, 30000);   /* 送れなかった分は自動でやり直す */
   addEventListener("online", run); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") run(); });

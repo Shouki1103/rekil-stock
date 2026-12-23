@@ -148,7 +148,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .pjc{display:grid;gap:7px;border:1px dashed var(--accent);border-radius:9px;padding:9px;font-size:13px}.pjc .btn{justify-self:start}.no{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:var(--accent);color:#0d1014;font-size:14px;font-weight:700}.pjc>b .no{margin-right:6px}.pjt .no{position:absolute;left:3px;top:3px}.tap{cursor:pointer;outline:2px solid var(--line);touch-action:manipulation}.pjord{font-size:13px;color:var(--accent)}.pjc .pjg{grid-template-columns:repeat(4,minmax(0,72px))}
 .pjg{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}.pjt{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg)}.pjt img{width:100%;height:100%;object-fit:cover;display:block}
 .pjt button{position:absolute;top:0;right:0;width:28px;height:28px;border:0;border-radius:0 0 0 8px;background:rgba(0,0,0,.65);color:#fff;font-size:17px;line-height:1;cursor:pointer}.pjt .ok{position:absolute;right:3px;bottom:3px;background:var(--ok);color:#0d1014;border-radius:50%;width:18px;height:18px;font-size:12px;font-weight:700;display:grid;place-items:center}
-#pjTop{display:grid;gap:8px;margin-bottom:12px}#pjTop p{margin:0}#pjFree{display:flex;gap:6px}#pjFree input{flex:1}#pjFree .btn{white-space:nowrap}
+#pjTop{display:grid;gap:8px;margin-bottom:12px}#pjTop p{margin:0}
 .tab .n.bad,.filters button.bad i{color:var(--danger);font-weight:700}
 .mini{display:flex;gap:10px;align-items:center;padding:8px 10px}.mini .go{flex:1;min-width:0;display:flex;gap:10px;align-items:center;font:inherit;text-align:left;background:none;border:0;padding:0;color:var(--fg);cursor:pointer}.mini .rphoto{width:58px;height:58px;flex:none}.mini .tx{flex:1;min-width:0;display:grid;gap:1px}.mini .name{font-size:14px}.mini .st{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}.mini .st.go{color:var(--accent)}.mini .st.err{color:var(--danger)}.mini .ar{color:var(--accent);font-size:26px;line-height:1}
 #pjBack{margin-bottom:10px}#pjDetail .pjg{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}#pjDetail .pjc .pjg{grid-template-columns:repeat(4,1fr)}.pjc.one{border-style:solid;border-color:var(--line)}.pjb .pjadd{border-style:dashed;padding:13px 10px;font-size:14px;font-weight:700;justify-self:stretch;width:100%}.pjb .note{margin:0;font-size:12.5px}
@@ -290,8 +290,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     </div>
     <div id="pjTop" hidden>
       <p class="note" id="pjNote"></p>
-      <form id="pjFree" autocomplete="off"><input id="pjCode" placeholder="一覧にない管理番号" aria-label="一覧にない管理番号" enterkeyhint="done"><button class="btn small ghost" type="submit">写真を入れる</button></form>
-      <p class="note" id="pjDel"></p>
     </div>
     <p class="note" id="pjCopyNote" hidden>PCのChromeのClaudeパネルで「写真依頼の未処理分やって」と送ると、加工して下書きに入れます。入ったら「依頼一覧」の「完了商品」に移ります。</p>
     <div class="alerts" id="reqAlerts" hidden></div>
@@ -336,7 +334,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-23-shitagaki";
+const APP_VERSION = "2026-12-23-sukkiri";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -828,7 +826,7 @@ async function checkUpdate(){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();refresh();}});
 
 </script>
-<script src="photo.js?v=2026-12-23-shitagaki"></script>
+<script src="photo.js?v=2026-12-23-sukkiri"></script>
 <script>
 /* ---------- 起動 ---------- */
 checkUpdate();
