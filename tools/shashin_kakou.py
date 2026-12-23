@@ -15,7 +15,7 @@
   {"src":"a.jpg","kind":"sonomama"} 背景を残して正方形に切り取る（内側・ロゴ・シリアル・傷）
   {"src":"a.jpg","kind":"logo","moji":[左,上,右,下]}  ブランドロゴ・刻印のアップ。moji＝ロゴの文字全体を囲む枠（0〜1の割合、®や made in ○○ も含む）。
      文字が幅の約7割になるまで寄って正方形に切り取る（2026-12-23 代表の見本どおり）。背景はそのまま。小さいときだけ1200pxまで拡大する
-  {"kind":"kado","srcs":[4枚]}      角4枚を2×2の1枚に（すき間なし。"sukima":true で角丸・すき間あり）
+  {"kind":"kado","srcs":[2〜4枚]}   コラージュ1枚に。4枚＝2×2、2枚＝左右、3枚＝左に大きく1枚・右に2枚（すき間なし。"sukima":true で角丸・すき間あり）
   どの写真にも "box":[左,上,右,下]（0〜1の割合）を付けると、先にその範囲だけに切り取る
 色・傷・汚れは直さない。小さい写真を引き伸ばさない（出力は最大1600px）。"""
 import json, os, sys
@@ -111,15 +111,16 @@ def white_mask(im):
 
 def kado(srcs, sukima):
     ims = [load(s) if isinstance(s, str) else load(s["src"], s.get("box")) for s in srcs]
-    if len(ims) != 4: raise SystemExit("角の写真が4枚ではありません")
-    c = min(MAX//2, min(min(i.size) for i in ims)); g = c//40 if sukima else 0
+    n = len(ims)
+    if not 2 <= n <= 4: raise SystemExit("コラージュは2〜4枚です")
+    c = min(MAX//2, min(min(i.size) for i in ims)); g = c//40 if sukima else 0; T = c*2+g
+    A, B = g, g*2+c   # 左・上／右・下の位置
+    spots = {4: [(A,A,c,c),(B,A,c,c),(A,B,c,c),(B,B,c,c)], 3: [(A,A,c,T),(B,A,c,c),(B,B,c,c)], 2: [(A,A,c,T),(B,A,c,T)]}[n]
     cv = Image.new("RGB", (c*2+g*3, c*2+g*3), "white")
-    for i, im in enumerate(ims):
-        t = center_square(im, c)
-        if t.width != c: t = t.resize((c, c), Image.LANCZOS)
-        m = Image.new("L", (c, c), 255)
-        if sukima: m = Image.new("L", (c, c), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, c-1, c-1), c//14, fill=255)
-        cv.paste(t, (g+(i % 2)*(c+g), g+(i//2)*(c+g)), m)
+    for im, (x, y, w, h) in zip(ims, spots):
+        t = ImageOps.fit(im, (w, h), Image.LANCZOS); m = Image.new("L", (w, h), 255)   # 中央を残して枠いっぱいに（引き伸ばしの変形はしない）
+        if sukima: m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, w-1, h-1), c//14, fill=255)
+        cv.paste(t, (x, y), m)
     return cv
 
 def ichiran(out, files):

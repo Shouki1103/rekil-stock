@@ -145,6 +145,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .pjb{display:grid;gap:8px;border-top:1px solid var(--line);padding-top:10px}.pjb .row:empty{display:none}
 .pjs{font-size:13px}.pjs.error b{color:var(--danger)}.pjs.pending b{color:var(--warn)}.pjs.working{color:var(--accent)}
 .pjerr{font-size:13px;color:var(--danger);overflow-wrap:anywhere}
+.pjc{display:grid;gap:7px;border:1px dashed var(--accent);border-radius:9px;padding:9px;font-size:13px}.pjc .btn{justify-self:start}.pjc .pjg{grid-template-columns:repeat(4,minmax(0,72px))}
 .pjg{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}.pjt{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg)}.pjt img{width:100%;height:100%;object-fit:cover;display:block}
 .pjt button{position:absolute;top:0;right:0;width:28px;height:28px;border:0;border-radius:0 0 0 8px;background:rgba(0,0,0,.65);color:#fff;font-size:17px;line-height:1;cursor:pointer}.pjt .ok{position:absolute;right:3px;bottom:3px;background:var(--ok);color:#0d1014;border-radius:50%;width:18px;height:18px;font-size:12px;font-weight:700;display:grid;place-items:center}
 #pjTop{display:grid;gap:8px;margin-bottom:12px}#pjTop p{margin:0}#pjFree{display:flex;gap:6px}#pjFree input{flex:1}#pjFree .btn{white-space:nowrap}
@@ -321,7 +322,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-23-40mai";
+const APP_VERSION = "2026-12-23-collage";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -787,7 +788,7 @@ async function checkUpdate(){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();refresh();}});
 
 </script>
-<script src="photo.js?v=2026-12-23-40mai"></script>
+<script src="photo.js?v=2026-12-23-collage"></script>
 <script>
 /* ---------- 起動 ---------- */
 checkUpdate();
