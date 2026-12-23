@@ -73,12 +73,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <button class="btn p full" id="send" type="button">写真依頼する</button>
  </div>
 </section>
-<section data-view="todo"><div class="card"><div style="font-size:14px">PCのChromeのClaudeパネルに、この文を送ってください。</div><button class="btn p full" id="copy" type="button">「メルカリ写真依頼の未処理分やって」をコピー</button></div><div id="L-todo"></div></section>
+<section data-view="todo"><div class="card"><div style="font-size:14px"><b>いつものメルカリ用PC</b>のChromeのClaudeパネルに、この文を送ってください。<div class="err">※ほかのPCでは、メルカリにログインしないでください（BANのおそれ）</div></div><button class="btn p full" id="copy" type="button">「メルカリ写真依頼の未処理分やって」をコピー</button></div><div id="L-todo"></div></section>
 <section data-view="err"><div id="L-err"></div></section>
 <section data-view="done"><button class="btn" id="cleanAll" type="button" style="width:100%;margin-bottom:8px">完了した商品の写真をまとめて削除</button><div id="L-done"></div></section>
 </main>
 <script>
-const APP_VERSION = "2026-12-23-1";
+const APP_VERSION = "2026-12-23-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
