@@ -1,39 +1,58 @@
 /* eBay出品依頼：写真待ち → 写真依頼 → 完了商品（2026-12-23 代表）
    ・依頼一覧の「作成済み」を3つに分ける。状態は保存せず、表示のたびにその場で決める
-       写真待ち   … 下書きはできたが、写真がまだ
-       写真依頼中 … 「写真依頼」を押した（未処理／作業中／確認が必要）
-       完了商品   … 写真も入った（写真依頼が完了、または結果に【写真済み】の印）
-   ・選んだ写真は端末（IndexedDB）に置き、「写真依頼」で裏から送る。途中で閉じても、次に開いたとき残りだけ送る
+       写真待ち   … 下書きはできたが、写真がまだ         → 「写真待ち」タブ
+       写真依頼中 … 「写真依頼」を押した（未処理／作業中／確認が必要） → 「写真待ち」タブ
+       完了商品   … 写真も入った（写真依頼が完了、または結果に【写真済み】の印） → 「依頼一覧」タブ
+   ・「写真待ち」タブで商品を押すと詳細が開き、そこで写真・コラージュ・順番を入れて依頼する（2026-12-23 代表）
+   ・選んだ写真は端末（IndexedDB）に置き、順番を決めている間に裏で先に送っておく（2026-12-23 代表「すぐ反映・スムーズに・重くならないように」）。
+     「写真依頼」を押すと残りだけ送って依頼になる。途中で閉じても、次に開いたとき残りだけ送る。
+     写真そのものを書き直すのは写真を足したときだけ。状態・順番・送れた印は軽い控え（localStorage）に置く
+     先に送ったあとで外した写真は、id が x で始まる行をいったん作って消すことでドライブからも片付ける（bin）
    ・1商品40枚まで（コラージュ用の写真を多めに入れるため）。データ側は1行24枚までなので、25枚目からは id の末尾に _2 を付けた2行目に入れ、
      読み込むとき1つの依頼にまとめる（merge）。状態・理由は1行目だけを見る。eBayに入れるのは加工後で24枚まで
    ・コラージュ（2026-12-23 代表「コラージュは違うブロックでアップロード」）：1ブロック2〜4枚＝eBayでは1枚。どの写真が組かは note の末尾の
-     「〔コラージュ〕{"c":[[写真ID,…],…],"o":[写真ID,…]}」に入れる（データ側に列を足さない）。PJ.todo() では collage・order に出る
-   ・順番（2026-12-23 代表「順番も選択できるように、コラージュ含め」）：押した順に番号。o は番号順の写真ID（コラージュは組の中のどれか1枚）。番号なしは後ろ
+     「〔コラージュ〕{"c":[[写真ID,…],…],"a":[コラージュを何枚目に入れるか（0＝おまかせ）],"o":[1枚ずつの写真を押した順]}」に入れる（データ側に列を足さない）
+   ・順番：コラージュは何枚目かを選び、写真は押した順に空いている番号が前から付く（メルカリ写真依頼と同じ）。PJ.todo() の order に並べて出す
    ・データは「写真依頼」シート。依頼・登録モデルのデータは変えない（「完了にする」だけ結果の文末に印を足す） */
 const PJ = (() => {
   const MAX = 40, ROW = 24, SUB = "_2", CG = 4, OUT = 24, TAG = "〔コラージュ〕", SIDE = 2400, FIN = "【写真済み】", K_DEL = "irai-pj-del";
-  let jobs = [], ready = false, recs = [], db = null, target = null, comp = 0, pt = 0, sending = false, bar = "";
+  let jobs = [], ready = false, recs = [], db = null, target = null, comp = 0, pt = 0, sending = false, again = false, bar = "";
   const urls = new Map();
-  const paint = () => { if(!pt) pt = setTimeout(() => { pt = 0; render(); }, 250); };   /* 写真1枚ごとに一覧を作り直さない */
+  const paint = () => { if(!pt) pt = setTimeout(() => { pt = 0; if((document.activeElement || {}).tagName === "SELECT") return paint(); render(); }, 250); };   /* 写真1枚ごとに一覧を作り直さない */
   const uid = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); return "p" + Date.now().toString(36) + [...a].map(x => (x % 36).toString(36)).join(""); };
   const ids = j => { try{ const a = JSON.parse(j.photos || "[]"); return Array.isArray(a) ? a : []; }catch(_){ return []; } };
   let raw = [];
+  /* 軽い控え：状態・順番・送れた印・残っている写真（写真ごと書き直さない） */
+  const K_ORD = "irai-pj-ord", K_BIN = "irai-pj-bin", ls = (k, d) => { try{ return JSON.parse(localStorage.getItem(k) || d); }catch(_){ return JSON.parse(d); } };
+  const keepOrd = (r, gone) => { const a = ls(K_ORD, "{}"); if(gone) delete a[r.id]; else a[r.id] = {state:r.state, delOk:r.delOk, join:r.join, ord:r.ord, at:r.at, inn:r.inn, ks:r.ph.map(p => p.k), fid:Object.fromEntries(r.ph.filter(p => p.fid).map(p => [p.k, p.fid]))};
+    try{ localStorage.setItem(K_ORD, JSON.stringify(a)); }catch(_){ if(!gone && r.ph.every(p => p.blob)) keep(r); } };
+  const load = (r, o) => { if(o){ const {ks, fid, ...x} = o; Object.assign(r, x); if(ks) r.ph = r.ph.filter(p => ks.includes(p.k)); r.ph.forEach(p => { if(fid && fid[p.k]) p.fid = fid[p.k]; }); } r.ph = r.ph.filter(p => p.blob || p.fid); r.ph.forEach(p => { p.busy = false; }); return norm(r); };
+  const norm = r => { r.ph.forEach((p, i) => { if(!p.n) p.n = i + 1; }); r.nn = Math.max(r.nn || 0, ...r.ph.map(p => p.n)); if(!r.at){ r.at = {}; r.inn = {}; const o = r.ord || []; groups(r).forEach(x => { const i = o.findIndex(k => x.ph.some(p => p.k === k)); if(i >= 0) r.at[x.g] = i + 1; }); r.ord = o.filter(k => r.ph.some(p => p.k === k && !p.g)); } return r; };
   const noteOf = j => String(j && j.note || "").split(TAG)[0], tagOf = j => { const t = String(j && j.note || "").split(TAG)[1]; return t ? TAG + t : ""; };
-  const metaOf = j => { try{ const have = ids(j), a = JSON.parse(tagOf(j).slice(TAG.length) || "{}"); return {c:(a.c || []).map(g => g.filter(f => have.includes(f))).filter(g => g.length > 1), o:(a.o || []).filter(f => have.includes(f))}; }catch(_){ return {c:[], o:[]}; } };
-  const colOf = j => metaOf(j).c, noteStr = (t, c, o) => t + (c.length || o.length ? TAG + JSON.stringify({c, o}) : "");
-  const orderOf = j => { const {c, o} = metaOf(j), used = new Set(), out = []; o.forEach(f => { if(used.has(f)) return; const g = c.find(x => x.includes(f)); (g || [f]).forEach(x => used.add(x)); out.push(g || f); }); return out; };
+  const single = (o, cs) => o.filter(k => !cs.some(g => g.includes(k)));
+  /* 前の書き方（o にコラージュの写真も入っている）は、その順番を「何枚目」に直して読む */
+  const metaOf = j => { try{ const have = ids(j), m = JSON.parse(tagOf(j).slice(TAG.length) || "{}"), o = (m.o || []).filter(f => have.includes(f)), c = [], a = [];
+    (m.c || []).forEach((g, i) => { g = g.filter(f => have.includes(f)); if(g.length < 2) return; c.push(g); a.push(m.a ? m.a[i] || 0 : o.findIndex(f => g.includes(f)) + 1); });
+    return {c, a, o:single(o, c)}; }catch(_){ return {c:[], a:[], o:[]}; } };
+  const colOf = j => metaOf(j).c;
+  const noteStr = (t, m) => t + (m.c.length || m.o.length ? TAG + JSON.stringify(m) : "");
+  const slots = (n, used) => { const out = []; for(let i = 1; out.length < n; i++) if(!used.includes(i)) out.push(i); return out; };
+  /* 何枚目に何を入れるか。空き（null）はClaudeが埋める */
+  const orderOf = j => { const {c, a, o} = metaOf(j), out = [], sl = slots(o.length, a); o.forEach((f, i) => { out[sl[i] - 1] = f; }); c.forEach((g, i) => { if(a[i]) out[a[i] - 1] = g; }); return Array.from(out, x => x || null); };
   const groups = r => [...new Set(r.ph.map(p => p.g || 0))].filter(Boolean).sort((a, b) => a - b).map(g => ({g, ph:r.ph.filter(p => p.g === g)}));
   const both = j => j.part ? [j.part, j.id] : [j.id];   /* 写真の片付けは2行目から（1行目が完了になったのに2行目の写真だけ残るのを防ぐ） */
-  const merge = a => a.filter(j => !j.id.endsWith(SUB)).map(j => { const b = a.find(x => x.id === j.id + SUB); if(!b) return j; const p = [...new Set(ids(j).concat(ids(b)))]; return {...j, part:b.id, photos:JSON.stringify(p), count:String(p.length)}; });
+  const merge = a => a.filter(j => !j.id.endsWith(SUB) && j.id[0] !== "x").map(j => { const b = a.find(x => x.id === j.id + SUB); if(!b) return j; const p = [...new Set(ids(j).concat(ids(b)))]; return {...j, part:b.id, photos:JSON.stringify(p), count:String(p.length)}; });
   /* 1行目は24枚まで、残りは2行目。送り直しても同じ写真は二重に入らない */
   async function save(r){
     const id = r.join || r.id, has = x => { const j = raw.find(y => y.id === x); return j ? ids(j) : []; }, m = has(id), b = has(id + SUB);
     const add = r.ph.map(p => p.fid).filter(f => !m.includes(f) && !b.includes(f)), n = Math.max(0, ROW - m.length), put = (i, photos) => tries(() => api("pjSave", {rec:{id:i, code:r.code, photos, delOk:r.delOk}}), STOP.concat("network"));
     if(add.length > n) await put(id + SUB, add.slice(n));
     await put(id, add.slice(0, n));
-    const cg = groups(r).filter(x => x.ph.length > 1).map(x => x.ph.map(p => p.fid)); const o = (r.ord || []).map(k => (r.ph.find(p => p.k === k) || {}).fid).filter(Boolean); if(!cg.length && !o.length) return;
-    const q = jobs.find(x => x.id === id), was = metaOf(q || {}), old = was.c.filter(a => !cg.some(b => b.some(f => a.includes(f))));
-    await tries(() => api("pjStatus", {id, status:"pending", note:noteStr(noteOf(q), old.concat(cg), [...new Set(was.o.concat(o))])}), STOP.concat("network", "not_found"));
+    const g = groups(r).filter(x => x.ph.length > 1), cg = g.map(x => sortBy(x.ph, r.inn[x.g] || [], p => p.k).map(p => p.fid)), at = r.join ? [] : g.map(x => r.at[x.g] || 0);
+    const o = r.join ? [] : r.ord.map(k => (r.ph.find(p => p.k === k) || {}).fid).filter(Boolean); if(!cg.length && !o.length) return;
+    const q = jobs.find(x => x.id === id), was = metaOf(q || {}), w = {c:[], a:[], o:[...new Set(was.o.concat(o))]};
+    was.c.forEach((x, i) => { if(!cg.some(y => y.some(f => x.includes(f)))){ w.c.push(x); w.a.push(was.a[i]); } }); cg.forEach((x, i) => { w.c.push(x); w.a.push(at[i] || 0); });
+    await tries(() => api("pjStatus", {id, status:"pending", note:noteStr(noteOf(q), w)}), STOP.concat("network", "not_found"));
   }
   const getDel = () => { try{ return localStorage.getItem(K_DEL); }catch(_){ return null; } };
   const setDel = v => { try{ localStorage.setItem(K_DEL, v); }catch(_){} };
@@ -42,8 +61,8 @@ const PJ = (() => {
   const open = () => new Promise(ok => { try{ const q = indexedDB.open("irai-photo", 1); q.onupgradeneeded = () => q.result.createObjectStore("rec", {keyPath:"id"}); q.onsuccess = () => ok(q.result); q.onerror = q.onblocked = () => ok(null); }catch(_){ ok(null); } });
   const tx = (mode, fn) => new Promise((ok, ng) => { if(!db) return ok(null); const t = db.transaction("rec", mode), r = fn(t.objectStore("rec")); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ng(t.error || new Error("db")); });
   const keep = r => tx("readwrite", s => s.put(r)).catch(() => showErr("この端末に写真を置けませんでした（空き容量不足かもしれません）。画面を閉じずに「写真依頼」を押してください。"));
-  const drop = r => { recs = recs.filter(x => x !== r); r.ph.forEach(p => { const u = urls.get(p.k); if(u){ URL.revokeObjectURL(u); urls.delete(p.k); } }); return tx("readwrite", s => s.delete(r.id)).catch(() => {}); };
-  const ready0 = open().then(async d => { db = d; try{ const a = await tx("readonly", s => s.getAll()); recs = (a || []).concat(recs); }catch(_){} render(); run(); });
+  const drop = r => { keepOrd(r, true); recs = recs.filter(x => x !== r); r.ph.forEach(p => { const u = urls.get(p.k); if(u){ URL.revokeObjectURL(u); urls.delete(p.k); } }); return tx("readwrite", s => s.delete(r.id)).catch(() => {}); };
+  const ready0 = open().then(async d => { db = d; try{ const a = await tx("readonly", s => s.getAll()); const o = ls(K_ORD, "{}"); recs = (a || []).map(r => load(r, o[r.id])).filter(r => r.ph.length).concat(recs); }catch(_){} render(); run(); });
 
   /* ---- 状態 ---- */
   const byNew = (a, b) => (b.createdAt || "").localeCompare(a.createdAt || "");
@@ -65,50 +84,53 @@ const PJ = (() => {
   const errors = () => jobs.filter(j => j.status === "error").length;
 
   /* ---- 写真を選ぶ ---- */
-  async function shrink(file){
-    const u = URL.createObjectURL(file);
+  async function shrink(file, small){
+    let im, u = "";
+    try{ im = await createImageBitmap(file); }   /* 画面を止めずに読み込む */
+    catch(_){ u = URL.createObjectURL(file); im = await new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error("img")); i.src = u; }); }
     try{
-      const im = await new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error("img")); i.src = u; });
       const s = Math.min(1, SIDE / Math.max(im.width, im.height)), c = document.createElement("canvas");
       c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
-      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
-      const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", .87)); if(!b) throw new Error("img");
-      const k = 160 / Math.max(c.width, c.height), m = document.createElement("canvas"); m.width = Math.max(1, Math.round(c.width * k)); m.height = Math.max(1, Math.round(c.height * k));
-      m.getContext("2d").drawImage(c, 0, 0, m.width, m.height); c.width = c.height = 1; return {blob:b, th:m.toDataURL("image/jpeg", .7)};   /* th＝一覧用の小さい写真（大きい写真を並べるとスマホが重くなる） */
-    }finally{ URL.revokeObjectURL(u); }
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); if(im.close) im.close();
+      const k = 200 / Math.max(c.width, c.height), m = document.createElement("canvas"); m.width = Math.max(1, Math.round(c.width * k)); m.height = Math.max(1, Math.round(c.height * k));
+      m.getContext("2d").drawImage(c, 0, 0, m.width, m.height); small(m.toDataURL("image/jpeg", .7));   /* 一覧用の小さい写真を先に出す（大きい写真を並べるとスマホが重くなる） */
+      const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", .87)); c.width = c.height = 1; if(!b) throw new Error("img"); return b;
+    }finally{ if(u) URL.revokeObjectURL(u); }
   }
   function pick(code, g = 0){ target = {code, g}; const f = $("pjFile"); f.value = ""; f.click(); }
   async function add(files){
-    if(!target || !files.length) return; const code = target.code; let g = target.g;
+    if(!target || !files.length) return; ed = null; const code = target.code; let g = target.g;
     await ready0;
     const j = jobOf(code), join = j && j.status !== "done" ? j : null;
     let r = recOf(code); if(r && r.state === "send"){ toast("この商品は送信中です。終わってから足してください"); return; }
-    if(!r){ r = {id:uid(), code, state:"draft", join:join ? join.id : "", ph:[], createdAt:new Date().toISOString()}; recs.push(r); }
+    if(!r){ r = {id:uid(), code, state:"draft", join:join ? join.id : "", ph:[], nn:0, ord:[], at:{}, inn:{}, createdAt:new Date().toISOString()}; recs.push(r); }
     const room = MAX - (join ? ids(join).length : 0) - r.ph.length;
     if(files.length > room) toast("1商品" + MAX + "枚までです。" + (files.length - Math.max(0, room)) + "枚は入れていません");
-    let ng = 0; files = files.slice(0, Math.max(0, room)); comp += files.length; render();
+    files = files.slice(0, Math.max(0, room)); if(!files.length){ if(!r.ph.length) recs = recs.filter(x => x !== r); return render(); }
     const next = () => Math.max(0, ...r.ph.map(p => p.g || 0)) + 1; if(g === "new") g = next();
     if(g && files.length > CG) toast("4枚ずつ、別のコラージュに分けました");
-    for(const f of files){ try{ const x = await shrink(f); if(g && r.ph.filter(p => p.g === g).length >= CG) g = next(); r.ph.push({k:uid(), ...x, fid:"", g}); }catch(_){ ng++; } comp--; paint(); }
-    if(r.ph.length) await keep(r); else recs = recs.filter(x => x !== r);
+    /* 枠を先に全部出す（読み込みを待たずに番号も付けられる・依頼も押せる） */
+    const todo = files.map(f => { if(g && r.ph.filter(p => p.g === g).length >= CG) g = next(); const p = {k:uid(), n:++r.nn, fid:"", g}; r.ph.push(p); return [f, p]; });
+    let ng = 0; comp += todo.length; if(photoOpen()) render(); else openPhoto(code);
+    const tile = p => document.querySelector('.pjt[data-k="' + p.k + '"]');
+    await Promise.all([0, 1].map(async () => { while(todo.length){ const [f, p] = todo.shift();
+      if(r.ph.includes(p)) try{ p.blob = await shrink(f, th => { p.th = th; const c = tile(p); if(c){ c.classList.remove("wait"); const i = new Image(); i.alt = ""; i.src = th; c.prepend(i); } }); run(); }
+        catch(_){ ng++; r.ph = r.ph.filter(x => x !== p); r.ord = r.ord.filter(k => k !== p.k); paint(); }
+      comp--; upText(); } }));
+    if(r.ph.length){ if(recs.includes(r)){ await keep(r); keepOrd(r); } } else await drop(r);
     if(ng) showErr("読み込めない写真が" + ng + "枚ありました（「" + code + "」）。JPEGで選び直してください。");
-    render();
+    if(!comp) render(); run();
   }
 
-  /* ---- 順番（押した順に番号） ---- ord：{code, src:"r"端末の写真／"j"送った依頼, grp:組の中だけ並べるとき その組の写真, seq:押した順} */
-  let ord = null;
-  const at = (seq, ks) => seq.findIndex(k => ks.includes(k)) + 1;
-  const tap = ks => { const i = at(ord.seq, ks); if(i) ord.seq.splice(i - 1, 1); else ord.seq.push(ks[0]); render(); };
+  /* ---- 順番 ---- ed：送ったあとの依頼の順番を直している途中（「この順番を保存」で送る） */
+  let ed = null;
   const sortBy = (a, seq, key = x => x) => { const n = x => { const i = seq.indexOf(key(x)); return i < 0 ? 999 : i; }; return a.map((x, i) => [x, i]).sort((x, y) => n(x[0]) - n(y[0]) || x[1] - y[1]).map(x => x[0]); };
-  function decide(){
-    const o = ord; ord = null; if(!o) return;
-    if(o.src === "r"){ const r = recOf(o.code); if(!r || r.state === "send") return render();
-      if(o.grp){ const a = sortBy(r.ph.filter(p => o.grp.includes(p.k)), o.seq, p => p.k); r.ph = r.ph.map(p => o.grp.includes(p.k) ? a.shift() : p); } else r.ord = o.seq;
-      keep(r); render(); return; }
-    const j = jobOf(o.code); if(!j) return render();
-    send(j.id, async () => { await api("list"); const q = jobs.find(x => x.id === j.id); if(!q || !["pending","error"].includes(q.status)){ toast("作業が始まっているため、順番は変えられません"); return; }
-      const m = metaOf(q), c = o.grp ? m.c.map(g => g.some(f => o.grp.includes(f)) ? sortBy(g, o.seq) : g) : m.c;
-      await api("pjStatus", {id:q.id, status:q.status, reason:q.reason, note:noteStr(noteOf(q), c, o.grp ? m.o : o.seq)}); toast("順番を保存しました"); });
+  const flip = (a, k) => { const i = a.indexOf(k); if(i < 0) a.push(k); else a.splice(i, 1); };
+  const edOf = j => { if(ed && ed.id === j.id) return ed; const m = metaOf(j), at = {}; m.a.forEach((n, i) => { at[m.c[i][0]] = n; }); return {id:j.id, c:m.c, ord:[...m.o], at, inn:{}, dirty:false}; };
+  function saveOrder(j){
+    const e = ed; if(!e) return;
+    send(j.id, async () => { await api("list"); const q = jobs.find(x => x.id === j.id); if(!q || !["pending","error"].includes(q.status)){ ed = null; toast("作業が始まっているため、順番は変えられません"); return; }
+      await api("pjStatus", {id:q.id, status:q.status, reason:q.reason, note:noteStr(noteOf(q), {c:e.c.map(g => sortBy(g, e.inn[g[0]] || [])), a:e.c.map(g => e.at[g[0]] || 0), o:e.ord})}); ed = null; toast("順番を保存しました"); });
   }
 
   /* ---- 送る ---- */
@@ -121,80 +143,93 @@ const PJ = (() => {
   const STOP = ["passcode","passcode_not_set","no_api","unknown_action","too_many","no_photo","already_done"];
   async function tries(fn, stop){ for(let i = 0;; i++){ try{ return await fn(); }catch(e){ if(i >= 2 || stop.includes(e.code)) throw e; await new Promise(r => setTimeout(r, 1200 * (i + 1))); } } }
   const dataUrl = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(b); });
+  /* 送る写真を順に：依頼を押した商品が先、次に選んだだけの商品（先に送っておく）。同時に4枚まで */
+  const PAR = 4; let chain = Promise.resolve();
+  const bad = new Set(), next1 = () => { for(const st of ["send", "draft"]) for(const r of recs) if(r.state === st && !bad.has(r.id)){ const p = r.ph.find(p => p.blob && !p.fid && !p.busy); if(p) return [r, p]; } return null; };
+  const upText = () => { const e = document.getElementById("pjUp"); if(!e) return; const r = recOf(e.dataset.code); if(!r) return; const n = r.ph.filter(p => p.fid).length; e.textContent = r.ph.some(p => !p.blob && !p.fid) ? "読み込み中…（番号はもう付けられます）" : n < r.ph.length ? "先に送っています " + n + "/" + r.ph.length + "枚" : "✓ 送る準備ができました"; };
+  const fail = (r, e) => { bad.add(r.id); if(e.code === "already_done"){ r.join = ""; keepOrd(r); } if(r.state === "send"){ r.err = e.code === "too_many" ? "写真が" + MAX + "枚を超えています。" : errText(e); paint(); } };
+  const finish = r => { chain = chain.then(async () => { if(!recs.includes(r) || r.state !== "send" || bad.has(r.id) || !r.ph.length || !r.ph.every(p => p.fid)) return; try{ await save(r); await drop(r); paint(); }catch(e){ fail(r, e); } }); return chain; };
   async function run(){
-    if(sending || !pass || !ready) return; sending = true;
-    try{
-      for(const r of recs.filter(x => x.state === "send")){
-        try{
-          r.err = "";
-          const left = r.ph.map((p, i) => [p, i + 1]).filter(x => !x[0].fid); let bad = null;
-          await Promise.all([0,1,2].map(async () => { while(left.length && !bad){ const [p, n] = left.shift();
-            try{ p.fid = (await tries(async () => call({action:"pjPhoto", key:r.id, n, photoData:await dataUrl(p.blob)}), STOP.concat("network"))).fileId; await keep(r); paint(); }catch(e){ bad = e; } } }));
-          if(bad) throw bad;
-          await save(r);
-          await drop(r);
-        }catch(e){ if(e.code === "already_done"){ r.join = ""; keep(r); } r.err = e.code === "too_many" ? "写真が" + MAX + "枚を超えています。" : errText(e); render(); if(["network","passcode"].includes(e.code)) break; }
-      }
-    }finally{ sending = false; render(); }
+    if(sending){ again = true; return; } if(!pass || !ready) return; sending = true; bad.clear(); let stop = false;
+    try{ do{ again = false; recs.forEach(r => { if(r.state === "send") r.err = ""; });
+      await Promise.all(Array.from({length:PAR}, async () => { let x; while(!stop && (x = next1())){ const [r, p] = x; p.busy = true;
+        try{ const n = p.n - 1, key = r.id + (Math.floor(n / 99) || ""), fid = (await tries(async () => call({action:"pjPhoto", key, n:n % 99 + 1, photoData:await dataUrl(p.blob)}), STOP.concat("network"))).fileId;
+          if(recs.includes(r) && r.ph.includes(p)){ p.fid = fid; keepOrd(r); if(r.state === "send") paint(); else upText(); } else bin([fid]); }
+        catch(e){ if(["network", "passcode"].includes(e.code)) stop = true; fail(r, e); }
+        p.busy = false; if(r.state === "send") await finish(r); } }));
+      for(const r of recs.filter(r => r.state === "send")) await finish(r);
+    }while(again && !stop); if(!stop) await empty(); }finally{ sending = false; if(recs.some(r => r.state === "send")) paint(); }
   }
-  const drafts = () => recs.filter(r => r.state === "draft" && r.ph.length);
-  function submit(){
-    if(comp){ toast("写真を読み込み中です。少し待ってください"); return; }
-    if(ord && ord.src === "r") decide();
-    const a = drafts(); if(!a.length) return;
+  /* 先に送ったあとで外した写真の片付け */
+  const bin = fids => { fids = fids.filter(Boolean); if(!fids.length) return; const a = ls(K_BIN, "[]"); for(let i = 0; i < fids.length; i += ROW) a.push({id:"x" + uid(), f:fids.slice(i, i + ROW)}); try{ localStorage.setItem(K_BIN, JSON.stringify(a)); }catch(_){} };
+  async function empty(){ for(const b of ls(K_BIN, "[]")){ try{ await call({action:"pjSave", rec:{id:b.id, code:"片付け", photos:b.f}}); await call({action:"pjDelete", ids:[b.id]}); }catch(_){ return; } try{ localStorage.setItem(K_BIN, JSON.stringify(ls(K_BIN, "[]").filter(x => x.id !== b.id))); }catch(_){} } }
+  const drafts = code => recs.filter(r => r.state === "draft" && r.ph.length && (!code || r.code === code));
+  function submit(code){
+    const a = drafts(code); if(!a.length) return;
     if(!ready){ showErr("写真依頼は、データ側の準備がまだ終わっていないため送れません。選んだ写真はこの端末に残っています。"); toast("まだ送れません"); return; }
     if(getDel() === null){ bar = "ask"; render(); return; }
-    a.forEach(r => { r.state = "send"; r.delOk = getDel() === "1"; keep(r); });
-    showErr(""); toast(a.length + "商品の写真を依頼しました"); render(); run();
+    a.forEach(r => { r.state = "send"; r.delOk = getDel() === "1"; keepOrd(r); });
+    showErr(""); toast(a.length > 1 ? a.length + "商品の写真を依頼しました" : a[0].code + " の写真を依頼しました" + (comp ? "。読み込みが終わるまで画面は開いたままにしてください" : "")); if(code) closePhoto(); render(); run();
   }
 
   /* ---- 表示 ---- */
   const btn = (t, cls, fn) => { const b = el("button", "btn small " + cls, t); b.type = "button"; b.onclick = fn; return b; };
-  const tappable = (c, fn, no) => { c.classList.add("tap"); c.tabIndex = 0; c.setAttribute("role", "button"); c.setAttribute("aria-label", no ? no + "番目。押すと番号を外す" : "次の番号を付ける"); c.onclick = fn; c.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); fn(); } }; };
+  const tappable = (c, fn, no) => { c.classList.add("tap"); c.tabIndex = 0; c.setAttribute("role", "button"); c.setAttribute("aria-label", no ? no + "番。押すと番号を外す" : "次の番号を付ける"); c.onclick = fn; c.onkeydown = e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); fn(); } }; };
   const LB = {pending:"未処理", working:"作業中", error:"確認が必要"};
-  function thumbs(list){ const g = el("div", "pjg"); list.forEach(x => { const c = el("div", "pjt"), i = new Image(); i.alt = ""; i.loading = "lazy"; i.referrerPolicy = "no-referrer"; i.src = x.src; c.append(i);
-    if(x.del){ const b = el("button", null, "×"); b.type = "button"; b.setAttribute("aria-label", "この写真を外す"); b.onclick = x.del; c.append(b); } if(x.ok) c.append(el("span", "ok", "✓")); if(x.no) c.append(el("span", "no", x.no)); if(x.tap) tappable(c, x.tap, x.no); g.append(c); }); return g; }
-  function cbox(t, list, no, fn){ const c = el("div", "pjc"), h = el("b", null, t); if(no) h.prepend(el("span", "no", no)); c.append(h, thumbs(list)); if(fn) tappable(c, fn, no); return c; }
-  const POS = {2:"左 → 右", 3:"左 → 右上 → 右下", 4:"左上 → 右上 → 左下 → 右下"};
+  function thumbs(list){ const g = el("div", "pjg"); list.forEach(x => { const c = el("div", "pjt"); if(x.k) c.dataset.k = x.k; if(x.src){ const i = new Image(); i.alt = ""; i.loading = "lazy"; i.decoding = "async"; i.referrerPolicy = "no-referrer"; i.src = x.src; c.append(i); } else c.classList.add("wait");
+    if(x.del){ const b = el("button", null, "×"); b.type = "button"; b.setAttribute("aria-label", "この写真を外す"); b.onclick = e => { e.stopPropagation(); x.del(); }; c.append(b); } if(x.ok) c.append(el("span", "ok", "✓")); if(x.no) c.append(el("span", "no", x.no)); if(x.tap) tappable(c, x.tap, x.no); g.append(c); }); return g; }
+  const POS = {2:"1 左　2 右", 3:"1 左　2 右上　3 右下", 4:"1 左上　2 右上　3 左下　4 右下"};
   const drv = f => "https://drive.google.com/thumbnail?id=" + encodeURIComponent(f) + "&sz=w200";
   const send = (id, fn) => act(() => tries(fn, STOP.concat("network", "not_found"))).finally(() => render());
+  /* 写真の枠：V＝{one:[{k,src,ok,del}], col:[{id, list, more}], ord, at, inn, edit, save} */
+  function boxes(B, V){
+    const real = V.col.filter(c => c.list.length > 1), used = real.map(c => V.at[c.id] || 0).filter(Boolean), sl = slots(V.ord.length, used), hit = fn => V.edit ? () => { fn(); V.save(); render(); } : null;
+    const A = el("div", "pjc one"); A.append(el("b", null, "1枚ずつ入れる写真" + (V.one.length ? "（" + V.one.length + "枚）" : "")));
+    if(V.one.length) A.append(thumbs(V.one.map(x => { const i = V.ord.indexOf(x.k); return {...x, no:i < 0 ? 0 : sl[i], tap:hit(() => flip(V.ord, x.k))}; })));
+    if(V.add) A.append(V.add); if(V.one.length || V.add) B.append(A);
+    V.col.forEach((c, i) => { const n = c.list.length, C = el("div", "pjc"), inn = V.inn[c.id] = V.inn[c.id] || [];
+      C.append(el("b", null, "コラージュ" + (V.base + i + 1) + (n > 1 ? "（" + n + "枚 → 1枚）" : "（1枚だけなので、ふつうの写真になります）")));
+      if(n > 1){ const L = el("label", "pjat", "何枚目に入れる？"), S = document.createElement("select"), at = V.at[c.id] || 0; S.append(new Option("おまかせ", 0)); for(let k = 1; k <= OUT; k++){ const o = new Option(k + "枚目", k); o.disabled = k !== at && used.includes(k); S.append(o); }
+        S.value = at; S.disabled = !V.edit; if(at) S.classList.add("on"); S.onchange = () => { S.blur(); V.at[c.id] = +S.value; V.save(); render(); }; L.append(S); C.append(L); }
+      C.append(thumbs(c.list.map(x => ({...x, no:inn.indexOf(x.k) + 1, tap:n > 1 ? hit(() => flip(inn, x.k)) : null}))));
+      if(n > 1 && V.edit) C.append(el("span", "note", "中の並び（押した順）：" + POS[n])); if(c.more) C.append(c.more); B.append(C); });
+  }
+  /* 詳細の画面（写真待ち・写真依頼中）と、完了商品の写真の行 */
   function block(d, s){
-    const B = el("div", "pjb"), row = el("div", "row"), j = jobOf(d.code), r = recOf(d.code), live = j && j.status !== "done" ? j : null;
-    const total0 = (live ? ids(live).length : 0) + (r ? r.ph.length : 0);
-    if(live && !(r && r.state === "send")){
+    const B = el("div", "pjb"), row = el("div", "row"), j = jobOf(d.code), r = recOf(d.code), live = j && j.status !== "done" ? j : null, S = r && r.state === "send";
+    const total = (live ? ids(live).length : 0) + (r ? r.ph.length : 0), can = s !== "fin" && !S && !(live && live.status === "working"), room = can && total < MAX;
+    const addOne = () => { const b = btn(total ? "＋ 写真を足す" : "＋ 写真をまとめて選ぶ", "ghost pjadd", () => pick(d.code)); return b; };
+    if(s === "photo" && !total) B.append(el("p", "note", "写真は順番バラバラでまとめて選べます（1商品" + MAX + "枚まで）。底の角4枚など、1枚にまとめたい写真は「コラージュを追加」から1組ずつ選びます。依頼のときの1枚目の写真は区別用なので、eBayには入りません。"));
+    if(live && !S){
       const h = el("div", "pjs " + live.status); h.append(el("b", null, LB[live.status] || live.status), document.createTextNode("　写真" + ids(live).length + "枚")); B.append(h);
       if(live.status === "error") B.append(el("div", "pjerr", live.reason || "理由の記録がありません"));
-      const m0 = metaOf(live), cs = m0.c, inC = new Set(cs.flat()), one = ids(live).filter(f => !inC.has(f)), M = ord && ord.code === d.code && ord.src === "j" ? ord : null, W = M && !M.grp, seq = W ? M.seq : m0.o;
-      if(one.length) B.append(thumbs(one.map(f => ({src:drv(f), no:at(seq, [f]), tap:W ? () => tap([f]) : null}))));
-      cs.forEach((g, i) => { const I = M && M.grp && M.grp[0] === g[0], c = cbox("コラージュ" + (i + 1) + "（" + g.length + "枚 → 1枚）", g.map(f => ({src:drv(f), no:I ? at(M.seq, [f]) : 0, tap:I ? () => tap([f]) : null})), at(seq, g), W ? () => tap(g) : null);
-        if(!M && !r && live.status !== "working") c.append(btn("組の中の順番を変える", "ghost", () => { ord = {code:d.code, src:"j", grp:g, seq:[]}; render(); })); B.append(c); });
+      const e = edOf(live), inC = new Set(e.c.flat()), edit = !r && live.status !== "working", it = f => ({k:f, src:drv(f)});
+      boxes(B, {one:ids(live).filter(f => !inC.has(f)).map(it), col:e.c.map(g => ({id:g[0], list:g.map(it)})), ord:e.ord, at:e.at, inn:e.inn, base:0, edit, save:() => { e.dirty = true; ed = e; }, add:room && !r ? addOne() : null});
+      if(e.dirty && edit){ const q = el("div", "row"); q.append(btn("この順番を保存", "", () => saveOrder(live)), btn("やめる", "ghost", () => { ed = null; render(); })); B.append(q); }
     }
     if(r){
-      const sent = r.ph.filter(p => p.fid).length, S = r.state === "send";
-      B.append(el("div", "pjs " + (S ? "working" : ""), S ? (r.err ? "送れていません（" + sent + "/" + r.ph.length + "枚）" : "送信中 " + sent + "/" + r.ph.length + "枚") : (live ? "足す写真 " : "選んだ写真 ") + r.ph.length + "枚" + (comp && target && target.code === d.code ? "（読み込み中…）" : "")));
+      const sent = r.ph.filter(p => p.fid).length;
+      B.append(el("div", "pjs " + (S ? "working" : ""), S ? (r.err ? "送れていません（" + sent + "/" + r.ph.length + "枚）" : "送信中 " + sent + "/" + r.ph.length + "枚") : (live ? "足す写真 " : "選んだ写真 ") + r.ph.length + "枚"));
+      if(!S){ const u = el("div", "meta"); u.id = "pjUp"; u.dataset.code = d.code; B.append(u); setTimeout(upText, 0); }
       if(r.err) B.append(el("div", "pjerr", r.err));
-      const M = ord && ord.code === d.code && ord.src === "r" && !S ? ord : null, W = M && !M.grp, seq = W ? M.seq : (r.ord || []), G = groups(r);
-      const show = (p, one) => { if(!p.th && !urls.has(p.k)) urls.set(p.k, URL.createObjectURL(p.blob)); return {src:p.th || urls.get(p.k), ok:S && p.fid, no:one === true ? at(seq, [p.k]) : M && M.grp && M.grp.includes(p.k) ? at(M.seq, [p.k]) : 0, tap:M && (one === true ? W : M.grp && M.grp.includes(p.k)) ? () => tap([p.k]) : null, del:S || M ? null : async () => { r.ph = r.ph.filter(x => x !== p);
-        const nx = p.g && r.ph.find(x => x.g === p.g); r.ord = (r.ord || []).map(k => k === p.k ? (nx ? nx.k : "") : k).filter(Boolean); if(urls.has(p.k)){ URL.revokeObjectURL(urls.get(p.k)); urls.delete(p.k); } if(r.ph.length) await keep(r); else await drop(r); render(); }}; };
-      const one = r.ph.filter(p => !p.g), base = live ? colOf(live).length : 0; if(one.length) B.append(thumbs(one.map(p => show(p, true))));
-      G.forEach((x, i) => { const n = x.ph.length, ks = x.ph.map(p => p.k), c = cbox("コラージュ" + (base + i + 1) + (n > 1 ? "（" + n + "枚 → 1枚）" : "（1枚だけなので、ふつうの写真になります）"), x.ph.map(p => show(p)), at(seq, ks), W ? () => tap(ks) : null);
-        if(!S && !M && n > 1) c.append(btn("組の中の順番を変える", "ghost", () => { ord = {code:d.code, src:"r", grp:ks, seq:[]}; render(); }));
-        if(!S && !M && n < CG && total0 < MAX) c.append(btn("このコラージュに足す（あと" + (CG - n) + "枚まで）", "ghost", () => pick(d.code, x.g))); B.append(c); });
+      const it = p => { if(!p.th && p.blob && !urls.has(p.k)) urls.set(p.k, URL.createObjectURL(p.blob)); return {k:p.k, src:p.th || urls.get(p.k), ok:S && p.fid, del:S ? null : () => {
+        r.ph = r.ph.filter(x => x !== p); r.ord = r.ord.filter(k => k !== p.k); if(p.g){ r.inn[p.g] = (r.inn[p.g] || []).filter(k => k !== p.k); if(!r.ph.some(x => x.g === p.g)) delete r.at[p.g]; }
+        if(urls.has(p.k)){ URL.revokeObjectURL(urls.get(p.k)); urls.delete(p.k); } if(p.fid) bin([p.fid]); if(r.ph.length) keepOrd(r); else drop(r); render(); run(); }}; };
+      boxes(B, {one:r.ph.filter(p => !p.g).map(it), col:groups(r).map(x => ({id:x.g, list:x.ph.map(it), more:!S && x.ph.length < CG && total < MAX ? btn("このコラージュに足す（あと" + (CG - x.ph.length) + "枚まで）", "ghost", () => pick(d.code, x.g)) : null})),
+        ord:r.ord, at:r.at, inn:r.inn, base:live ? colOf(live).length : 0, edit:!S && !live, save:() => keepOrd(r), add:room ? addOne() : null});
+      if(live && !S) B.append(el("p", "note", "足した写真の順番は、送ったあとに決められます。"));
       if(r.err) row.append(btn("送り直す", "", () => run()));
-      if(!S) row.append(btn("選んだ写真を全部外す", "ghost", async () => { await drop(r); render(); }));
+      if(!S) row.append(btn("選んだ写真を全部外す", "ghost", () => confirmDelete(row, () => { bin(r.ph.map(p => p.fid)); drop(r); render(); run(); })));
     }
-    const total = total0, can = s !== "fin" && !(r && r.state === "send") && !(live && live.status === "working");
-    if(can && total){ const out = total - (live ? colOf(live) : []).concat(r ? groups(r).map(x => x.ph) : []).reduce((n, g) => n + g.length - 1, 0);
-      B.append(el("div", out > OUT ? "pjerr" : "meta", "eBayに入る枚数：" + out + "／" + OUT + "枚" + (out > OUT ? "　あと" + (out - OUT) + "枚分、コラージュにまとめるか外してください" : ""))); }
-    if(ord && ord.code === d.code && (ord.src === "j" ? live && live.status !== "working" && !r : r && r.state !== "send")){
-      B.append(el("div", "pjord", ord.grp ? "この組の中で、入れたい順に押してください（" + POS[ord.grp.length] + "）。もう一度押すと番号が外れます。" : "eBayに入れたい順に押してください（1番がメイン写真）。コラージュは1組で1つの番号です。もう一度押すと外れます。番号を付けない写真は、その後ろにClaudeが並べます。"));
-      row.replaceChildren(btn("この順番にする", "", decide), btn("番号を全部外す", "ghost", () => { ord.seq = []; render(); }), btn("やめる", "ghost", () => { ord = null; render(); })); B.append(row); return B;
-    }
-    if(can && total > 1 && !(live && r)) row.append(btn((r ? r.ord || [] : metaOf(live).o).length ? "順番を直す" : "順番を決める", "ghost", () => { ord = {code:d.code, src:r ? "r" : "j", grp:null, seq:[...(r ? r.ord || [] : metaOf(live).o)]}; render(); }));
-    if(can && total < MAX) row.prepend(btn(total ? "写真を足す" : "写真をまとめて入れる", total ? "ghost" : "", () => pick(d.code)), btn("コラージュの写真を入れる", "ghost", () => pick(d.code, "new")));
+    if(can && !total) B.append(addOne());
+    if(room) B.append(btn("＋ コラージュを追加（2〜4枚を1枚に）", "ghost pjadd", () => pick(d.code, "new")));
+    if(can && total){ const V = r && !live ? {n:r.ord.length + groups(r).filter(x => x.ph.length > 1 && r.at[x.g]).length} : null, out = total - (live ? colOf(live) : []).concat(r ? groups(r).map(x => x.ph) : []).reduce((n, g) => n + g.length - 1, 0);
+      B.append(el("div", out > OUT ? "pjerr" : "meta", "eBayに入る枚数：" + out + "／" + OUT + "枚" + (out > OUT ? "　あと" + (out - OUT) + "枚分、コラージュにまとめるか外してください" : "")));
+      if(!(live && r)) B.append(el("p", "note", "入れたい順に写真を押すと番号が付きます（1番がメイン写真。もう一度押すと外れます）。番号のない写真は、空いている所にClaudeが並べます。"));
+      if(V && V.n) row.append(btn("番号を全部消す", "ghost", () => { r.ord = []; r.at = {}; r.inn = {}; keepOrd(r); render(); })); }
     if(live && live.status === "error" && !r) row.append(btn("このまま進める", "ghost", () => send(live.id, () => api("pjStatus", {id:live.id, status:"pending", note:"このまま進めてOK：" + live.reason + tagOf(live)}))));
     if(live && live.status !== "working" && !r) row.append(btn("写真依頼を取り消す", "danger", () => confirmDelete(row, () => send(live.id, () => api("pjDelete", {ids:both(live)})))));
-    if(s === "photo" && !r && !d.free) row.append(btn("写真は入れ済み（完了にする）", "ghost", () => mark([d], true)));
+    if(s === "photo" && !r && !d.free) row.append(btn("写真は入れ済み（完了にする）", "ghost", () => { closePhoto(); mark([d], true); }));
     if(s === "fin"){
       if(j){ B.append(el("div", "meta", "写真：" + (j.result || "入れました") + (j.doneAt ? "（" + new Date(j.doneAt).toLocaleDateString("ja-JP") + "）" : "")));
         if(ids(j).length) row.append(btn("ドライブの写真を削除（" + ids(j).length + "枚）", "danger", () => confirmDelete(row, () => send(j.id, () => api("pjClean", {ids:both(j)})))));
@@ -204,6 +239,15 @@ const PJ = (() => {
     }
     if(row.children.length) B.append(row); return B;
   }
+  /* 写真待ちの一覧の1行に出す言葉 */
+  function line(d){
+    const j = jobOf(d.code), r = recOf(d.code), n = r ? r.ph.length : 0;
+    if(r && r.state === "send") return r.err ? ["err", "送れていません：" + r.err] : ["go", "送信中 " + r.ph.filter(p => p.fid).length + "/" + n + "枚"];
+    if(j && j.status === "error") return ["err", "確認が必要：" + (j.reason || "")];
+    if(j && j.status !== "done") return ["go", LB[j.status] + "　写真" + ids(j).length + "枚" + (n ? "（まだ送っていない写真" + n + "枚）" : "")];
+    return n ? ["go", "選んだ写真" + n + "枚（まだ依頼していません）"] : ["", "写真を入れる"];
+  }
+  const isErr = d => line(d)[0] === "err";
   /* 「完了にする」：結果の文末に印を足す（外すときは消す）。押した瞬間に反映し、送信は裏で */
   async function mark(ds, on){
     const want = d => String(d.result || "").split(FIN).join("") + (on ? FIN : ""), g = new Map(), bak = new Map();
@@ -213,23 +257,25 @@ const PJ = (() => {
     catch(e){ requests.forEach(r => { if(bak.has(r.data.code)) r.data.result = bak.get(r.data.code); }); render(); showErr("一部を移せませんでした。" + errText(e)); }
     refresh();
   }
-  function draw(fl){
-    const F = $("pjTop"), show = !wipMode && (fl === "photo" || fl === "req"); F.hidden = !show; $("pjFree").hidden = fl !== "photo";
-    $("pjNote").textContent = fl === "req" ? "PCのChromeのClaudeパネルで「写真依頼の未処理分やって」と送ると、加工して下書きに入れます。" : "下書きができた商品です。写真を順番バラバラで1商品" + MAX + "枚まで入れて、下の「写真依頼」を押してください。1枚にまとめたい写真（底の角4枚など）は「コラージュの写真を入れる」から、1組ずつ（2〜4枚）選びます。下書きに入るのはここで入れた写真だけです（依頼のときの1枚目は区別用なので入りません）。";
+  function draw(fl, code){
+    $("pjTop").hidden = !!code || !(photoMode && fl === "photo");
+    $("pjNote").textContent = "下書きができて、写真を待っている商品です。商品を押すと、写真と順番を入れる画面が開きます。";
+    $("pjCopyNote").hidden = !!code || !(photoMode && fl === "req");
     const v = getDel(), D = $("pjDel"); D.replaceChildren(); if(v !== null){ D.append(document.createTextNode("完了した商品のドライブの写真：" + (v === "1" ? "自動で削除" : "残す") + " "), btn("変える", "ghost", () => { setDel(v === "1" ? "0" : "1"); render(); })); }
-    const a = drafts(), B = $("pjBar"); B.hidden = wipMode || !a.length; B.replaceChildren(); if(!a.length){ bar = ""; return; }
-    if(bar === "ask"){ const c = x => () => { setDel(x); bar = ""; submit(); };
+    const a = drafts(code), B = $("pjBar"); B.hidden = !photoMode || !a.length; B.replaceChildren(); if(!a.length){ bar = ""; return; }
+    if(bar === "ask"){ const c = x => () => { setDel(x); bar = ""; submit(code); };
       B.append(el("b", "pjq", "完了した商品の写真は、ドライブから自動で削除してよいですか？（eBayに入れた写真は消えません。ゴミ箱に30日残ります）"), btn("削除してよい", "", c("1")), btn("残しておく", "ghost", c("0")));
-    }else{ const n = a.reduce((s, r) => s + r.ph.length, 0), b = el("button", "btn", comp ? "写真を読み込み中…（残り" + comp + "枚）" : "写真依頼（" + a.length + "商品・" + n + "枚）"); b.type = "button"; b.disabled = !!comp; b.onclick = submit; B.append(b); }
+    }else{ const n = a.reduce((s, r) => s + r.ph.length, 0), b = el("button", "btn", code ? "この商品を写真依頼する（" + n + "枚）" : "まとめて写真依頼（" + a.length + "商品・" + n + "枚）"); b.type = "button"; b.onclick = () => submit(code); B.append(b); }
   }
   $("pjFile").addEventListener("change", e => add([...e.target.files]));
   $("pjFree").addEventListener("submit", e => { e.preventDefault(); const c = $("pjCode").value.normalize("NFKC").trim(); if(!c){ toast("管理番号を入れてください"); return; }
-    const hit = requests.filter(r => r.data.code === c || r.data.code.endsWith("-" + c)); $("pjCode").value = ""; $("pjCode").blur(); pick(hit.length === 1 ? hit[0].data.code : c); });
-  window.rekilCanReload = () => !comp && !sending && !ord;
+    const hit = requests.filter(r => r.data.code === c || r.data.code.endsWith("-" + c)); $("pjCode").value = ""; $("pjCode").blur(); openPhoto(hit.length === 1 ? hit[0].data.code : c); });
+  window.rekilCanReload = () => !comp && !sending && !photoOpen();   /* 詳細を開いている間は読み直さない */
+  setInterval(() => { if(document.visibilityState === "visible" && !sending && recs.some(r => r.state === "send" || r.ph.some(p => p.blob && !p.fid))) run(); }, 30000);   /* 送れなかった分は自動でやり直す */
   addEventListener("online", run); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") run(); });
   return {
     take(j){ ready = Array.isArray(j.photoJobs); raw = j.photoJobs || []; jobs = merge(raw); if(ready) setTimeout(run, 0); },
-    stage, extra, errors, block, draw, mark, isReady:() => ready,
+    stage, extra, errors, paint, block, line, isErr, draw, leave(){ ed = null; }, mark, isReady:() => ready,
     /* Claude用（PCのChromeのこの画面で使う）：未処理の一覧／状態の変更。例 await PJ.set("id","done",{result:"12枚入れました"}) */
     todo:() => jobs.filter(j => j.status === "pending" || j.status === "working").sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")).map(j => ({id:j.id, code:j.code, status:j.status, note:noteOf(j), result:j.result, photos:ids(j), collage:colOf(j), order:orderOf(j)})),
     async set(id, status, o = {}){ const q = jobs.find(x => x.id === id);

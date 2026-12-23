@@ -149,6 +149,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .pjg{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px}.pjt{position:relative;aspect-ratio:1;border-radius:6px;overflow:hidden;background:var(--bg)}.pjt img{width:100%;height:100%;object-fit:cover;display:block}
 .pjt button{position:absolute;top:0;right:0;width:28px;height:28px;border:0;border-radius:0 0 0 8px;background:rgba(0,0,0,.65);color:#fff;font-size:17px;line-height:1;cursor:pointer}.pjt .ok{position:absolute;right:3px;bottom:3px;background:var(--ok);color:#0d1014;border-radius:50%;width:18px;height:18px;font-size:12px;font-weight:700;display:grid;place-items:center}
 #pjTop{display:grid;gap:8px;margin-bottom:12px}#pjTop p{margin:0}#pjFree{display:flex;gap:6px}#pjFree input{flex:1}#pjFree .btn{white-space:nowrap}
+.tab .n.bad,.filters button.bad i{color:var(--danger);font-weight:700}
+.mini{display:flex;gap:10px;align-items:center;padding:8px 10px}.mini .go{flex:1;min-width:0;display:flex;gap:10px;align-items:center;font:inherit;text-align:left;background:none;border:0;padding:0;color:var(--fg);cursor:pointer}.mini .rphoto{width:58px;height:58px;flex:none}.mini .tx{flex:1;min-width:0;display:grid;gap:1px}.mini .name{font-size:14px}.mini .st{font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}.mini .st.go{color:var(--accent)}.mini .st.err{color:var(--danger)}.mini .ar{color:var(--accent);font-size:26px;line-height:1}
+#pjBack{margin-bottom:10px}#pjDetail .pjg{grid-template-columns:repeat(auto-fill,minmax(74px,1fr))}#pjDetail .pjc .pjg{grid-template-columns:repeat(4,1fr)}.pjc.one{border-style:solid;border-color:var(--line)}.pjb .pjadd{border-style:dashed;padding:13px 10px;font-size:14px;font-weight:700;justify-self:stretch;width:100%}.pjb .note{margin:0;font-size:12.5px}
+.pjat{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:8px}.pjat select{width:auto;min-height:42px}.pjat select.on{background:var(--accent);color:#0d1014;font-weight:700}
+@media (max-width:480px){.tabs .tab{padding:10px 2px;font-size:12px;letter-spacing:-.04em}.tabs .tab .n{font-size:11px;margin-left:1px}#n-models{display:none}}
+.pjt.wait{background:linear-gradient(110deg,var(--bg) 30%,#2b333d 50%,var(--bg) 70%) 0/200% 100%;animation:pjw 1.1s linear infinite}@keyframes pjw{to{background-position:-200% 0}}@media (prefers-reduced-motion:reduce){.pjt.wait{animation:none}}
 #pjBar{z-index:5}#pjBar>.btn:not(.small){width:100%}.pjq{font-size:14px;width:100%}
 .qsearch{position:relative;margin:0 0 8px}.qsearch input{width:100%;box-sizing:border-box;padding:10px 36px 10px 12px;font-size:16px;border-radius:10px}.qsearch button{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font-size:20px;padding:4px 8px;cursor:pointer}.qinfo{font-size:12.5px;color:var(--muted);margin:2px 2px 6px}
 </style>
@@ -165,6 +171,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   <div class="tabs" role="tablist">
     <button class="tab" role="tab" id="t-form" aria-selected="true">依頼を入力</button>
     <button class="tab" role="tab" id="t-wip" aria-selected="false">途中保存<span class="n" id="n-wip"></span></button>
+    <button class="tab" role="tab" id="t-photo" aria-selected="false">写真待ち<span class="n" id="n-photo"></span></button>
     <button class="tab" role="tab" id="t-list" aria-selected="false">依頼一覧<span class="n" id="n-pending"></span></button>
     <button class="tab" role="tab" id="t-models" aria-selected="false">登録モデル<span class="n" id="n-models"></span></button>
   </div>
@@ -259,6 +266,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     </form>
   </div>
 
+  <!-- 写真待ちの詳細（2026-12-23 代表「商品毎にタップすると詳細に入り、写真や順番を選びたい」） -->
+  <div id="v-detail" hidden>
+    <button type="button" class="btn small ghost" id="pjBack">← 写真待ちに戻る</button>
+    <div id="pjDetail"></div>
+  </div>
+
   <!-- 一覧 -->
   <div id="v-list" hidden>
     <div class="qsearch"><input type="text" inputmode="search" id="qList" placeholder="🔍 商品名・管理番号・型番で検索" autocomplete="off" enterkeyhint="search"><button type="button" id="qClear" hidden aria-label="検索を消す">×</button></div>
@@ -280,12 +293,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <form id="pjFree" autocomplete="off"><input id="pjCode" placeholder="一覧にない管理番号" aria-label="一覧にない管理番号" enterkeyhint="done"><button class="btn small ghost" type="submit">写真を入れる</button></form>
       <p class="note" id="pjDel"></p>
     </div>
-    <input type="file" id="pjFile" accept="image/*" multiple hidden>
+    <p class="note" id="pjCopyNote" hidden>PCのChromeのClaudeパネルで「写真依頼の未処理分やって」と送ると、加工して下書きに入れます。入ったら「依頼一覧」の「完了商品」に移ります。</p>
     <div class="alerts" id="reqAlerts" hidden></div>
     <p class="note" id="wipNote" hidden>途中で保存した依頼です（未入力があってもOK）。Claudeはまだ下書きを作りません。「入力画面で直す」で続きを入れて「依頼を保存」を押すと、依頼一覧の「未作成」に移ります。</p>
     <div class="list" id="reqList"><p class="empty">依頼はまだありません。「依頼を入力」から1件目を保存してください。</p></div>
-    <div class="bar" id="pjBar" hidden></div>
   </div>
+  <input type="file" id="pjFile" accept="image/*" multiple hidden>
 
   <!-- モデル -->
   <div id="v-models" hidden>
@@ -296,6 +309,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     </div>
     <div class="list" id="modelList"><p class="empty">登録モデルはまだありません。依頼一覧の「モデルに登録」から追加できます。</p></div>
   </div>
+  <div class="bar" id="pjBar" hidden></div>
 </div>
 
 <datalist id="dl-brand"><option>LOUIS VUITTON</option><option>Christian Dior</option><option>BOTTEGA VENETA</option><option>FENDI</option><option>GUCCI</option><option>CHANEL</option><option>Chloé</option><option>GOYARD</option><option>BALENCIAGA</option><option>COACH</option><option>CELINE</option><option>PRADA</option><option>HERMES</option><option>LOEWE</option><option>MARC JACOBS</option></datalist>
@@ -322,7 +336,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-23-junban";
+const APP_VERSION = "2026-12-23-shosai";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -406,11 +420,21 @@ const errText=e=>({network:"通信できませんでした。電波を確認し�
 
 /* ---------- タブ ---------- */
 /* 途中保存は依頼一覧に入れず、専用の「途中保存」タブに出す（2026-12-17 代表）。表示は依頼一覧と同じ部品を使い、wipMode で切り替える */
-const views={"t-form":"v-form","t-list":"v-list","t-wip":"v-list","t-models":"v-models"};
-let wipMode=false;
-function showTab(id){const v=views[id];for(const t in views)$(t).setAttribute("aria-selected",t===id);
+/* 写真待ち（下書き済みで写真がまだ・依頼中）も専用タブ。写真が入ったら依頼一覧の「完了商品」へ（2026-12-23 代表） */
+const views={"t-form":"v-form","t-list":"v-list","t-wip":"v-list","t-photo":"v-list","t-models":"v-models"};
+let wipMode=false,photoMode=false,pfilter="photo",openCode="",backY=0;
+const photoOpen=()=>!!openCode;
+function showTab(id,keepY){const v=views[id];for(const t in views)$(t).setAttribute("aria-selected",t===id);
+  if(openCode){openCode="";PJ.leave();}$("v-detail").hidden=true;
   new Set(Object.values(views)).forEach(x=>{$(x).hidden=x!==v;});
-  const w=id==="t-wip";if(w!==wipMode){wipMode=w;selected.clear();render();}window.scrollTo({top:0});}
+  const w=id==="t-wip",ph=id==="t-photo";if(w!==wipMode||ph!==photoMode)selected.clear();wipMode=w;photoMode=ph;render();window.scrollTo({top:keepY||0});}
+/* 詳細を開く・閉じる。スマホの「戻る」でも一覧に戻る */
+function openPhoto(code){
+  if(!photoMode)showTab("t-photo");if(!openCode){backY=window.scrollY;try{history.pushState({pj:1},"");}catch(e){}}
+  openCode=code;PJ.leave();pfilter="photo";$("v-list").hidden=true;$("v-detail").hidden=false;render();window.scrollTo({top:0});}
+function closePhoto(){if(!openCode)return;if(history.state&&history.state.pj)history.back();showTab("t-photo",backY);}
+addEventListener("popstate",()=>{if(openCode)showTab("t-photo",backY);});
+$("pjBack").onclick=closePhoto;
 for(const t in views)$(t).addEventListener("click",()=>showTab(t));
 
 /* ---------- インチ表示 ---------- */
@@ -549,7 +573,7 @@ $("f").addEventListener("change",e=>{const w=e.target.closest&&e.target.closest(
 $("f").addEventListener("input",()=>{try{localStorage.setItem("irai-draft",JSON.stringify(readForm()));}catch(e){}});
 
 function drawAlerts(){const A=$("reqAlerts");A.replaceChildren();
-  if(wipMode){A.hidden=true;return;}
+  if(wipMode||photoMode){A.hidden=true;return;}
   const act=requests.filter(r=>r.data.status!=="done"&&!isWip(r.data));
   const missOf=d=>missFields(d);
   const miss=act.filter(r=>missOf(r.data).length), nop=act.filter(r=>!r.data.photo);
@@ -636,31 +660,45 @@ const qNorm=v=>String(v||"").normalize("NFKC").toLowerCase().replace(/[\s\-ー�
 function qHit(d,q){return qNorm([d.code,d.brand,d.model,d.mpn,d.shape,d.title,d.label,d.serial,d.color,d.pattern,d.extMat].join(" ")).includes(q);}
 let listKey="",listN=30,listIO=null,drawnModels=null;
 function render(){
+  if(openCode&&document.activeElement&&document.activeElement.matches("#pjDetail select")){PJ.paint();return;}   /* 「何枚目」を選んでいる最中は作り直さない */
   const pend=requests.filter(r=>r.data.status!=="done"&&!isWip(r.data)).length,nw=requests.filter(r=>isWip(r.data)).length;
   $("n-wip").textContent=nw?nw:"";$("filters").hidden=wipMode;$("wipNote").hidden=!wipMode;
   const label={wip:"途中",pending:"未作成",revise:"修正待ち",photo:"写真待ち",req:"写真依頼中",fin:"完了商品"};
-  {const n=pend+PJ.errors();$("n-pending").textContent=n?n:"";}$("n-models").textContent=models.length?models.length:"";
+  $("n-pending").textContent=pend?pend:"";$("n-models").textContent=models.length?models.length:"";
   drawAlerts();
-  const L=$("reqList");L.replaceChildren();
   const st=r=>isWip(r.data)?"wip":r.data.status==="revise"?"revise":r.data.status==="done"?PJ.stage(r.data):"pending";
   const everyone=requests.concat(PJ.extra());
-  const fl=wipMode?"wip":filter;
+  const isPh=r=>["photo","req"].includes(st(r)),nph=everyone.filter(isPh).length;$("n-photo").textContent=nph?nph:"";$("n-photo").classList.toggle("bad",everyone.some(r=>isPh(r)&&PJ.isErr(r.data)));
+  const fl=wipMode?"wip":photoMode?pfilter:filter;
+  if(openCode){   /* 詳細を開いている間は一覧を作らない（軽くするため） */
+    const r=everyone.find(x=>x.data.code===openCode)||{id:"free",data:{code:openCode,status:"done",free:true}},D=$("pjDetail");
+    if(r.data.status!=="done"){showTab("t-photo",backY);return;}   /* 修正待ちに戻った */
+    D.replaceChildren(card(r,true));PJ.draw(fl,openCode);return drawModels();}
+  const L=$("reqList");L.replaceChildren();
   const q=qNorm($("qList").value);
-  $("filters").querySelectorAll("button").forEach(b=>{const k=b.dataset.f,n=k==="all"?0:everyone.filter(r=>st(r)===k).length;b.replaceChildren(document.createTextNode(k==="all"?"すべて":label[k]));if(n)b.append(el("i",null,n));});
-  const rows=everyone.filter(r=>fl==="wip"?st(r)==="wip":st(r)!=="wip"&&(q||fl==="all"||st(r)===fl)).filter(r=>!q||qHit(r.data,q))
-    .sort((a,b)=>(b.data.createdAt||"").localeCompare(a.data.createdAt||""));
-  if(q)L.append(el("p","qinfo","「"+$("qList").value.trim()+"」の検索結果："+rows.length+"件"+(wipMode?"（途中保存の中）":"（すべての状態から）")));
-  if(!rows.length)L.append(el("p","empty",q?"見つかりませんでした。":fl==="wip"?"途中保存の依頼はありません。":fl==="all"?"依頼はまだありません。":(label[fl]+"の依頼はありません。")));
+  $("filters").querySelectorAll("button").forEach(b=>{const k=b.dataset.f,n=k==="all"?0:everyone.filter(r=>st(r)===k).length;b.classList.toggle("bad",k==="req"&&PJ.errors()>0);b.hidden=photoMode!==(k==="photo"||k==="req");b.setAttribute("aria-pressed",k===fl);b.replaceChildren(document.createTextNode(k==="all"?"すべて":label[k]));if(n)b.append(el("i",null,n));});
+  const rows=everyone.filter(r=>fl==="wip"?st(r)==="wip":photoMode?(q?isPh(r):st(r)===fl):st(r)!=="wip"&&(q||(fl==="all"?!isPh(r):st(r)===fl))).filter(r=>!q||qHit(r.data,q))
+    .sort((a,b)=>(photoMode?PJ.isErr(b.data)-PJ.isErr(a.data):0)||(b.data.createdAt||"").localeCompare(a.data.createdAt||""));
+  if(q)L.append(el("p","qinfo","「"+$("qList").value.trim()+"」の検索結果："+rows.length+"件"+(wipMode?"（途中保存の中）":photoMode?"（写真待ち・写真依頼中から）":"（すべての状態から）")));
+  if(!rows.length)L.append(el("p","empty",q?"見つかりませんでした。":fl==="wip"?"途中保存の依頼はありません。":fl==="all"?"依頼はまだありません。":(label[fl]+"の商品はありません。")));
   visibleIds=rows.filter(r=>!r.data.free).map(r=>r.id);
   [...selected].forEach(id=>{if(!visibleIds.includes(id))selected.delete(id);});
   updateBulk();updFin();PJ.draw(fl);if(["photo","req","fin"].includes(fl))$("reqAlerts").hidden=true;
-  const drawRow=r=>{
+  const drawRow=r=>L.append(isPh(r)?mini(r):card(r));
+  /* 写真待ちの1行：押すと詳細へ */
+  function mini(r){
+    const d=r.data,it=el("div","item mini"),b=el("button","go"),tx=el("span","tx"),[c,t]=PJ.line(d);b.type="button";
+    if(photoMode&&!d.free){const cl=el("label","chk"),cb=document.createElement("input");cb.type="checkbox";cb.id="sel-"+r.id;cb.checked=selected.has(r.id);cb.setAttribute("aria-label",d.code+"を選択");cb.onchange=()=>{cb.checked?selected.add(r.id):selected.delete(r.id);updateBulk();updFin();};cl.append(cb);it.append(cl);}
+    if(d.photo){const im=new Image();im.className="rphoto";im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";im.decoding="async";im.src=small(d.photo);im.onerror=()=>im.remove();b.append(im);}
+    tx.append(el("span","code",d.code),el("span","name",d.free?"依頼一覧にない番号":[d.brand,d.model,d.shape].filter(Boolean).join(" ")||"（ブランド未入力）"),el("span","st "+c,t));
+    b.append(tx,el("span","ar","›"));b.onclick=()=>openPhoto(d.code);it.append(b);return it;}
+  function card(r,full){
     const d=r.data,it=el("div","item"),top=el("div","top");
     const cl=el("label","chk"),cb=document.createElement("input");cb.type="checkbox";cb.id="sel-"+r.id;cb.checked=selected.has(r.id);
     cb.setAttribute("aria-label",d.code+"を選択");cb.onchange=()=>{cb.checked?selected.add(r.id):selected.delete(r.id);updateBulk();updFin();};cl.append(cb);
-    top.append(cl,el("span","chip "+st(r),label[st(r)]),el("span","code",d.code));
+    if(full)cl.hidden=true;top.append(cl,el("span","chip "+st(r),label[st(r)]),el("span","code",d.code));
     const head=el("div","rhead"),txt=el("div","rtext");
-    if(d.free){cl.hidden=true;txt.append(top,el("div","meta","依頼一覧にない番号（写真だけの依頼）"));it.append(txt,PJ.block(d,st(r)));L.append(it);return;}
+    if(d.free){cl.hidden=true;txt.append(top,el("div","meta","依頼一覧にない番号（写真だけの依頼）"));it.append(txt,PJ.block(d,st(r)));return it;}
     txt.append(top,el("div","name",[d.brand,d.model,d.shape].filter(Boolean).join(" ")||"（ブランド未入力）"));
     txt.append(el("div","meta",[d.mpn&&("型番 "+d.mpn),d.color,(d.w||d.wTop)&&(`W${d.w||("上"+d.wTop+"/下"+(d.wBottom||"-"))}×H${d.h||"-"}×D${d.d||"-"}cm`),"ランク "+(d.rank||"B")].filter(Boolean).join("・")));
     if(d.photo){const im=new Image();im.className="rphoto";im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";im.decoding="async";im.src=small(d.photo);im.onerror=()=>im.remove();head.append(im);}
@@ -681,9 +719,9 @@ function render(){
     const reg=el("button","btn small ghost",has?"モデル登録済み":"モデルに登録");reg.type="button";reg.disabled=!!has;
     reg.onclick=()=>{reg.disabled=true;reg.textContent="登録中…";act(async()=>{await api("saveModel",{rec:{...d,brand:normBrand(d.brand)}});toast("登録モデルに追加しました");},out).finally(()=>render());};
     const del=el("button","btn small danger","削除");del.type="button";
-    del.onclick=()=>confirmDelete(row,()=>act(()=>api("deleteRequests",{ids:[r.id]}),out));
-    if(["photo","req","fin"].includes(st(r)))up.hidden=true;row.append(edit,up,fi,reg,del);it.append(row,out);L.append(it);
-  };
+    del.onclick=()=>confirmDelete(row,()=>{if(full)closePhoto();act(()=>api("deleteRequests",{ids:[r.id]}),out);});
+    if(["photo","req","fin"].includes(st(r)))up.hidden=true;row.append(edit,up,fi,reg,del);it.append(row,out);return it;
+  }
   /* 一覧は30件ずつ作る。下まで来たら続きを自動で足す（件数が増えても重くならないように。2026-12-23 代表） */
   const key=fl+"|"+q;if(key!==listKey){listKey=key;listN=30;}
   if(listIO)listIO.disconnect();
@@ -693,6 +731,9 @@ function render(){
     more.onclick=next;L.append(more);
     if("IntersectionObserver" in window){listIO=new IntersectionObserver(e=>{if(e[0].isIntersecting)next();},{rootMargin:"600px"});listIO.observe(more);}}
 
+  drawModels();
+}
+function drawModels(){
   /* 登録モデルは、変わっていなくて画面にも出ていなければ作り直さない */
   if(models===drawnModels&&$("v-models").hidden)return;
   drawnModels=models;
@@ -753,10 +794,9 @@ function makeBulk(o){
 }
 const updateBulk=makeBulk({sel:selected,vis:()=>visibleIds,all:"selAll",box:"bulkAct",btn:"bulkDel",idle:"選択した依頼を削除",action:"deleteRequests"});
 const updateBulkM=makeBulk({sel:selectedM,vis:()=>visibleM,all:"selAllM",box:"bulkActM",btn:"bulkDelM",idle:"選択したモデルを削除",action:"deleteModels"});
-function updFin(){const b=$("bulkFin"),n=selected.size;b.hidden=wipMode||filter!=="photo"||!n;b.textContent="選択した"+n+"件を完了にする";}
+function updFin(){const b=$("bulkFin"),n=selected.size;b.hidden=!photoMode||pfilter!=="photo"||!n;b.textContent="選択した"+n+"件を完了にする";}
 $("bulkFin").onclick=()=>{const a=requests.filter(r=>selected.has(r.id)).map(r=>r.data);selected.clear();PJ.mark(a,true);};
-$("filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;selected.clear();
-  $("filters").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));render();});
+$("filters").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(photoMode)pfilter=b.dataset.f;else filter=b.dataset.f;selected.clear();render();});
 
 /* ---------- 暗証番号 ---------- */
 function showLock(err){
@@ -788,10 +828,11 @@ async function checkUpdate(){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();refresh();}});
 
 </script>
-<script src="photo.js?v=2026-12-23-junban"></script>
+<script src="photo.js?v=2026-12-23-shosai"></script>
 <script>
 /* ---------- 起動 ---------- */
 checkUpdate();
+if(location.hash==="#photo")showTab("t-photo");
 render();
 if(!API_URL){showErr("データ側の接続先がまだ設定されていません。");}
 else if(!pass){showLock();}
