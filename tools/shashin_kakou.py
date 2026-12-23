@@ -17,21 +17,32 @@
      文字が幅の約7割になるまで寄って正方形に切り取る（2026-12-23 代表の見本どおり）。背景はそのまま。小さいときだけ1200pxまで拡大する
   {"kind":"kado","srcs":[2〜4枚]}   コラージュ1枚に。4枚＝2×2、2枚＝左右、3枚＝左に大きく1枚・右に2枚（すき間なし。"sukima":true で角丸・すき間あり）
   どの写真にも "box":[左,上,右,下]（0〜1の割合）を付けると、先にその範囲だけに切り取る
-色・傷・汚れは直さない。小さい写真を引き伸ばさない（出力は最大1600px）。"""
-import json, os, sys
+色・傷・汚れは直さない。小さい写真を引き伸ばさない。
+画質は絶対に落とさない（2026-12-23 代表「元のままで」）：縮めない（切り取った大きさのまま）・JPEGは最高に近い画質で保存。コラージュだけは1枚が大きくなりすぎるので最大4096px。
+eBayの1枚12MBまでに収まらないときだけ、大きさは変えずに画質を少しずつ下げる（98→96→94→92）。iPhoneの色（Display P3）は見た目が変わらないように sRGB に直す。"""
+import io, json, os, sys
 import cv2, numpy as np
-from PIL import Image, ImageOps, ImageDraw, ImageFont
-MAX, FILL = 1600, 0.90
+from PIL import Image, ImageCms, ImageOps, ImageDraw, ImageFont
+MAX, KMAX, LIMIT, FILL = 100000, 4096, 12*1000*1000, 0.90
 _s = {}
 
 def load(p, box=None):
-    im = ImageOps.exif_transpose(Image.open(p))
+    im = ImageOps.exif_transpose(Image.open(p)); icc = im.info.get("icc_profile")
+    if icc and im.mode in ("RGB", "RGBA"):
+        try: im = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)), ImageCms.createProfile("sRGB"), renderingIntent=1)
+        except ImageCms.PyCMSError: pass
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA"); bg = Image.new("RGBA", im.size, "white"); bg.alpha_composite(im); im = bg
     im = im.convert("RGB")
     if box:
         w, h = im.size; im = im.crop((int(box[0]*w), int(box[1]*h), int(box[2]*w), int(box[3]*h)))
     return im
+
+def save(im, p):
+    for q in (98, 96, 94, 92):
+        im.save(p, quality=q, subsampling=0)
+        if os.path.getsize(p) <= LIMIT: return
+    print("注意：12MBを超えています", p)
 
 def center_square(im, size=MAX):
     s = min(im.size); l, t = (im.width-s)//2, (im.height-s)//2
@@ -113,7 +124,7 @@ def kado(srcs, sukima):
     ims = [load(s) if isinstance(s, str) else load(s["src"], s.get("box")) for s in srcs]
     n = len(ims)
     if not 2 <= n <= 4: raise SystemExit("コラージュは2〜4枚です")
-    c = min(MAX//2, min(min(i.size) for i in ims)); g = c//40 if sukima else 0; T = c*2+g
+    c = min(KMAX//2, min(min(i.size) for i in ims)); g = c//40 if sukima else 0; T = c*2+g
     A, B = g, g*2+c   # 左・上／右・下の位置
     spots = {4: [(A,A,c,c),(B,A,c,c),(A,B,c,c),(B,B,c,c)], 3: [(A,A,c,T),(B,A,c,c),(B,B,c,c)], 2: [(A,A,c,T),(B,A,c,T)]}[n]
     cv = Image.new("RGB", (c*2+g*3, c*2+g*3), "white")
@@ -148,6 +159,6 @@ def main():
             elif k == "logo": im = logo(im, it.get("moji"))
             elif k == "sonomama": im = center_square(im)
             else: raise SystemExit("kind が違います: "+k)
-        p = os.path.join(os.path.abspath(od), f"{code}_{i:02d}.jpg"); im.save(p, quality=90); outs.append(p); print(p, im.size, k)
+        p = os.path.join(os.path.abspath(od), f"{code}_{i:02d}.jpg"); save(im, p); outs.append(p); print(p, im.size, k)
     ichiran(os.path.join(od, "_kakunin.jpg"), outs)
 if __name__ == "__main__": main()

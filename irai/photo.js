@@ -15,7 +15,7 @@
    ・順番：コラージュは何枚目かを選び、写真は押した順に空いている番号が前から付く（メルカリ写真依頼と同じ）。PJ.todo() の order に並べて出す
    ・データは「写真依頼」シート。依頼・登録モデルのデータは変えない（「完了にする」だけ結果の文末に印を足す） */
 const PJ = (() => {
-  const MAX = 40, ROW = 24, SUB = "_2", CG = 4, OUT = 24, TAG = "〔コラージュ〕", SIDE = 2400, FIN = "【写真済み】", K_DEL = "irai-pj-del";
+  const MAX = 40, ROW = 24, SUB = "_2", CG = 4, OUT = 24, TAG = "〔コラージュ〕", FIN = "【写真済み】", K_DEL = "irai-pj-del";
   let jobs = [], ready = false, recs = [], db = null, target = null, comp = 0, pt = 0, sending = false, again = false, bar = "";
   const urls = new Map();
   const paint = () => { if(!pt) pt = setTimeout(() => { pt = 0; if((document.activeElement || {}).tagName === "SELECT") return paint(); render(); }, 250); };   /* 写真1枚ごとに一覧を作り直さない */
@@ -84,18 +84,18 @@ const PJ = (() => {
   const errors = () => jobs.filter(j => j.status === "error").length;
 
   /* ---- 写真を選ぶ ---- */
+  /* 画質は絶対に落とさない（2026-12-23 代表）：JPEG・PNG・WebP は縮めず、選んだファイルをそのまま送る。画面に出す小さい写真だけ別に作る。
+     そのままでは開けない形式（HEIC など）だけ、大きさはそのままで JPEG に直す */
   async function shrink(file, small){
-    let im, u = "";
-    try{ im = await createImageBitmap(file); }   /* 画面を止めずに読み込む */
+    let im, u = ""; const asIs = /^image\/(jpeg|png|webp)$/.test(file.type) && file.size < 3e7;
+    try{ im = await createImageBitmap(file, asIs ? {resizeWidth:240, resizeQuality:"medium"} : {}); }   /* 画面を止めずに読み込む */
     catch(_){ u = URL.createObjectURL(file); im = await new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error("img")); i.src = u; }); }
     try{
-      const s = Math.min(1, SIDE / Math.max(im.width, im.height)), c = document.createElement("canvas");
-      c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
-      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); if(im.close) im.close();
-      const k = 200 / Math.max(c.width, c.height), m = document.createElement("canvas"); m.width = Math.max(1, Math.round(c.width * k)); m.height = Math.max(1, Math.round(c.height * k));
-      m.getContext("2d").drawImage(c, 0, 0, m.width, m.height); small(m.toDataURL("image/jpeg", .7));   /* 一覧用の小さい写真を先に出す（大きい写真を並べるとスマホが重くなる） */
-      const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", .87)); c.width = c.height = 1; if(!b) throw new Error("img"); return b;
-    }finally{ if(u) URL.revokeObjectURL(u); }
+      const draw = k => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); return c; };
+      small(draw(Math.min(1, 200 / Math.max(im.width, im.height))).toDataURL("image/jpeg", .7));   /* 一覧用（大きい写真を並べるとスマホが重くなる） */
+      if(asIs) return new Blob([await file.arrayBuffer()], {type:file.type});
+      const c = draw(1), b = await new Promise(ok => c.toBlob(ok, "image/jpeg", .97)); c.width = c.height = 1; if(!b) throw new Error("img"); return b;
+    }finally{ if(im && im.close) im.close(); if(u) URL.revokeObjectURL(u); }
   }
   function pick(code, g = 0){ target = {code, g}; const f = $("pjFile"); f.value = ""; f.click(); }
   async function add(files){
@@ -135,7 +135,7 @@ const PJ = (() => {
 
   /* ---- 送る ---- */
   async function call(o){
-    const c = new AbortController(), t = setTimeout(() => c.abort(), 90000); let j;
+    const c = new AbortController(), t = setTimeout(() => c.abort(), 240000); let j;
     try{ const res = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({pass, ...o}), signal:c.signal}); j = await res.json(); }
     catch(e){ throw new ApiError(e.name === "SyntaxError" ? "bad_response" : "network"); } finally{ clearTimeout(t); }
     if(!j.ok){ if(j.error === "passcode") showLock(j.error); throw new ApiError(j.error || "error"); } return j;
