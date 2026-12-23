@@ -135,7 +135,7 @@ def main():
     if len(sys.argv) < 4: raise SystemExit(__doc__)
     if sys.argv[1] == "ichiran": return ichiran(sys.argv[2], sys.argv[3:])
     plan, od, code = json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4]
-    if not 1 <= len(plan) <= 24: raise SystemExit("写真は1〜24枚にしてください")
+    if not 1 <= len(plan) <= 24: raise SystemExit("eBayに入る写真は24枚までです。加工後が1〜24枚になるようにまとめてください")
     os.makedirs(od, exist_ok=True); outs = []
     for i, it in enumerate(plan, 1):
         k = it["kind"]

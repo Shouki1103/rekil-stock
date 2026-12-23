@@ -4,14 +4,26 @@
        写真依頼中 … 「写真依頼」を押した（未処理／作業中／確認が必要）
        完了商品   … 写真も入った（写真依頼が完了、または結果に【写真済み】の印）
    ・選んだ写真は端末（IndexedDB）に置き、「写真依頼」で裏から送る。途中で閉じても、次に開いたとき残りだけ送る
+   ・1商品40枚まで（コラージュ用の写真を多めに入れるため）。データ側は1行24枚までなので、25枚目からは id の末尾に _2 を付けた2行目に入れ、
+     読み込むとき1つの依頼にまとめる（merge）。状態・理由は1行目だけを見る。eBayに入れるのは加工後で24枚まで
    ・データは「写真依頼」シート。依頼・登録モデルのデータは変えない（「完了にする」だけ結果の文末に印を足す） */
 const PJ = (() => {
-  const MAX = 24, SIDE = 2400, FIN = "【写真済み】", K_DEL = "irai-pj-del";
+  const MAX = 40, ROW = 24, SUB = "_2", SIDE = 2400, FIN = "【写真済み】", K_DEL = "irai-pj-del";
   let jobs = [], ready = false, recs = [], db = null, target = null, comp = 0, pt = 0, sending = false, bar = "";
   const urls = new Map();
   const paint = () => { if(!pt) pt = setTimeout(() => { pt = 0; render(); }, 250); };   /* 写真1枚ごとに一覧を作り直さない */
   const uid = () => { const a = new Uint8Array(8); crypto.getRandomValues(a); return "p" + Date.now().toString(36) + [...a].map(x => (x % 36).toString(36)).join(""); };
   const ids = j => { try{ const a = JSON.parse(j.photos || "[]"); return Array.isArray(a) ? a : []; }catch(_){ return []; } };
+  let raw = [];
+  const both = j => j.part ? [j.part, j.id] : [j.id];   /* 写真の片付けは2行目から（1行目が完了になったのに2行目の写真だけ残るのを防ぐ） */
+  const merge = a => a.filter(j => !j.id.endsWith(SUB)).map(j => { const b = a.find(x => x.id === j.id + SUB); if(!b) return j; const p = [...new Set(ids(j).concat(ids(b)))]; return {...j, part:b.id, photos:JSON.stringify(p), count:String(p.length)}; });
+  /* 1行目は24枚まで、残りは2行目。送り直しても同じ写真は二重に入らない */
+  async function save(r){
+    const id = r.join || r.id, has = x => { const j = raw.find(y => y.id === x); return j ? ids(j) : []; }, m = has(id), b = has(id + SUB);
+    const add = r.ph.map(p => p.fid).filter(f => !m.includes(f) && !b.includes(f)), n = Math.max(0, ROW - m.length), put = (i, photos) => tries(() => api("pjSave", {rec:{id:i, code:r.code, photos, delOk:r.delOk}}), STOP.concat("network"));
+    if(add.length > n) await put(id + SUB, add.slice(n));
+    await put(id, add.slice(0, n));
+  }
   const getDel = () => { try{ return localStorage.getItem(K_DEL); }catch(_){ return null; } };
   const setDel = v => { try{ localStorage.setItem(K_DEL, v); }catch(_){} };
 
@@ -90,9 +102,9 @@ const PJ = (() => {
           await Promise.all([0,1,2].map(async () => { while(left.length && !bad){ const [p, n] = left.shift();
             try{ p.fid = (await tries(async () => call({action:"pjPhoto", key:r.id, n, photoData:await dataUrl(p.blob)}), STOP.concat("network"))).fileId; await keep(r); paint(); }catch(e){ bad = e; } } }));
           if(bad) throw bad;
-          await tries(() => api("pjSave", {rec:{id:r.join || r.id, code:r.code, photos:r.ph.map(p => p.fid), delOk:r.delOk}}), STOP.concat("network"));
+          await save(r);
           await drop(r);
-        }catch(e){ if(e.code === "already_done"){ r.join = ""; keep(r); } r.err = e.code === "too_many" ? "写真が24枚を超えています。" : errText(e); render(); if(["network","passcode"].includes(e.code)) break; }
+        }catch(e){ if(e.code === "already_done"){ r.join = ""; keep(r); } r.err = e.code === "too_many" ? "写真が" + MAX + "枚を超えています。" : errText(e); render(); if(["network","passcode"].includes(e.code)) break; }
       }
     }finally{ sending = false; render(); }
   }
@@ -131,13 +143,13 @@ const PJ = (() => {
     const total = (live ? ids(live).length : 0) + (r ? r.ph.length : 0);
     if(s !== "fin" && !(r && r.state === "send") && !(live && live.status === "working") && total < MAX) row.prepend(btn(total ? "写真を足す" : "写真をまとめて入れる", total ? "ghost" : "", () => pick(d.code)));
     if(live && live.status === "error" && !r) row.append(btn("このまま進める", "ghost", () => send(live.id, () => api("pjStatus", {id:live.id, status:"pending", note:"このまま進めてOK：" + live.reason}))));
-    if(live && live.status !== "working" && !r) row.append(btn("写真依頼を取り消す", "danger", () => confirmDelete(row, () => send(live.id, () => api("pjDelete", {ids:[live.id]})))));
+    if(live && live.status !== "working" && !r) row.append(btn("写真依頼を取り消す", "danger", () => confirmDelete(row, () => send(live.id, () => api("pjDelete", {ids:both(live)})))));
     if(s === "photo" && !r && !d.free) row.append(btn("写真は入れ済み（完了にする）", "ghost", () => mark([d], true)));
     if(s === "fin"){
       if(j){ B.append(el("div", "meta", "写真：" + (j.result || "入れました") + (j.doneAt ? "（" + new Date(j.doneAt).toLocaleDateString("ja-JP") + "）" : "")));
-        if(ids(j).length) row.append(btn("ドライブの写真を削除（" + ids(j).length + "枚）", "danger", () => confirmDelete(row, () => send(j.id, () => api("pjClean", {ids:[j.id]})))));
+        if(ids(j).length) row.append(btn("ドライブの写真を削除（" + ids(j).length + "枚）", "danger", () => confirmDelete(row, () => send(j.id, () => api("pjClean", {ids:both(j)})))));
         row.append(btn("写真を入れ直す", "ghost", () => pick(d.code)));
-        if(d.free) row.append(btn("記録を消す", "danger", () => confirmDelete(row, () => send(j.id, () => api("pjDelete", {ids:jobs.filter(x => x.code === d.code).map(x => x.id)})))));
+        if(d.free) row.append(btn("記録を消す", "danger", () => confirmDelete(row, () => send(j.id, () => api("pjDelete", {ids:jobs.filter(x => x.code === d.code).flatMap(both)})))));
       }else row.append(btn("写真待ちに戻す", "ghost", () => mark([d], false)));
     }
     if(row.children.length) B.append(row); return B;
@@ -166,10 +178,12 @@ const PJ = (() => {
   window.rekilCanReload = () => !comp && !sending;
   addEventListener("online", run); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") run(); });
   return {
-    take(j){ ready = Array.isArray(j.photoJobs); jobs = j.photoJobs || []; if(ready) setTimeout(run, 0); },
+    take(j){ ready = Array.isArray(j.photoJobs); raw = j.photoJobs || []; jobs = merge(raw); if(ready) setTimeout(run, 0); },
     stage, extra, errors, block, draw, mark, isReady:() => ready,
     /* Claude用（PCのChromeのこの画面で使う）：未処理の一覧／状態の変更。例 await PJ.set("id","done",{result:"12枚入れました"}) */
     todo:() => jobs.filter(j => j.status === "pending" || j.status === "working").sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")).map(j => ({id:j.id, code:j.code, status:j.status, note:j.note, result:j.result, photos:ids(j)})),
-    async set(id, status, o = {}){ await tries(() => api("pjStatus", {id, status, ...o}), STOP.concat("network", "not_found")); const j = jobs.find(x => x.id === id); return j ? j.code + "：" + j.status : "なし"; }
+    async set(id, status, o = {}){ const q = jobs.find(x => x.id === id);
+      if(q && q.part && status === "done") await tries(() => api("pjStatus", {id:q.part, status}), STOP.concat("network", "not_found"));
+      await tries(() => api("pjStatus", {id, status, ...o}), STOP.concat("network", "not_found")); const j = jobs.find(x => x.id === id); return j ? j.code + "：" + j.status : "なし"; }
   };
 })();

@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-23-m1";
+const APP_VERSION = "2026-12-23-m2";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -459,7 +459,7 @@ const SRC = {
     const j = await call("https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec", needPass("rekil-irai-pass"));
     const n = (j.requests||[]).filter(r=>r.status!=="done" && !String(r.note||"").startsWith("【途中保存】")).length;
     /* 写真待ち・写真依頼（2026-12-23）。データ側が写真依頼に対応してから数える。写真待ち＝下書きはあるが写真の依頼も【写真済み】の印もないもの */
-    const pj = Array.isArray(j.photoJobs) ? j.photoJobs : null, items = n ? [{t:"eBay下書きの未作成・修正待ち", v:`${n}件`, u:"../irai/"}] : []; let m = 0;
+    const pj = Array.isArray(j.photoJobs) ? j.photoJobs.filter(x=>!String(x.id).endsWith("_2")) : null, items = n ? [{t:"eBay下書きの未作成・修正待ち", v:`${n}件`, u:"../irai/"}] : []; let m = 0;
     if(pj){ const has = new Set(pj.map(x=>x.code));
       [["写真依頼の未処理", pj.filter(x=>x.status==="pending"||x.status==="working").length], ["写真依頼の確認が必要", pj.filter(x=>x.status==="error").length],
        ["eBay下書きの写真待ち", (j.requests||[]).filter(r=>r.status==="done" && !String(r.note||"").startsWith("【途中保存】") && !String(r.result||"").includes("【写真済み】") && !has.has(r.code)).length]]
