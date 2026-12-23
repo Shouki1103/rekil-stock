@@ -6,6 +6,10 @@
 計画.json は、eBayに入れる順番に並べた配列：
   {"src":"a.jpg","kind":"nuki"}     白抜き＋影＋正方形（全体・側面・底・持ち手・着画）
      背景がごちゃごちゃで欠けるときは方式を変える："how":"u2net"、または "how":"waku","waku":[左,上,右,下]（商品を囲む枠、0〜1。枠の外は全部消える）
+     それでも欠ける（白いバッグと白っぽい背景など）ときは輪郭を点で指定："how":"ten","ten":[[[x,y],…],[…]]（写真の幅・高さを1000とした座標。
+     本体・持ち手など部分ごとに多角形を分けてよい。重なった所はつながる。点の近く（"haba" 既定8/1000）だけ自動で境目に合わせる）
+     吊り下げ・着画など下が浮いている写真は "kage":false で影なしにする
+     元の写真で上が切れているバッグは、仕上がりも上の端にそろえる
      どの方式でも欠ける・背景が残るときは入れずに「確認が必要」にする（欠けた写真を下書きに入れない）
   {"src":"a.jpg","kind":"shiro"}    白抜き済みの写真を正方形に切り取るだけ
   {"src":"a.jpg","kind":"sonomama"} 背景を残して正方形に切り取る（内側・ロゴ・シリアル・傷）
@@ -32,7 +36,23 @@ def center_square(im, size=MAX):
     im = im.crop((l, t, l+s, t+s))
     return im.resize((size, size), Image.LANCZOS) if s > size else im
 
-def mask_of(im, how="isnet", waku=None):
+def mask_ten(im, ten, haba=8):
+    k = min(1, 1400/max(im.size)); q = np.array(im)[:, :, ::-1]
+    q = cv2.resize(q, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); h, w = q.shape[:2]
+    base = np.zeros((h, w), np.uint8)
+    for t in ten: cv2.fillPoly(base, [np.array([[x*w/1000, y*h/1000] for x, y in t], np.int32)], 255)
+    r = max(2, int(haba*w/1000)); e = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2*r+1, 2*r+1))
+    pad = cv2.copyMakeBorder(base, r, r, r, r, cv2.BORDER_REPLICATE)
+    ins, out = cv2.erode(pad, e)[r:-r, r:-r], cv2.dilate(pad, e)[r:-r, r:-r]
+    m = np.where(ins > 0, cv2.GC_FGD, np.where(out > 0, np.where(base > 0, cv2.GC_PR_FGD, cv2.GC_PR_BGD), cv2.GC_BGD)).astype(np.uint8)
+    cv2.grabCut(q, m, None, np.zeros((1, 65)), np.zeros((1, 65)), 5, cv2.GC_INIT_WITH_MASK)
+    a = np.where((m == 1) | (m == 3), 255, 0).astype(np.uint8)
+    a = cv2.morphologyEx(cv2.morphologyEx(a, cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)), cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    a = cv2.medianBlur(a, 9)
+    return cv2.GaussianBlur(cv2.resize(a, im.size, interpolation=cv2.INTER_LINEAR), (0, 0), 0.8/k)
+
+def mask_of(im, how="isnet", waku=None, ten=None, haba=8):
+    if how == "ten": return mask_ten(im, ten, haba)
     if how == "waku":                                             # 枠の中から商品を切り抜く（GrabCut）
         if not waku: raise SystemExit("waku（枠）を指定してください")
         g = np.array(im)[:, :, ::-1].copy(); k = min(1, 700/max(g.shape[:2]))
@@ -55,7 +75,7 @@ def mask_of(im, how="isnet", waku=None):
             if st[i, 4] < big*0.02: a[lab == i] = 0
     return a
 
-def place(im, a, shadow):
+def place(im, a, shadow, uehashi=False):
     ys, xs = np.where(a > 40)
     if len(xs) == 0: raise SystemExit("商品が見つかりません")
     l, r, t, b = xs.min(), xs.max()+1, ys.min(), ys.max()+1
@@ -63,7 +83,7 @@ def place(im, a, shadow):
     side = int(round(max(r-l, b-t)/FILL)); out = min(side, MAX); k = out/side
     w, h = max(1, round((r-l)*k)), max(1, round((b-t)*k))
     rgb, al = cv2.resize(rgb, (w, h), interpolation=cv2.INTER_AREA), cv2.resize(al, (w, h), interpolation=cv2.INTER_AREA)
-    x, y = (out-w)//2, (out-h)//2
+    x, y = (out-w)//2, (0 if uehashi and t <= 3 else (out-h)//2)          # 上が切れた写真は上の端にそろえる
     cv = np.full((out, out, 3), 255, np.uint8)
     if shadow:                                                    # 足元だけの薄い影
         sh = np.zeros((out, out), np.uint8); q = max(2, out//90)
@@ -112,7 +132,7 @@ def main():
         if k == "kado": im = kado(it["srcs"], it.get("sukima"))
         else:
             im = load(it["src"], it.get("box"))
-            if k == "nuki": im = place(im, mask_of(im, it.get("how", "isnet"), it.get("waku")), True)
+            if k == "nuki": im = place(im, mask_of(im, it.get("how", "isnet"), it.get("waku"), it.get("ten"), it.get("haba", 8)), it.get("kage", True), True)
             elif k == "shiro": im = place(im, white_mask(im), False)
             elif k == "sonomama": im = center_square(im)
             else: raise SystemExit("kind が違います: "+k)
