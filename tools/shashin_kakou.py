@@ -16,6 +16,9 @@
   {"src":"a.jpg","kind":"logo","moji":[左,上,右,下]}  ブランドロゴ・刻印のアップ。moji＝ロゴの文字全体を囲む枠（0〜1の割合、®や made in ○○ も含む）。
      文字が幅の約7割になるまで寄って正方形に切り取る（2026-12-23 代表の見本どおり）。背景はそのまま。小さいときだけ1200pxまで拡大する
   {"kind":"kado","srcs":[2〜4枚]}   コラージュ1枚に。4枚＝2×2、2枚＝左右、3枚＝左に大きく1枚・右に2枚（すき間なし。"sukima":true で角丸・すき間あり）
+  向き：スマホが記録した向きは自動で直る。それでも横向き・逆さま・傾いて見える写真は "kaiten":時計回りの角度 を付ける（90・180・270 は画質がまったく落ちない。
+     傾きは 3 や -2.5 など小さい角度。背景を残す写真は、回してできた角の余白が出ないよう内側を切り取る）。左右が逆に写って文字が読めない写真は "hanten":true
+     コラージュの写真も {"src":"a.jpg","kaiten":90} の形で1枚ずつ直せる。box・waku・ten・moji の位置は、向きを直した後の写真で数える
   どの写真にも "box":[左,上,右,下]（0〜1の割合）を付けると、先にその範囲だけに切り取る
 色・傷・汚れは直さない。小さい写真を引き伸ばさない。
 画質は絶対に落とさない（2026-12-23 代表「元のままで」）：縮めない（切り取った大きさのまま）・JPEGは最高に近い画質で保存。コラージュだけは1枚が大きくなりすぎるので最大4096px。
@@ -26,14 +29,27 @@ from PIL import Image, ImageCms, ImageOps, ImageDraw, ImageFont
 MAX, KMAX, LIMIT, FILL = 100000, 4096, 12*1000*1000, 0.90
 _s = {}
 
-def load(p, box=None):
+def muki(im, kaiten, hanten, uchi):
+    if hanten: im = ImageOps.mirror(im)
+    k = float(kaiten or 0) % 360
+    if k % 90 == 0:
+        t = {90: Image.Transpose.ROTATE_270, 180: Image.Transpose.ROTATE_180, 270: Image.Transpose.ROTATE_90}.get(int(k))
+        return im.transpose(t) if t is not None else im
+    w, h = im.size; im = im.rotate(-k, Image.BICUBIC, expand=True, fillcolor="white")
+    if not uchi: return im
+    import math                                                   # 余白が入らない一番大きい四角（もとの縦横の割合）
+    a = math.radians(min(k % 180, 180 - k % 180)); c, n = math.cos(a), math.sin(a)
+    r = min(w/(w*c+h*n), h/(w*n+h*c)); W, H = int(w*r)-2, int(h*r)-2; x, y = (im.width-W)//2, (im.height-H)//2
+    return im.crop((x, y, x+W, y+H))
+
+def load(p, box=None, kaiten=0, hanten=False, uchi=True):
     im = ImageOps.exif_transpose(Image.open(p)); icc = im.info.get("icc_profile")
     if icc and im.mode in ("RGB", "RGBA"):
         try: im = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)), ImageCms.createProfile("sRGB"), renderingIntent=1)
         except ImageCms.PyCMSError: pass
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA"); bg = Image.new("RGBA", im.size, "white"); bg.alpha_composite(im); im = bg
-    im = im.convert("RGB")
+    im = muki(im.convert("RGB"), kaiten, hanten, uchi)
     if box:
         w, h = im.size; im = im.crop((int(box[0]*w), int(box[1]*h), int(box[2]*w), int(box[3]*h)))
     return im
@@ -121,7 +137,7 @@ def white_mask(im):
     return np.where(cv2.medianBlur(d, 5) > 10, 255, 0).astype(np.uint8)
 
 def kado(srcs, sukima):
-    ims = [load(s) if isinstance(s, str) else load(s["src"], s.get("box")) for s in srcs]
+    ims = [load(s) if isinstance(s, str) else load(s["src"], s.get("box"), s.get("kaiten"), s.get("hanten")) for s in srcs]
     n = len(ims)
     if not 2 <= n <= 4: raise SystemExit("コラージュは2〜4枚です")
     c = min(KMAX//2, min(min(i.size) for i in ims)); g = c//40 if sukima else 0; T = c*2+g
@@ -153,7 +169,7 @@ def main():
         k = it["kind"]
         if k == "kado": im = kado(it["srcs"], it.get("sukima"))
         else:
-            im = load(it["src"], it.get("box"))
+            im = load(it["src"], it.get("box"), it.get("kaiten"), it.get("hanten"), k not in ("nuki", "shiro"))
             if k == "nuki": im = place(im, mask_of(im, it.get("how", "isnet"), it.get("waku"), it.get("ten"), it.get("haba", 8)), it.get("kage", True), True)
             elif k == "shiro": im = place(im, white_mask(im), False)
             elif k == "logo": im = logo(im, it.get("moji"))
