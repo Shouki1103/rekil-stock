@@ -21,7 +21,7 @@ status：pending＝未処理／working＝作業中／error＝確認が必要／d
 2. photos の写真をドライブからダウンロードし、`python3 tools/mercari_kakou.py ichiran` で一覧にして、何の写真か見分ける。
 3. 下の順番で計画.json を作り、`python3 tools/mercari_kakou.py kakou` で加工する。_kakunin.jpg を必ず見て、欠け・背景の残り・色の薄まりがあれば how／waku／box を変えてやり直す。
 4. 商品名を作り、文字数を数えて40文字以内にする。title 列に書く。
-5. 加工した写真を「メルカリ加工_管理番号_01.jpg」…の名前でドライブの「eBay出品依頼リスト 写真」（15QG9kxEEaSrF2XcmcfiCemgAs4zdWnE7）に保存し、その写真だけを「リンクを知っている人は閲覧可」にする。
+5. 加工した写真を「メルカリ加工_管理番号_01.jpg」…の名前でドライブの「eBay出品依頼リスト 写真」（15QG9kxEEaSrF2XcmcfiCemgAs4zdWnE7）に保存し、その写真だけを「リンクを知っている人は閲覧可」にする。（ファイル参照で送るときは /tmp ではなく /home/claude の下に置く）
 6. https://jp.mercari.com/sell/create を開き、**「商品名と説明文を自動入力」（AI出品サポート）をオフにする**。最初からオンなので、写真を入れる前に必ずオフにする。
 7. ページ内で、写真を順番に読み込んで入力欄へ渡す（ファイル選択の画面は開かない）：
    ```js
@@ -30,8 +30,8 @@ status：pending＝未処理／working＝作業中／error＝確認が必要／d
      dt.items.add(new File([await r.blob()], String(i + 1).padStart(2, "0") + ".jpg", { type: "image/jpeg" })); }
    const inp = document.querySelector('input[type=file][accept^="image"]'); inp.files = dt.files; inp.dispatchEvent(new Event("change", { bubbles: true })); dt.files.length
    ```
-   読み込み（fetch）は 2026-12-23 にメルカリの出品画面で成功を確認済み。入力欄へ渡す所と下書き保存は未確認なので、最初の1商品は1つずつ画面で確かめ、結果をここに書き足す。
-8. 枚数と順番を画面で確認し、商品名を入れる。説明・価格・カテゴリなどは触らない。AIが勝手に入れた項目があれば空に戻す。
+   2026-12-23 に3758で、この方法で写真が順番どおり入り、写真と商品名だけで下書き保存できることを確認済み（説明・価格などは空欄でよい）。入るまで7秒ほど待つ。
+8. 枚数と順番を画面で確認し、商品名を入れる。**キー入力（type）は文字が抜けることがあるので使わない**（3758で「バッグ」が「バッ」になった）。`[name=name]` に値を直接入れて input・change を送り、入れた文字と完全に同じか確かめてから保存する。説明・価格・カテゴリなどは触らない。AIが勝手に入れた項目があれば空に戻す。
 9. **「下書きに保存する」を押す。「出品する」は絶対に押さない。** 下書き一覧に、その商品名の下書きができたことを確認する。
 10. status＝done、result＝「写真○枚で下書き保存」、reason＝空、doneAt・updatedAt＝今の時刻。5で保存した加工写真をゴミ箱へ。
 11. できなかったときは status＝error、reason に理由と、してほしいことを短く書く（例：「角のアップが3枚しかありません。もう1枚足してください」）。加工写真はゴミ箱へ移し、次の商品へ進む。
