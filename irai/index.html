@@ -321,7 +321,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-23-photo2";
+const APP_VERSION = "2026-12-23-fast";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -369,16 +369,20 @@ async function api(action,params={}){
   if(optDel){const ids=new Set(params.ids);if(action==="deleteRequests")requests=requests.filter(r=>!ids.has(r.id));else models=models.filter(m=>!ids.has(m.id));render();}
   try{return await apiRaw(action,params);}catch(e){if(optDel){requests=bakR;models=bakM;render();}throw e;}
 }
+let lastSig="",lastMsig="",lastReq=null,lastMod=null;
 async function apiRaw(action,params={}){
   let res;
   try{res=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({action,pass,...params})});}
   catch(e){throw new ApiError("network");}
   let j;try{j=await res.json();}catch(e){throw new ApiError("bad_response");}
   if(!j.ok){if(j.error==="passcode"||j.error==="passcode_not_set")showLock(j.error);throw new ApiError(j.error||"error");}
-  requests=(j.requests||[]).map(r=>({id:r.id,data:unpackRec(r)}));
-  models=(j.models||[]).map(m=>({id:m.id,data:m}));PJ.take(j);
+  const sig=JSON.stringify([j.requests,j.photoJobs]),msig=JSON.stringify(j.models);
+  const same=action==="list"&&sig===lastSig&&msig===lastMsig&&requests===lastReq&&models===lastMod;  /* 前と同じなら画面を作り直さない */
+  if(!same){requests=(j.requests||[]).map(r=>({id:r.id,data:unpackRec(r)}));
+    if(msig!==lastMsig||models!==lastMod)models=(j.models||[]).map(m=>({id:m.id,data:m}));
+    PJ.take(j);lastSig=sig;lastMsig=msig;lastReq=requests;lastMod=models;}
   showErr("");if(window.RekilDate)$("sync").innerHTML="同期 "+RekilDate.html();else $("sync").textContent="同期 "+new Date().toLocaleTimeString("ja-JP",{hour:"2-digit",minute:"2-digit"});
-  render();return j.result;
+  if(!same)render();return j.result;
 }
 /* ---------- タイプ・サイズ感・持ち手のタイプの保存（2026-12-17 代表「赤文字のところ押して再度保存しても未入力として出る」）
    データ側（Apps Script）がこの3項目の列を書かないため、保存しても空で戻り、いつまでも未入力に出ていた。
@@ -451,7 +455,9 @@ const hash=s=>{let h=0;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return h.t
 const modelId=s=>safeId(s).slice(0,60)+"-"+hash(s);
 
 /* ---------- 写真 ---------- */
-function thumb(url){const t=el("div","thumb");if(url){const i=new Image();i.alt="";i.loading="lazy";i.referrerPolicy="no-referrer";i.src=url;i.onerror=()=>{t.replaceChildren("写真なし");};t.append(i);}else t.textContent="写真なし";return t;}
+/* 一覧では小さい写真を読み込む（元は1600px。2026-12-23） */
+const small=u=>/^https:\/\/drive\.google\.com\/thumbnail/.test(u||"")?u.replace(/([?&]sz=)w\d+/,"$1w300"):u;
+function thumb(url){const t=el("div","thumb");if(url){const i=new Image();i.alt="";i.loading="lazy";i.referrerPolicy="no-referrer";i.src=small(url);i.onerror=()=>{t.replaceChildren("写真なし");};t.append(i);}else t.textContent="写真なし";return t;}
 async function toDataUrl(file){
   const url=URL.createObjectURL(file);
   try{const img=await new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=url;});
@@ -627,6 +633,7 @@ async function act(fn,out){try{await fn();}catch(e){if(out)out.textContent=errTe
 /* 依頼一覧・途中保存の検索（2026-12-20 代表）。全角半角・大文字小文字・空白・「-」の違いは気にせず探す。検索中は状態の絞り込みに関係なく全部から探す */
 const qNorm=v=>String(v||"").normalize("NFKC").toLowerCase().replace(/[\s\-ー－_・]/g,"");
 function qHit(d,q){return qNorm([d.code,d.brand,d.model,d.mpn,d.shape,d.title,d.label,d.serial,d.color,d.pattern,d.extMat].join(" ")).includes(q);}
+let listKey="",listN=30,listIO=null,drawnModels=null;
 function render(){
   const pend=requests.filter(r=>r.data.status!=="done"&&!isWip(r.data)).length,nw=requests.filter(r=>isWip(r.data)).length;
   $("n-wip").textContent=nw?nw:"";$("filters").hidden=wipMode;$("wipNote").hidden=!wipMode;
@@ -646,7 +653,7 @@ function render(){
   visibleIds=rows.filter(r=>!r.data.free).map(r=>r.id);
   [...selected].forEach(id=>{if(!visibleIds.includes(id))selected.delete(id);});
   updateBulk();updFin();PJ.draw(fl);if(["photo","req","fin"].includes(fl))$("reqAlerts").hidden=true;
-  rows.forEach(r=>{
+  const drawRow=r=>{
     const d=r.data,it=el("div","item"),top=el("div","top");
     const cl=el("label","chk"),cb=document.createElement("input");cb.type="checkbox";cb.id="sel-"+r.id;cb.checked=selected.has(r.id);
     cb.setAttribute("aria-label",d.code+"を選択");cb.onchange=()=>{cb.checked?selected.add(r.id):selected.delete(r.id);updateBulk();updFin();};cl.append(cb);
@@ -655,7 +662,7 @@ function render(){
     if(d.free){cl.hidden=true;txt.append(top,el("div","meta","依頼一覧にない番号（写真だけの依頼）"));it.append(txt,PJ.block(d,st(r)));L.append(it);return;}
     txt.append(top,el("div","name",[d.brand,d.model,d.shape].filter(Boolean).join(" ")||"（ブランド未入力）"));
     txt.append(el("div","meta",[d.mpn&&("型番 "+d.mpn),d.color,(d.w||d.wTop)&&(`W${d.w||("上"+d.wTop+"/下"+(d.wBottom||"-"))}×H${d.h||"-"}×D${d.d||"-"}cm`),"ランク "+(d.rank||"B")].filter(Boolean).join("・")));
-    if(d.photo){const im=new Image();im.className="rphoto";im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";im.src=d.photo;im.onerror=()=>im.remove();head.append(im);}
+    if(d.photo){const im=new Image();im.className="rphoto";im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";im.decoding="async";im.src=small(d.photo);im.onerror=()=>im.remove();head.append(im);}
     head.append(txt);it.append(head);
     if(isWip(d)){const miss=missFields(d).map(fieldName);it.append(el("div","meta wipm","途中保存（Claudeはまだ下書きを作りません）"+(miss.length?"・未入力："+miss.join("、"):"")));}
     if(noteBody(d.note))it.append(el("div","meta","追記："+noteBody(d.note)));
@@ -675,7 +682,19 @@ function render(){
     const del=el("button","btn small danger","削除");del.type="button";
     del.onclick=()=>confirmDelete(row,()=>act(()=>api("deleteRequests",{ids:[r.id]}),out));
     if(["photo","req","fin"].includes(st(r)))up.hidden=true;row.append(edit,up,fi,reg,del);it.append(row,out);L.append(it);
-  });
+  };
+  /* 一覧は30件ずつ作る。下まで来たら続きを自動で足す（件数が増えても重くならないように。2026-12-23 代表） */
+  const key=fl+"|"+q;if(key!==listKey){listKey=key;listN=30;}
+  if(listIO)listIO.disconnect();
+  rows.slice(0,listN).forEach(drawRow);
+  if(rows.length>listN){const more=el("button","btn ghost","続きを表示（残り"+(rows.length-listN)+"件）");more.type="button";more.id="listMore";
+    const next=()=>{const a=listN;listN+=30;more.remove();rows.slice(a,listN).forEach(drawRow);if(rows.length>listN){more.textContent="続きを表示（残り"+(rows.length-listN)+"件）";L.append(more);}else if(listIO)listIO.disconnect();};
+    more.onclick=next;L.append(more);
+    if("IntersectionObserver" in window){listIO=new IntersectionObserver(e=>{if(e[0].isIntersecting)next();},{rootMargin:"600px"});listIO.observe(more);}}
+
+  /* 登録モデルは、変わっていなくて画面にも出ていなければ作り直さない */
+  if(models===drawnModels&&$("v-models").hidden)return;
+  drawnModels=models;
 
   const M=$("modelList");M.replaceChildren();
   const sel=$("presetSel"),cur=sel.value;sel.replaceChildren(new Option("（選ばない）",""));
@@ -768,7 +787,7 @@ async function checkUpdate(){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();refresh();}});
 
 </script>
-<script src="photo.js?v=2026-12-23-photo2"></script>
+<script src="photo.js?v=2026-12-23-fast"></script>
 <script>
 /* ---------- 起動 ---------- */
 checkUpdate();
