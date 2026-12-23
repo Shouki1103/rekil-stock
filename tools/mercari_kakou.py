@@ -14,11 +14,14 @@
   "logo":[左,上,右,下]（0〜1）… ロゴ・刻印の文字を囲む範囲を書くと、文字が横幅の約7割になる正方形に寄せて切り取る（2026-12-23 代表）
   "how":"u2net" … 欠けるときの別の方式／"how":"waku","waku":[左,上,右,下] … 商品を囲む枠の中から切り抜く／"how":"shiro" … 白抜き済みの写真
 どの方式でも欠ける・背景が残るときは、その商品は「確認が必要」にする（欠けた写真を下書きに入れない）。
-色・傷・汚れは直さない。小さい写真を引き伸ばさない。"""
-import json, os, sys
+色・傷・汚れは直さない。
+画質（2026-12-23 代表「絶対に落とさないで元のまま」）：写真を縮小しない。切り取った範囲は元の画素のまま、保存はほぼ劣化しないJPEG（98・色の間引きなし）。
+ドライブへ送れるのは1ファイル約7MBまでなので、6.5MBを超えた写真は縮小せず、横に切り分けた 番号_01a.jpg・番号_01b.jpg … も作る（TEJUN.md の7で、メルカリの画面でつなぐ）。
+コラージュは一番大きい写真に合わせるので、小さい写真だけ少し拡大される。"""
+import io, json, math, os, sys
 import cv2, numpy as np
-from PIL import Image, ImageOps, ImageDraw, ImageFont
-MAX = 1600
+from PIL import Image, ImageCms, ImageOps, ImageDraw, ImageFont
+Image.MAX_IMAGE_PIXELS = None
 _s = {}
 
 def logo_box(size, t):
@@ -29,7 +32,10 @@ def logo_box(size, t):
 
 def load(it):
     it = {"src": it} if isinstance(it, str) else it
-    im = ImageOps.exif_transpose(Image.open(it["src"]))
+    im = Image.open(it["src"]); icc = im.info.get("icc_profile"); im = ImageOps.exif_transpose(im)
+    if icc and im.mode in ("RGB", "RGBA"):                                           # iPhoneの広い色（Display P3）を、どの画面でも同じ色に見える sRGB へ
+        try: im = ImageCms.profileToProfile(im, ImageCms.ImageCmsProfile(io.BytesIO(icc)), ImageCms.createProfile("sRGB"))
+        except ImageCms.PyCMSError: pass
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA"); bg = Image.new("RGBA", im.size, "white"); bg.alpha_composite(im); im = bg
     im = im.convert("RGB"); b = logo_box(im.size, it["logo"]) if it.get("logo") else it.get("box")
@@ -73,7 +79,7 @@ def cut(it):
 def paste(cv, rgb, al, x, y, w, h):
     """影（右下にぼかした薄い灰色。今の出品と同じ形）→ 商品 の順に重ねる。枠からはみ出す分は切れる"""
     H, W = cv.shape[:2]
-    rgb = cv2.resize(rgb, (w, h), interpolation=cv2.INTER_AREA); al = cv2.resize(al, (w, h), interpolation=cv2.INTER_AREA)
+    if al.shape != (h, w): rgb, al = (cv2.resize(z, (w, h), interpolation=cv2.INTER_CUBIC) for z in (rgb, al))   # 大きさが同じなら元の画素のまま
     M = np.float32([[1, 0, x], [0, 1, y]])
     m = cv2.warpAffine(al, M, (W, H)); img = cv2.warpAffine(rgb, M, (W, H), borderMode=cv2.BORDER_REPLICATE)
     q = cv2.resize(m, (W//4, H//4), interpolation=cv2.INTER_AREA); d = W/4
@@ -87,31 +93,30 @@ def white(n): return np.full((n, n, 3), 255, np.uint8)
 
 def nuki(it, yori=False):
     rgb, al = cut(it); h, w = al.shape
-    side = w/0.95 if yori else max(w/0.86, h/0.90); n = int(min(side, MAX)); k = n/side; w, h = round(w*k), round(h*k)
+    side = w/0.95 if yori else max(w/0.86, h/0.90); n = math.ceil(side)
     y = (n-h)//2 if h <= n*0.92 else int(n*0.93)-h if yori else (n-h)//2
     return Image.fromarray(paste(white(n), rgb, al, int((n-w)*0.35), y, w, h))
 
 def narabe(srcs):
     if len(srcs) != 2: raise SystemExit("側面の写真が2枚ではありません")
     c = [cut(s) for s in srcs]; hh = max(a.shape[0] for _, a in c); r = [a.shape[1]/a.shape[0] for _, a in c]
-    n = int(min(MAX, hh/0.86)); H = min(n*0.86, n*0.84/sum(r)); ws = [round(H*x) for x in r]; gap = (n-sum(ws))/3; x, cv = gap*0.85, white(n)
+    H = hh; n = math.ceil(max(H/0.86, H*sum(r)/0.84)); ws = [round(H*x) for x in r]; gap = (n-sum(ws))/3; x, cv = gap*0.85, white(n)
     for (rgb, al), w in zip(c, ws): cv = paste(cv, rgb, al, int(x), int((n-H)/2), w, round(H)); x += w+gap
     return Image.fromarray(cv)
 
-def square(im, size=MAX):
-    s = min(im.size); l, t = (im.width-s)//2, (im.height-s)//2; im = im.crop((l, t, l+s, t+s))
-    return im.resize((size, size), Image.LANCZOS) if s > size else im
+def square(im):
+    s = min(im.size); l, t = (im.width-s)//2, (im.height-s)//2; return im.crop((l, t, l+s, t+s))
 
 def kado(srcs):
     """2枚＝左右、3枚＝上に横長1枚＋下に2枚、4枚＝2×2。白いすき間・角丸"""
     if not 2 <= len(srcs) <= 4: raise SystemExit("コラージュの写真は2〜4枚にしてください")
-    ims = [load(s) for s in srcs]; c = min(MAX//2, max(min(i.size) for i in ims)); g = max(4, c//33); L = c*2+g
+    ims = [load(s) for s in srcs]; c = max(min(i.size) for i in ims); g = max(4, c//33); L = c*2+g
     cells = {2: [(0, 0, c, L), (c+g, 0, c, L)], 3: [(0, 0, L, c), (0, c+g, c, c), (c+g, c+g, c, c)],
              4: [(0, 0, c, c), (c+g, 0, c, c), (0, c+g, c, c), (c+g, c+g, c, c)]}[len(ims)]
     cv = Image.new("RGB", (L+g*2,)*2, "white")
     for im, (x, y, w, h) in zip(ims, cells):
-        m = Image.new("L", (w*2, h*2), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, w*2-1, h*2-1), c*2//22, fill=255)
-        cv.paste(ImageOps.fit(im, (w, h), Image.LANCZOS), (g+x, g+y), m.resize((w, h), Image.LANCZOS))
+        m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, w-1, h-1), c//22, fill=255)
+        cv.paste(ImageOps.fit(im, (w, h), Image.LANCZOS), (g+x, g+y), m)
     return cv
 
 def ichiran(out, files):
@@ -120,6 +125,18 @@ def ichiran(out, files):
         im = load(p); im.thumbnail((T-8, T-8)); x, y = (i % col)*T, (i//col)*T
         cv.paste(im, (x+(T-im.width)//2, y+(T-im.height)//2)); d.rectangle((x+4, y+4, x+58, y+46), fill="black"); d.text((x+12, y+5), str(i+1), fill="white", font=f)
     cv.save(out, quality=85); print(out, n, "枚")
+
+def wakeru(im, p):
+    """6.5MBを超えた写真を、16の倍数の高さで横に切り分けて保存し、ファイル名を返す"""
+    if os.path.getsize(p) <= 6.5e6: return []
+    k = math.ceil(os.path.getsize(p)/5.5e6)
+    while True:
+        hs = math.ceil(im.height/k/16)*16; ps = []
+        for j, y in enumerate(range(0, im.height, hs)):
+            q = p[:-4]+chr(97+j)+".jpg"; im.crop((0, y, im.width, min(im.height, y+hs))).save(q, quality=98, subsampling=0); ps.append(q)
+        if max(map(os.path.getsize, ps)) <= 6.5e6: return ps
+        for q in ps: os.remove(q)
+        k += 1
 
 def main():
     if len(sys.argv) < 4: raise SystemExit(__doc__)
@@ -130,6 +147,8 @@ def main():
     F = {"yori": lambda i: nuki(i, True), "nuki": nuki, "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
     for i, it in enumerate(plan, 1):
         if it["kind"] not in F: raise SystemExit("kind が違います: "+it["kind"])
-        im = F[it["kind"]](it); p = os.path.join(od, f"{code}_{i:02d}.jpg"); im.save(p, quality=90); outs.append(p); print(p, im.size, it["kind"])
+        im = F[it["kind"]](it); p = os.path.join(od, f"{code}_{i:02d}.jpg"); im.save(p, quality=98, subsampling=0); outs.append(p); print(p, im.size, f"{os.path.getsize(p)/1e6:.1f}MB", it["kind"])
+        w = wakeru(im, p)
+        if w: print("   大きいので、これをドライブへ：", " ".join(map(os.path.basename, w)))
     ichiran(os.path.join(od, "_kakunin.jpg"), outs)
 if __name__ == "__main__": main()

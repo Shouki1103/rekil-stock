@@ -36,7 +36,7 @@ h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
 input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
 textarea{min-height:90px}
 label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.cat{flex-wrap:nowrap}.cat button{flex:1;min-height:42px;font-size:15px;border-radius:10px;padding:0 4px;color:var(--fg)}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
 .muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
 .empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
 .sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
@@ -66,7 +66,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <section data-view="new">
  <div class="card">
   <label class="f" for="code">管理番号（必須）</label><input id="code" autocomplete="off" inputmode="text" placeholder="例：3763">
-  <label class="f" for="hint">ブランド・モデル（分かれば。商品名が正確になります）</label><input id="hint" autocomplete="off" placeholder="例：Dior パナレア トート">
+  <label class="f" for="hint">ブランド名（ひらがな・カタカナ・英字のどれでもOK）</label><input id="hint" autocomplete="off" placeholder="例：ディオール">
+  <label class="f">カテゴリー（必須）</label><div class="chips cat" id="cat"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div>
   <label class="f" for="memo">メモ（なくてもOK）</label><input id="memo" autocomplete="off" placeholder="例：角スレのアップも入れて">
   <input id="file" type="file" accept="image/*" multiple hidden>
   <div class="blk"><div class="bh2"><b>1枚ずつ載せる写真</b><span class="muted" id="cnt"></span></div>
@@ -81,8 +82,9 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <section data-view="err"><div class="lst" id="L-err"></div></section>
 <section data-view="done"><button class="btn" id="cleanAll" type="button" style="width:100%;margin-bottom:8px">完了した商品の写真をまとめて削除</button><div class="lst" id="L-done"></div></section>
 </main>
+<div class="sheet" id="ed" role="dialog" aria-modal="true" hidden><div class="box"><b id="edT"></b><label class="f" for="edH">ブランド名</label><input id="edH" autocomplete="off"><label class="f">カテゴリー</label><div class="chips cat" id="edC"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div><div class="acts"><button class="btn p" type="button" id="edOk">保存</button><button class="btn" type="button" id="edNo">閉じる</button></div></div></div>
 <script>
-const APP_VERSION = "2026-12-23-8";
+const APP_VERSION = "2026-12-23-9";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -133,18 +135,18 @@ function setJobs(a){ a = a.slice().sort((x,y) => String(y.createdAt).localeCompa
 const db = new Promise((ok, ng) => { const q = indexedDB.open("mshashin", 2); q.onupgradeneeded = () => { const d = q.result; if(!d.objectStoreNames.contains("jobs")) d.createObjectStore("jobs", {keyPath:"id"}); if(!d.objectStoreNames.contains("photos")) d.createObjectStore("photos", {keyPath:"k"}); }; q.onsuccess = () => { q.result.onversionchange = () => q.result.close(); ok(q.result); }; q.onerror = () => ng(q.error); });
 db.catch(() => {});
 const idb = async (mode, f, st = "jobs") => { const d = await db; return new Promise((ok, ng) => { const t = d.transaction(st, mode), r = f(t.objectStore(st)); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ng(t.error); }); };
-const putL = j => idb("readwrite", s => s.put({id:j.id, code:j.code, hint:j.hint, memo:j.memo, thumb:j.thumb, tn:j.tn, more:j.more, at:j.at, photos:j.photos}));
+const putL = j => idb("readwrite", s => s.put({id:j.id, code:j.code, hint:j.hint, memo:j.memo, thumb:j.thumb, rank:j.rank, tn:j.tn, more:j.more, at:j.at, photos:j.photos}));
 const kOf = (j, p) => j.id + "_" + p.n, mem = new Map(), keeping = new Map();   /* mem＝今開いている間の写真、keeping＝端末へ控えを書いている途中 */
 async function delL(j){ j.photos.forEach(p => mem.delete(kOf(j, p))); await keeping.get(j.id); keeping.delete(j.id); await idb("readwrite", s => s.delete(j.id)); await idb("readwrite", s => { j.photos.forEach(p => s.delete(kOf(j, p))); }, "photos"); }
 async function keep(j){ await putL(j);
-  for(const p of j.photos){ const m = mem.get(kOf(j, p)); if(!m || p.fid) continue; const raw = !m.blob, v = raw ? m.file : await m.blob.arrayBuffer(); if(v && !p.fid) await idb("readwrite", s => { s.put({k:kOf(j, p), v, raw}); }, "photos"); } }
+  for(const p of j.photos){ const m = mem.get(kOf(j, p)); if(!m || p.fid) continue; const raw = !m.blob, f = m.blob || m.file; if(!f) continue; const v = await f.arrayBuffer(); if(!p.fid) await idb("readwrite", s => { s.put({k:kOf(j, p), v, type:f.type, raw}); }, "photos"); } }
 /* 送る写真（小さくした後）を1枚だけ取り出す */
 async function blobOf(j, p){ const m = mem.get(kOf(j, p)); if(m) return m.big; if(p.buf) return new Blob([p.buf], {type:"image/jpeg"});
-  const x = await idb("readonly", s => s.get(kOf(j, p)), "photos"); if(!x) throw Object.assign(new Error("gone"), {code:"gone"}); return x.raw ? shrink(x.v, true) : new Blob([x.v], {type:"image/jpeg"}); }
+  const x = await idb("readonly", s => s.get(kOf(j, p)), "photos"); if(!x) throw Object.assign(new Error("gone"), {code:"gone"}); const b = new Blob([x.v], {type:x.type || x.v.type || "image/jpeg"}); if(x.raw) await shrink(b, false); return asIs(b); }
 const b64 = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(b); });
 let pumping = false;
 /* 写真を選んでいる途中・送信中・入力途中は、更新の読み直しを待つ */
-window.rekilCanReload = () => !(pics.length || blocks.length || pumping || acting || ["code","hint","memo"].some(k => $("#"+k).value));
+window.rekilCanReload = () => !(pics.length || blocks.length || pumping || acting || edId || ["code","hint","memo"].some(k => $("#"+k).value));
 async function pump(){
   if(pumping) return; pumping = true;
   try{
@@ -155,9 +157,9 @@ async function pump(){
         const rest = j.photos.filter(p => !p.fid);
         await Promise.all([0,1,2].map(async () => { for(let p; !j.stop && (p = rest.shift());){
           const data = await b64(await blobOf(j, p));
-          p.fid = (await retry(() => api("mcPhoto", {key:j.id, n:p.n, photoData:data}, 90000))).fileId; delete p.buf; mem.delete(kOf(j, p)); putL(j).catch(() => {}); prog(j); } }));
+          p.fid = (await retry(() => api("mcPhoto", {key:j.id, n:p.n, photoData:data}, 300000))).fileId; delete p.buf; mem.delete(kOf(j, p)); putL(j).catch(() => {}); prog(j); } }));
         if(!local.includes(j)) continue;
-        await retry(() => api("mcSave", {rec:{id:j.id, code:j.code, hint:j.hint, memo:j.memo, thumb:j.thumb, photos:j.photos.map(p => p.fid)}}));
+        await retry(() => api("mcSave", {rec:{id:j.id, code:j.code, hint:j.hint, memo:j.memo, rank:j.rank || "", thumb:j.thumb, photos:j.photos.map(p => p.fid)}}));
         const sv = jobs.find(x => x.id === j.id);
         if(!sv || !j.photos.every(p => String(sv.photos).includes(p.fid))) throw Object.assign(new Error("保存の確認ができません"), {code:"保存の確認ができません"});
         local = local.filter(x => x !== j); delL(j).catch(() => {}); toast(j.code + " を送りました");
@@ -169,16 +171,17 @@ async function pump(){
 const resume = () => { local.forEach(j => { j.stop = ""; }); render(); pump(); };
 
 /* ---------- 写真を選ぶ ----------
-   選んだ瞬間に枠を出し、小さい表示用（160px）→ 送る用（2400px）の順に、裏（Worker）で1枚ずつ作る。待たずに操作・送信できる */
-function paint(im, w, h, big, mk){ const sq = Math.min(w, h), k = Math.min(1, 2400/Math.max(w, h)), c = big ? mk(Math.round(w*k), Math.round(h*k)) : mk(160, 160), x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+   送る写真は、選んだ元のファイルのまま（縮小・圧縮しない。2026-12-23 代表「画質は絶対に落とさない」）。
+   選んだ瞬間に枠を出し、画面に並べる小さい絵（160px）だけを裏（Worker）で作る。待たずに操作・送信できる */
+function paint(im, w, h, big, mk){ const sq = Math.min(w, h), c = big ? mk(w, h) : mk(160, 160), x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
   if(big) x.drawImage(im, 0, 0, c.width, c.height); else x.drawImage(im, (w-sq)/2, (h-sq)/2, sq, sq, 0, 0, 160, 160); return c; }
-const WSRC = paint.toString() + `;onmessage = async e => { try{ const im = await createImageBitmap(e.data.f), c = paint(im, im.width, im.height, e.data.big, (a, b) => new OffscreenCanvas(a, b)); im.close(); postMessage({b: await c.convertToBlob({type:"image/jpeg", quality: e.data.big ? .87 : .6})}); }catch(x){ postMessage({}); } };`;
+const WSRC = paint.toString() + `;onmessage = async e => { try{ const im = await createImageBitmap(e.data.f), c = paint(im, im.width, im.height, e.data.big, (a, b) => new OffscreenCanvas(a, b)); im.close(); postMessage({b: await c.convertToBlob({type:"image/jpeg", quality: e.data.big ? .98 : .6})}); }catch(x){ postMessage({}); } };`;
 let wk = null, wkNg = !(window.Worker && window.OffscreenCanvas && window.createImageBitmap);
 function inWorker(f, big){ return new Promise(ok => { const end = (b, kill) => { clearTimeout(tm); if(kill){ try{ wk.terminate(); }catch(_){} wk = null; wkNg = true; } ok(b); }, tm = setTimeout(() => end(null, true), 25000);
   try{ wk = wk || new Worker(URL.createObjectURL(new Blob([WSRC], {type:"text/javascript"}))); wk.onmessage = e => end(e.data.b); wk.onerror = () => end(null, true); wk.postMessage({f, big}); }catch(_){ end(null, true); } }); }
 async function inPage(f, big){ const url = URL.createObjectURL(f);
   try{ const im = await new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = url; }); const c = paint(im, im.naturalWidth, im.naturalHeight, big, (a, b) => Object.assign(document.createElement("canvas"), {width:a, height:b}));
-    const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", big ? .87 : .6)); c.width = c.height = 0; return b; }catch(_){ return null; }finally{ URL.revokeObjectURL(url); } }
+    const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", big ? .98 : .6)); c.width = c.height = 0; return b; }catch(_){ return null; }finally{ URL.revokeObjectURL(url); } }
 const qS = [], qB = []; let making = false;
 const shrink = (f, big) => new Promise((ok, ng) => { (big ? qB : qS).push({f, big, ok, ng}); make(); });
 async function make(){ if(making) return; making = true;
@@ -186,15 +189,18 @@ async function make(){ if(making) return; making = true;
     let b = wkNg ? null : await inWorker(t.f, t.big); if(!b) b = await inPage(t.f, t.big);
     if(b) t.ok(t.big ? b : await b64(b)); else t.ng(Object.assign(new Error("unreadable"), {code:"unreadable"})); }
   making = false; }
+/* 元のファイルのまま。JPEG・PNG・WebP 以外（HEICなど）だけ、同じ大きさのJPEGに直す */
+const asIs = f => /^image\/(jpeg|png|webp)$/.test(f.type) ? Promise.resolve(f) : shrink(f, true);
 function newPhoto(f){ const p = {n:"p" + String(++seq).padStart(3,"0") + newId().slice(0,4), th:"", file:f, blob:null};
   p.small = shrink(f, false).then(t => { p.th = t; $$(`[data-n="${p.n}"]`).forEach(d => { d.querySelector("img").src = t; d.classList.remove("ld"); }); return t; });
-  p.big = shrink(f, true).then(b => { p.blob = b; p.file = null; return b; }); p.big.catch(() => {});
+  p.big = p.small.then(() => asIs(f)).then(b => { p.blob = b; p.file = null; return b; }); p.big.catch(() => {});
   p.small.catch(() => { const a = [pics, ...blocks].find(a => a.includes(p)); if(!a) return; a.splice(a.indexOf(p), 1); drawPics(); bad++; showMsg(`${bad}枚は読み込めませんでした（PCのHEIC形式など）。JPEGで選び直してください。`); });
   return p; }
 let bad = 0;
 function addFiles(files, onto, max, blk){
-  const list = [...files], room = Math.max(0, max - onto.length), over = Math.max(0, list.length - room); bad = 0;
+  const list = [...files].filter(f => f.size <= 35e6), room = Math.max(0, max - onto.length), over = Math.max(0, list.length - room); bad = 0;
   onto.push(...list.slice(0, room).map(newPhoto)); drawPics();
+  if(list.length < files.length) showMsg(`${files.length - list.length}枚は1枚35MBを超えているため、入れていません。`);
   if(over) showMsg(blk ? `コラージュは1ブロック4枚までです。${over}枚は入れていません。「コラージュを追加」で別のブロックに入れてください。` : `40枚を超えた${over}枚は入れていません。`);
 }
 const BMAX = 4, total = () => pics.length + blocks.reduce((n, b) => n + b.length, 0);
@@ -218,7 +224,7 @@ function drawNo(){
 }
 $("#file").addEventListener("change", e => { const fs = [...e.target.files]; e.target.value = ""; showMsg("");
   if(addTo){ const j = jobs.find(x => x.id === addTo); addTo = null; if(!j) return; const more = []; addFiles(fs, more, MAX - (+j.count || 0));
-    if(more.length) queue({id:j.id, code:j.code, hint:j.hint, memo:j.memo, thumb:j.thumb, more:true}, more.map(p => [p.n, p])); return; }
+    if(more.length) queue({id:j.id, code:j.code, hint:j.hint, memo:j.memo, rank:j.rank, thumb:j.thumb, more:true}, more.map(p => [p.n, p])); return; }
   const b = pickTo === "s" ? null : blocks[+pickTo]; if(pickTo !== "s" && !b) return;
   addFiles(fs, b || pics, b ? Math.min(BMAX, b.length + MAX - total()) : pics.length + MAX - total(), !!b); });
 document.addEventListener("change", e => { const t = e.target; if(t.dataset && t.dataset.at){ blocks[+t.dataset.at].slot = +t.value; drawPics(); } });
@@ -229,6 +235,16 @@ document.addEventListener("click", e => { const q = s => e.target.closest(s); le
   else if(q("#ordClr")){ ord = []; blocks.forEach(b => { b.ord = []; b.slot = 0; }); drawPics(); }
   else if(b = q("[data-o]")){ const [k, i] = b.dataset.o.split(":"); k === "s" ? tapOrd(ord, pics[+i]) : tapOrd(blocks[+k].ord, blocks[+k][+i]); }
   else if(b = q("[data-bdel]")){ const k = +b.dataset.bdel; if(!blocks[k].length || confirm(`コラージュ ${k+1} の写真${blocks[k].length}枚を外しますか？`)){ blocks.splice(k, 1); drawPics(); } } });
+/* カテゴリー（データ側の rank 列に入れる） */
+const catOf = i => { const b = $(`#${i} .on`); return b ? b.dataset.cat : ""; }, setCat = (i, v) => $$(`#${i} [data-cat]`).forEach(b => b.classList.toggle("on", b.dataset.cat === v));
+document.addEventListener("click", e => { const b = e.target.closest("[data-cat]"); if(b) setCat(b.parentNode.id, b.dataset.cat); });
+let edId = "";
+const edClose = () => { $("#ed").hidden = true; edId = ""; };
+$("#edNo").addEventListener("click", edClose);
+$("#ed").addEventListener("click", e => { if(e.target.id === "ed") edClose(); });
+$("#edOk").addEventListener("click", () => { const id = edId, j = jobs.find(x => x.id === id), hint = $("#edH").value.trim(), rank = catOf("edC"); edClose(); if(!j) return;
+  if(j.status !== "pending"){ showMsg("Claudeが作業を始めたので、変えられませんでした。"); return; }
+  act(J => J.map(x => x.id === id ? {...x, hint, rank} : x), "mcSave", {rec:{id, code:j.code, hint, rank, memo:j.memo, thumb:j.thumb, photos:[]}}, "保存しました"); });
 /* 押した瞬間に一覧へ出し、端末への控え・縮小・送信は裏で */
 function queue(j, ps){
   j.photos = ps.map(([n, p]) => ({n, fid:""})); j.at = Date.now(); ps.forEach(([n, p]) => mem.set(j.id + "_" + n, p));
@@ -238,6 +254,7 @@ function queue(j, ps){
 $("#send").addEventListener("click", () => {
   const code = $("#code").value.trim(); showMsg("");
   if(!code){ showMsg("管理番号を入れてください。"); $("#code").focus(); return; }
+  if(!catOf("cat")){ showMsg("カテゴリー（レディース・メンズ・その他）を選んでください。"); $("#cat").scrollIntoView({block:"center"}); return; }
   const B = blocks.filter(b => b.length), one = blocks.findIndex(b => b.length === 1);
   if(one >= 0){ showMsg(`コラージュ ${one+1} の写真が1枚だけです。2〜4枚にするか、「1枚ずつ載せる写真」に入れてください。`); return; }
   if(!total()){ showMsg("写真を選んでください。"); return; }
@@ -246,9 +263,9 @@ $("#send").addEventListener("click", () => {
   if(dup && !confirm(`${code} は、まだ終わっていない依頼があります。別の依頼としてもう1つ送りますか？`)) return;
   /* メモの後ろに印を付けて送る：〔順番〕＝何枚目に何を載せるか、〔中の並び〕＝コラージュの中の順（写真の名前） */
   const sl = slots(), O = [...ord.map((x, i) => [sl[i], x.n, x]), ...B.map((b, k) => [b.slot || 0, `c${k+1}`, b[0]])].filter(x => x[0]).sort((a, b) => a[0] - b[0]), I = B.map((b, k) => b.ord.length ? `c${k+1}:${b.ord.map(p => `c${k+1}${p.n}`).join(">")}` : "").filter(Boolean);
-  const j = {id:newId(), code, hint:$("#hint").value.trim(), memo:$("#memo").value.trim() + (B.length ? `\n〔コラージュ〕${B.map((b, k) => `c${k+1}:${b.length}`).join(",")}` : "") + (O.length ? `\n〔順番〕${O.map(x => x[0] + "=" + x[1]).join(",")}` : "") + (I.length ? `\n〔中の並び〕${I.join(",")}` : ""), thumb:""}, ps = [...pics.map(p => [p.n, p]), ...B.flatMap((b, k) => b.map(p => [`c${k+1}${p.n}`, p]))], main = (O[0] && O[0][0] === 1 ? O[0][2] : 0) || ps[0][1];
+  const j = {id:newId(), code, rank:catOf("cat"), hint:$("#hint").value.trim(), memo:$("#memo").value.trim() + (B.length ? `\n〔コラージュ〕${B.map((b, k) => `c${k+1}:${b.length}`).join(",")}` : "") + (O.length ? `\n〔順番〕${O.map(x => x[0] + "=" + x[1]).join(",")}` : "") + (I.length ? `\n〔中の並び〕${I.join(",")}` : ""), thumb:""}, ps = [...pics.map(p => [p.n, p]), ...B.flatMap((b, k) => b.map(p => [`c${k+1}${p.n}`, p]))], main = (O[0] && O[0][0] === 1 ? O[0][2] : 0) || ps[0][1];
   j.thumb = main.th; j.tn = ps.find(x => x[1] === main)[0];   /* 写真の名前の c1・c2… がコラージュの番号 */
-  pics = []; blocks = []; ord = []; ["code","hint","memo"].forEach(k => { $("#"+k).value = ""; }); drawPics();
+  pics = []; blocks = []; ord = []; setCat("cat", ""); ["code","hint","memo"].forEach(k => { $("#"+k).value = ""; }); drawPics();
   toast(code + " を依頼しました。続けて次の商品を入れられます"); queue(j, ps);
 });
 
@@ -259,9 +276,9 @@ function card(j){
   const st = {pending:["a","未処理"], working:["a","作業中"], error:["r","確認が必要"], done:["g","完了"]}[j.status] || ["", j.status];
   let np = 0; try{ np = JSON.parse(j.photos || "[]").length; }catch(_){}
   const busy = local.some(l => l.id === j.id), B = (a, t, c="") => `<button class="btn ${c}" type="button" data-a="${a}" data-id="${esc(j.id)}">${t}</button>`;
-  const A = j.status === "done" ? [B("again","未処理に戻す"), np ? B("clean","写真を削除") : ""] : j.status === "error" ? [B("again","もう一度依頼","p"), B("more","写真を足す"), B("del","取り消す","d")] : j.status === "working" ? [B("again","未処理に戻す")] : [B("more","写真を足す"), B("del","取り消す","d")];
+  const A = j.status === "done" ? [B("again","未処理に戻す"), np ? B("clean","写真を削除") : ""] : j.status === "error" ? [B("again","もう一度依頼","p"), B("more","写真を足す"), B("del","取り消す","d")] : j.status === "working" ? [B("again","未処理に戻す")] : [B("edit","ブランド・カテゴリー"), B("more","写真を足す"), B("del","取り消す","d")];
   if(j.status === "done" && !np) A.shift();
-  return `<div class="card"><div class="job">${/^data:image\//.test(j.thumb) ? `<img alt="" src="${esc(j.thumb)}">` : '<div class="ni"></div>'}<div class="t"><b>${esc(j.code)}</b> <span class="tag ${st[0]}">${esc(st[1])}</span><small>${esc(j.hint)}</small><small>${esc(j.count)}枚・依頼 ${jst(j.createdAt)}${j.doneAt ? "・完了 " + jst(j.doneAt) : ""}</small>${memoOf(j) ? `<small>メモ：${esc(memoOf(j))}</small>` : ""}${colOf(j) ? `<small>${esc(colOf(j))}</small>` : ""}</div></div>
+  return `<div class="card"><div class="job">${/^data:image\//.test(j.thumb) ? `<img alt="" src="${esc(j.thumb)}">` : '<div class="ni"></div>'}<div class="t"><b>${esc(j.code)}</b> <span class="tag ${st[0]}">${esc(st[1])}</span><small>${esc([j.hint, j.rank].filter(Boolean).join("・"))}</small>${j.status === "pending" && !j.rank ? `<small style="color:var(--danger)">カテゴリーがまだです</small>` : ""}<small>${esc(j.count)}枚・依頼 ${jst(j.createdAt)}${j.doneAt ? "・完了 " + jst(j.doneAt) : ""}</small>${memoOf(j) ? `<small>メモ：${esc(memoOf(j))}</small>` : ""}${colOf(j) ? `<small>${esc(colOf(j))}</small>` : ""}</div></div>
    ${j.title ? `<div class="ttl">${esc(j.title)}</div>` : ""}${j.result ? `<div class="muted">${esc(j.result)}</div>` : ""}${j.status === "error" ? `<div class="why">${esc(j.reason || "理由が書かれていません")}</div>` : ""}${busy ? "" : `<div class="acts">${A.join("")}</div>`}</div>`;
 }
 function lcard(j){ const d = j.photos.filter(p => p.fid).length, n = j.photos.length;
@@ -284,6 +301,7 @@ document.addEventListener("click", e => { if(e.target.closest("#moreDone")){ don
   if(a === "resume"){ if(!getPass(PASS_K) && !askPass()) return; resume(); }
   else if(a === "ldel"){ const l = local.find(x => x.id === id); if(l && confirm(`${l.code} の送信をやめますか？この端末の写真の控えも消えます。`)){ l.stop = "x"; local = local.filter(x => x !== l); delL(l).catch(() => {}); render(); } }
   else if(!j) return;
+  else if(a === "edit"){ edId = id; $("#edT").textContent = j.code; $("#edH").value = j.hint || ""; setCat("edC", j.rank || ""); $("#ed").hidden = false; }
   else if(a === "again") act(J => J.map(x => x.id === id ? {...x, status:"pending", reason:"", doneAt:""} : x), "mcStatus", {id, status:"pending"}, "未処理に戻しました");
   else if(a === "more"){ if(+j.count >= MAX){ showMsg("写真は40枚までです。"); return; } addTo = id; $("#file").click(); }
   else if(a === "del"){ if(confirm(`${j.code} の依頼を取り消しますか？送った写真も削除します。`)) act(J => J.filter(x => x.id !== id), "mcDelete", {ids:[id]}, "取り消しました"); }
