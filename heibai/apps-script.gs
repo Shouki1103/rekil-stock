@@ -5,7 +5,6 @@
  *
  * 入れ方：1. script.google.com で新しいプロジェクト → 全部貼り付けて保存
  *         2. プロジェクトの設定 → スクリプト プロパティ：PASSCODE（出品データと同じ）
- *            MERCARI_QUERY（メルカリの売れたメールの検索条件。実物の差出人・件名を確かめてから入れる。空ならメルカリは見張らない）
  *         3. setup を1回実行して許可する（1分ごとのトリガーができる）
  * eBayの売れたメールには商品番号が無い（途中で切れた商品名と金額だけ）ので、登録した eBay の商品名の先頭と金額で照合する。
  * 1つに決まらないときは自動で決めず「要確認」のメールを送る。
@@ -13,12 +12,16 @@
 const API = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
 const ROW_ID = "__heibai", APP = "https://shouki1103.github.io/rekil-stock/heibai/", MAIL_TO = "rekil.usedclothing@gmail.com";
 const EBAY_QUERY = 'from:ebay@ebay.com subject:"You made the sale" newer_than:1d';
+/* メルカリ：売れるとすぐ「【メルカリ】「商品名」の発送をお願いします」が届く（2026-12-25 1:53 の実物で確認。本文に「○○さんが購入しました」と m番号）。ゴミ箱に入っていても見つける */
+const MERCARI_QUERY = 'in:anywhere from:no-reply@mercari.jp newer_than:1d {subject:"発送をお願いします" "さんが購入しました"}';
+/* 取引完了・キャンセル・支払い未確認などのメールで「売れた」にしない */
+const mSold_ = (subject, body) => /の発送をお願いします|さんが購入しました/.test(subject + body) && !/キャンセル|取引が完了|支払いが確認できない|評価/.test(subject);
 
 function setup(){
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "watch").forEach(t => ScriptApp.deleteTrigger(t));
   const p = PropertiesService.getScriptProperties();
   if(!p.getProperty("PASSCODE")) throw new Error("スクリプト プロパティに PASSCODE を入れてください");
-  mails_(EBAY_QUERY).concat(mails_(p.getProperty("MERCARI_QUERY"))).forEach(m => seen_(m.getId(), true));   // 入れる前のメールでは動かさない
+  mails_(EBAY_QUERY).concat(mails_(MERCARI_QUERY)).forEach(m => seen_(m.getId(), true));   // 入れる前のメールでは動かさない
   ScriptApp.newTrigger("watch").timeBased().everyMinutes(1).create();
 }
 function watch(){
@@ -26,7 +29,7 @@ function watch(){
   try{
     const p = PropertiesService.getScriptProperties();
     const news = mails_(EBAY_QUERY).filter(m => !seen_(m.getId())).map(m => ({m, site:"e"}))
-      .concat(mails_(p.getProperty("MERCARI_QUERY")).filter(m => !seen_(m.getId())).map(m => ({m, site:"m"})));
+      .concat(mails_(MERCARI_QUERY).filter(m => !seen_(m.getId())).map(m => ({m, site:"m"})));
     if(!news.length) return;                                                    // 新しいメールが無ければ通信もしない（軽く保つ）
     news.sort((a, b) => a.m.getDate() - b.m.getDate());
     news.forEach(n => { handle_(n.m, n.site); seen_(n.m.getId(), true); });     // 保存と連絡ができてから「見た」にする（失敗したら次の回でやり直す）
@@ -81,6 +84,7 @@ function handle_(msg, site){
   const all = items_(api_({action:"get"})), live = all.filter(t => t.kind === "both" && !t.del && !t.sold && !t.stopAt);
   const others = site === "e" ? titles_(live) : [];
   const body = msg.getPlainBody() + "\n" + msg.getBody().replace(/<[^>]+>/g, " "), subject = msg.getSubject();
+  if(site === "m" && !mSold_(subject, body)) return;
   const mm = site === "m" ? matchMercari_(live, subject, msg.getPlainBody() + "\n" + msg.getBody()) : null;
   const res = mm ? {hit:mm, sure:mm.length === 1} : matchEbay_(live, others, subject, body), hit = res.hit;
   if(!hit.length) return;                                                        // 併売していない商品
