@@ -147,7 +147,16 @@ def wakeru(im, p):
         hs = math.ceil(im.height/k/16)*16; ps = []
         for j, y in enumerate(range(0, im.height, hs)):
             q = p[:-4]+chr(97+j)+".jpg"; im.crop((0, y, im.width, min(im.height, y+hs))).save(q, quality=98, subsampling=0); ps.append(q)
-        if max(map(os.path.getsize, ps)) <= 6.5e6: return ps
+        if max(map(os.path.getsize, ps)) <= 6.5e6:
+            g = []                                                                    # 軽い所は隣とまとめて、ファイルの数を減らす
+            for j, q in enumerate(ps):
+                z = os.path.getsize(q); os.remove(q)
+                if g and g[-1][2]+z <= 6.2e6: g[-1][1] = j+1; g[-1][2] += z
+                else: g.append([j, j+1, z])
+            ps = []
+            for i, (j0, j1, _) in enumerate(g):
+                q = p[:-4]+chr(97+i)+".jpg"; im.crop((0, j0*hs, im.width, min(im.height, j1*hs))).save(q, quality=98, subsampling=0); ps.append(q)
+            return ps
         for q in ps: os.remove(q)
         k += 1
 
