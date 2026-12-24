@@ -142,21 +142,23 @@ const PJ = (() => {
   async function tries(fn, stop){ for(let i = 0;; i++){ try{ return await fn(); }catch(e){ if(i >= 2 || stop.includes(e.code)) throw e; await new Promise(r => setTimeout(r, 1200 * (i + 1))); } } }
   const dataUrl = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(b); });
   /* 送る写真を順に：依頼を押した商品が先、次に選んだだけの商品（先に送っておく）。同時に4枚まで */
-  const PAR = 4; let chain = Promise.resolve();
+  const PAR = 4; let par = PAR, rt = 0, chain = Promise.resolve();
   const bad = new Set(), next1 = () => { for(const st of ["send", "draft"]) for(const r of recs) if(r.state === st && !bad.has(r.id)){ const p = r.ph.find(p => p.blob && !p.fid && !p.busy); if(p) return [r, p]; } return null; };
   const upText = () => { const e = document.getElementById("pjUp"); if(!e) return; const r = recOf(e.dataset.code); if(!r) return; const n = r.ph.filter(p => p.fid).length; e.textContent = r.ph.some(p => !p.blob && !p.fid) ? "読み込み中…（番号はもう付けられます）" : n < r.ph.length ? "自動で保存・先に送っています " + n + "/" + r.ph.length + "枚" : "✓ 自動で保存しました（一覧に戻っても残ります）"; };
-  const fail = (r, e) => { bad.add(r.id); if(e.code === "already_done"){ r.join = ""; keepOrd(r); } if(r.state === "send"){ r.err = e.code === "too_many" ? "写真が" + MAX + "枚を超えています。" : errText(e); paint(); } };
+  const fail = (r, e) => { bad.add(r.id); if(e.code === "already_done"){ r.join = ""; keepOrd(r); } if(r.state === "send"){ r.err = e.code === "too_many" ? "写真が" + MAX + "枚を超えています。" : errText(e) + (e.code === "network" ? "この画面を開いておくと、自動で続きから送ります。" : ""); paint(); } };
   const finish = r => { chain = chain.then(async () => { if(!recs.includes(r) || r.state !== "send" || bad.has(r.id) || !r.ph.length || !r.ph.every(p => p.fid)) return; try{ await save(r); await drop(r); paint(); }catch(e){ fail(r, e); } }); return chain; };
   async function run(){
     if(sending){ again = true; return; } if(!pass || !ready) return; sending = true; bad.clear(); let stop = false;
     try{ do{ again = false; recs.forEach(r => { if(r.state === "send") r.err = ""; });
-      await Promise.all(Array.from({length:PAR}, async () => { let x; while(!stop && (x = next1())){ const [r, p] = x; p.busy = true;
+      await Promise.all(Array.from({length:par}, async () => { let x; while(!stop && (x = next1())){ const [r, p] = x; p.busy = true;
         try{ const n = p.n - 1, key = r.id + (Math.floor(n / 99) || ""), fid = (await tries(async () => call({action:"pjPhoto", key, n:n % 99 + 1, photoData:await dataUrl(p.blob)}), STOP.concat("network"))).fileId;
+          if(!fid) throw new ApiError("network");   /* 写真のIDが返らなければ「送れた」にしない（2026-12-24 同じ写真を永久に送り続けて「送信中」のまま止まった） */
           if(recs.includes(r) && r.ph.includes(p)){ p.fid = fid; keepOrd(r); if(r.state === "send") paint(); else upText(); } else bin([fid]); }
-        catch(e){ if(["network", "passcode"].includes(e.code)) stop = true; fail(r, e); }
+        catch(e){ if(["network", "passcode"].includes(e.code)) stop = true; if(e.code === "network"){ clearTimeout(rt); rt = setTimeout(() => { if(document.visibilityState === "visible") run(); }, 5000); } fail(r, e); }
         p.busy = false; if(r.state === "send") await finish(r); } }));
       for(const r of recs.filter(r => r.state === "send")) await finish(r);
-    }while(again && !stop); if(!stop) await empty(); }finally{ sending = false; if(recs.some(r => r.state === "send")) paint(); }
+    }while(again && !stop); par = stop ? 1 : PAR;   /* 電波が弱くて止まったら、次は1枚ずつ送る。全部送れたら4枚ずつに戻す */
+      if(!stop) await empty(); }finally{ sending = false; if(recs.some(r => r.state === "send")) paint(); }
   }
   /* 先に送ったあとで外した写真の片付け */
   const bin = fids => { fids = fids.filter(Boolean); if(!fids.length) return; const a = ls(K_BIN, "[]"); for(let i = 0; i < fids.length; i += ROW) a.push({id:"x" + uid(), f:fids.slice(i, i + ROW)}); try{ localStorage.setItem(K_BIN, JSON.stringify(a)); }catch(_){} };
