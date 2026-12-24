@@ -1,0 +1,5 @@
+<!doctype html><meta charset="utf-8"><style>body{width:330px;margin:0;padding:12px;background:#14181d;color:#e8ebee;font:14px/1.5 system-ui,sans-serif}h1{font-size:15px;margin:0 0 8px}button,input{font:inherit;border-radius:8px;border:1px solid #2f3740;background:#1d232a;color:#e8ebee;padding:7px 10px}button{cursor:pointer}.on{background:#f2a541;color:#14181d;font-weight:700}.r{display:flex;gap:6px;margin:8px 0}.r>*{flex:1;min-width:0}small{color:#9aa4af}#err{color:#ff5d4d}#log{max-height:220px;overflow:auto;font-size:12px;border-top:1px solid #2f3740;margin-top:8px;padding-top:6px}</style>
+<h1>ReKiL 併売ガード</h1><div id="st"></div><div id="err"></div>
+<div class="r"><button id="dry">練習（止めない）</button><button id="on">本番（自動で止める）</button></div>
+<div class="r"><input id="pass" type="password" placeholder="暗証番号（出品データと同じ）" autocomplete="off"><button id="sv" style="flex:0 0 auto">保存</button></div>
+<div class="r"><button id="now">今すぐ確認</button><button id="re">失敗した分をやり直す</button></div><small>メルカリとeBayにログイン済みのPC1台だけで使ってください。</small><div id="log"></div><script src="popup.js"></script>

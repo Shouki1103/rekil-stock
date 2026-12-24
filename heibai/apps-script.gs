@@ -63,6 +63,10 @@ function matchEbay_(items, others, subject, body){
   const pr = String(body).match(/Sold:[\s|*]*\$\s*([\d,]+(?:\.\d+)?)/i), price = pr ? +pr[1].replace(/,/g, "") : 0;
   if(head.length < 12) return {hit:[], sure:false};
   const same = t => t.et && norm_(t.et).indexOf(head) === 0, c = items.filter(same), o = others.filter(same);
+  if(!c.length && !o.length && !/Sold:[\s|*]*(US )?\$/i.test(String(body))){            // ほかの国の出品（ドイツは商品名がドイツ語）で売れた。単語が3つ以上同じ物を「要確認」にする
+    const w = s => norm_(s).split(/[^a-z0-9]+/).filter(x => x.length > 2), hw = w(head);
+    return {hit: items.filter(t => { const tw = w(t.et); return hw.filter(x => tw.indexOf(x) >= 0).length >= 3; }), sure:false};
+  }
   if(!c.length) return {hit:[], sure:false};
   if(c.length + o.length === 1) return {hit:c, sure:true};
   const cp = c.filter(t => price && +t.ep === price), op = o.filter(t => price && +t.ep === price);
@@ -89,7 +93,7 @@ function handle_(msg, site){
     save_(hit[0].id, {sold:site, soldAt:at, soldBy:"見張り", chk:""});
     MailApp.sendEmail(MAIL_TO, "【併売】" + from + "で売れました。" + to + (ot(hit[0]) ? "をすぐ止めてください：" : "には出さないでください：") + nm(hit[0]),
       from + "で売れました（" + at + "）。\n\n商品：" + nm(hit[0]) + (hit[0].code ? "（管理番号 " + hit[0].code + "）" : "") +
-      "\n\n■ " + to + (ot(hit[0]) ? "を開いて止める\n" : "\n") + url(hit[0]) + "\n\n■ 止めたらアプリで「止めた」を押す\n" + APP);
+      "\n\n■ " + to + (ot(hit[0]) ? "を開いて止める\n" : "\n") + url(hit[0]) + "\n\n■ 止めたらアプリで「止めた」を押す（併売ガードを本番で動かしているPCがあれば、数分で自動で止まります。アプリの「停止済み」を確かめてください）\n" + APP);
   }else{
     hit.forEach(t => save_(t.id, {chk: at + " " + from + "で売れた商品の候補です"}));
     MailApp.sendEmail(MAIL_TO, "【併売・要確認】" + from + "で売れた商品が1つに決められません（候補" + hit.length + "件）",
