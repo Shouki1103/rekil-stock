@@ -1,0 +1,108 @@
+/**
+ * ReKiL 併売の見張り（1分ごと）
+ * 売れたメールを見つけたら、併売管理アプリ（__heibai）に「売れた」を付け、もう片方を止めるお願いをメールする。
+ * 対象はアプリで「両方（併売）」にした商品だけ。サイトの出品には触らない（止めるのは人か、PCのClaude）。
+ *
+ * 入れ方：1. script.google.com で新しいプロジェクト → 全部貼り付けて保存
+ *         2. プロジェクトの設定 → スクリプト プロパティ：PASSCODE（出品データと同じ）
+ *            MERCARI_QUERY（メルカリの売れたメールの検索条件。実物の差出人・件名を確かめてから入れる。空ならメルカリは見張らない）
+ *         3. setup を1回実行して許可する（1分ごとのトリガーができる）
+ * eBayの売れたメールには商品番号が無い（途中で切れた商品名と金額だけ）ので、登録した eBay の商品名の先頭と金額で照合する。
+ * 1つに決まらないときは自動で決めず「要確認」のメールを送る。
+ */
+const API = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
+const ROW_ID = "__heibai", APP = "https://shouki1103.github.io/rekil-stock/heibai/", MAIL_TO = "rekil.usedclothing@gmail.com";
+const EBAY_QUERY = 'from:ebay@ebay.com subject:"You made the sale" newer_than:1d';
+
+function setup(){
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "watch").forEach(t => ScriptApp.deleteTrigger(t));
+  const p = PropertiesService.getScriptProperties();
+  if(!p.getProperty("PASSCODE")) throw new Error("スクリプト プロパティに PASSCODE を入れてください");
+  mails_(EBAY_QUERY).concat(mails_(p.getProperty("MERCARI_QUERY"))).forEach(m => seen_(m.getId(), true));   // 入れる前のメールでは動かさない
+  ScriptApp.newTrigger("watch").timeBased().everyMinutes(1).create();
+}
+function watch(){
+  const lock = LockService.getScriptLock(); if(!lock.tryLock(1000)) return;   // 前の回がまだ動いていたら飛ばす
+  try{
+    const p = PropertiesService.getScriptProperties();
+    const news = mails_(EBAY_QUERY).filter(m => !seen_(m.getId())).map(m => ({m, site:"e"}))
+      .concat(mails_(p.getProperty("MERCARI_QUERY")).filter(m => !seen_(m.getId())).map(m => ({m, site:"m"})));
+    if(!news.length) return;                                                    // 新しいメールが無ければ通信もしない（軽く保つ）
+    news.sort((a, b) => a.m.getDate() - b.m.getDate());
+    news.forEach(n => { handle_(n.m, n.site); seen_(n.m.getId(), true); });     // 保存と連絡ができてから「見た」にする（失敗したら次の回でやり直す）
+  }finally{ lock.releaseLock(); }
+}
+function mails_(q){ if(!q) return []; const since = Date.now() - 864e5;
+  return GmailApp.search(q, 0, 20).reduce((a, t) => a.concat(t.getMessages()), []).filter(m => m.getDate().getTime() > since); }
+function seen_(id, set){
+  const p = PropertiesService.getScriptProperties(); let s = {}; try{ s = JSON.parse(p.getProperty("SEEN") || "{}"); }catch(_){}
+  if(!set) return !!s[id];
+  s[id] = Math.floor(Date.now() / 1000); Object.keys(s).forEach(k => { if(s[k] < Date.now() / 1000 - 3 * 86400) delete s[k]; });
+  p.setProperty("SEEN", JSON.stringify(s)); return true;
+}
+function api_(body){
+  body.pass = PropertiesService.getScriptProperties().getProperty("PASSCODE");
+  const r = JSON.parse(UrlFetchApp.fetch(API, {method:"post", contentType:"text/plain", payload:JSON.stringify(body)}).getContentText());
+  if(!r.ok) throw new Error("共有データ：" + r.error); return r;
+}
+const items_ = r => (((r.data || {}).lists || []).find(l => l.id === ROW_ID) || {}).items2 || [];
+const norm_ = s => String(s || "").toLowerCase().replace(/\s+/g, " ").trim();
+
+/* 出品中一覧（毎日更新）の今の商品名・価格に合わせる（登録のあとで商品名を変えたとき・一覧に無いうちに登録したとき用） */
+function titles_(items){
+  let L = [];
+  try{ const d = JSON.parse(UrlFetchApp.fetch("https://shouki1103.github.io/rekil-stock/ebaylist/data.json?t=" + Date.now()).getContentText());
+    items.forEach(t => { const x = d.items.find(i => String(i[0]) === t.e); if(x){ t.et = x[1]; t.ep = x[2]; } });
+    L = d.items.filter(i => !items.some(t => t.e === String(i[0]))).map(i => ({et:i[1], ep:i[2]})); }catch(_){}
+  return L;                                                                      // 併売していない出品中の商品（取り違え防止に使う）
+}
+/* 照合。others＝併売していない出品中の商品。戻り値 {hit:当てはまる登録, sure:1つに決まったか} */
+function matchEbay_(items, others, subject, body){
+  const head = norm_(String(subject).replace(/^.*?You made the sale for\s*/i, "").replace(/(\.\.\.|…)\s*$/, ""));
+  const pr = String(body).match(/Sold:[\s|*]*\$\s*([\d,]+(?:\.\d+)?)/i), price = pr ? +pr[1].replace(/,/g, "") : 0;
+  if(head.length < 12) return {hit:[], sure:false};
+  const same = t => t.et && norm_(t.et).indexOf(head) === 0, c = items.filter(same), o = others.filter(same);
+  if(!c.length) return {hit:[], sure:false};
+  if(c.length + o.length === 1) return {hit:c, sure:true};
+  const cp = c.filter(t => price && +t.ep === price), op = o.filter(t => price && +t.ep === price);
+  if(cp.length === 1 && !op.length) return {hit:cp, sure:true};                   // 金額で1つに絞れた
+  return {hit:c, sure:false};                                                    // 値下げ・オファーで金額が違うことがあるので、決めずに確認へ
+}
+function matchMercari_(items, subject, body){
+  const ids = String(subject + "\n" + body).match(/m\d{9,13}/g) || [];
+  return items.filter(t => t.m && ids.indexOf(t.m) >= 0);
+}
+function handle_(msg, site){
+  const all = items_(api_({action:"get"})), live = all.filter(t => t.kind === "both" && !t.del && !t.sold && !t.stopAt);
+  const others = site === "e" ? titles_(live) : [];
+  const body = msg.getPlainBody() + "\n" + msg.getBody().replace(/<[^>]+>/g, " "), subject = msg.getSubject();
+  const mm = site === "m" ? matchMercari_(live, subject, msg.getPlainBody() + "\n" + msg.getBody()) : null;
+  const res = mm ? {hit:mm, sure:mm.length === 1} : matchEbay_(live, others, subject, body), hit = res.hit;
+  if(!hit.length) return;                                                        // 併売していない商品
+  const from = site === "e" ? "eBay" : "メルカリ", to = site === "e" ? "メルカリ" : "eBay";
+  const url = t => site === "e" ? "https://jp.mercari.com/item/" + t.m : "https://www.ebay.com/itm/" + t.e;
+  const at = Utilities.formatDate(msg.getDate(), "Asia/Tokyo", "yyyy-MM-dd HH:mm");
+  if(res.sure){
+    save_(hit[0].id, {sold:site, soldAt:at, soldBy:"見張り", chk:""});
+    MailApp.sendEmail(MAIL_TO, "【併売】" + from + "で売れました。" + to + "をすぐ止めてください：" + (hit[0].name || hit[0].et),
+      from + "で売れました（" + at + "）。\n\n商品：" + (hit[0].name || hit[0].et) + (hit[0].code ? "（管理番号 " + hit[0].code + "）" : "") +
+      "\n\n■ " + to + "を開いて止める\n" + url(hit[0]) + "\n\n■ 止めたらアプリで「止めた」を押す\n" + APP);
+  }else{
+    hit.forEach(t => save_(t.id, {chk: at + " " + from + "で売れた商品の候補です"}));
+    MailApp.sendEmail(MAIL_TO, "【併売・要確認】" + from + "で売れた商品が1つに決められません（候補" + hit.length + "件）",
+      from + "で売れました（" + at + "）。似た名前の商品があり、どれか決められませんでした。\n\n元のメール：" + subject + "\n\n" +
+      hit.map(t => "・" + (t.name || t.et) + (t.code ? "（管理番号 " + t.code + "）" : "") + "\n  " + to + "：" + url(t)).join("\n") +
+      "\n\nアプリで、売れた商品の「" + from + "で売れた」を押してください。併売していない商品が売れただけのときは、そのままで大丈夫です。\n" + APP);
+  }
+}
+/* 最新を読み直してから1件だけ変えて保存し、保存できたか確かめる */
+function save_(id, o){
+  for(let i = 0; i < 3; i++){
+    const its = items_(api_({action:"get"})), t = its.find(x => x.id === id); if(!t) return;
+    Object.assign(t, o, {upd: Date.now()});
+    const b = items_(api_({action:"save", list:{id:ROW_ID, auction:"cfg", status:"cfg", items2:its, items:[]}})).find(x => x.id === id);
+    if(b && +b.upd >= +t.upd) return;
+    Utilities.sleep(700);
+  }
+  throw new Error("保存できませんでした：" + id);
+}

@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-23-m3";
+const APP_VERSION = "2026-12-25-heibai";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -402,7 +402,7 @@ async function flushHaiki(){
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
 }
-const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当"};
+const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当", heibai:"併売管理"};
 const failed = [];
 const SRC = {
   nittou: async () => {   /* 出張日当：締め（毎月20日）を過ぎたのに未処理の出張（2026-12-20） */
@@ -411,6 +411,12 @@ const SRC = {
     const c = t.slice(8) >= "20" ? t.slice(0,8)+"20" : (()=>{ const d = new Date(Date.UTC(+t.slice(0,4), +t.slice(5,7)-2, 20)); return d.toISOString().slice(0,10); })();
     const n = ((row&&row.trips)||[]).filter(x=>!x.del && !x.done && (x.d2||x.d1) <= c).length;
     return {n, items: n ? [{t:"出張日当の未処理（締め済みの出張）", v:`${n}件`, u:"../nittou/"}] : []};
+  },
+  heibai: async () => {   /* 併売管理：片方で売れて、もう片方をまだ止めていない商品（2026-12-25） */
+    const j = await call("https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", needPass("rekil-shuppin-pass"), "get");
+    const row = ((j.data||{}).lists||[]).find(l=>l.id==="__heibai"), L = ((row&&row.items2)||[]).filter(x=>!x.del && x.kind==="both" && !x.stopAt);
+    const w = L.filter(x=>x.sold).length, c = L.filter(x=>!x.sold && x.chk).length;
+    return {n: w+c, items: [w ? {t:"併売：もう片方の出品を止めてください", v:`${w}件`, u:"../heibai/"} : null, c ? {t:"併売：売れた商品の確認", v:`${c}件`, u:"../heibai/"} : null].filter(Boolean)};
   },
   seal: async () => {   /* 管理番号シールの発行依頼（2026-12-15） */
     const j = await call("https://script.google.com/macros/s/AKfycbxlUJigxcYkQkaiJFFIUZp_qI4iUULZeaNxlSAq-EJZTxBlhmaqpW0NsBIkpx5djM6X/exec", needPass("rekil-seal-pass"));

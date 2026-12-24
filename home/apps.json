@@ -101,6 +101,13 @@
      ]
     },
     {
+     "id": "heibai",
+     "name": "併売管理",
+     "url": "../heibai/",
+     "icon": "../heibai/icon-180.png",
+     "badge": "heibai"
+    },
+    {
      "id": "okurijo",
      "name": "送り状控え",
      "url": "../okurijo/",
