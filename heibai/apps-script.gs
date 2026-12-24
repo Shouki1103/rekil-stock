@@ -32,8 +32,9 @@ function watch(){
     news.forEach(n => { handle_(n.m, n.site); seen_(n.m.getId(), true); });     // 保存と連絡ができてから「見た」にする（失敗したら次の回でやり直す）
   }finally{ lock.releaseLock(); }
 }
-function mails_(q){ if(!q) return []; const since = Date.now() - 864e5;
-  return GmailApp.search(q, 0, 20).reduce((a, t) => a.concat(t.getMessages()), []).filter(m => m.getDate().getTime() > since); }
+/* 直近3時間に届いたものだけ開く（毎分全部を開くと、Gmailの1日の読み取り上限に届くため）。失敗したメールは3時間のあいだ毎分やり直す */
+function mails_(q){ if(!q) return []; const since = Date.now() - 3 * 36e5;
+  return GmailApp.search(q, 0, 20).filter(t => t.getLastMessageDate().getTime() > since).reduce((a, t) => a.concat(t.getMessages()), []).filter(m => m.getDate().getTime() > since); }
 function seen_(id, set){
   const p = PropertiesService.getScriptProperties(); let s = {}; try{ s = JSON.parse(p.getProperty("SEEN") || "{}"); }catch(_){}
   if(!set) return !!s[id];
