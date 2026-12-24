@@ -45,12 +45,15 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
 a{color:var(--accent)}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
 
+#bar:not([hidden]){flex:0 0 auto;display:flex;gap:8px;padding:10px max(14px,calc((100% - 640px)/2)) calc(10px + env(safe-area-inset-bottom,0px));background:var(--steel);border-top:1px solid var(--line)}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:700;font-size:14px;cursor:pointer}.ck input{width:22px;height:22px;min-height:0;flex:0 0 auto;accent-color:var(--accent);padding:0;margin:0}
+.px{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.px label.f{margin-top:4px}.px .w{grid-column:1/-1}.card.on{border-color:var(--accent)}input.ng{border-color:var(--danger)}
 </style>
 </head>
 <body>
 <script>/* rekil-common */</script>
 <header><div class="brand"><i></i>併売管理</div><button class="hb" id="sync" type="button"></button></header>
-<nav class="tabs"><button type="button" data-tab="both">両方<span id="nB"></span></button><button type="button" data-tab="e">eBayだけ</button><button type="button" data-tab="m">メルカリだけ</button><button type="button" data-tab="add">＋ 登録</button></nav>
+<nav class="tabs"><button type="button" data-tab="both">併売<span id="nB"></span></button><button type="button" data-tab="e">eBay</button><button type="button" data-tab="m">メルカリ</button><button type="button" data-tab="add">＋ 登録</button></nav>
 <main>
 <section data-view="both">
  <div id="wait"></div>
@@ -64,27 +67,30 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
  <div id="rowsE" style="margin-top:8px"></div>
 </section>
 <section data-view="m" hidden>
- <p class="muted">メルカリだけの商品は、登録しなくても大丈夫です（見張りの対象は「両方」だけ）。覚えておきたいものだけ登録してください。</p>
- <div id="rowsM"></div>
+ <p class="muted" id="sumM"></p>
+ <input id="qM" placeholder="商品名・m番号で探す" autocomplete="off">
+ <div id="rowsM" style="margin-top:8px"></div>
 </section>
 <section data-view="add" hidden>
  <form class="card" id="f" autocomplete="off">
-  <h2 id="fT">商品を登録</h2>
-  <label class="f">どこで売るか</label>
-  <div class="chips" id="kind"><button type="button" data-k="both">両方（併売）</button><button type="button" data-k="e">eBayだけ</button><button type="button" data-k="m">メルカリだけ</button></div>
-  <div id="fM"><label class="f">メルカリの商品ページのURL、または m から始まる番号</label><input name="m" placeholder="https://jp.mercari.com/item/m…"></div>
-  <div id="fE"><label class="f">eBayの商品番号（12桁）またはURL</label><input name="e" placeholder="例：227675595993">
-   <label class="f">商品名の一部を入れると、出品中の一覧から選べます</label><input id="pick" placeholder="例：Speedy 30"><div id="picks"></div></div>
-  <label class="f">商品名（分かりやすい名前）</label><input name="name" placeholder="例：LV スピーディ30">
+  <h2 id="fT">番号を入れて登録</h2>
+  <p class="muted" style="margin:0">まだ出していない側は、番号を空のままにしてください（「出品待ち」に入ります）。</p>
+  <label class="f">メルカリの商品ページのURL、または m から始まる番号</label><input name="m" placeholder="https://jp.mercari.com/item/m…">
+  <label class="f">メルカリの販売価格（円）</label><input name="pm" data-cur="m" inputmode="numeric" placeholder="例：78,000">
+  <label class="f">eBayの商品番号（12桁）またはURL</label><input name="e" placeholder="例：227675595993">
+  <label class="f">eBayの販売価格（$）</label><input name="pe" data-cur="e" inputmode="decimal" placeholder="例：520">
+  <label class="f">商品名の一部を入れると、出品中の一覧から番号を選べます</label><input id="pick" placeholder="例：Speedy 30"><div id="picks"></div>
+  <label class="f">商品名（分かりやすい名前。空でもOK）</label><input name="name" placeholder="例：LV スピーディ30">
   <label class="f">管理番号（あれば）</label><input name="code">
   <p style="margin:12px 0 0;display:flex;gap:8px"><button class="btn" type="button" id="cancel" hidden>やめる</button><button class="btn p" type="submit" style="flex:1">保存する</button></p>
  </form>
 </section>
 </main>
+<div id="bar" hidden><button class="btn" type="button" id="selClear">全部はずす</button><button class="btn p" type="button" id="selGo" style="flex:1"></button></div>
 <script src="../lib/fastsave.js"></script>
 <script src="../lib/live.js?v=1" defer></script>
 <script>
-const APP_VERSION = "2026-12-25-1";
+const APP_VERSION = "2026-12-25-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -104,16 +110,26 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
 
 
 
-/* 併売管理（2026-12-25 代表「メルカリに出品するもの・eBayに出品するもの・両方で併売するものを分けたい」）
+/* 併売管理（2026-12-25 代表「出品中をそれぞれ一覧で出して、チェックすると別販路に販売。金額もそれぞれ入力」）
    ・「ReKiL 出品データ」シートの id「__heibai」の行（状態 cfg、データ列の items2）に保存して全端末・見張り・Claude で共有する（__nittou と同じ仕組み・同じ暗証番号）
-   ・1件：{id, kind（both 両方／e eBayだけ／m メルカリだけ）, name, code, m（m番号）, e（eBay商品番号）, et（eBayの商品名）, ep（eBayの価格$）, sold（m／e＝売れた側）, soldAt, soldBy, stopAt, stopBy, chk（見張りが1つに決められなかった印）, upd, del}
-   ・sold があり stopAt が無いもの＝停止待ち。見張り（heibai/apps-script.gs）が売れたメールを見て sold を付ける。止めたら stopAt を付ける
-   ・金額や個人情報は公開リポジトリに置かない（データはシートだけ） */
-const API = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", ROW_ID = "__heibai", KEEP_DAYS = 60, MAX = 200;
-let T = ls.get("heibai", []), EB = ls.get("ebaylist-data", null), stat = ls.get("heibai-stat", "live"), kind = "both", editId = "", ebMeta = null, nE = 30;
+   ・1件：{id, at, kind:"both", name, code（管理番号）, m（m番号）, e（eBay商品番号）, mt・et（それぞれの商品名）, mp・ep（登録時のそれぞれの価格）, pm（メルカリで売りたい価格 円）, pe（eBayで売りたい価格 $）,
+     pc（価格の変更がまだの側。"m"／"e"／"me"）, na（番号を最後に入れた日時）, sold（m／e＝売れた側）, soldAt, soldBy, stopAt, stopBy, chk（見張りが1つに決められなかった印）, upd, del}。空の項目は保存しない（量を減らすため）
+   ・m か e の片方が無いもの＝出品待ち（無い側にこれから出す）。sold があり stopAt が無いもの＝停止待ち
+   ・出品中の一覧：eBay は ../ebaylist/data.json（毎日更新）、メルカリは mercari.json（ログイン済みのPCで読み込んだとき更新。手順は TEJUN.md）
+   ・売りたい金額・管理番号は公開リポジトリに置かない（シートだけ） */
+const API = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", ROW_ID = "__heibai", KEEP_DAYS = 60, FULL = 44000; /* シートの1マスは5万文字まで */
+let T = ls.get("heibai", []), EB = ls.get("ebaylist-data", null), MC = null, SEL = ls.get("heibai-sel", {}), FXR = (ls.get("ebaylist-fx", null)||{}).r||0, stat = ls.get("heibai-stat", "live"), editId = "", nE = 30, nM = 30, view = "both";
 const pass = () => getPass("rekil-shuppin-pass");
 const alive = () => T.filter(t=>!t.del);
-const isWait = t => t.kind==="both" && t.sold && !t.stopAt;
+const isWait = t => t.sold && !t.stopAt;
+const need = t => !t.m ? "m" : !t.e ? "e" : "";            /* まだ出していない側 */
+const isPrep = t => !t.sold && !t.stopAt && !!(need(t) || t.pc);
+const num = v => { const n = +String(v??"").normalize("NFKC").replace(/[^\d.]/g,""); return isFinite(n) ? n : 0; };
+const okP = (k, n) => k==="m" ? n>=300 && n<=9999999 && Number.isInteger(n) : n>=1 && n<=99999;
+const usd = n => "$"+(+n).toLocaleString("en-US");
+const money = (k, n) => !n ? "未入力" : k==="m" ? yen(n) : usd(n);
+const fmt = (k, v) => { const n = num(v); return !n ? "" : n.toLocaleString(k==="m"?"ja-JP":"en-US"); };
+const slim = t => t.del ? {id:t.id, kind:"both", del:true, upd:t.upd} : Object.fromEntries(Object.entries(t).filter(([k,v])=>v!=="" && v!=null && v!==0 && v!==false));
 const mOf = v => (String(v||"").match(/m\d{9,13}/)||[""])[0];
 const eOf = v => (String(v||"").match(/\b\d{12}\b/)||[""])[0];
 const mUrl = t => "https://jp.mercari.com/item/"+t.m, eUrl = t => "https://www.ebay.com/itm/"+t.e;
@@ -139,7 +155,7 @@ const saver = RekilFastSave({ key:"heibai-pending", toast,
   onChange: () => syncText() });
 let err = "";
 function syncText(){ const n = saver ? saver.count() : 0; $("#sync").textContent = !pass() ? "暗証番号を入れる" : n ? `送信待ち ${n}件` : err || "共有中"; }
-function touch(t, o){ Object.assign(t, o, {upd:Date.now()}); keep(); render(); saver.save({id:ROW_ID}); }
+function touch(t, o){ Object.assign(t, o, {upd:Date.now()}); const i = T.indexOf(t); if(i>=0) T[i] = slim(t); keep(); render(); saver.save({id:ROW_ID}); }
 async function pull(){ if(!pass() || saver.busy()){ syncText(); return; }
   try{ const row = rowOf(await api({action:"get"})), S = row ? row.items2||[] : []; if(saver.busy()) return;
     const mine = T.some(t=>{ const s = S.find(x=>x.id===t.id); return !s ? !(t.del||t.stopAt) : (+t.upd||0) > (+s.upd||0); });
@@ -149,71 +165,139 @@ async function pull(){ if(!pass() || saver.busy()){ syncText(); return; }
   syncText(); }
 $("#sync").onclick = () => { if(pass() && err!=="暗証番号が違います"){ pull(); toast("最新を確認しました"); return; } const v = prompt("暗証番号（出品データと同じ）を入れてください"); if(v){ try{ localStorage.setItem("rekil-shuppin-pass", v.trim()); }catch(_){} err=""; saver.retry(); pull(); } };
 
-const ebItems = () => ((EB&&EB.items)||[]).map(x=>({e:String(x[0]), et:x[1], ep:x[2], img:x[6]}));
-const img = k => k ? `<img src="https://i.ebayimg.com/images/g/${esc(k)}/s-l140.jpg" loading="lazy" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:#fff">` : "";
-const hit = (t, q) => !q || q.toLowerCase().split(/\s+/).every(w=>[t.name,t.code,t.m,t.e,t.et].join(" ").toLowerCase().includes(w));
-function links(t){ return `${t.m?`<a href="${mUrl(t)}" target="_blank" rel="noopener">メルカリ</a>`:""}${t.m&&t.e?" ・ ":""}${t.e?`<a href="${eUrl(t)}" target="_blank" rel="noopener">eBay</a>`:""}`; }
-function card(t, ph){ const w = isWait(t), other = t.sold==="m" ? "e" : "m";
-  const tag = t.stopAt ? '<span class="tag g">停止済み</span>' : w ? '<span class="tag r">停止待ち</span>' : warn(t) ? '<span class="tag a">要確認</span>' : t.kind==="both" ? '<span class="tag">販売中</span>' : "";
-  let btn = "";
-  if(w) btn = `<a class="btn p" style="display:flex;align-items:center;justify-content:center;text-decoration:none;flex:1" href="${other==="m"?mUrl(t):eUrl(t)}" target="_blank" rel="noopener">${SITE[other]}を止める</a><button class="btn" data-a="stop" data-id="${t.id}" type="button">止めた</button><button class="btn" data-a="undo" data-id="${t.id}" type="button">まちがい</button>`;
-  else if(t.stopAt) btn = `<button class="btn" data-a="undo" data-id="${t.id}" type="button">販売中に戻す</button><button class="btn" data-a="del" data-id="${t.id}" type="button">削除</button>`;
-  else btn = (t.kind==="both" ? `<button class="btn" data-a="m" data-id="${t.id}" type="button">メルカリで売れた</button><button class="btn" data-a="e" data-id="${t.id}" type="button">eBayで売れた</button>` : "") + `${t.chk?`<button class="btn" data-a="ok" data-id="${t.id}" type="button">この商品ではない</button>`:""}<button class="btn" data-a="edit" data-id="${t.id}" type="button">直す</button><button class="btn" data-a="del" data-id="${t.id}" type="button">削除</button>`;
-  return `<div class="card"${w?' style="border-color:var(--danger)"':""}><div style="display:flex;gap:10px">${img(ph)}<div style="flex:1"><b>${esc(t.name||t.et||t.m||t.e)}</b> ${tag}
-   <small class="muted" style="display:block">${t.code?"管理番号 "+esc(t.code)+" ・ ":""}${links(t)}${t.sold?`<br>${SITE[t.sold]}で売れた ${esc(t.soldAt||"")}（${esc(t.soldBy||"")}）`:""}${t.stopAt?`<br>${SITE[other]}を停止 ${esc(t.stopAt)}`:""}${warn(t)?`<br>${esc(warn(t))}`:""}</small></div></div>
+const ebItems = () => ((EB&&EB.items)||[]).map(x=>({k:"e", e:String(x[0]), no:String(x[0]), t:x[1], p:x[2], img:x[6]}));
+const mcItems = () => ((MC&&MC.items)||[]).map(x=>({k:"m", m:String(x[0]), no:String(x[0]), t:x[1], p:x[2]}));
+const OTHER = {m:"e", e:"m"}, UPD = {e:()=>EB&&EB.updated, m:()=>MC&&MC.updated};
+let IT = {e:new Map(), m:new Map()};
+const IMGS = 'loading="lazy" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:#2a313a"';
+const imgE = k => k ? `<img src="https://i.ebayimg.com/images/g/${esc(k)}/s-l140.jpg" ${IMGS}>` : "";
+const imgM = m => m ? `<img src="https://static.mercdn.net/thumb/item/webp/${esc(m)}_1.jpg" data-m="${esc(m)}" ${IMGS}>` : "";
+/* 小さい写真が無いときだけ元の写真に切り替え、それも無ければ消す */
+document.addEventListener("error", e=>{ const i = e.target; if(i.tagName!=="IMG") return; if(i.dataset.m){ i.src = `https://static.mercdn.net/item/detail/orig/photos/${i.dataset.m}_1.jpg`; delete i.dataset.m; } else i.style.visibility = "hidden"; }, true);
+const photo = t => { const x = IT.e.get(t.e); return x && x.img ? imgE(x.img) : imgM(t.m); };
+const hit = (t, q) => !q || q.normalize("NFKC").toLowerCase().split(/\s+/).every(w=>[t.name,t.code,t.m,t.e,t.et,t.mt,t.t].join(" ").normalize("NFKC").toLowerCase().includes(w));
+const title = t => t.name||t.mt||t.et||t.m||t.e;
+const link = (t, k) => t[k] ? `<a href="${k==="m"?mUrl(t):eUrl(t)}" target="_blank" rel="noopener">${SITE[k]}</a>` : SITE[k];
+/* 出品中の一覧（番号を入れたあとに更新されたもの）に番号が無い＝再出品で番号が変わった・売れた。保存はせず、表示のたびに判定する */
+const gone = (t, k) => t[k] && IT[k].size && String(UPD[k]()) > (t.na||t.at||"") && !IT[k].has(t[k]);
+const warn = t => t.sold || t.stopAt ? "" : t.chk || ["e","m"].filter(k=>gone(t,k)).map(k=>`${SITE[k]}の出品中一覧にこの番号がありません（再出品で番号が変わった・もう売れた、のどちらかです）`).join(" ");
+const APPS = {m:["../mshashin/","メルカリ写真依頼"], e:["../irai/","eBay出品依頼"]};
+function card(t){ const w = isWait(t), o = OTHER[t.sold], n = need(t), id = `data-id="${t.id}" type="button"`;
+  const tag = t.stopAt ? '<span class="tag g">停止済み</span>' : w ? '<span class="tag r">停止待ち</span>' : warn(t) ? '<span class="tag a">要確認</span>' : isPrep(t) ? `<span class="tag a">${n?"出品待ち":"価格の変更待ち"}</span>` : '<span class="tag">販売中</span>';
+  let btn = "", todo = [];
+  if(w){ btn = (t[o] ? `<a class="btn p" style="display:flex;align-items:center;justify-content:center;text-decoration:none;flex:1" href="${o==="m"?mUrl(t):eUrl(t)}" target="_blank" rel="noopener">${SITE[o]}を止める</a>` : "")+`<button class="btn" data-a="stop" ${id}>止めた</button><button class="btn" data-a="undo" ${id}>まちがい</button>`;
+    if(!t[o]) todo.push(`${SITE[o]}にはまだ出していません。下書きがあれば消して「止めた」を押してください`); }
+  else if(t.stopAt) btn = `<button class="btn" data-a="undo" ${id}>販売中に戻す</button><button class="btn" data-a="del" ${id}>削除</button>`;
+  else{
+    if(n) todo.push(`${SITE[n]}に <b>${money(n, t["p"+n])}</b> で出す`);
+    [...(t.pc||"")].forEach(k=>todo.push(`${SITE[k]}の価格を ${t[k+"p"]?money(k, t[k+"p"])+" → ":""}<b>${money(k, t["p"+k])}</b> に変える`));
+    btn = (n ? `<button class="btn p" data-a="edit" ${id}>出品した（番号を入れる）</button><a class="btn" style="display:flex;align-items:center;text-decoration:none" href="${APPS[n][0]}">${APPS[n][1]}へ</a>` : "")
+      + [...(t.pc||"")].map(k=>`<button class="btn" data-a="pc${k}" ${id}>${SITE[k]}の価格を変えた</button>`).join("")
+      + ["m","e"].filter(k=>t[k]).map(k=>`<button class="btn" data-a="${k}" ${id}>${SITE[k]}で売れた</button>`).join("")
+      + (t.chk ? `<button class="btn" data-a="ok" ${id}>この商品ではない</button>` : "") + (n ? "" : `<button class="btn" data-a="edit" ${id}>直す</button>`) + `<button class="btn" data-a="del" ${id}>${n?"取りやめ":"削除"}</button>`; }
+  return `<div class="card"${w?' style="border-color:var(--danger)"':""}><div style="display:flex;gap:10px">${photo(t)}<div style="flex:1"><b>${esc(title(t))}</b> ${tag}
+   <small class="muted" style="display:block">${t.code?"管理番号 "+esc(t.code)+"<br>":""}${link(t,"m")} ${money("m",t.pm)} ・ ${link(t,"e")} ${money("e",t.pe)}${t.sold?`<br>${SITE[t.sold]}で売れた ${esc(t.soldAt||"")}（${esc(t.soldBy||"")}）`:""}${t.stopAt?`<br>${SITE[o]}を停止 ${esc(t.stopAt)}`:""}${warn(t)?`<br>${esc(warn(t))}`:""}</small>${todo.map(x=>`<div style="font-size:14px;margin-top:4px">・${x}</div>`).join("")}</div></div>
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${btn}</div></div>`; }
-/* eBayの出品中一覧（毎日更新）に無い番号＝再出品で番号が変わった・売れた・出したばかり。保存はせず、表示のたびに判定する */
-let EBSET = new Set();
-const warn = t => t.sold || t.stopAt || t.kind!=="both" ? "" : t.chk || (EB && !EBSET.has(t.e) ? "eBayの出品中一覧にこの番号がありません（再出品で番号が変わった・もう売れた・出したばかり、のどれかです）" : "");
-let sig = "";
+
+/* 出品中の一覧の1行。チェックを入れると、その場で両方の金額を入れられる */
+const curLabel = k => k==="m" ? "メルカリの価格（円）" : "eBayの価格（$）";
+const conv = x => !FXR || !x.p ? "" : x.k==="e" ? `今の${usd(x.p)}は 約${(Math.round(x.p*FXR/100)*100).toLocaleString("ja-JP")}円（為替だけの目安。送料・手数料は入っていません）` : `今の${yen(x.p)}は 約${usd(Math.round(x.p/FXR))}（為替だけの目安。送料・手数料は入っていません）`;
+function rowHtml(x, used){ const key = x.k+":"+x.no, s = SEL[key], o = OTHER[x.k];
+  const inp = k => `<div><label class="f">${curLabel(k)}${k===x.k?"・今":"・新規"}</label><input data-f="p${k}" data-cur="${k}" inputmode="${k==="m"?"numeric":"decimal"}" value="${esc(s["p"+k])}" placeholder="${k==="m"?"例：78,000":"例：520"}"></div>`;
+  return `<div class="card${s?" on":""}" data-row="${key}"><div style="display:flex;gap:10px">${x.k==="e"?imgE(x.img):imgM(x.m)}<div style="flex:1"><b style="font-size:13px;font-weight:600">${esc(x.t)}</b> ${used?'<span class="tag g">併売に登録済み</span>':""}<small class="muted" style="display:block">${money(x.k,x.p)} ・ <a href="${x.k==="m"?mUrl(x):eUrl(x)}" target="_blank" rel="noopener">${x.no}</a></small></div></div>
+  ${used?"":`<label class="ck"><input type="checkbox" data-ck${s?" checked":""}>${SITE[o]}でも売る</label>`}
+  ${s?`<div class="px">${inp(x.k)}${inp(o)}<div class="w muted">${conv(x)}</div><div class="w"><label class="f">管理番号（あれば。写真依頼とつなぐために使います）</label><input data-f="code" value="${esc(s.code)}"></div></div>`:""}</div>`; }
+const used = k => new Set(alive().filter(t=>!t.stopAt && t[k]).map(t=>t[k]));
+function bar(){ const n = Object.keys(SEL).length; $("#bar").hidden = !n || !(view==="e"||view==="m"); $("#selGo").textContent = `選んだ ${n}件を登録する`; }
+const keepSel = () => { ls.set("heibai-sel", SEL); bar(); };
+function lists(){ if(document.activeElement && document.activeElement.closest(".px")) return false;   /* 金額を入力中は描き直さない */
+  [["e", ebItems(), nE, "E"], ["m", mcItems(), nM, "M"]].forEach(([k, A, n, K])=>{
+    if(view!==k) return;
+    const u = used(k), F = A.filter(x=>hit(x, $("#q"+K).value.trim())), up = UPD[k]();
+    $("#sum"+K).textContent = A.length ? `${SITE[k]}に出品中 ${A.length.toLocaleString("ja-JP")}件（うち併売 ${A.filter(x=>u.has(x.no)).length}件）・${up} 時点。${SITE[OTHER[k]]}でも売る商品にチェックを入れてください` : k==="e" ? "eBayの一覧を読み込んでいます…" : MC ? "" : "メルカリの一覧を読み込んでいます…";
+    $("#rows"+K).innerHTML = F.slice(0,n).map(x=>rowHtml(x, u.has(x.no))).join("") + (F.length>n ? `<button class="btn" data-more="${k}" type="button" style="width:100%">もっと見る（残り${F.length-n}件）</button>` : "") || (A.length ? '<div class="empty">見つかりません</div>' : k==="m" && MC ? '<div class="empty">メルカリの一覧は、まだ読み込んでいません。<br>メルカリにログイン済みのPCで、ChromeのClaudeパネルに<br>「併売のメルカリ一覧を更新して」と送ると、ここに並びます。<br>急ぎの商品は「＋ 登録」から番号で登録できます。</div>' : "");
+  }); return true; }
+let sig = "", sigL = "";
 function render(){
-  EBSET = new Set(ebItems().map(x=>x.e));
-  const L = alive(), B = L.filter(t=>t.kind==="both"), W = B.filter(isWait), ph = new Map(ebItems().map(x=>[x.e,x.img]));
-  const g = {live:B.filter(t=>!t.sold && !t.stopAt), done:B.filter(t=>t.stopAt)};
-  const s = JSON.stringify([L, stat, $("#qB").value, $("#qE").value, nE, EB&&EB.updated]); if(s===sig){ syncText(); return; } sig = s;
-  $("#nB").textContent = W.length ? `（${W.length}）` : "";
-  $("#wait").innerHTML = W.length ? `<h3 style="color:var(--danger)">すぐ止めてください（${W.length}件）</h3>`+W.map(t=>card(t, ph.get(t.e))).join("") : "";
-  $("#stat").innerHTML = [["live","販売中"],["done","停止済み"]].map(([k,n])=>`<button type="button" data-st="${k}" class="${stat===k?"on":""}">${n}（${g[k].length}）</button>`).join("");
-  const v = g[stat].filter(t=>hit(t, $("#qB").value.trim())).sort((a,b)=>(warn(b)?1:0)-(warn(a)?1:0) || (+b.upd||0)-(+a.upd||0));
-  $("#sumB").textContent = `メルカリとeBayの両方で売っている商品 ${g.live.length}件`;
-  $("#rowsB").innerHTML = v.map(t=>card(t, ph.get(t.e))).join("") || `<div class="empty">${stat==="live"?"まだありません。「＋ 登録」から、両方に出している商品を登録してください":"停止済みの商品はありません"}</div>`;
-  $("#rowsM").innerHTML = L.filter(t=>t.kind==="m").map(t=>card(t)).join("") || '<div class="empty">登録はありません</div>';
-  const used = new Set(B.map(t=>t.e)), own = L.filter(t=>t.kind==="e"), inOwn = new Set(own.map(t=>t.e)), E = ebItems().filter(x=>!used.has(x.e) && !inOwn.has(x.e)), q = $("#qE").value.trim(), F = E.filter(x=>hit(x,q));
-  $("#sumE").textContent = EB ? `eBayに出品中で、併売にしていない商品 ${E.length+own.length}件（${EB.updated} 時点の一覧）` : "eBayの一覧を読み込んでいます…";
-  $("#rowsE").innerHTML = own.filter(t=>hit(t,q)).map(t=>card(t, ph.get(t.e))).join("") + F.slice(0,nE).map(x=>`<div class="card" style="display:flex;gap:10px;align-items:center">${img(x.img)}<div style="flex:1"><b style="font-size:13px;font-weight:600">${esc(x.et)}</b><small class="muted" style="display:block">$${esc(x.ep)} ・ <a href="${eUrl(x)}" target="_blank" rel="noopener">${x.e}</a></small></div><button class="btn" data-tobo="${x.e}" type="button">併売にする</button></div>`).join("") + (F.length>nE ? '<button class="btn" id="moreE" type="button" style="width:100%">もっと見る</button>' : "");
-  syncText();
+  const L = alive(), G = {live:L.filter(t=>!t.sold && !t.stopAt && !isPrep(t)), prep:L.filter(isPrep), done:L.filter(t=>t.stopAt)}, W = L.filter(isWait);
+  const s = JSON.stringify([L, stat, $("#qB").value, UPD.e(), UPD.m()]);
+  if(s!==sig){ sig = s;
+    $("#nB").textContent = W.length ? `（${W.length}）` : "";
+    $("#wait").innerHTML = W.length ? `<h3 style="color:var(--danger)">すぐ止めてください（${W.length}件）</h3>`+W.map(card).join("") : "";
+    $("#stat").innerHTML = [["live","販売中"],["prep","出品待ち"],["done","停止済み"]].map(([k,n])=>`<button type="button" data-st="${k}" class="${stat===k?"on":""}">${n}（${G[k].length}）</button>`).join("");
+    const v = G[stat].filter(t=>hit(t, $("#qB").value.trim())).sort((a,b)=>(warn(b)?1:0)-(warn(a)?1:0) || (+b.upd||0)-(+a.upd||0));
+    $("#sumB").textContent = stat==="live" ? "メルカリとeBayの両方で売っている商品" : stat==="prep" ? "登録したけれど、もう片方にまだ出していない商品・価格の変更がまだの商品" : "売れて、もう片方も止めた商品";
+    $("#rowsB").innerHTML = v.map(card).join("") || `<div class="empty">${stat==="live"?"まだありません。「eBay」「メルカリ」の一覧で商品にチェックを入れてください":stat==="prep"?"出品待ちはありません":"停止済みの商品はありません"}</div>`; }
+  const l = JSON.stringify([view, L.map(t=>[t.m,t.e,t.stopAt]), $("#qE").value, $("#qM").value, nE, nM, UPD.e(), UPD.m(), !!MC, FXR]);
+  if(l!==sigL && lists()) sigL = l;
+  bar(); syncText();
 }
-function setKind(k){ kind = k; $$("#kind button").forEach(b=>b.classList.toggle("on", b.dataset.k===k)); $("#fM").hidden = k==="e"; $("#fE").hidden = k==="m"; }
-function form(t){ const f = $("#f").elements; editId = t&&t.id||""; $("#fT").textContent = editId ? "登録を直す" : "商品を登録"; $("#cancel").hidden = !editId; f.m.value = t&&t.m||""; f.e.value = t&&t.e||""; f.name.value = t&&t.name||""; f.code.value = t&&t.code||""; $("#pick").value=""; $("#picks").innerHTML=""; setKind(t&&t.kind||"both"); }
+/* 登録できる量か確かめる（いっぱいのまま保存すると、全体が保存できなくなるため） */
+const fits = add => JSON.stringify(T.concat(add)).length < FULL;
+const dupOf = (m, e, id) => alive().find(t=>t.id!==id && !t.stopAt && ((m && t.m===m) || (e && t.e===e)));
+$("#selClear").onclick = () => { if(confirm("選んだ商品のチェックを全部はずしますか？")){ SEL = {}; keepSel(); sigL=""; render(); } };
+$("#selGo").onclick = () => {
+  if(document.activeElement) document.activeElement.blur();
+  const add = [], bad = [];
+  Object.entries(SEL).forEach(([key, s])=>{ const k = key[0], no = key.slice(2), x = IT[k].get(no), o = OTHER[k], pm = num(s.pm), pe = num(s.pe);
+    if(dupOf(k==="m"?no:"", k==="e"?no:"")){ delete SEL[key]; return; }
+    if(!x || !okP("m", pm) || !okP("e", pe)){ bad.push([key, x, pm, pe]); return; }
+    add.push(slim({id:rid(), at:nowS(), na:nowS(), kind:"both", code:s.code.trim(), [k]:no, [k+"t"]:x.t, [k+"p"]:x.p, pm, pe, pc:+x.p!==(k==="m"?pm:pe) ? k : "", upd:Date.now()})); });
+  if(bad.length){ const [key, x, pm, pe] = bad[0]; if(!x){ delete SEL[key]; keepSel(); alert(`${key.slice(2)} は出品中の一覧から無くなっていたので、チェックをはずしました。もう一度「登録する」を押してください。`); return; }
+    if(view!==key[0]) go(key[0]); let c = $(`[data-row="${key}"]`); if(!c){ $("#q"+key[0].toUpperCase()).value = key.slice(2); sigL=""; render(); c = $(`[data-row="${key}"]`); }
+    [["m",pm],["e",pe]].forEach(([k,n])=>c.querySelector(`[data-f=p${k}]`).classList.toggle("ng", !okP(k,n))); c.scrollIntoView({block:"center"});
+    toast(`金額を確かめてください（あと${bad.length}件）`); return; }
+  if(!add.length){ keepSel(); sigL=""; render(); toast("もう登録されています"); return; }
+  if(!fits(add)){ alert("登録がいっぱいです。停止済みの商品を削除するか、数を減らしてから登録してください。"); return; }
+  T.push(...add); SEL = {}; keepSel(); keep(); stat = "prep"; ls.set("heibai-stat", stat); saver.save({id:ROW_ID}); go("both"); toast(`${add.length}件を登録しました`); };
+function form(t){ const f = $("#f").elements; editId = t&&t.id||""; $("#fT").textContent = editId ? "登録を直す" : "番号を入れて登録"; $("#cancel").hidden = !editId;
+  f.m.value = t&&t.m||""; f.e.value = t&&t.e||""; f.pm.value = fmt("m", t&&t.pm); f.pe.value = fmt("e", t&&t.pe); f.name.value = t&&t.name||""; f.code.value = t&&t.code||""; $("#pick").value=""; $("#picks").innerHTML=""; }
 const go = v => document.querySelector(`[data-tab="${v}"]`).click();
-$("#kind").onclick = e => { const b = e.target.closest("[data-k]"); if(b) setKind(b.dataset.k); };
-$("#cancel").onclick = () => { const k = kind; form(); go(k==="both"?"both":k); };
-$("#pick").oninput = e => { const q = e.target.value.trim(); $("#picks").innerHTML = q.length<2 ? "" : ebItems().filter(x=>hit(x,q)).slice(0,12).map(x=>`<div class="row" data-pick="${x.e}" style="cursor:pointer">${img(x.img)}<div class="t"><b>${esc(x.et)}</b><small>$${esc(x.ep)} ・ ${x.e}</small></div></div>`).join("") || '<p class="muted">見つかりません。商品番号を直接入れてください</p>'; };
-$("#f").onsubmit = e => { e.preventDefault(); const f = e.target.elements, m = kind==="e" ? "" : mOf(f.m.value), eb = kind==="m" ? "" : eOf(f.e.value);
-  if(kind!=="e" && !m){ toast("メルカリのURLか m から始まる番号を入れてください"); return; }
-  if(kind!=="m" && !eb){ toast("eBayの商品番号（12桁）を入れてください"); return; }
-  const dup = alive().find(t=>t.id!==editId && !t.stopAt && ((m && t.m===m) || (eb && t.e===eb))); if(dup){ toast("もう登録されています："+(dup.name||dup.et||"")); return; }
-  if(!editId && alive().length>=MAX){ toast(`登録は${MAX}件までです。停止済みを削除してください`); return; }
-  const x = ebItems().find(i=>i.e===eb), old = T.find(t=>t.id===editId), o = {kind, m, e:eb, name:f.name.value.trim(), code:f.code.value.trim(), et:x?x.et:(old&&old.e===eb?old.et||"":""), ep:x?x.ep:(old&&old.e===eb?old.ep||"":""), chk:""};
-  let t = old; if(!t){ t = {id:rid(), at:nowS()}; T.push(t); }
-  touch(t, o); toast("保存しました"); const k = kind; form(); go(k); };
+$("#cancel").onclick = () => { form(); go("both"); };
+$("#pick").oninput = e => { const q = e.target.value.trim(); $("#picks").innerHTML = q.length<2 ? "" : [...ebItems(), ...mcItems()].filter(x=>hit(x,q)).slice(0,16).map(x=>`<div class="row" data-pick="${x.k}:${x.no}" style="cursor:pointer">${x.k==="e"?imgE(x.img):imgM(x.m)}<div class="t"><b>${esc(x.t)}</b><small>${SITE[x.k]} ${money(x.k,x.p)} ・ ${x.no}</small></div></div>`).join("") || '<p class="muted">見つかりません。番号を直接入れてください</p>'; };
+$("#f").onsubmit = ev => { ev.preventDefault(); const f = ev.target.elements, m = mOf(f.m.value), e = eOf(f.e.value), pm = num(f.pm.value), pe = num(f.pe.value);
+  if(f.m.value.trim() && !m){ toast("メルカリの番号が読み取れません（m から始まる番号）"); return; }
+  if(f.e.value.trim() && !e){ toast("eBayの番号が読み取れません（12桁の数字）"); return; }
+  if(!m && !e){ toast("メルカリかeBayの番号を入れてください"); return; }
+  if(!okP("m", pm)){ toast("メルカリの価格を入れてください（300円以上）"); return; }
+  if(!okP("e", pe)){ toast("eBayの価格を入れてください"); return; }
+  const dup = dupOf(m, e, editId); if(dup){ toast("もう登録されています："+title(dup)); return; }
+  const old = T.find(t=>t.id===editId)||{}, xm = IT.m.get(m), xe = IT.e.get(e), o = {kind:"both", m, e, pm, pe, name:f.name.value.trim(), code:f.code.value.trim(), chk:""};
+  if(m!==(old.m||"") || e!==(old.e||"")) o.na = nowS();
+  /* その側の今の価格（一覧にあればそれ、無ければ前の登録値）と違うときだけ「価格の変更待ち」にする。番号を入れたばかりの側は、その価格で出した物とみなす */
+  const side = (k, no, p, x) => { const same = no && no===old[k], cur = x ? +x.p : same ? +old["p"+k] : 0; o[k+"t"] = x ? x.t : same ? old[k+"t"] : ""; o[k+"p"] = x ? x.p : same ? old[k+"p"] : "";
+    return no && (same ? (p!==+old["p"+k] ? p!==cur : (old.pc||"").includes(k)) : x && p!==cur) ? k : ""; };
+  o.pc = side("m", m, pm, xm) + side("e", e, pe, xe);
+  let t = T.find(x=>x.id===editId); if(!t){ t = {id:rid(), at:nowS()}; if(!fits([{...t, ...o}])){ alert("登録がいっぱいです。停止済みの商品を削除してから登録してください。"); return; } T.push(t); }
+  touch(t, o); toast("保存しました"); stat = isPrep({...t, ...o}) ? "prep" : "live"; ls.set("heibai-stat", stat); form(); go("both"); };
+document.addEventListener("change", e=>{ const i = e.target, r = i.closest("[data-row]");
+  if(i.dataset.cur) i.value = fmt(i.dataset.cur, i.value);
+  if(!r) return; const key = r.dataset.row, x = IT[key[0]].get(key.slice(2)); if(!x) return;
+  if(i.hasAttribute("data-ck")){ if(i.checked) SEL[key] = {pm:"", pe:"", code:"", ["p"+x.k]:fmt(x.k, x.p)}; else delete SEL[key]; keepSel(); r.outerHTML = rowHtml(x, false); const n = SEL[key] && $(`[data-row="${key}"] [data-f=p${OTHER[x.k]}]`); if(n) n.focus({preventScroll:true}); }
+  else if(i.dataset.f && SEL[key]){ SEL[key][i.dataset.f] = i.value; keepSel(); } });
+document.addEventListener("input", e=>{ const i = e.target, r = i.dataset && i.dataset.f && i.closest("[data-row]"); if(r && SEL[r.dataset.row]){ SEL[r.dataset.row][i.dataset.f] = i.value; i.classList.remove("ng"); ls.set("heibai-sel", SEL); } });
 document.addEventListener("click", e=>{
-  const p = e.target.closest("[data-pick]"); if(p){ const x = ebItems().find(i=>i.e===p.dataset.pick), f = $("#f").elements; f.e.value = x.e; if(!f.name.value) f.name.value = x.et; $("#picks").innerHTML = ""; $("#pick").value = ""; return; }
-  const b = e.target.closest("[data-tobo]"); if(b){ const x = ebItems().find(i=>i.e===b.dataset.tobo); form({kind:"both", e:x.e, name:x.et}); go("add"); return; }
+  const p = e.target.closest("[data-pick]"); if(p){ const k = p.dataset.pick[0], x = IT[k].get(p.dataset.pick.slice(2)), f = $("#f").elements; f[k].value = x.no; if(!f["p"+k].value) f["p"+k].value = fmt(k, x.p); $("#picks").innerHTML = ""; $("#pick").value = ""; return; }
   const s = e.target.closest("[data-st]"); if(s){ stat = s.dataset.st; ls.set("heibai-stat", stat); render(); return; }
-  if(e.target.id==="moreE"){ nE += 30; render(); return; }
+  const mo = e.target.closest("[data-more]"); if(mo){ if(mo.dataset.more==="e") nE += 30; else nM += 30; render(); return; }
   const a = e.target.closest("[data-a]"); if(!a) return; const t = T.find(x=>x.id===a.dataset.id); if(!t) return;
   const k = a.dataset.a;
-  if(k==="m" || k==="e"){ if(confirm(`${SITE[k]}で売れましたか？ ${SITE[k==="m"?"e":"m"]}を止める商品として上に出します。`)) touch(t, {sold:k, soldAt:nowS(), soldBy:"手動", chk:""}); }
+  if(k==="m" || k==="e"){ if(confirm(`${SITE[k]}で売れましたか？ ${SITE[OTHER[k]]}を止める商品として上に出します。`)) touch(t, {sold:k, soldAt:nowS(), soldBy:"手動", chk:""}); }
   else if(k==="stop"){ touch(t, {stopAt:nowS(), stopBy:"手動"}); toast("停止済みにしました"); }
   else if(k==="undo"){ if(confirm("販売中に戻しますか？（このアプリの印だけを戻します。サイトの出品は変わりません）")) touch(t, {sold:"", soldAt:"", soldBy:"", stopAt:"", stopBy:"", chk:""}); }
   else if(k==="ok"){ touch(t, {chk:""}); toast("確認済みにしました"); }
+  else if(k==="pcm" || k==="pce"){ touch(t, {pc:(t.pc||"").replace(k[2], "")}); toast("変更済みにしました"); }
   else if(k==="edit"){ form(t); go("add"); }
   else if(k==="del"){ if(confirm("この登録を削除しますか？（サイトの出品は消えません）")) touch(t, {del:true}); }
 });
-$("#qB").oninput = render; $("#qE").oninput = () => { nE = 30; render(); };
-form(); tabs("heibai-tab", "both", ()=>render()); render();
-getJSON("../ebaylist/data.json").then(d=>{ EB = d; render(); }).catch(()=>{});
+$("#qB").oninput = render; $("#qE").oninput = () => { nE = 30; render(); }; $("#qM").oninput = () => { nM = 30; render(); };
+document.addEventListener("focusout", ()=>setTimeout(render, 50));
+const index = () => { IT = {e:new Map(ebItems().map(x=>[x.no,x])), m:new Map(mcItems().map(x=>[x.no,x]))}; };
+index(); form(); tabs("heibai-tab", "both", v=>{ view = v; $("main").scrollTop = 0; render(); }); render();
+/* 一覧は読めた数字をメモリに持って表示する（端末に保存できなくても困らない形） */
+getJSON("../ebaylist/data.json").then(d=>{ EB = d; index(); render(); }).catch(()=>{});
+getJSON("mercari.json").then(d=>{ MC = d; index(); render(); }).catch(()=>{ $("#sumM").textContent = "メルカリの一覧を読めませんでした。開き直してください"; });
+if(!FXR) fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=JPY").then(r=>r.json()).then(j=>{ const r = +(j.rates||{}).JPY; if(r>50 && r<500){ FXR = r; render(); } }).catch(()=>{});
 pull(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pull(); }); window.addEventListener("pageshow", pull); setInterval(()=>{ if(document.visibilityState==="visible") pull(); }, 30000);
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>

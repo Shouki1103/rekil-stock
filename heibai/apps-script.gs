@@ -80,18 +80,20 @@ function handle_(msg, site){
   const res = mm ? {hit:mm, sure:mm.length === 1} : matchEbay_(live, others, subject, body), hit = res.hit;
   if(!hit.length) return;                                                        // 併売していない商品
   const from = site === "e" ? "eBay" : "メルカリ", to = site === "e" ? "メルカリ" : "eBay";
-  const url = t => site === "e" ? "https://jp.mercari.com/item/" + t.m : "https://www.ebay.com/itm/" + t.e;
+  const ot = t => site === "e" ? t.m : t.e;                                       // もう片方の番号（無い＝まだ出していない）
+  const url = t => !ot(t) ? to + "にはまだ出していません。下書きがあれば消してください。" : site === "e" ? "https://jp.mercari.com/item/" + t.m : "https://www.ebay.com/itm/" + t.e;
+  const nm = t => t.name || t.et || t.mt || "";
   const at = Utilities.formatDate(msg.getDate(), "Asia/Tokyo", "yyyy-MM-dd HH:mm");
   if(res.sure){
     save_(hit[0].id, {sold:site, soldAt:at, soldBy:"見張り", chk:""});
-    MailApp.sendEmail(MAIL_TO, "【併売】" + from + "で売れました。" + to + "をすぐ止めてください：" + (hit[0].name || hit[0].et),
-      from + "で売れました（" + at + "）。\n\n商品：" + (hit[0].name || hit[0].et) + (hit[0].code ? "（管理番号 " + hit[0].code + "）" : "") +
-      "\n\n■ " + to + "を開いて止める\n" + url(hit[0]) + "\n\n■ 止めたらアプリで「止めた」を押す\n" + APP);
+    MailApp.sendEmail(MAIL_TO, "【併売】" + from + "で売れました。" + to + (ot(hit[0]) ? "をすぐ止めてください：" : "には出さないでください：") + nm(hit[0]),
+      from + "で売れました（" + at + "）。\n\n商品：" + nm(hit[0]) + (hit[0].code ? "（管理番号 " + hit[0].code + "）" : "") +
+      "\n\n■ " + to + (ot(hit[0]) ? "を開いて止める\n" : "\n") + url(hit[0]) + "\n\n■ 止めたらアプリで「止めた」を押す\n" + APP);
   }else{
     hit.forEach(t => save_(t.id, {chk: at + " " + from + "で売れた商品の候補です"}));
     MailApp.sendEmail(MAIL_TO, "【併売・要確認】" + from + "で売れた商品が1つに決められません（候補" + hit.length + "件）",
       from + "で売れました（" + at + "）。似た名前の商品があり、どれか決められませんでした。\n\n元のメール：" + subject + "\n\n" +
-      hit.map(t => "・" + (t.name || t.et) + (t.code ? "（管理番号 " + t.code + "）" : "") + "\n  " + to + "：" + url(t)).join("\n") +
+      hit.map(t => "・" + nm(t) + (t.code ? "（管理番号 " + t.code + "）" : "") + "\n  " + to + "：" + url(t)).join("\n") +
       "\n\nアプリで、売れた商品の「" + from + "で売れた」を押してください。併売していない商品が売れただけのときは、そのままで大丈夫です。\n" + APP);
   }
 }
