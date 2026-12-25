@@ -360,12 +360,12 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
 <script src="auc.js?v=2026-12-25-yahoo"></script>
-<script src="merge.js?v=2026-12-25-sync"></script>
+<script src="merge.js?v=2026-12-25-stale"></script>
 <script src="fees.js?v=2026-12-09-38"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-25-sync";
+const APP_VERSION = "2026-12-25-stale";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -469,11 +469,37 @@ let pulling = null;
 function pull(){ if(!API_URL || !pass) return Promise.resolve(false); if(pulling) return pulling;
   return pulling = (async () => { try{ if(dirty.size){ if(busy) return false; await flush(); return !dirty.size; } await api("list"); render(); return true; }catch(_){ return false; }finally{ pulling = null; } })(); }
 /* Excelを出す前に必ず最新にする。古いまま出すと、外した商品が入ったExcelになる（2026-12-25 発生） */
-async function latest(){ if(!API_URL || isTest(cur)) return true; if(document.activeElement && document.activeElement.closest && document.activeElement.closest("#tb")) document.activeElement.blur();
-  const ok = () => !dirty.size && !waitAdopt && Date.now() - freshAt < 6000; const t0 = Date.now();
-  while(!ok() && Date.now() - t0 < 12000){ await Promise.race([pull(), new Promise(r => setTimeout(r, 9000))]); if(!ok()) await new Promise(r => setTimeout(r, 400)); }
-  if(!cur) throw new Error("このリストは削除されています");
-  return ok() || confirm("最新の内容を確かめられませんでした（電波など）。この端末に入っている内容のまま出しますか？"); }
+/* 画面が古いまま出力・登録しようとしたら、いったん止めて最新にし、何が変わったかを見せる（2026-12-25 代表「1度更新してから、みたいなの出して欲しい」）。
+   確認してもう一度押すと出る。戻り値 true のときだけ進む */
+const itName = i => `${i.box ? `${i.box}-${i.eda || "?"} ` : ""}${[i.brand, i.name].map(x => String(x || "").trim()).filter(Boolean).join(" ") || "（商品名なし）"}`;
+function whatChanged(b, a){
+  const key = l => { const n = {}; return l.map((i, x) => { let k = i.box && i.eda ? i.box + "-" + i.eda : b.length === a.length ? "p" + x : [i.uke, i.kanri, i.brand, i.name].join("|"); n[k] = (n[k] || 0) + 1; return k + "#" + n[k]; }); };
+  const kb = key(b), ka = key(a), B = new Map(kb.map((k, i) => [k, b[i]])), A = new Map(ka.map((k, i) => [k, a[i]])), out = [];
+  const LB = {price: "指値", kanri: "管理番号", mlink: "メルカリのリンク", rank: "状態", acc: "付属品", brand: "ブランド", name: "品名", photoId: "写真", uke: "受付番号", damage: "ダメージ"};
+  B.forEach((i, k) => { if(!A.has(k)) out.push("外れた：" + itName(i)); }); A.forEach((i, k) => { if(!B.has(k)) out.push("増えた：" + itName(i)); });
+  A.forEach((i, k) => { const o = B.get(k); if(!o) return; const c = [...new Set([...Object.keys(i), ...Object.keys(o)])].filter(f => !SMERGE.same(i[f], o[f])).map(f => LB[f] || "その他"); if(c.length) out.push(`変わった：${itName(i)}（${[...new Set(c)].join("・")}）`); });
+  return out; }
+function staleBox(title, msg, list, btn, go){ const o = document.createElement("div"); o.id = "staleBox"; o.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px";
+  o.innerHTML = `<div role="alertdialog" aria-modal="true" style="background:var(--card);color:var(--ink);border:2px solid var(--warn);border-radius:14px;padding:18px;max-width:460px;width:100%;max-height:80vh;overflow:auto"><b style="font-size:17px;color:var(--warn)">⚠️ ${esc(title)}</b><p style="margin:10px 0;line-height:1.7">${esc(msg)}</p>${list.length ? `<ul style="margin:0 0 12px;padding-left:20px;line-height:1.7">${list.slice(0, 12).map(x => `<li>${esc(x)}</li>`).join("")}${list.length > 12 ? `<li>ほか${list.length - 12}件</li>` : ""}</ul>` : ""}<div style="display:flex;gap:8px"><button type="button" class="btn main" style="flex:1;padding:13px" data-go>${esc(btn)}</button>${go ? `<button type="button" class="btn" data-no>やめる</button>` : ""}</div></div>`;
+  document.querySelectorAll("#staleBox").forEach(x => x.remove()); document.body.appendChild(o); const g = o.querySelector("[data-go]"); g.focus(); g.onclick = () => { o.remove(); if(go) go(); }; const n = o.querySelector("[data-no]"); if(n) n.onclick = () => o.remove(); }
+async function newVersion(){ try{ const r = await fetch(location.pathname + "?v=" + Date.now(), {cache: "no-store", signal: AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined}); const m = (await r.text()).match(/const APP_VERSION = "([^"]+)"/); return m && m[1] !== APP_VERSION ? m[1] : ""; }catch(_){ return ""; } }
+let checking = false;
+async function latest(){ if(!API_URL || isTest(cur)) return true; if(checking) return false; checking = true;
+  try{
+    if(document.activeElement && document.activeElement.closest && document.activeElement.closest("#tb")) document.activeElement.blur();
+    const id = cur.id, bi = JSON.parse(JSON.stringify(cur.items || [])), bm = [cur.status, cur.date, cur.auction, cur.boxes, cur.tracking, cur.relist], t0 = Date.now(), nv = newVersion();
+    const slow = setTimeout(() => toast("最新か確かめています…", 6000), 700);
+    const ok = () => !dirty.size && !waitAdopt && freshAt > t0;
+    while(!ok() && Date.now() - t0 < 15000){ await Promise.race([pull(), new Promise(r => setTimeout(r, 9000))]); if(!ok()) await new Promise(r => setTimeout(r, 400)); }
+    clearTimeout(slow); const v = await nv;
+    if(v){ staleBox("アプリが古い版です", "先にアプリを更新してください。更新したら内容を確認して、もう一度押してください。", [], "更新する", () => { cache(); location.replace(location.pathname + "?v=" + encodeURIComponent(v)); }); return false; }
+    if(!cur || cur.id !== id){ if(!lists.some(l => l.id === id)) staleBox("このリストは削除されています", "ほかの端末で削除されたため、出せませんでした。", [], "閉じる"); return false; }
+    if(!ok()){ staleBox("最新か確認できませんでした", "古い内容のまま出さないように止めました。電波を確認して、更新してからもう一度押してください。", [], "更新する", async () => { toast("更新しています…"); toast(await pull() ? "最新になりました。もう一度押してください" : "まだ更新できません。電波を確認してください", 4000); }); return false; }
+    const ch = whatChanged(bi, cur.items || []); if(!SMERGE.same(bm, [cur.status, cur.date, cur.auction, cur.boxes, cur.tracking, cur.relist])) ch.push("リストの設定（状態・日付・箱番など）が変わった");
+    if(ch.length){ document.querySelectorAll(".sheet.open").forEach(x => close(x.id)); render();
+      staleBox("画面が古いデータでした", `最新に更新しました（今は${(cur.items || []).length}点・指値合計${yen(sumOf(cur))}円）。まだ出力・登録はしていません。内容を確認して、もう一度押してください。`, ch, "確認する"); return false; }
+    return true;
+  }finally{ checking = false; } }
 async function api(action, params = {}, raw){
   if(!API_URL) throw new ApiError("no_api");
   busy++; setSync();
@@ -927,7 +953,7 @@ $("main").addEventListener("click", e => {
   const lr = e.target.closest("[data-lrest]"); if(lr){ restoreList(lr.dataset.lrest); return; }
   const lp = e.target.closest("[data-lpurge]"); if(lp){ purgeList(lp.dataset.lpurge); return; }
   const o = e.target.closest("[data-open]"); if(o){ cur = lists.find(l => l.id === o.dataset.open); scrollTo(0,0); render(); if(Date.now() - freshAt > 3000) pull(); return; }
-  const a = e.target.closest("[data-act]"); if(a){ ACT[a.dataset.act](); return; }
+  const a = e.target.closest("[data-act]"); if(a){ const k = a.dataset.act; if(GUARD.has(k) && !(k === "pdf" && !(cur.items || []).length)){ const id = cur.id; latest().then(y => { if(y && cur && cur.id === id) ACT[k](); }); return; } ACT[k](); return; }
   if(e.target.closest(".phbox")) return;  /* 写真の枠は写真を選ぶだけ */
   if(e.target.closest("[data-back]")){ backToList(); return; }
   const it = e.target.closest("[data-it]"); if(it) openItem(+it.dataset.it);
@@ -1012,6 +1038,8 @@ ${a.aucnet && (stOf(L) === "draft" || stOf(L) === "sashine") && L.status !== "to
   h += backBar;
   $("main").innerHTML = h;
 }
+/* 古い画面のまま進めると困る操作（先に最新か確かめる） */
+const GUARD = new Set(["pdf", "fin", "pass", "toroku", "prereg", "res"]);
 const ACT = {
   table: () => openTable(),
   res: () => openRes(),
