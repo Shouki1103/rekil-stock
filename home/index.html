@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-26-ebay";
+const APP_VERSION = "2026-12-26-hanbai";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -432,9 +432,8 @@ const SRC = {
   henpin: async () => {
     const j = await call("https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec", needPass("rekil-henpin-pass"));
     const d = j.data || {}, t = today();
-    const closed = {shuppin:["保留処理済み","保留なし"], shiire:["返金済み","返品不可"], frima:["返金完了","返品不可"], ebay:["返金完了","返品不可"], repair:["受取済み"]};
-    if(d.frima){ d.ebay = d.frima.filter(r=>r.site==="eBay"); d.frima = d.frima.filter(r=>r.site!=="eBay"); }
-    const name = {shuppin:"業者出品の保留処理", shiire:"仕入返品", ebay:"eBay返品", frima:"販売の返品", repair:"リペアの受取"};
+    const closed = {shuppin:["保留処理済み","保留なし"], shiire:["返金済み","返品不可"], frima:["返金完了","返品不可"], repair:["受取済み"]};
+    const name = {shuppin:"業者出品の保留処理", shiire:"仕入返品", frima:"販売返品", repair:"リペアの受取"};
     const out = []; let n = 0;
     Object.keys(closed).forEach(k=>{ const over = (d[k]||[]).filter(r=>{ if(closed[k].includes(r.status)) return false;
       const due = k==="shuppin" ? r.kaisai : k==="repair" ? r.due : r.deadline || (k==="shiire" ? r.refundDue : ""); return due && due < t; }).length;

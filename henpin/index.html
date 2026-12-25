@@ -34,15 +34,15 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;letter-spacing:.04em}
 .brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
 .sync{font-size:12px;color:#c9d1d9;text-align:right}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);margin-top:10px}
-.tabs button{font:inherit;font-weight:700;font-size:12px;white-space:nowrap;background:none;border:0;color:var(--muted);padding:8px 2px 10px;min-height:52px;cursor:pointer;border-bottom:3px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.25}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);margin-top:10px}
+.tabs button{font:inherit;font-weight:700;font-size:13px;background:none;border:0;color:var(--muted);padding:8px 2px 10px;min-height:52px;cursor:pointer;border-bottom:3px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;line-height:1.25}
 .tabs button[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
 .badge{font-family:var(--font-code);font-size:11px;min-width:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:var(--accent-ink);line-height:17px}
 .badge:empty{visibility:hidden}
 main{max-width:640px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-right,0px)) 32px max(16px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:12px}
 .alerts{display:flex;flex-direction:column;gap:6px}
 .alert{display:flex;gap:10px;align-items:baseline;background:#3a2c12;border-radius:8px;padding:8px 12px;font-size:13px}
-.alert.bad{background:#40201e}
+.alert.bad{background:#40201e}button.alert{width:100%;border:0;font-weight:400;text-align:left;justify-content:flex-start;min-height:44px;align-items:center;line-height:1.5}.alert .ar{margin-left:auto;font-weight:700;white-space:nowrap}
 .alert b{color:var(--warn);white-space:nowrap;font-family:var(--font-code)}.alert.bad b{color:var(--danger)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
@@ -121,8 +121,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="tabs" role="tablist" aria-label="種類">
     <button type="button" role="tab" data-t="shuppin">業者出品<span class="badge" id="b-shuppin"></span></button>
     <button type="button" role="tab" data-t="shiire">仕入返品<span class="badge" id="b-shiire"></span></button>
-    <button type="button" role="tab" data-t="ebay">eBay返品<span class="badge" id="b-ebay"></span></button>
-    <button type="button" role="tab" data-t="frima">販売の返品<span class="badge" id="b-frima"></span></button>
+    <button type="button" role="tab" data-t="frima">販売返品<span class="badge" id="b-frima"></span></button>
     <button type="button" role="tab" data-t="repair">リペア<span class="badge" id="b-repair"></span></button>
   </div>
 </header>
@@ -160,7 +159,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
-const APP_VERSION = "2026-12-26-ebay";
+const APP_VERSION = "2026-12-26-hanbai";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -201,23 +200,16 @@ const T = {
       ["refund","返金額(円)","num"],["refundHow","返金方法","select",0,["銀行振込","次回の精算で相殺","カード・決済の取消","ポイント","その他"]],
       ["refundDue","返金予定日","date"],["refundDate","返金日","date"],
       ["docs","返品明細書","docs",1],["photos","不備の写真","photos",1],["memo","メモ","textarea",1]]},
-  /* eBayは「フリマ返品」と同じ表（販路＝eBay）。画面だけ分けている（2026-12-26 代表「返品アプリにeBayも足して」） */
-  ebay:{name:"eBayの返品・トラブル", add:"＋ eBayの返品を追加",
+  frima:{name:"販売返品・トラブル", add:"＋ 返品・トラブルを追加",
     flow:["返品依頼","協議中","返送待ち","受取・検品","返金完了"], closed:["返金完了","返品不可"], extra:["返品不可"],
-    fields:[["item","商品名","text",1,null,1],["orderId","注文番号","text"],["buyer","購入者","text"],
-      ["reason","返品理由・トラブル内容","textarea",1],
+    fields:[["item","商品名","text",1,null,1],["site","販路","select",0,["メルカリ","メルカリShops","ヤフオク","Yahoo!フリマ","ラクマ","eBay","Catawiki","業販","その他"]],["orderId","取引ID","text"],
+      ["buyer","購入者","text"],["price","販売額(円)","num"],["reason","返品理由・トラブル内容（返品／未着ケース／一部返金の相談など）","textarea",1],
       ["applyDate","依頼日","date",0,null,0,"today"],["deadline","次の対応期限","date"],
-      ["tracking","返品番号・追跡番号","text"],["price","販売額(円)","num"],
+      ["tracking","返送の追跡番号・返品番号","text"],
       ["refundUsd","返金額(US$)","usd"],["refundDate","返金日","date"],
       ["hoten","eBayの補填","select",0,["申請中","入金待ち","入金済み","対象外"]],["hotenUsd","補填額(US$)","usd"],["hotenDate","補填の入金日","date"],
       ["kicho","在庫シートへの記帳","select",0,["まだ","済み","不要"]],
       ["docs","返品明細書","docs",1],["photos","破損などの写真","photos",1],["memo","経過・メモ","textarea",1]]},
-  frima:{name:"販売の返品・トラブル（メルカリ・ヤフオクほか）", add:"＋ 返品・トラブルを追加",
-    flow:["返品依頼","協議中","返送待ち","受取・検品","返金完了"], closed:["返金完了","返品不可"], extra:["返品不可"],
-    fields:[["item","商品名","text",1,null,1],["site","販路","select",0,["メルカリ","メルカリShops","ヤフオク","Yahoo!フリマ","ラクマ","Catawiki","業販","その他"]],["orderId","取引ID","text"],
-      ["buyer","購入者","text"],["price","販売額(円)","num"],["reason","返品理由・トラブル内容（返品／未着ケース／一部返金の相談など）","textarea",1],
-      ["applyDate","依頼日","date",0,null,0,"today"],["deadline","次の対応期限","date"],
-      ["tracking","返送の追跡番号","text"],["docs","返品明細書","docs",1],["memo","メモ","textarea",1]]},
   repair:{name:"リペア外注", add:"＋ リペア依頼を追加",
     flow:["依頼中","受取済み"], closed:["受取済み"], extra:[],
     fields:[["item","商品名","text",1,null,1],["kanri","管理番号","text"],["supplier","仕入先","select",0,VENDORS],
@@ -226,8 +218,8 @@ const T = {
       ["work","外注内容","textarea",1],["photos","写真（依頼前・受取後の照らし合わせ用）","photos",1],["memo","メモ","textarea",1]]}
 };
 const TABS = Object.keys(T);
-const tbl = t => t==="ebay" ? "frima" : t;   // 保存先の表
-const rowsOf = t => { const l = data[tbl(t)]||[]; return t==="ebay" ? l.filter(r=>r.site==="eBay") : t==="frima" ? l.filter(r=>r.site!=="eBay") : l; };
+/* 販路がeBayのときだけ出す項目 */
+const EB = ["refundUsd","hoten","hotenUsd","hotenDate"], isEb = r => r.site==="eBay";
 const usd = v => v===""||v==null ? "" : "$" + Number(String(v).replace(/[^\d.-]/g,"")||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
 /* 返金額・返金日が未入力なら、毎日の自動登録が書く経過（メモ）から読み取って表示する */
 function refundOf(r){
@@ -245,8 +237,8 @@ const lastNote = m => { const l = String(m||"").split("\n").filter(x=>x.trim());
 let pass = "";
 try{ pass = localStorage.getItem("rekil-henpin-pass") || localStorage.getItem("rekil-pass") || localStorage.getItem("rekil-shiire-pass") || ""; }catch(_){}
 let data = ls.get("henpin-data", {shuppin:[],shiire:[],frima:[],repair:[]});
-let tab = (location.search.match(/[?&]t=(\w+)/)||[])[1] || ls.get("henpin-tab", "shuppin"); if(!T[tab]) tab = "shuppin";
-let filter = "対応中", vfil = "", online = false, busy = 0;
+let tab = (location.search.match(/[?&]t=(\w+)/)||[])[1] || ls.get("henpin-tab", "shuppin"); if(tab==="ebay") tab = "frima"; if(!T[tab]) tab = "shuppin";
+let overOpen = false, filter = "対応中", vfil = "", online = false, busy = 0;
 
 class ApiError extends Error{ constructor(c){ super(c); this.code = c; } }
 let writes = 0;   // 送信中の保存・削除の数（すべて終わるまで画面の表示を優先する）
@@ -278,7 +270,6 @@ async function api1(action, params={}){
 /* 画面を先に書き換えてから、裏で保存する（失敗したら元に戻す） */
 const newId = () => new Date(Date.now()+9*3600e3).toISOString().replace(/\D/g,"").slice(0,14) + "-" + Math.random().toString(36).slice(2,6);
 function applyLocal(t, item, remove){
-  t = tbl(t);
   const list = (data[t] = (data[t]||[]).slice());
   const i = list.findIndex(x=>x.id===item.id);
   if(remove){ if(i>=0) list.splice(i,1); }
@@ -287,7 +278,6 @@ function applyLocal(t, item, remove){
   ls.set("henpin-data", data); render();
 }
 function saveFast(t, item, okMsg, remove){
-  t = tbl(t);
   const before = JSON.parse(JSON.stringify(data[t]||[]));
   applyLocal(t, item, remove);
   toast(okMsg);
@@ -321,17 +311,20 @@ const dueTxt = d => { const n = days(d.date); return n<0 ? `${-n}日超過` : n=
 /* ---------- 表示 ---------- */
 function render(){
   document.querySelectorAll(".tabs [data-t]").forEach(b=>b.setAttribute("aria-selected", b.dataset.t===tab));
-  TABS.forEach(t=>{ const n = rowsOf(t).filter(r=>!T[t].closed.includes(r.status)).length; $("#b-"+t).textContent = n || ""; });
+  TABS.forEach(t=>{ const n = (data[t]||[]).filter(r=>!T[t].closed.includes(r.status)).length; $("#b-"+t).textContent = n || ""; });
   $("#addBtn").textContent = T[tab].add;
 
   // 期限が近いもの（全タブ）
   const al = [];
-  TABS.forEach(t=>rowsOf(t).forEach(r=>{ const d = due(t,r), l = level(d); if(l) al.push({t,r,d,l}); }));
+  TABS.forEach(t=>(data[t]||[]).forEach(r=>{ const d = due(t,r), l = level(d); if(l) al.push({t,r,d,l}); }));
   al.sort((a,b)=>a.d.date.localeCompare(b.d.date));
-  $("#alerts").innerHTML = al.slice(0,5).map(a=>`<div class="alert ${a.l==="bad"?"bad":""}"><b>${dueTxt(a.d)}</b><span>${esc(T[a.t].name)}｜${esc(a.t==="shuppin"?a.r.auction:a.r.item)}：${esc(a.d.what)}</span></div>`).join("");
+  // 期限超過は1行にたたみ、押すと一覧が開く（2026-12-26 代表）。今日・明日の分はそのまま出す
+  const alRow = a => `<button type="button" class="alert ${a.l==="bad"?"bad":""}" data-at="${a.t}" data-aid="${esc(a.r.id)}"><b>${dueTxt(a.d)}</b><span>${esc(T[a.t].name)}｜${esc(a.t==="shuppin"?a.r.auction:a.r.item)}：${esc(a.d.what)}</span></button>`;
+  const over = al.filter(a=>a.l==="bad"), near = al.filter(a=>a.l!=="bad");
+  $("#alerts").innerHTML = (over.length ? `<button type="button" class="alert bad" id="overBtn" aria-expanded="${overOpen}"><b>期限超過 ${over.length}件</b><span class="ar">${overOpen?"閉じる ▲":"一覧を開く ▼"}</span></button>` + (overOpen ? over.map(alRow).join("") : "") : "") + near.slice(0,5).map(alRow).join("");
 
-  const D = T[tab], all = rowsOf(tab);
-  const opts = ["対応中","すべて",...D.flow,...D.extra, ...(tab==="ebay" ? ["補填待ち","記帳まだ"] : []), ...(tab==="shiire"||tab==="frima" ? ["明細書あり"] : [])];
+  const D = T[tab], all = (data[tab]||[]);
+  const opts = ["対応中","すべて",...D.flow,...D.extra, ...(tab==="frima" ? ["補填待ち","記帳まだ"] : []), ...(tab==="shiire"||tab==="frima" ? ["明細書あり"] : [])];
   if(!opts.includes(filter)) filter = "対応中";
   const hit = (r,s) => s==="対応中" ? !D.closed.includes(r.status) : s==="すべて" ? true : s==="明細書あり" ? docList(r.docs).length>0 : s==="補填待ち" ? ["申請中","入金待ち"].includes(r.hoten) : s==="記帳まだ" ? r.kicho==="まだ" : r.status===s;
   const cnt = s => all.filter(r=>hit(r,s)).length;
@@ -343,7 +336,7 @@ function render(){
   vs.hidden = vk.length<2; vs.innerHTML = `<option value="">仕入先：すべて</option>` + vk.map(v=>`<option value="${esc(v)}" ${v===vfil?"selected":""}>${esc(v)}（${vn[v]}）</option>`).join("");
   if(vfil) rows = rows.filter(r=>(r.vendor||"未入力")===vfil);
   const sumOf = l => l.reduce((a,r)=>a+(+String(r.refund||(filter==="対応中"?r.shiireAmt:"")||0).replace(/[^\d.]/g,"")||0),0), sm = tab==="shiire" ? sumOf(rows) : 0;
-  $("#summary").textContent = `${D.name}：${rows.length}件` + (sm ? `・${filter==="対応中"?"戻る予定":"返金の合計"} ${yen(sm)}` : "") + (tab==="ebay" ? ebaySum(rows) : "");
+  $("#summary").textContent = `${D.name}：${rows.length}件` + (sm ? `・${filter==="対応中"?"戻る予定":"返金の合計"} ${yen(sm)}` : "") + (tab==="frima" ? ebaySum(rows) : "");
   $("#empty").hidden = rows.length>0;
   $("#empty").innerHTML = all.length ? "この条件のものはありません。" : `まだありません。<br>下の「${esc(D.add)}」から登録するか、チャットに送れば登録します。`;
 
@@ -362,7 +355,7 @@ function render(){
   }
   status();
 }
-const ebaySum = rows => { const f = g => rows.reduce((a,r)=>a+(parseFloat(g(r))||0),0), a = f(r=>refundOf(r).usd), b = f(r=>r.hoten==="対象外" ? 0 : r.hotenUsd); return (a ? `・返金の合計 ${usd(a)}` : "") + (b ? `・補填 ${usd(b)}` : ""); };
+const ebaySum = rows => { rows = rows.filter(isEb); const f = g => rows.reduce((a,r)=>a+(parseFloat(g(r))||0),0), a = f(r=>refundOf(r).usd), b = f(r=>r.hoten==="対象外" ? 0 : r.hotenUsd); return (a ? `・eBay返金の合計 ${usd(a)}` : "") + (b ? `・補填 ${usd(b)}` : ""); };
 function cardHtml(r){
   const D = T[tab], d = due(tab,r), l = level(d), i = D.flow.indexOf(r.status);
   const st = D.closed.includes(r.status) ? (["返品不可","保留なし"].includes(r.status) ? "" : "ok") : "go";
@@ -370,15 +363,14 @@ function cardHtml(r){
   const meta = {
     shuppin:[["出品",r.count&&r.count+"点"],["保留",r.horyuCount&&r.horyuCount+"点"]],
     shiire:[["仕入先",r.vendor],["箱番・注文番号",r.orderNo],["仕入額",yen(r.shiireAmt)],["申請日",md(r.applyDate)],["返送日",md(r.sentDate)],["返金予定",r.refundDate?"":md(r.refundDue)],["返金日",md(r.refundDate)],["返金額",yen(r.refund)],["方法",r.refundHow]],
-    ebay:[["注文番号",r.orderId],["販売額",yen(r.price)],["依頼日",md(r.applyDate)],["返金額",usd(refundOf(r).usd)],["返金日",md(refundOf(r).date)],["補填",r.hoten && [r.hoten,usd(r.hotenUsd)].filter(Boolean).join(" ")],["補填の入金日",md(r.hotenDate)],["在庫シート",r.kicho && "記帳"+r.kicho],["購入者",r.buyer]],
-    frima:[["販路",r.site],["販売額",yen(r.price)],["依頼日",md(r.applyDate)],["購入者",r.buyer]],
+    frima:[["販路",r.site],["取引ID",r.orderId],["販売額",yen(r.price)],["依頼日",md(r.applyDate)],["返金額",isEb(r) ? usd(refundOf(r).usd) : ""],["返金日",md(refundOf(r).date)],["補填",r.hoten && [r.hoten,usd(r.hotenUsd)].filter(Boolean).join(" ")],["補填の入金日",md(r.hotenDate)],["在庫シート",r.kicho && "記帳"+r.kicho],["購入者",r.buyer]],
     repair:[["外注先",r.gaichu],["料金",yen(r.price)],["依頼日",md(r.sent)],["支払",r.paid],["仕入先",r.supplier],["受取日",md(r.recv)]]
   }[tab].filter(m=>m[1]);
-  const ph = tab!=="frima" ? String(r.photos||"").split(",").filter(Boolean) : [];
+  const ph = String(r.photos||"").split(",").filter(Boolean);
   const quick = tab==="shuppin" && !D.closed.includes(r.status) && days(r.kaisai)<=0
       ? `<div class="quick"><button type="button" data-q="保留処理済み" data-id="${esc(r.id)}">保留処理済みにする</button><button type="button" data-q="保留なし" data-id="${esc(r.id)}">保留なし</button></div>`
-    : tab==="ebay" && ["申請中","入金待ち"].includes(r.hoten) && D.closed.includes(r.status) ? `<div class="quick"><button type="button" data-hoten="1" data-id="${esc(r.id)}">補填の入金を確認した</button></div>`
-    : (tab==="shiire"||tab==="ebay") && i>=0 && D.flow[i+1] ? `<div class="quick"><button type="button" data-next="${esc(D.flow[i+1])}" data-id="${esc(r.id)}">次へ：${esc(D.flow[i+1])}にする</button></div>`
+    : tab==="frima" && ["申請中","入金待ち"].includes(r.hoten) && D.closed.includes(r.status) ? `<div class="quick"><button type="button" data-hoten="1" data-id="${esc(r.id)}">補填の入金を確認した</button></div>`
+    : (tab==="shiire"||tab==="frima") && i>=0 && D.flow[i+1] ? `<div class="quick"><button type="button" data-next="${esc(D.flow[i+1])}" data-id="${esc(r.id)}">次へ：${esc(D.flow[i+1])}にする</button></div>`
     : tab==="repair" && r.status!=="受取済み" ? `<div class="quick"><button type="button" data-q="受取済み" data-id="${esc(r.id)}">受取済みにする</button></div>` : "";
   return `<div class="card" role="button" tabindex="0" data-id="${esc(r.id)}">
     <div class="row"><span class="nm">${esc(title||"（名前なし）")}</span><span class="tag ${st}">${esc(r.status)}</span>${d&&tab!=="shuppin"?`<span class="tag ${l}">${esc(d.what)} ${md(d.date)}・${dueTxt(d)}</span>`:""}</div>
@@ -386,7 +378,7 @@ function cardHtml(r){
     ${meta.length?`<div class="meta">${meta.map(m=>`<span>${m[0]} <b>${esc(m[1])}</b></span>`).join("")}</div>`:""}
     ${r.reason||r.work?`<div class="meta">${esc(r.reason||r.work)}</div>`:""}
     ${tab==="shuppin"&&r.item?`<div class="meta">${esc(r.item)}</div>`:""}
-    ${r.memo?`<div class="meta">${tab==="ebay"?"最新：":"メモ："}${esc(tab==="ebay"?lastNote(r.memo):r.memo)}</div>`:""}
+    ${r.memo?`<div class="meta">${tab==="frima"&&isEb(r)?"最新：":"メモ："}${esc(tab==="frima"&&isEb(r)?lastNote(r.memo):r.memo)}</div>`:""}
     ${ph.length?`${tab==="shuppin"?`<div class="meta">出品リスト ${ph.length}枚</div>`:""}<div class="thumbs">${ph.map(p=>`<a class="thumb" href="${photoOpen(p)}" target="_blank" rel="noopener"><img src="${photoUrl(p)}" alt="写真" loading="lazy"></a>`).join("")}</div>`:""}
     ${docList(r.docs).map(f=>`<a class="doc" href="${photoOpen(f.id)}" target="_blank" rel="noopener">返品明細書を見る<small>${esc(f.name)}</small></a>`).join("")}
     ${quick}
@@ -394,18 +386,25 @@ function cardHtml(r){
 }
 
 $(".tabs").addEventListener("click", e=>{ const b = e.target.closest("[data-t]"); if(!b) return; tab = b.dataset.t; filter = "対応中"; ls.set("henpin-tab", tab); render(); window.scrollTo({top:0}); });
+$("#alerts").addEventListener("click", e=>{
+  if(e.target.closest("#overBtn")){ overOpen = !overOpen; render(); return; }
+  const b = e.target.closest("[data-aid]"); if(!b) return;
+  const r = (data[b.dataset.at]||[]).find(x=>x.id===b.dataset.aid); if(!r) return;
+  if(tab!==b.dataset.at){ tab = b.dataset.at; filter = "対応中"; vfil = ""; ls.set("henpin-tab", tab); render(); }
+  openForm(r);
+});
 $("#vsel").addEventListener("change", e=>{ vfil = e.target.value; render(); });
 $("#chips").addEventListener("click", e=>{ const b = e.target.closest("[data-f]"); if(!b) return; filter = b.dataset.f; render(); });
 $("#list").addEventListener("click", async e=>{
   if(e.target.closest("a")) return;
   const ho = e.target.closest("[data-hoten]");
-  if(ho){ e.stopPropagation(); const r = rowsOf(tab).find(x=>x.id===ho.dataset.id); if(r){ openForm(r); $("#f_hoten").value = "入金済み"; if(!r.hotenDate) $("#f_hotenDate").value = today(); $("#f_hotenUsd").scrollIntoView({block:"center"}); toast("補填額と入金日を確かめて保存してください"); } return; }
+  if(ho){ e.stopPropagation(); const r = (data[tab]||[]).find(x=>x.id===ho.dataset.id); if(r){ openForm(r); $("#f_hoten").value = "入金済み"; if(!r.hotenDate) $("#f_hotenDate").value = today(); $("#f_hotenUsd").scrollIntoView({block:"center"}); toast("補填額と入金日を確かめて保存してください"); } return; }
   const nx = e.target.closest("[data-next]");
   if(nx){
     e.stopPropagation();
-    const r = rowsOf(tab).find(x=>x.id===nx.dataset.id); if(!r) return;
+    const r = (data[tab]||[]).find(x=>x.id===nx.dataset.id); if(!r) return;
     const st = nx.dataset.next;
-    if(st==="返金完了"){ openForm(r); $("#f_status").value = st; if(!r.refundDate) $("#f_refundDate").value = today(); const f = $("#f_refundUsd"); f.scrollIntoView({block:"center"}); if(!f.value) f.focus(); toast("返金額と返金日を確かめて保存してください"); return; }
+    if(st==="返金完了"){ openForm(r); $("#f_status").value = st; if(!r.refundDate) $("#f_refundDate").value = today(); const f = $(isEb(r) ? "#f_refundUsd" : "#f_refundDate"); f.scrollIntoView({block:"center"}); if(isEb(r) && !f.value) f.focus(); toast(isEb(r) ? "返金額と返金日を確かめて保存してください" : "返金日を確かめて保存してください"); return; }
     if(st==="返金済み"){ openForm(r); $("#f_status").value = st; if(!r.refundDate) $("#f_refundDate").value = today(); const f = $("#f_refund"); f.scrollIntoView({block:"center"}); if(!f.value) f.focus(); toast("返金額と返金日を確かめて保存してください"); return; }
     const item = {id:r.id, status:st}; if(st==="返送済み" && !r.sentDate) item.sentDate = today();
     saveFast(tab, item, `${st}にしました`); return;
@@ -413,12 +412,12 @@ $("#list").addEventListener("click", async e=>{
   const q = e.target.closest("[data-q]");
   if(q){
     e.stopPropagation();
-    const r = rowsOf(tab).find(x=>x.id===q.dataset.id); if(!r) return;
+    const r = (data[tab]||[]).find(x=>x.id===q.dataset.id); if(!r) return;
     const item = {id:r.id, status:q.dataset.q}; if(q.dataset.q==="受取済み" && !r.recv) item.recv = today();
     saveFast(tab, item, `${q.dataset.q}にしました`);
     return;
   }
-  const c = e.target.closest(".card"); if(c) openForm(rowsOf(tab).find(x=>x.id===c.dataset.id));
+  const c = e.target.closest(".card"); if(c) openForm((data[tab]||[]).find(x=>x.id===c.dataset.id));
 });
 $("#list").addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.classList.contains("card")){ e.preventDefault(); e.target.click(); } });
 
@@ -431,7 +430,6 @@ function optionsFor(k, base, raw){
   const used = new Set();
   TABS.forEach(t=>(data[t]||[]).forEach(r=>(SAME[k]||[k]).forEach(f=>{ const v = String(r[f]||"").trim(); if(v) used.add(v); })));
   if(k==="auction") AUCTIONS.forEach(a=>used.delete(a)); // オークションの候補には業者オークション以外を混ぜない
-  if(k==="site") used.delete("eBay"); // eBayは専用のタブ
   const extra = k==="auction" ? [...used].filter(v=>(data.shuppin||[]).some(r=>r.auction===v)) : [...used];
   const list = [...base.filter(o=>o!=="その他"), ...extra.filter(v=>!base.includes(v)).sort((a,b)=>a.localeCompare(b,"ja")), ...base.filter(o=>o==="その他")];
   if(raw && !list.includes(raw)) list.unshift(raw);
@@ -443,7 +441,7 @@ function openForm(r){
   const stOpts = [...D.flow, ...D.extra];
   let h = `<label class="f full"><span class="label">状況</span><select id="f_status">${stOpts.map(s=>`<option ${(r?.status||D.flow[0])===s?"selected":""}>${esc(s)}</option>`).join("")}</select></label>`;
   for(const [k,lab,type,full,opts,req,def] of D.fields){
-    const raw = r ? (tab==="ebay" && k==="refundUsd" ? refundOf(r).usd : tab==="ebay" && k==="refundDate" ? refundOf(r).date : r[k] ?? "") : def==="today" ? today() : (def||"");
+    const raw = r ? (tab==="frima" && k==="refundUsd" ? refundOf(r).usd : tab==="frima" && k==="refundDate" ? refundOf(r).date : r[k] ?? "") : def==="today" ? today() : (def||"");
     const v = esc(raw);
     let input;
     if(type==="photos") input = `<div class="thumbs" id="fThumbs"></div><button type="button" class="photoBtn" id="photoBtn">${photoLabel()}</button><input type="file" id="photoIn" accept="${tab==="shuppin"?"image/*,application/pdf,.pdf,.xlsx,.xlsm,.xls,.csv":"image/*"}" multiple hidden>`;
@@ -455,15 +453,16 @@ function openForm(r){
         + (add ? `<input id="f_${k}_new" type="text" placeholder="新しい名前を入力（次回から選べます）" hidden>` : "");
     }
     else input = `<input id="f_${k}" type="${type==="num"||type==="usd"?"text":type}" ${type==="num"?'inputmode="numeric"':type==="usd"?'inputmode="decimal"':""} value="${v}">`;
-    h += `<div class="f ${full?"full":""}"><span class="label">${esc(lab)}${req?"（必須）":""}</span>${input}</div>`;
+    h += `<div class="f ${full?"full":""}" data-fk="${k}"><span class="label">${esc(lab)}${req?"（必須）":""}</span>${input}</div>`;
   }
   $("#fields").innerHTML = h;
-  drawThumbs(); drawDocs();
+  drawThumbs(); drawDocs(); ebFields();
   $("#del").hidden = !r; $("#save").textContent = r ? "変更を保存" : "登録する";
   $("#sheet").hidden = false; document.body.style.overflow = "hidden";
   $("#form").scrollTop = 0;
   try{ if(!(history.state && history.state.sheet)) history.pushState({sheet:1}, ""); }catch(_){}
 }
+function ebFields(){ if(tab!=="frima") return; const on = $("#f_site").value==="eBay"; EB.forEach(k=>{ const f = document.querySelector(`#fields [data-fk="${k}"]`); if(f) f.hidden = !on; }); }
 function closeForm(fromBack){
   if($("#sheet").hidden) return;
   $("#sheet").hidden = true; editing = null; document.body.style.overflow = "";
@@ -490,6 +489,7 @@ $("#fields").addEventListener("click", e=>{
 });
 $("#fields").addEventListener("change", e=>{
   const sel = e.target.closest("select[data-k]"); if(!sel) return;
+  if(sel.dataset.k==="site") ebFields();
   const box = $("#f_"+sel.dataset.k+"_new"); if(!box) return;
   box.hidden = sel.value!=="__new__"; if(!box.hidden) box.focus();
 });
@@ -542,7 +542,7 @@ $("#form").addEventListener("submit", async e=>{
   }
   if(tab==="repair" && item.status==="受取済み" && !item.recv) item.recv = today();
   if(tab==="shiire"){ if(item.status==="返金済み" && !item.refundDate) item.refundDate = today(); if(item.status==="返送済み" && !item.sentDate) item.sentDate = today(); }
-  if(tab==="ebay"){ item.site = "eBay"; if(item.status==="返金完了" && editing && editing.status!=="返金完了" && item.refundUsd && !item.refundDate) item.refundDate = today(); }
+  if(tab==="frima"){ if(item.status==="返金完了" && editing && editing.status!=="返金完了" && !item.refundDate) item.refundDate = today(); }
   if(!editing) item.id = newId();
   const msg = editing ? "保存しました" : "登録しました";
   closeForm();
