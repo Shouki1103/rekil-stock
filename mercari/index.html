@@ -177,7 +177,6 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <label>写真</label><div class="pbtn" id="ePhoto">＋写真</div>
   <label>商品名</label><input id="eName">
   <label>管理番号</label><input id="eKan" autocomplete="off" autocapitalize="off" placeholder="例：D260403">
-  <label>アイテム</label><select id="eCat"></select>
   <div class="two">
     <div><label>業者オークション</label><select id="eAuc"></select></div>
     <div><label>開催日</label><input type="date" id="eDate"></div>
@@ -217,16 +216,10 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzc7ND5p6X7nAyZ5AImSXScpj59BJQUo9Ht1SlBvO5Km6wNUIW7eG3iQfpghGJJq3Mk/exec";
-const APP_VERSION = "2026-12-25-kanri";
+const APP_VERSION = "2026-12-25-nocat";
 const DEF_AUC=["オークネット","エコオク","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const ST={hikae:"業者未登録",shuppin:"出品中",sold:"落札",return:"戻り・再出品待ち",relisted:"再出品済",closed:"完了"};
 const ACTIVE=["hikae","shuppin","return"];
-const CATS=["バッグ","財布","ポーチ・小物","アウター","トップス","パンツ・スカート","靴","アクセサリー","その他"];
-const CAT_KW=[["財布",/財布|ウォレット|wallet/i],["ポーチ・小物",/ポーチ|キーケース|カードケース|名刺入れ|小物|コインケース/],["靴",/ブーツ|靴|スニーカー|シューズ|ローファー|パンプス|サンダル/],
-  ["アウター",/ダウン|ベスト|アウター|フリース|ジャケット|コート|ブルゾン|モンジュネーブル|BADIA|TIBET/i],["トップス",/ニット|パーカー|Tシャツ|シャツ|スウェット|カットソー|セーター|カーディガン/],
-  ["パンツ・スカート",/パンツ|スカート|デニム|ジーンズ/],["アクセサリー",/ネックレス|リング|指輪|ブレスレット|ピアス|時計|ベルト|サングラス|マフラー|ストール|帽子/],
-  ["バッグ",/バッグ|リュック|トート|ショルダー|クラッチ|ボストン|巾着|bag/i]];
-function catOf(i){if(i.category)return i.category;const n=i.name||"";for(const [c,re] of CAT_KW)if(re.test(n))return c;return "その他"}
 const $=id=>document.getElementById(id);
 let items=[],settings={auctions:DEF_AUC.slice()},online=false,busy=0,pass="",view="return",selMode=false,selected=new Set(),editing=null,eStatus="hikae",regIds=null,resKey=null,resMap={};
 
@@ -297,7 +290,7 @@ function cardHtml(i,opt={}){
   const lotTxt=i.lot?`${/^(箱番|No\.|受付番号)/.test(i.lot)?"":"出品番号 "}${esc(i.lot)}`:(i.status==="shuppin"?"出品番号 未入力":"");
   /* 商品ごとに「何月何日開催のどこのオークションに出品か」を出す（2026-12-25 代表） */
   const ev=i.auction?`<div class="ev">${i.date?`${dayLabel(i.date)}開催`:"開催日 未設定"}　${esc(i.auction)}に${i._re?"再出品":"出品"}${lotTxt||i._l?`<small>${[lotTxt,i._l?(i._reg?"出品データから自動表示":"出品データから自動表示（リストは登録前）"):""].filter(Boolean).join("　")}</small>`:""}</div>`:"";
-  const meta=[`<span style="color:#cfd2d8">${esc(catOf(i))}</span>`,i.status==="relisted"&&i.relistedAt?`再出品 ${new Date(i.relistedAt).getMonth()+1}/${new Date(i.relistedAt).getDate()}`:""].filter(Boolean).join("　");
+  const meta=[i.status==="relisted"&&i.relistedAt?`再出品 ${new Date(i.relistedAt).getMonth()+1}/${new Date(i.relistedAt).getDate()}`:""].filter(Boolean).join("　");
   let acts="";
   if(!selMode){
     if(i.status==="return")acts=`<a class="btn sm" href="${murl(i.mid)}" target="_blank" rel="noopener">メルカリで開く</a><button class="btn okb sm" data-a="relist" data-id="${i.id}">再出品済にする</button>`;
@@ -480,14 +473,14 @@ $("rSave").onclick=()=>{const now=Date.now();
 let ePhotoVal="";function ePhotoSync(){const b=$("ePhoto");b.style.backgroundImage=ePhotoVal?`url('${ePhotoVal}')`:"";b.style.borderStyle=ePhotoVal?"solid":"dashed";b.textContent=ePhotoVal?"":"＋写真"}
 $("ePhoto").onclick=()=>pickPhoto(d=>{ePhotoVal=d;ePhotoSync()});
 function openEdit(i){editing=i;ePhotoVal=i.photo||"";ePhotoSync();
-  $("eCat").innerHTML=`<option value="">自動（商品名から：${esc(catOf({name:i.name}))}）</option>`+CATS.map(c=>`<option>${c}</option>`).join("");$("eCat").value=i.category||"";$("eMid").value=i.mid;$("eName").value=i.name||"";fillAuc($("eAuc"),i.auction||"",true);$("eDate").value=i.date||"";$("eLot").value=i.lot||"";$("eMemo").value=memoOf(i);$("eKan").value=kanOf(i);eStatus=i.status;segSync();$("edit").classList.add("open")}
+  $("eMid").value=i.mid;$("eName").value=i.name||"";fillAuc($("eAuc"),i.auction||"",true);$("eDate").value=i.date||"";$("eLot").value=i.lot||"";$("eMemo").value=memoOf(i);$("eKan").value=kanOf(i);eStatus=i.status;segSync();$("edit").classList.add("open")}
 function segSync(){document.querySelectorAll("#eStat button").forEach(b=>b.classList.toggle("on",b.dataset.s===eStatus))}
 document.querySelectorAll("#eStat button").forEach(b=>b.onclick=()=>{eStatus=b.dataset.s;segSync()});
 $("eDate").addEventListener("click",()=>{try{$("eDate").showPicker()}catch(e){}});
 $("eCancel").onclick=()=>$("edit").classList.remove("open");
 $("eSave").onclick=()=>{const p=editing,now=Date.now();const mid=(parseMids($("eMid").value)[0])||$("eMid").value.trim();
   if(!mid){toast("メルカリ番号を入れてください");return}
-  const r={...p,mid,name:$("eName").value.trim(),auction:$("eAuc").value,date:$("eDate").value,lot:$("eLot").value.trim(),photo:ePhotoVal,category:$("eCat").value,memo:[(k=>k&&k!==(p._kan||"")?"管理番号："+k:"")($("eKan").value.trim()),$("eMemo").value.trim()].filter(Boolean).join("\n"),status:eStatus,updatedAt:now};
+  const r={...p,mid,name:$("eName").value.trim(),auction:$("eAuc").value,date:$("eDate").value,lot:$("eLot").value.trim(),photo:ePhotoVal,memo:[(k=>k&&k!==(p._kan||"")?"管理番号："+k:"")($("eKan").value.trim()),$("eMemo").value.trim()].filter(Boolean).join("\n"),status:eStatus,updatedAt:now};
   if(eStatus==="relisted"&&!r.relistedAt)r.relistedAt=now;if(eStatus!=="relisted")r.relistedAt="";
   $("edit").classList.remove("open");commit([r],"保存しました")};
 $("eDel").onclick=()=>{const p=editing;$("edit").classList.remove("open");askDel([p.id],`${p.name||p.mid} を削除しますか？`)};
