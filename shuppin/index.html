@@ -361,7 +361,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-25-card";
+const APP_VERSION = "2026-12-25-enter";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -847,6 +847,8 @@ $("tb").addEventListener("keydown", e => { const f = e.target.closest(".tbt [dat
     const l = [...f.closest("tr").querySelectorAll("[data-tk]")].filter(isTx), nx = l[l.indexOf(f) + 1]; if(nx) nx.focus(); else f.blur(); return; }
   if(k === "F2" && isTx(f)){ e.preventDefault(); tbEdit = true; f.setSelectionRange(f.value.length, f.value.length); return; }
   if(pick && (k === "Enter" || k === " " || k === "F2")){ e.preventDefault(); if(e.repeat) return; pkBack = f; pick.click(); pkFocus(); return; }
+  /* 商品状態など選ぶ欄は、Enter 1回で選択肢を開く（↑↓で選んで Enter で決定。2026-12-25 代表。PCだけ） */
+  if(k === "Enter" && !e.shiftKey && f.tagName === "SELECT" && f.showPicker){ e.preventDefault(); if(!e.repeat){ try{ f.showPicker(); }catch(_){} } return; }
   if(k === "Enter"){ e.preventDefault(); tbGo(f, e.shiftKey ? -1 : 1, 0); return; }
   if(e.shiftKey) return;
   const d = {ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1]}[k]; if(!d) return;
