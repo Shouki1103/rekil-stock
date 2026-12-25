@@ -41,6 +41,9 @@ main{padding:12px 14px 110px;max-width:760px;margin:0 auto}
 .grp{margin:18px 0 8px;background:#23262d;border-left:5px solid var(--shup);border-radius:8px;padding:9px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .grp.fold{cursor:pointer;padding:13px 12px;margin:10px 0 8px;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.grp.fold .ar{flex:none;width:16px;color:var(--sub);font-size:13px;transition:transform .15s}.grp.fold.op .ar{transform:rotate(90deg)}.grp.fold:focus-visible{outline:2px solid var(--ink)}
 .grp.hit{background:#4a1c20;border-left-color:#ff4d55;box-shadow:0 0 0 2px #ff4d55,0 0 16px #ff4d5566}.grp.hit .gt{color:#fff}.grp.hit .ar{color:#fff}.grp .hn{background:#ff4d55;color:#fff;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:800;white-space:nowrap}.grp.miss{opacity:.4}
+.ycard{background:var(--card);border:1px solid var(--line);border-left:4px solid #ffb300;border-radius:12px;padding:12px;margin-bottom:10px}.ycard.hit{border-color:#ff4d55;box-shadow:0 0 0 1px #ff4d55}
+.yt{font-weight:800;font-size:16px;line-height:1.4;overflow-wrap:anywhere}.ys{font-size:13px;color:var(--sub);margin-top:4px;line-height:1.6}.ys b{color:#ffd98f}.ym{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}.ym:first-of-type{margin-top:10px}.ym.hit{background:#4a1c20;margin:0 -8px;padding:10px 8px;border-radius:8px}
+.ym .thumb{width:56px;height:56px}.ym .ymn{flex:1;min-width:0;font-size:14px;line-height:1.45}.ym .ymn b{font-size:15px;overflow-wrap:anywhere}.ym code{font-family:ui-monospace,Menlo,monospace;font-size:14px;color:#cfd2d8}.ym .acts{margin-top:6px}.ym .no{flex:none;width:18px;font-weight:800;color:var(--sub);padding-top:2px}
 .grp.ret{border-left-color:var(--ret)}
 .grp .gt{flex:1;font-weight:800;font-size:16px}
 .grp .gt small{font-weight:700;color:var(--sub);font-size:12px;margin-left:6px}
@@ -154,7 +157,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div id="aLinkBox"><textarea id="aLinks" rows="3" placeholder="https://jp.mercari.com/item/m…"></textarea></div>
   <div class="two">
     <div><label>業者オークション</label><select id="aAuc"></select></div>
-    <div><label>開催日</label><input type="date" id="aDate"></div>
+    <div><label id="aDateL">開催日</label><input type="date" id="aDate"></div>
+  </div>
+  <div id="aYahoo" hidden>
+    <label>ヤフオクの出品ページのURL（または出品のID）</label><input id="aYurl" autocapitalize="off" autocomplete="off" placeholder="https://auctions.yahoo.co.jp/jp/auction/…">
+    <label>ヤフオクの出品名（任意）</label><input id="aYname" autocomplete="off" placeholder="例：ブランド バッグ 3点 まとめ">
+    <p class="hint" style="margin:8px 0 0">下に並ぶ商品が全部、この<b>1つの出品</b>に入ります。まとめ出品のときは、入っている商品のメルカリのリンクを全部貼ってください。</p>
   </div>
   <div id="aKaisai" hidden><label>出品・返品・外注アプリに登録済みの開催（タップで選択）</label><div class="kchips" id="aKchips"></div></div>
   <div id="aRows"></div>
@@ -213,12 +221,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <button class="btn main" id="lockGo" type="submit">開く</button>
 </form></div>
 
-<script src="../shuppin/auc.js?v=2026-12-10-35"></script>
-<script src="link.js?v=2026-12-25-kanri"></script>
+<script src="../shuppin/auc.js?v=2026-12-25-yahoo"></script>
+<script src="link.js?v=2026-12-25-yahoo"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzc7ND5p6X7nAyZ5AImSXScpj59BJQUo9Ht1SlBvO5Km6wNUIW7eG3iQfpghGJJq3Mk/exec";
-const APP_VERSION = "2026-12-25-fold";
+const APP_VERSION = "2026-12-25-yahoo";
 const DEF_AUC=["オークネット","エコオク","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const ST={hikae:"業者未登録",shuppin:"出品中",sold:"落札",return:"戻り・再出品待ち",relisted:"再出品済",closed:"完了"};
 const ACTIVE=["hikae","shuppin","return"];
@@ -262,7 +270,13 @@ async function loadSx(){
   finally{clearTimeout(tm);sxBusy=false}
 }
 /* 管理番号：この画面で入れた番号（メモの「管理番号：○○」の行に保存。シートの列は増やさない）→ 出品データの管理番号（2026-12-25 代表） */
-const KRE=/^管理番号[：:][ 　]*(.+)$/m,kanOwn=i=>{const m=KRE.exec(i.memo||"");return m?m[1].trim():""},kanOf=i=>kanOwn(i)||i._kan||"",memoOf=i=>String(i.memo||"").replace(KRE,"").replace(/\n{2,}/g,"\n").trim();
+const YRE=/^ヤフオク名[：:][ 　]*(.+)$/m,KRE=/^管理番号[：:][ 　]*(.+)$/m,kanOwn=i=>{const m=KRE.exec(i.memo||"");return m?m[1].trim():""},kanOf=i=>kanOwn(i)||i._kan||"",memoOf=i=>String(i.memo||"").replace(KRE,"").replace(YRE,"").replace(/\n{2,}/g,"\n").trim();
+/* ヤフオク（2026-12-25 代表「ひとつの出品でまとめて出品する時もある。どの商品がメルカリのどの商品か確認できるように」）
+   1商品＝1件のまま、出品番号にヤフオクの出品ID、開催日に終了日を入れる。同じ出品IDの商品が「1つの出品」。出品名はメモの「ヤフオク名：○○」の行（シートの列は増やさない） */
+const YA="ヤフオク",isY=i=>i.auction===YA,yName=i=>{const m=YRE.exec(i.memo||"");return m?m[1].trim():i._yn||""},yKey=i=>i.lot||(yName(i)?(i._l||"")+"n:"+yName(i):i.id),yurl=id=>"https://auctions.yahoo.co.jp/jp/auction/"+encodeURIComponent(id);
+const yId=t=>{t=String(t||"").normalize("NFKC").trim();const m=/auction\/([a-z]?\d{8,12})/i.exec(t)||/^([a-z]?\d{8,12})$/i.exec(t);return m?m[1].toLowerCase():""};
+const setLine=(memo,re,label,v)=>{const rest=String(memo||"").replace(re,"").replace(/\n{2,}/g,"\n").trim();return [v?label+"："+v:"",rest].filter(Boolean).join("\n")};
+const aucList=()=>settings.auctions.includes(YA)?settings.auctions:settings.auctions.concat(YA);
 /* 写真：自分で付けた写真 → メルカリの1枚目 → 出品データの写真 の順。表示できなければ次へ */
 const mimg=m=>`https://static.mercdn.net/thumb/item/webp/${m}_1.jpg`,mimgL=m=>`https://static.mercdn.net/item/detail/orig/photos/${m}_1.jpg`;
 const dimg=id=>`https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w400`;
@@ -283,15 +297,15 @@ async function copyText(t,btn){
     try{const a=document.createElement("textarea");a.value=t;a.setAttribute("readonly","");a.style.position="fixed";a.style.opacity="0";document.body.appendChild(a);a.select();a.setSelectionRange(0,99);ok=document.execCommand("copy");a.remove()}catch(_){}}
   if(ok&&btn){btn.textContent="コピー済";btn.classList.add("ok");setTimeout(()=>{btn.textContent="コピー";btn.classList.remove("ok")},1500)}
   toast(ok?`${t} をコピーしました`:"コピーできませんでした。長押しでコピーしてください")}
-const gkey=i=>(i.date||"")+"|"+(i.auction||"");
+const gkey=i=>(i.date||"")+"|"+(i.auction||"")+(i.auction==="ヤフオク"?"|"+yKey(i):"");
 
-function fillAuc(sel,cur,withNone){const a=settings.auctions.slice();if(cur&&!a.includes(cur))a.push(cur);
+function fillAuc(sel,cur,withNone){const a=aucList().slice();if(cur&&!a.includes(cur))a.push(cur);
   sel.innerHTML=(withNone?'<option value="">（まだ決まっていない）</option>':'')+a.map(x=>`<option>${esc(x)}</option>`).join("");sel.value=cur||""}
 
 function cardHtml(i,opt={}){
-  const lotTxt=i.lot?`${/^(箱番|No\.|受付番号)/.test(i.lot)?"":"出品番号 "}${esc(i.lot)}`:(i.status==="shuppin"?"出品番号 未入力":"");
+  const lotTxt=i.lot?`${/^(箱番|No\.|受付番号)/.test(i.lot)?"":isY(i)?"ヤフオク ":"出品番号 "}${esc(i.lot)}`:(i.status==="shuppin"?"出品番号 未入力":"");
   /* 商品ごとに「何月何日開催のどこのオークションに出品か」を出す（2026-12-25 代表） */
-  const ev=i.auction?`<div class="ev">${i.date?`${dayLabel(i.date)}開催`:"開催日 未設定"}　${esc(i.auction)}に${i._re?"再出品":"出品"}${lotTxt||i._l?`<small>${[lotTxt,i._l?(i._reg?"出品データから自動表示":"出品データから自動表示（リストは登録前）"):""].filter(Boolean).join("　")}</small>`:""}</div>`:"";
+  const ev=i.auction?`<div class="ev">${i.date?`${dayLabel(i.date)}${isY(i)?"終了":"開催"}`:"開催日 未設定"}　${esc(i.auction)}${isY(i)&&yName(i)?`「${esc(yName(i))}」`:""}に${i._re?"再出品":"出品"}${lotTxt||i._l?`<small>${[lotTxt,i._l?(i._reg?"出品データから自動表示":"出品データから自動表示（リストは登録前）"):""].filter(Boolean).join("　")}</small>`:""}</div>`:"";
   const meta=[i.status==="relisted"&&i.relistedAt?`再出品 ${new Date(i.relistedAt).getMonth()+1}/${new Date(i.relistedAt).getDate()}`:""].filter(Boolean).join("　");
   let acts="";
   if(!selMode){
@@ -308,6 +322,29 @@ function cardHtml(i,opt={}){
   return `<div class="card s-${i.status}">${body}</div>`;
 }
 
+/* ヤフオク：出品（出品ID）ごとに1枚のカードにし、中に商品を1点ずつ（写真・管理番号・メルカリの番号）並べる */
+const yLots=a=>{const m=new Map();a.forEach(i=>{const k=yKey(i);if(!m.has(k))m.set(k,[]);m.get(k).push(i)});return [...m.values()].sort((x,y)=>(x[0].date||"9").localeCompare(y[0].date||"9"))};
+function yahooHtml(all,hit,sel){const L=yLots(all),h=hit?L.filter(a=>a.some(hit)):L,op=tgl.has(YA)?tgl.get(YA):!!(sel&&!hit),nh=hit?all.filter(hit).length:0,t=today(),end=L.filter(a=>a[0].date&&a[0].date<t).length;
+  let o=`<div class="grp fold${op?" op":""}${hit?(nh?" hit":" miss"):""}" data-g="${YA}" role="button" tabindex="0" aria-expanded="${op}" style="border-left-color:#ffb300"><span class="ar">▶</span><span class="gt">ヤフオク<small>${L.length}出品・${all.length}点${end?`・終了済み${end}`:""}</small></span>${nh?`<span class="hn">該当 ${nh}点</span>`:""}</div>`;
+  if(!op)return o;
+  o+=h.map(a=>{const f=a[0],id=f.lot||"",kk=esc(yKey(f)),ln=f._l,nm=a.map(yName).find(Boolean)||"",past=f.date&&f.date<t;
+    return `<div class="ycard${hit?" hit":""}"><div class="row"><span class="yt" style="flex:1;min-width:0">${esc(nm||(a.length===1?a[0].name:"")||"（出品名なし）")}</span><span class="pill p-shuppin">${a.length>1?`まとめ ${a.length}点`:"1点"}</span></div>
+      <div class="ys"><b>${f.date?`${dayLabel(f.date)}終了${past?"（終了済み）":""}`:"終了日 未設定"}</b>　${id?`ID ${esc(id)}`:"出品ページのURL 未入力"}${ln?`<br>出品データから自動表示${f._reg?"":"（リストは登録前）"}`:""}</div>
+      ${a.map((i,n)=>`<div class="ym${hit&&hit(i)?" hit":""}"><span class="no">${n+1}</span>${photoHtml(i)}<div class="ymn"><b>${esc(i.name||"（商品名なし）")}</b>${kanOf(i)?`<br>管理番号　<b>${esc(kanOf(i))}</b>`:""}<br>メルカリ　<code>${esc(i.mid)}</code>${memoOf(i)?`<br>${esc(memoOf(i))}`:""}
+        <div class="acts"><button class="cp" style="padding:6px 10px;font-size:13px" data-cp="${esc(i.mid)}">コピー</button><a class="btn sm" href="${murl(i.mid)}" target="_blank" rel="noopener">メルカリで開く</a><button class="btn sm ghost" data-a="edit" data-id="${esc(i.id)}">編集</button></div></div></div>`).join("")}
+      <div class="acts" style="border-top:1px solid var(--line);padding-top:10px">${id?`<a class="btn sm" href="${yurl(id)}" target="_blank" rel="noopener">ヤフオクで開く</a>`:""}${ln?`<a class="btn sm" href="../shuppin/?open=${encodeURIComponent(ln)}">出品データで編集・結果を入れる</a>`:`<button class="btn sm" data-y="add" data-k="${kk}">＋ 商品を追加</button><button class="btn sm" data-y="edit" data-k="${kk}">出品を編集</button><button class="btn sm okb" data-y="sold" data-k="${kk}">落札された</button><button class="btn sm retb" data-y="back" data-k="${kk}">落札なし（戻り）</button>`}</div></div>`}).join("");
+  if(!h.length)o+=`<div class="empty" style="padding:14px">${hit?"ヤフオクに該当する商品はありません":"ヤフオクに出品中の商品はまだありません"}</div>`;
+  return o+(hit?"":`<button class="btn" data-y="new" style="width:100%;margin-bottom:12px">＋ ヤフオクの出品を追加</button>`)}
+function yAct(b){const a=b.dataset.y,k=b.dataset.k,m=vis.filter(i=>isY(i)&&i.status==="shuppin"&&yKey(i)===k);
+  if(a==="new"){openAdd(null,{});return}
+  if(a==="add"){openAdd(null,m[0]||{lot:k});return}
+  if(!m.length)return;
+  if(a==="edit"){openAdd(m.map(i=>i.id));return}
+  const now=Date.now(),sold=a==="sold";
+  if(!confirm(sold?`この出品の${m.length}点を全部「落札」にします。\n\nメルカリにまだ出品中なら、二重に売れないように必ず止めてください。\n${m.map(i=>`・${i.name||""} ${i.mid}`).join("\n")}`:`この出品の${m.length}点を「戻り・再出品待ち」に移します。`))return;
+  const key=gkey(m[0]),recs=m.map(i=>({...i,status:sold?"sold":"return",resultAt:now,updatedAt:now}));
+  commit(recs,sold?`${m.length}点を落札にしました（完了へ）`:`${m.length}点を「戻り・再出品待ち」に移しました`);if(!sold)rrTask(key,recs)}
+
 /* 業者に出品中：オークション（開催）ごとに畳んで表示し、タップで開く（2026-12-25 代表）。検索中は該当する開催を赤く光らせ、開くと該当の商品だけ出す */
 let shownIds=[];const tgl=new Map();
 function render(){
@@ -315,7 +352,7 @@ function render(){
   const inView=i=>view==="done"?["sold","relisted","closed"].includes(i.status):i.status===view;
   /* オークション・開催日の絞り込み（2026-12-25 代表）。今の画面にある分だけ、件数つき。オークションを選ぶと、その開催日だけになる */
   const base=vis.filter(inView),fa=$("fAuc"),cur=fa.value,an={};base.forEach(i=>{if(i.auction)an[i.auction]=(an[i.auction]||0)+1});if(cur&&!an[cur])an[cur]=0;
-  const ao=settings.auctions.concat(Object.keys(an).filter(a=>!settings.auctions.includes(a)).sort()).filter(a=>a in an);
+  const ao=aucList().concat(Object.keys(an).filter(a=>!aucList().includes(a)).sort()).filter(a=>a in an);
   fa.innerHTML=`<option value="">全オークション</option>`+ao.map(a=>`<option value="${esc(a)}">${esc(a)}（${an[a]}）</option>`).join("");fa.value=cur;
   const fd=$("fDate"),dn={};base.forEach(i=>{if(!cur||i.auction===cur){const d=i.date||(i.auction?"none":"");if(d)dn[d]=(dn[d]||0)+1}});if(fd.value&&!dn[fd.value])fd.value="";
   const cd=fd.value,old=new Date(Date.now()-300*864e5).toISOString().slice(0,10);if(cd&&!dn[cd])dn[cd]=0;
@@ -325,7 +362,7 @@ function render(){
   $("cHikae").textContent=cnt(["hikae"]);$("cShup").textContent=cnt(["shuppin"]);$("cRet").textContent=cnt(["return"]);$("cDone").textContent=cnt(["sold","relisted","closed"]);
   document.querySelectorAll(".stat").forEach(s=>s.classList.toggle("on",s.dataset.f===view));
   const q=$("fQ").value.trim().toLowerCase();
-  const fold=view==="shuppin",hit=i=>!q||((i.name||"")+" "+i.mid+" "+(i.lot||"")+" "+kanOf(i)).toLowerCase().includes(q);
+  const fold=view==="shuppin",hit=i=>!q||((i.name||"")+" "+i.mid+" "+(i.lot||"")+" "+kanOf(i)+" "+yName(i)).toLowerCase().includes(q);
   let list=vis.filter(i=>{
     if(view==="done"?!["sold","relisted","closed"].includes(i.status):i.status!==view)return false;
     if(cur&&i.auction!==cur)return false;
@@ -338,10 +375,11 @@ function render(){
   const note=(sxErr?`<div class="badl">出品データを読み込めませんでした（${sxErr}）。${sx.rows.length?"前回読み込んだ内容で表示しています。":""}</div>`:"")+(sx.bad.length?`<div class="badl">メルカリの番号（m〜）を読み取れないリンクが${sx.bad.length}件あります。出品データで直してください。<br>${sx.bad.slice(0,5).map(b=>`<a href="../shuppin/?open=${encodeURIComponent(b.lid)}">${dayLabel(b.date)} ${esc(b.auction)}　${esc(b.name||"商品名なし")}</a>`).join("<br>")}</div>`:"");
   const on=cur||cd||q,clr=on?`<div class="fclr"><b>${hits.length}点</b>${fold&&q?"が該当":"を表示中"}（${[cur,cd&&(cd==="none"?"開催日 未設定":dayLabel(cd)+"開催"),q&&`「${esc($("fQ").value.trim())}」`].filter(Boolean).map(x=>x).join("・")}）<button class="btn sm" data-fclr>絞り込みを解除</button></div>`:"";
   if(!list.length&&on){el.innerHTML=note+clr+`<div class="empty">絞り込みに合う商品はありません</div>`;return}
-  if(!list.length){el.innerHTML=note+`<div class="empty">${{hikae:"業者に未登録のメルカリ商品はありません",shuppin:"業者に出品中の商品はありません",return:"再出品待ちはありません 🎉",done:"完了した商品はまだありません"}[view]}<br>右下の「＋ リンク追加」からメルカリのリンクを貼り付けて登録できます</div>`;return}
+  if(!list.length&&!fold){el.innerHTML=note+`<div class="empty">${{hikae:"業者に未登録のメルカリ商品はありません",shuppin:"業者に出品中の商品はありません",return:"再出品待ちはありません 🎉",done:"完了した商品はまだありません"}[view]}<br>右下の「＋ リンク追加」からメルカリのリンクを貼り付けて登録できます</div>`;return}
   let html=note+clr;
   if(view==="shuppin"||view==="return"){
-    const g={};list.forEach(i=>(g[gkey(i)]=g[gkey(i)]||[]).push(i));
+    const g={};list.filter(i=>!(fold&&isY(i))).forEach(i=>(g[gkey(i)]=g[gkey(i)]||[]).push(i));
+    if(fold&&(!cur||cur===YA)&&(!cd||list.some(isY)))html+=yahooHtml(list.filter(isY),q?hit:null,cur===YA);
     const keys=Object.keys(g).sort((a,b)=>view==="shuppin"?a.localeCompare(b):b.localeCompare(a));
     const t=today();
     for(const k of keys){const a=g[k],f=a[0];const past=f.date&&f.date<=t;
@@ -350,7 +388,7 @@ function render(){
       if(fold){const h=q?a.filter(hit):a,op=tgl.has(k)?tgl.get(k):!!(cur&&cd&&!q);
         html+=`<div class="grp fold${op?" op":""}${q?(h.length?" hit":" miss"):""}" data-g="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}"><span class="ar">▶</span><span class="gt">${esc(f.auction||"オークション未設定")}　${dayLabel(f.date)}<small>${a.length}点${past?"・開催済み":""}</small></span>${q&&h.length?`<span class="hn">該当 ${h.length}点</span>`:""}${btn}</div>`;
         if(op)html+=h.length?h.map(i=>cardHtml(i,{noAuc:true})).join(""):`<div class="empty" style="padding:14px">この開催に該当する商品はありません</div>`;continue}
-      html+=`<div class="grp${view==="return"?" ret":""}"><span class="gt">${esc(f.auction||"オークション未設定")}　${dayLabel(f.date)}<small>${a.length}点${view==="shuppin"&&past?"・開催済み":""}</small></span>${btn}</div>`;
+      html+=`<div class="grp${view==="return"?" ret":""}"><span class="gt">${esc(f.auction||"オークション未設定")}${isY(f)&&yName(f)?`「${esc(yName(f))}」`:""}　${dayLabel(f.date)}<small>${a.length}点</small></span>${btn}</div>`;
       html+=a.map(i=>cardHtml(i,{noAuc:true})).join("");}
   }else{
     list.sort((a,b)=>view==="done"?(b.updatedAt||0)-(a.updatedAt||0):(a.createdAt||0)-(b.createdAt||0));
@@ -386,7 +424,7 @@ let hpShup=null,hpAt=0;
 async function post(url,body){let r;try{r=await fetch(url,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({pass,...body})})}catch(_){throw new ApiError("network")}
   let j;try{j=await r.json()}catch(_){throw new ApiError("bad_response")}if(!j.ok)throw new ApiError(j.error||"error");return j}
 async function loadHp(force){if(!force&&hpShup&&Date.now()-hpAt<60000)return hpShup;const j=await post(HP_URL,{action:"list"});hpShup=(j.data&&j.data.shuppin)||[];hpAt=Date.now();return hpShup}
-function drawKaisai(){const box=$("aKaisai");if(!regIds||!hpShup){box.hidden=true;return}
+function drawKaisai(){const box=$("aKaisai");if(!regIds||!hpShup||$("aAuc").value===YA){box.hidden=true;return}
   const from=new Date(Date.now()+9*3600e3-7*864e5).toISOString().slice(0,10);
   const list=hpShup.filter(r=>r.kaisai&&r.kaisai>=from).sort((a,b)=>a.kaisai.localeCompare(b.kaisai));
   box.hidden=!list.length;const ca=canon($("aAuc").value),cd=$("aDate").value;
@@ -407,7 +445,7 @@ function rrDoneCheck(keys){keys.forEach(k=>{if(!vis.some(i=>i.status==="return"&
 
 // ---- 追加・業者登録 ----
 let aRows=[];
-function openAdd(ids){
+function openAdd(ids,yp){
   regIds=ids||null;
   $("aTitle").textContent=ids?`業者に出品登録（${ids.length}件）`:"メルカリのリンクを追加";
   $("aHint").textContent=ids?"出品するオークションと開催日を選び、それぞれの業者の出品番号を入れてください（出品番号は後からでも入れられます）。":"メルカリの共有リンクを貼り付けてください（何件でもまとめてOK）。「m」から「?」の手前までの番号を自動で取り出します。業者がまだ決まっていなければ、オークションは「まだ決まっていない」のままで保存できます。";
@@ -415,13 +453,20 @@ function openAdd(ids){
   fillAuc($("aAuc"),ids?(vis.find(x=>x.id===ids[0])?.auction||settings.auctions[0]):"",!ids);
   $("aDate").value=ids?(vis.find(x=>x.id===ids[0])?.date||""):"";
   aRows=ids?ids.map(id=>{const i=vis.find(x=>x.id===id);return{mid:i.mid,name:i.name||"",lot:i.lot||"",photo:i.photo||"",id}}):[];
-  renderARows();$("add").classList.add("open");if(!ids)setTimeout(()=>$("aLinks").focus(),150);
+  const y1=yp||(ids&&vis.find(x=>x.id===ids[0]&&isY(x)&&x.status==="shuppin"))||null;
+  $("aYurl").value=y1&&y1.lot?yurl(y1.lot):"";$("aYname").value=y1?yName(y1):"";if(yp){fillAuc($("aAuc"),YA,true);$("aDate").value=yp.date||""}
+  if(y1&&ids)$("aTitle").textContent=`ヤフオクの出品を編集（${ids.length}点）`;else if(yp)$("aTitle").textContent=yp.lot?"この出品に商品を追加":"ヤフオクの出品を追加";
+  aYsync();renderARows();$("add").classList.add("open");if(!ids)setTimeout(()=>$("aLinks").focus(),150);
   $("aKaisai").hidden=true;
   if(ids)loadHp().then(drawKaisai).catch(()=>{});
 }
+function aYsync(){const y=$("aAuc").value===YA;$("aYahoo").hidden=!y;$("aDateL").textContent=y?"終了日":"開催日"}
+/* アプリの共有は「出品名 URL」の形なので、名前も取り出す */
+$("aYurl").addEventListener("change",()=>{const t=$("aYurl").value,m=/^([\s\S]*?)https?:\/\//.exec(t),id=yId(t);if(id&&m&&m[1].trim()&&!$("aYname").value.trim())$("aYname").value=m[1].replace(/\s+/g," ").trim();
+  if(id&&!$("aDate").value){const o=vis.find(x=>isY(x)&&x.lot===id&&x.status==="shuppin");if(o)$("aDate").value=o.date||""}});
 function renderARows(){
-  const hasAuc=!!$("aAuc").value;
-  $("aDate").parentElement.style.opacity=hasAuc?1:.4;
+  const hasAuc=!!$("aAuc").value&&$("aAuc").value!==YA;
+  $("aDate").parentElement.style.opacity=$("aAuc").value?1:.4;
   $("aRows").innerHTML=aRows.length?aRows.map((r,k)=>{
     const ex=!r.id&&vis.find(x=>x.mid===r.mid&&ACTIVE.includes(x.status));
     const w=ex?`<span class="warn">登録済（${ST[ex.status]}）${ex.status==="shuppin"?"→飛ばします":"→上書き"}</span>`:"";
@@ -432,24 +477,27 @@ $("aLinks").oninput=()=>{const mids=parseMids($("aLinks").value);
   aRows=mids.map(m=>{const ex=vis.find(x=>x.mid===m)||{};return keep[m]||{mid:m,name:ex.name||"",lot:"",photo:ex.photo||""}});renderARows()};
 $("aRows").onclick=e=>{const b=e.target.closest("[data-pk]");if(!b)return;pickPhoto(d=>{aRows[+b.dataset.pk].photo=d;renderARows()})};
 $("aRows").oninput=e=>{const t=e.target;if(t.dataset.k!=null){aRows[+t.dataset.k][t.dataset.f]=t.value}};
-$("aAuc").onchange=()=>{renderARows();drawKaisai()};$("aDate").addEventListener("change",drawKaisai);
+$("aAuc").onchange=()=>{aYsync();renderARows();drawKaisai()};$("aDate").addEventListener("change",drawKaisai);
 $("aDate").addEventListener("click",()=>{try{$("aDate").showPicker()}catch(e){}});
 $("aCancel").onclick=()=>$("add").classList.remove("open");
 $("aSave").onclick=()=>{
   if(!aRows.length){toast("メルカリのリンクを貼り付けてください");return}
   const auc=$("aAuc").value,date=auc?$("aDate").value:"",now=Date.now();
-  if(auc&&!date){toast("開催日を選んでください");return}
+  const ya=auc===YA,yid=ya?yId($("aYurl").value):"";
+  if(ya&&!yid){toast("ヤフオクの出品ページのURLを貼り付けてください");return}
+  if(auc&&!date){toast(ya?"終了日を選んでください":"開催日を選んでください");return}
+  const yn=ya?($("aYname").value.trim()||yName(vis.find(x=>isY(x)&&x.lot===yid&&yName(x))||{})):"";
   const recs=[];let skip=0;
   for(const r of aRows){
     let base=r.id?vis.find(x=>x.id===r.id):vis.find(x=>x.mid===r.mid&&ACTIVE.includes(x.status));
     if(!r.id&&base&&base.status==="shuppin"){skip++;continue}
     const rec={...(base||{id:uid(),createdAt:now,memo:""}),mid:r.mid,name:r.name.trim()||base?.name||"",photo:r.photo||base?.photo||"",updatedAt:now};
-    if(auc){rec.auction=auc;rec.date=date;rec.lot=String(r.lot||"").trim();rec.status="shuppin";rec.resultAt="";rec.relistedAt=""}
+    if(auc){rec.auction=auc;rec.date=date;rec.lot=ya?yid:String(r.lot||"").trim();rec.memo=setLine(rec.memo,YRE,"ヤフオク名",yn);rec.status="shuppin";rec.resultAt="";rec.relistedAt=""}
     else if(!base||base.status!=="return"){rec.status=base?.status||"hikae"}
     recs.push(rec);}
   $("add").classList.remove("open");selMode=false;selected.clear();
   if(recs.length)commit(recs,`${recs.length}件保存しました${skip?`（出品中の${skip}件は飛ばしました）`:""}`);else toast("出品中のため保存しませんでした");
-  if(auc&&recs.length){setView("shuppin");ensureHp(auc,date)}
+  if(auc&&recs.length){setView("shuppin");if(ya){tgl.set(YA,true);render()}else ensureHp(auc,date)}
 };
 
 // ---- 結果入力 ----
@@ -487,7 +535,7 @@ $("eDate").addEventListener("click",()=>{try{$("eDate").showPicker()}catch(e){}}
 $("eCancel").onclick=()=>$("edit").classList.remove("open");
 $("eSave").onclick=()=>{const p=editing,now=Date.now();const mid=(parseMids($("eMid").value)[0])||$("eMid").value.trim();
   if(!mid){toast("メルカリ番号を入れてください");return}
-  const r={...p,mid,name:$("eName").value.trim(),auction:$("eAuc").value,date:$("eDate").value,lot:$("eLot").value.trim(),photo:ePhotoVal,memo:[(k=>k&&k!==(p._kan||"")?"管理番号："+k:"")($("eKan").value.trim()),$("eMemo").value.trim()].filter(Boolean).join("\n"),status:eStatus,updatedAt:now};
+  const r={...p,mid,name:$("eName").value.trim(),auction:$("eAuc").value,date:$("eDate").value,lot:$("eAuc").value===YA?(yId($("eLot").value)||$("eLot").value.trim()):$("eLot").value.trim(),photo:ePhotoVal,memo:[(k=>k&&k!==(p._kan||"")?"管理番号："+k:"")($("eKan").value.trim()),yName(p)&&$("eAuc").value===YA?"ヤフオク名："+yName(p):"",$("eMemo").value.trim()].filter(Boolean).join("\n"),status:eStatus,updatedAt:now};
   if(eStatus==="relisted"&&!r.relistedAt)r.relistedAt=now;if(eStatus!=="relisted")r.relistedAt="";
   $("edit").classList.remove("open");commit([r],"保存しました")};
 $("eDel").onclick=()=>{const p=editing;$("edit").classList.remove("open");askDel([p.id],`${p.name||p.mid} を削除しますか？`)};
@@ -509,6 +557,7 @@ $("zoom").onclick=()=>$("zoom").classList.remove("open");
 const foldTap=g=>{tgl.set(g.dataset.g,!g.classList.contains("op"));render();const n=[...document.querySelectorAll(".grp.fold")].find(x=>x.dataset.g===g.dataset.g);if(n)n.focus({preventScroll:true})};
 $("list").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("fold")){e.preventDefault();foldTap(e.target)}});
 $("list").onclick=e=>{
+  const yb=e.target.closest("[data-y]");if(yb){yAct(yb);return}
   const g=e.target.closest("[data-g]");if(g&&!e.target.closest("button")){foldTap(g);return}
   const z=e.target.closest("[data-zoom]");if(z&&!selMode){const mm=/static\.mercdn\.net\/thumb\/item\/webp\/(m\d+)_1/.exec(z.src);$("zoomImg").onerror=()=>{$("zoomImg").onerror=null;$("zoomImg").src=z.src};$("zoomImg").src=mm?mimgL(mm[1]):z.src;$("zoom").classList.add("open");return}
   const cp=e.target.closest("[data-cp]");if(cp){e.stopPropagation();copyText(cp.dataset.cp,cp);return}

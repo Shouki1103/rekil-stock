@@ -41,6 +41,7 @@ const pastRelist = L => (L.relist || []).filter(d => d < today).sort();
 if(mode === "pending"){
   const out = [];
   for(const L of lists){
+    if(L.auction === "yahoo") continue;   /* ヤフオクは精算書がない。結果は利用者が入れる（2026-12-25） */
     if(L.status !== "done" || !L.date || L.date >= today || !(L.items || []).length) continue;
     const its = L.items, need = !L.endAt && its.some(it => !it.res) ? "seisan"
       : relistPending(L) && pastRelist(L).some(d => !(L.relistDone || []).includes(d)) ? "relist"

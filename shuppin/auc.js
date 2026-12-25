@@ -204,7 +204,10 @@ AUC.push(
     links: [{url: "docs/starbuyers_manual.pdf", label: "📄 スターバイヤーズ出品マニュアル（PDF）"}]}),
   Object.assign({id: "jba", name: "JBA", hp: "JBA"}, NOXL),
   Object.assign({id: "revauc", name: "リバオク", hp: "リバオク"}, NOXL),
-  Object.assign({id: "trefac", name: "トレファク", hp: "トレファク"}, NOXL)
+  Object.assign({id: "trefac", name: "トレファク", hp: "トレファク"}, NOXL),
+  /* ヤフオク（2026-12-25 代表）：1つの出品に何点か入れるまとめ出品がある。yurl（出品ページのURL）か yname（出品名）が同じ商品＝同じ出品 */
+  Object.assign({}, NOXL, {id: "yahoo", name: "ヤフオク", hp: "ヤフオク", yahoo: true, fields: ["yurl", "rank", "model", "acc", "damage", "kanri"],
+    note: "終了日ごとに1つのリストを作り、商品を1点ずつ入れます。まとめ出品は、同じ「出品名」か「出品ページのURL」を入れた商品が1つの出品にまとまります。メルカリのリンクを入れると「メルカリ再出品」にも出品ごとに並びます。"})
 );
 function XLd(iso){ const t = Date.parse(iso + "T00:00:00Z"); return Math.round(t/864e5) + 25569; }
 
@@ -249,6 +252,12 @@ function check(L, items){
   if(a.max && items.length > a.max) w.push(`この雛形は${a.max}点までです`);
   return w;
 }
-const API = {reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+/* ヤフオク：出品ID・同じ出品かどうかの印 */
+const yahooId = u => { const m = /auction\/([a-z]?\d{8,12})/i.exec(S(u).normalize("NFKC")) || /^([a-z]?\d{8,12})$/i.exec(S(u).normalize("NFKC")); return m ? m[1].toLowerCase() : ""; };
+/* 出品名だけの商品も、同じ出品名でURLのある商品があれば同じ出品とみなす。返り値は items と同じ並びの {key, id, name} */
+function yahooGroups(items){ const byName = {}; items.forEach(it => { const id = yahooId(it.yurl), n = S(it.yname); if(id && n && !byName[n]) byName[n] = id; });
+  const nameOf = {}; items.forEach(it => { const n = S(it.yname), id = yahooId(it.yurl) || byName[n] || ""; if(id && n && !nameOf[id]) nameOf[id] = n; });
+  return items.map((it, i) => { const n = S(it.yname), id = yahooId(it.yurl) || byName[n] || ""; return {key: id || (n ? "n:" + n : "i:" + i), id, name: n || nameOf[id] || ""}; }); }
+const API = {yahooId, yahooGroups, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);
