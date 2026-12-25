@@ -96,6 +96,7 @@ input,select,textarea{font:inherit;font-size:16px;width:100%;max-width:100%;min-
 input[type="date"]{-webkit-appearance:none;appearance:none;text-align:left}
 input[type="date"]::-webkit-date-and-time-value{text-align:left}
 textarea{min-height:70px;resize:vertical}
+.full{grid-column:1/-1}#blks{display:grid;gap:12px}.blk{border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;background:#20272f}.blkH{display:flex;justify-content:space-between;align-items:center;min-height:40px}.blkH b{color:var(--accent)}.blkH button{min-height:36px;padding:4px 8px;font-size:13px}.addItem{border-style:dashed;border-color:var(--accent);color:var(--accent);background:transparent}.sec{font-weight:700;font-size:14px;border-top:1px solid var(--line);padding-top:12px;margin-top:4px}.sec span{font-weight:500;color:var(--muted);font-size:13px}.grp{border-color:#3ccfbf66}
 .photoBtn{border-style:dashed;width:max-content;min-height:44px}
 .note{font-size:13px;color:var(--muted);margin:0}
 @media (max-width:420px){.fields{grid-template-columns:1fr}}
@@ -159,7 +160,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
-const APP_VERSION = "2026-12-26-hanbai";
+const APP_VERSION = "2026-12-26-matome";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -175,7 +176,7 @@ const days = d => d ? Math.round((Date.parse(d+"T00:00:00Z") - Date.parse(today(
 const yen = v => v===""||v==null ? "" : "¥" + Number(String(v).replace(/[^\d.-]/g,"")||0).toLocaleString("ja-JP");
 const photoUrl = id => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w400`;
 /* 返品明細書：Googleドライブのファイル（1行に「ID|ファイル名」）。中身は公開せず、ドライブを見られるアカウントだけが開ける */
-const docList = v => String(v||"").split("\n").map(x=>{ const [id,...n] = x.split("|"); return {id:id.trim(), name:n.join("|").trim()||"返品明細書.pdf"}; }).filter(d=>/^[-\w]{20,}$/.test(d.id));
+const docList = v => String(v||"").split("\n").map(x=>{ const [id,...n] = x.split("|"); return {id:id.trim(), name:n.join("|").trim()||"書類.pdf"}; }).filter(d=>/^[-\w]{20,}$/.test(d.id));
 const photoOpen = id => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
 
 const AUCTIONS = ["オークネット","エコリング","JDS","JBA","コメ兵オークション","モノバンク","プライムオークション","浜屋オークション","大吉オークション","JWAオークション","トレファクオークション","ペンギンオークション","アプレ","リバオク"];
@@ -215,9 +216,14 @@ const T = {
     fields:[["item","商品名","text",1,null,1],["kanri","管理番号","text"],["supplier","仕入先","select",0,VENDORS],
       ["gaichu","外注先","text",0,null,1,"彩洗工房松井"],["price","料金(円・税込)","num"],["paid","支払","select",0,["未払い","支払済み"],0,"未払い"],
       ["sent","依頼日","date",0,null,0,"today"],["due","受取予定日","date"],["recv","受取日","date"],
-      ["work","外注内容","textarea",1],["photos","写真（依頼前・受取後の照らし合わせ用）","photos",1],["memo","メモ","textarea",1]]}
+      ["work","外注内容","textarea",1],["docs","請求書","docs",1],["photos","写真（依頼前・受取後の照らし合わせ用）","photos",1],["memo","メモ","textarea",1]]}
 };
 const TABS = Object.keys(T);
+const docName = t => t==="repair" ? "請求書" : "返品明細書";
+/* 1回の依頼で何点も登録するとき、商品ごとに入れる項目（ほかは全部の商品に共通。2026-12-26 代表） */
+const PER = {shiire:["item","orderNo","kanri","shiireDate","shiireAmt","reason","refund","photos"],
+  frima:["item","orderId","price","reason","refundUsd","photos"],
+  repair:["item","kanri","supplier","price","work","photos"]};
 /* 販路がeBayのときだけ出す項目 */
 const EB = ["refundUsd","hoten","hotenUsd","hotenDate"], isEb = r => r.site==="eBay";
 const usd = v => v===""||v==null ? "" : "$" + Number(String(v).replace(/[^\d.-]/g,"")||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -250,6 +256,8 @@ async function api(action, params={}){
       await new Promise(r=>setTimeout(r,1500*(i+1))); }
   }
 }
+/* 電波が切れて lib/offline.js に控えがある間は、データ側の一覧（まだ入っていない）で画面を戻さない */
+const offWait = () => (ls.get("rekil-offline-queue", [])||[]).some(x=>x.url===API_URL);
 async function api1(action, params={}){
   if(!API_URL) throw new ApiError("no_api");
   const isWrite = action==="save" || action==="remove";
@@ -262,7 +270,7 @@ async function api1(action, params={}){
     let j; try{ j = await res.json(); }catch(_){ throw new ApiError("bad_response"); }
     if(!j.ok){ if(j.error==="passcode") showLock(); throw new ApiError(j.error||"error"); }
     // ほかの保存がまだ送信中なら、その画面の変更を消さないよう最新データの反映は最後の1件のときだけ
-    if(j.data && writes === (isWrite ? 1 : 0)){ data = j.data; ls.set("henpin-data", data); }
+    if(j.data && !j.queued && !j.offline && !offWait() && writes === (isWrite ? 1 : 0)){ data = j.data; reapply(); ls.set("henpin-data", data); }
     online = true;
     return j.result;
   }finally{ if(isWrite) writes--; busy--; render(); }
@@ -277,12 +285,41 @@ function applyLocal(t, item, remove){
   else list.push(Object.assign({created: new Date().toISOString()}, item));
   ls.set("henpin-data", data); render();
 }
+/* まとめて登録した分は端末に控えて1件ずつ送る。途中で閉じても、次に開いたときに続きから送る */
+let queue = ls.get("henpin-queue", []), qBusy = null, qTold = false;
+const qSave = () => ls.set("henpin-queue", queue);
+const reapply = () => queue.forEach(q=>{ const l = (data[q.t] = (data[q.t]||[]).slice()), i = l.findIndex(x=>x.id===q.item.id); if(i>=0) l[i] = Object.assign({}, l[i], q.item); else l.push(q.item); });
+function saveMany(t, items, okMsg){
+  items.forEach((it,n)=>{ it.created = it.created || new Date(Date.now()+n).toISOString(); queue.push({t, item:it, isNew:1}); }); qSave(); reapply(); ls.set("henpin-data", data); render();
+  toast(okMsg); flush();
+}
+function flush(){
+  if(qBusy || !queue.length || !pass) return qBusy;
+  qBusy = (async()=>{
+    while(queue.length){
+      const q = queue[0], sent = JSON.stringify(q.item);
+      try{ await api("save", {table:q.t, item:q.item}); }
+      catch(err){
+        if(["network","passcode","no_api","bad_response"].includes(err.code)){ if(!qTold){ qTold = true; toast(`まだ送れていない登録が${queue.length}件あります。電波が戻ると自動で送ります`); } break; }
+        queue.shift(); qSave(); if(q.isNew) data[q.t] = (data[q.t]||[]).filter(x=>x.id!==q.item.id); ls.set("henpin-data", data); render();
+        toast(`「${q.item.item||""}」を保存できませんでした（${err.code}）`); continue;
+      }
+      if(JSON.stringify(q.item)===sent && queue[0]===q){ queue.shift(); qSave(); qTold = false; }
+    }
+    qBusy = null; render();
+  })();
+  return qBusy;
+}
 function saveFast(t, item, okMsg, remove){
-  const before = JSON.parse(JSON.stringify(data[t]||[]));
+  // まだ送信待ちの商品を直したとき：控えのほうを書き換える
+  const q = queue.find(x=>x.t===t && x.item.id===item.id);
+  if(q && !remove){ Object.assign(q.item, item); qSave(); applyLocal(t, item); toast(okMsg); flush(); return; }
+  if(q && remove){ const w = qBusy; queue = queue.filter(x=>x!==q); qSave(); applyLocal(t, item, true); toast(okMsg); Promise.resolve(w).then(()=>api("remove", {table:t, id:item.id})).catch(()=>{}); return; }
+  const old = (data[t]||[]).find(x=>x.id===item.id), before = old ? JSON.parse(JSON.stringify(old)) : null;
   applyLocal(t, item, remove);
   toast(okMsg);
   api(remove ? "remove" : "save", remove ? {table:t, id:item.id} : {table:t, item})
-    .catch(err=>{ data[t] = before; ls.set("henpin-data", data); render();
+    .catch(err=>{ const l = (data[t]||[]).filter(x=>x.id!==item.id); if(before) l.push(before); data[t] = l; ls.set("henpin-data", data); render();
       toast(err.code==="network" ? "通信できず保存されませんでした。もう一度お試しください" : `保存できませんでした（${err.code}）。元に戻しました`); });
 }
 function toast(msg){
@@ -290,7 +327,7 @@ function toast(msg){
   const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; t.setAttribute("role","status");
   document.body.appendChild(t); setTimeout(()=>t.remove(), 2400);
 }
-function status(){ $("#sync").textContent = (!API_URL ? "未設定" : busy ? "保存中…" : online ? "接続済み" : "未接続") + "  ver " + APP_VERSION.slice(5); }
+function status(){ $("#sync").textContent = (!API_URL ? "未設定" : busy ? "保存中…" : queue.length ? `送信待ち${queue.length}件` : online ? "接続済み" : "未接続") + "  ver " + APP_VERSION.slice(5); }
 const errMsg = c => c==="network" ? "通信できませんでした。電波の良い場所でもう一度お試しください" : c==="no_api" ? "データ側がまだ設定されていません" : `保存できませんでした（${c}）`;
 
 /* ---------- 期限 ---------- */
@@ -324,9 +361,9 @@ function render(){
   $("#alerts").innerHTML = (over.length ? `<button type="button" class="alert bad" id="overBtn" aria-expanded="${overOpen}"><b>期限超過 ${over.length}件</b><span class="ar">${overOpen?"閉じる ▲":"一覧を開く ▼"}</span></button>` + (overOpen ? over.map(alRow).join("") : "") : "") + near.slice(0,5).map(alRow).join("");
 
   const D = T[tab], all = (data[tab]||[]);
-  const opts = ["対応中","すべて",...D.flow,...D.extra, ...(tab==="frima" ? ["補填待ち","記帳まだ"] : []), ...(tab==="shiire"||tab==="frima" ? ["明細書あり"] : [])];
+  const opts = ["対応中","すべて",...D.flow,...D.extra, ...(tab==="frima" ? ["補填待ち","記帳まだ"] : []), ...(tab==="shiire"||tab==="frima" ? ["明細書あり"] : tab==="repair" ? ["請求書あり","請求書なし"] : [])];
   if(!opts.includes(filter)) filter = "対応中";
-  const hit = (r,s) => s==="対応中" ? !D.closed.includes(r.status) : s==="すべて" ? true : s==="明細書あり" ? docList(r.docs).length>0 : s==="補填待ち" ? ["申請中","入金待ち"].includes(r.hoten) : s==="記帳まだ" ? r.kicho==="まだ" : r.status===s;
+  const hit = (r,s) => s==="対応中" ? !D.closed.includes(r.status) : s==="すべて" ? true : s==="明細書あり"||s==="請求書あり" ? docList(r.docs).length>0 : s==="請求書なし" ? !docList(r.docs).length : s==="補填待ち" ? ["申請中","入金待ち"].includes(r.hoten) : s==="記帳まだ" ? r.kicho==="まだ" : r.status===s;
   const cnt = s => all.filter(r=>hit(r,s)).length;
   $("#chips").innerHTML = opts.map(o=>`<button type="button" data-f="${esc(o)}" aria-pressed="${o===filter}">${esc(o)}<small style="font-family:var(--font-code);color:var(--muted);margin-left:4px">${cnt(o)}</small></button>`).join("");
 
@@ -336,7 +373,7 @@ function render(){
   vs.hidden = vk.length<2; vs.innerHTML = `<option value="">仕入先：すべて</option>` + vk.map(v=>`<option value="${esc(v)}" ${v===vfil?"selected":""}>${esc(v)}（${vn[v]}）</option>`).join("");
   if(vfil) rows = rows.filter(r=>(r.vendor||"未入力")===vfil);
   const sumOf = l => l.reduce((a,r)=>a+(+String(r.refund||(filter==="対応中"?r.shiireAmt:"")||0).replace(/[^\d.]/g,"")||0),0), sm = tab==="shiire" ? sumOf(rows) : 0;
-  $("#summary").textContent = `${D.name}：${rows.length}件` + (sm ? `・${filter==="対応中"?"戻る予定":"返金の合計"} ${yen(sm)}` : "") + (tab==="frima" ? ebaySum(rows) : "");
+  $("#summary").textContent = `${D.name}：${rows.length}件` + (sm ? `・${filter==="対応中"?"戻る予定":"返金の合計"} ${yen(sm)}` : "") + (tab==="frima" ? ebaySum(rows) : "") + (tab==="repair" && priceSum(rows) ? `・料金の合計 ${yen(priceSum(rows))}` : "");
   $("#empty").hidden = rows.length>0;
   $("#empty").innerHTML = all.length ? "この条件のものはありません。" : `まだありません。<br>下の「${esc(D.add)}」から登録するか、チャットに送れば登録します。`;
 
@@ -351,10 +388,22 @@ function render(){
     }).join("");
   }else{
     rows.sort((a,b)=>{ const da = due(tab,a)?.date || "9999", db = due(tab,b)?.date || "9999"; return da.localeCompare(db) || String(b.refundDate||b.applyDate||"").localeCompare(String(a.refundDate||a.applyDate||"")) || String(b.created||"").localeCompare(String(a.created||"")); });
-    $("#list").innerHTML = rows.map(r=>cardHtml(r)).join("");
+    const by = {}; rows.forEach(r=>{ if(r.grp) (by[r.grp] = by[r.grp]||[]).push(r); });
+    const done = {};
+    $("#list").innerHTML = rows.map(r=>{ const g = r.grp && by[r.grp]; if(!g || g.length<2) return cardHtml(r); if(done[r.grp]) return ""; done[r.grp] = 1; return grpHtml(g); }).join("");
   }
   status();
 }
+/* 同じ依頼の商品をひとまとまりで表示。全部が同じ段階なら、まとめて次へ進められる */
+function grpHtml(g){
+  g = g.slice().sort((a,b)=>String(a.created||"").localeCompare(String(b.created||"")));
+  const D = T[tab], a = g[0], st = a.status, i = D.flow.indexOf(st), same = g.every(r=>r.status===st), nx = same && i>=0 ? D.flow[i+1] : "";
+  const who = tab==="shiire" ? a.vendor : tab==="frima" ? a.site : a.gaichu, d = tab==="repair" ? a.sent : a.applyDate;
+  const amt = tab==="shiire" ? g.reduce((x,r)=>x+(+String(r.shiireAmt||"").replace(/[^\d.]/g,"")||0),0) : priceSum(g);
+  const bulk = nx && !["返金済み","返金完了"].includes(nx);
+  return `<section class="day grp"><h2><span>${esc([d ? md(d)+"依頼" : a.recv ? md(a.recv)+"受取" : "", who].filter(Boolean).join("　"))}</span><small>${g.length}点${amt?"・"+yen(amt):""}</small></h2>${bulk?`<div class="quick" style="padding:10px 14px 4px;margin:0"><button type="button" data-bulk="${esc(nx)}" data-grp="${esc(a.grp)}" data-from="${esc(st)}">${g.length}点まとめて「${esc(nx)}」にする</button></div>`:""}${g.map(r=>cardHtml(r)).join("")}</section>`;
+}
+const priceSum = rows => rows.reduce((a,r)=>a+(+String(r.price||"").replace(/[^\d.]/g,"")||0),0);
 const ebaySum = rows => { rows = rows.filter(isEb); const f = g => rows.reduce((a,r)=>a+(parseFloat(g(r))||0),0), a = f(r=>refundOf(r).usd), b = f(r=>r.hoten==="対象外" ? 0 : r.hotenUsd); return (a ? `・eBay返金の合計 ${usd(a)}` : "") + (b ? `・補填 ${usd(b)}` : ""); };
 function cardHtml(r){
   const D = T[tab], d = due(tab,r), l = level(d), i = D.flow.indexOf(r.status);
@@ -380,12 +429,12 @@ function cardHtml(r){
     ${tab==="shuppin"&&r.item?`<div class="meta">${esc(r.item)}</div>`:""}
     ${r.memo?`<div class="meta">${tab==="frima"&&isEb(r)?"最新：":"メモ："}${esc(tab==="frima"&&isEb(r)?lastNote(r.memo):r.memo)}</div>`:""}
     ${ph.length?`${tab==="shuppin"?`<div class="meta">出品リスト ${ph.length}枚</div>`:""}<div class="thumbs">${ph.map(p=>`<a class="thumb" href="${photoOpen(p)}" target="_blank" rel="noopener"><img src="${photoUrl(p)}" alt="写真" loading="lazy"></a>`).join("")}</div>`:""}
-    ${docList(r.docs).map(f=>`<a class="doc" href="${photoOpen(f.id)}" target="_blank" rel="noopener">返品明細書を見る<small>${esc(f.name)}</small></a>`).join("")}
+    ${docList(r.docs).map(f=>`<a class="doc" href="${photoOpen(f.id)}" target="_blank" rel="noopener">${docName(tab)}を見る<small>${esc(f.name)}</small></a>`).join("")}
     ${quick}
   </div>`;
 }
 
-$(".tabs").addEventListener("click", e=>{ const b = e.target.closest("[data-t]"); if(!b) return; tab = b.dataset.t; filter = "対応中"; ls.set("henpin-tab", tab); render(); window.scrollTo({top:0}); });
+$(".tabs").addEventListener("click", e=>{ const b = e.target.closest("[data-t]"); if(!b) return; tab = b.dataset.t; filter = "対応中"; ls.set("henpin-tab", tab); if(location.search) history.replaceState(null, "", location.pathname); render(); window.scrollTo({top:0}); });
 $("#alerts").addEventListener("click", e=>{
   if(e.target.closest("#overBtn")){ overOpen = !overOpen; render(); return; }
   const b = e.target.closest("[data-aid]"); if(!b) return;
@@ -397,6 +446,15 @@ $("#vsel").addEventListener("change", e=>{ vfil = e.target.value; render(); });
 $("#chips").addEventListener("click", e=>{ const b = e.target.closest("[data-f]"); if(!b) return; filter = b.dataset.f; render(); });
 $("#list").addEventListener("click", async e=>{
   if(e.target.closest("a")) return;
+  const bk = e.target.closest("[data-bulk]");
+  if(bk){
+    e.stopPropagation(); const st = bk.dataset.bulk;
+    const g = (data[tab]||[]).filter(x=>x.grp===bk.dataset.grp && x.status===bk.dataset.from); if(!g.length) return;
+    const t = tab; toast(`${g.length}点を${st}にしました`);
+    g.forEach(r=>{ const it = {id:r.id, status:st}; if(st==="返送済み" && !r.sentDate) it.sentDate = today(); if(st==="受取済み" && !r.recv) it.recv = today();
+      const q = queue.find(x=>x.t===t && x.item.id===r.id); if(q) Object.assign(q.item, it); else queue.push({t, item:Object.assign({}, r, it)}); });
+    qSave(); reapply(); ls.set("henpin-data", data); render(); flush(); return;
+  }
   const ho = e.target.closest("[data-hoten]");
   if(ho){ e.stopPropagation(); const r = (data[tab]||[]).find(x=>x.id===ho.dataset.id); if(r){ openForm(r); $("#f_hoten").value = "入金済み"; if(!r.hotenDate) $("#f_hotenDate").value = today(); $("#f_hotenUsd").scrollIntoView({block:"center"}); toast("補填額と入金日を確かめて保存してください"); } return; }
   const nx = e.target.closest("[data-next]");
@@ -422,7 +480,9 @@ $("#list").addEventListener("click", async e=>{
 $("#list").addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.classList.contains("card")){ e.preventDefault(); e.target.click(); } });
 
 /* ---------- 追加・編集 ---------- */
-let editing = null, photos = [], docs = [];
+let editing = null, docs = [], grpOf = null;
+let blk = [];   // 商品ごとの入力（blk[i].photos＝その商品の写真）。1つ目は今までと同じ欄の名前、2つ目からは後ろに _番号 が付く
+const sfx = i => i ? "__"+i : "";
 /* 自分で追加した名前（オークション・仕入先・外注先など）も、次回から候補に出す */
 const ADDABLE = ["auction","vendor","supplier","site"];
 const SAME = {auction:["auction","vendor","supplier"], vendor:["vendor","supplier","auction"], supplier:["supplier","vendor","auction"], site:["site"]};
@@ -435,48 +495,68 @@ function optionsFor(k, base, raw){
   if(raw && !list.includes(raw)) list.unshift(raw);
   return list;
 }
-function openForm(r){
-  const D = T[tab]; editing = r || null; photos = r ? String(r.photos||"").split(",").filter(Boolean) : []; docs = docList(r?.docs);
-  $("#formT").textContent = (r ? "編集" : "追加") + "｜" + D.name;
-  const stOpts = [...D.flow, ...D.extra];
-  let h = `<label class="f full"><span class="label">状況</span><select id="f_status">${stOpts.map(s=>`<option ${(r?.status||D.flow[0])===s?"selected":""}>${esc(s)}</option>`).join("")}</select></label>`;
-  for(const [k,lab,type,full,opts,req,def] of D.fields){
-    const raw = r ? (tab==="frima" && k==="refundUsd" ? refundOf(r).usd : tab==="frima" && k==="refundDate" ? refundOf(r).date : r[k] ?? "") : def==="today" ? today() : (def||"");
-    const v = esc(raw);
-    let input;
-    if(type==="photos") input = `<div class="thumbs" id="fThumbs"></div><button type="button" class="photoBtn" id="photoBtn">${photoLabel()}</button><input type="file" id="photoIn" accept="${tab==="shuppin"?"image/*,application/pdf,.pdf,.xlsx,.xlsm,.xls,.csv":"image/*"}" multiple hidden>`;
-    else if(type==="docs") input = `<div id="fDocs" style="display:grid;gap:6px"></div><input id="f_docs" type="text" placeholder="ドライブのリンクを貼ると追加できます" autocomplete="off"><p class="note">PDFはClaudeに送れば、指定フォルダへの保存と同時にここにも入ります。</p>`;
-    else if(type==="textarea") input = `<textarea id="f_${k}">${v}</textarea>`;
-    else if(type==="select"){
-      const list = optionsFor(k, opts, raw), add = ADDABLE.includes(k);
-      input = `<select id="f_${k}" data-k="${k}"><option value="">選んでください</option>${k==="vendor" ? [["業者オークション",list.filter(o=>!V_EC.includes(o)&&o!=="その他")],["オンライン（EC）",list.filter(o=>V_EC.includes(o))],["その他",["その他"]]].map(([g,l])=>`<optgroup label="${g}">${l.map(o=>`<option ${o===raw?"selected":""}>${esc(o)}</option>`).join("")}</optgroup>`).join("") : list.map(o=>`<option ${o===raw?"selected":""}>${esc(o)}</option>`).join("")}${add?`<option value="__new__">＋ 新しく入力する</option>`:""}</select>`
-        + (add ? `<input id="f_${k}_new" type="text" placeholder="新しい名前を入力（次回から選べます）" hidden>` : "");
-    }
-    else input = `<input id="f_${k}" type="${type==="num"||type==="usd"?"text":type}" ${type==="num"?'inputmode="numeric"':type==="usd"?'inputmode="decimal"':""} value="${v}">`;
-    h += `<div class="f ${full?"full":""}" data-fk="${k}"><span class="label">${esc(lab)}${req?"（必須）":""}</span>${input}</div>`;
+function fieldHtml(f, raw, i){
+  const [k,lab,type,full,opts,req] = f, x = sfx(i), v = esc(raw);
+  let input;
+  if(type==="photos") input = `<div class="thumbs" id="fThumbs${x}"></div><button type="button" class="photoBtn" id="photoBtn${x}" data-pb="${i}">${photoLabel()}</button><input type="file" id="photoIn${x}" data-pi="${i}" accept="${tab==="shuppin"?"image/*,application/pdf,.pdf,.xlsx,.xlsm,.xls,.csv":"image/*"}" multiple hidden>`;
+  else if(type==="docs") input = `<div id="fDocs" style="display:grid;gap:6px"></div><input id="f_docs" type="text" placeholder="ドライブのリンクを貼ると追加できます" autocomplete="off"><p class="note">PDFはClaudeに送れば、指定フォルダへの保存と同時にここにも入ります。</p>`;
+  else if(type==="textarea") input = `<textarea id="f_${k}${x}">${v}</textarea>`;
+  else if(type==="select"){
+    const list = optionsFor(k, opts, raw), add = ADDABLE.includes(k);
+    input = `<select id="f_${k}${x}" data-k="${k}"><option value="">選んでください</option>${k==="vendor" ? [["業者オークション",list.filter(o=>!V_EC.includes(o)&&o!=="その他")],["オンライン（EC）",list.filter(o=>V_EC.includes(o))],["その他",["その他"]]].map(([g,l])=>`<optgroup label="${g}">${l.map(o=>`<option ${o===raw?"selected":""}>${esc(o)}</option>`).join("")}</optgroup>`).join("") : list.map(o=>`<option ${o===raw?"selected":""}>${esc(o)}</option>`).join("")}${add?`<option value="__new__">＋ 新しく入力する</option>`:""}</select>`
+      + (add ? `<input id="f_${k}${x}_new" type="text" placeholder="新しい名前を入力（次回から選べます）" hidden>` : "");
   }
-  $("#fields").innerHTML = h;
-  drawThumbs(); drawDocs(); ebFields();
+  else input = `<input id="f_${k}${x}" type="${type==="num"||type==="usd"?"text":type}" ${type==="num"?'inputmode="numeric"':type==="usd"?'inputmode="decimal"':""} value="${v}">`;
+  return `<div class="f ${full?"full":""}" data-fk="${k}"><span class="label">${esc(lab)}${req?"（必須）":""}</span>${input}</div>`;
+}
+/* like：この商品と同じ依頼に商品を足すとき、共通の項目を写す */
+function openForm(r, like){
+  const D = T[tab]; editing = r || null; grpOf = like || null; docs = docList((r||like)?.docs);
+  blk = [{photos: r ? String(r.photos||"").split(",").filter(Boolean) : []}];
+  $("#formT").textContent = (r ? "編集" : like ? "同じ依頼に商品を追加" : "追加") + "｜" + D.name;
+  const stOpts = [...D.flow, ...D.extra], base = r || like;
+  const per = !r && PER[tab] || null;
+  const rawOf = f => { const [k,,,,,,def] = f;
+    if(r) return tab==="frima" && k==="refundUsd" ? refundOf(r).usd : tab==="frima" && k==="refundDate" ? refundOf(r).date : r[k] ?? "";
+    if(like && !per.includes(k) && k!=="memo") return like[k] ?? "";
+    return def==="today" ? today() : (def||""); };
+  const stHtml = `<label class="f full"><span class="label">状況</span><select id="f_status">${stOpts.map(s=>`<option ${(base?.status||D.flow[0])===s?"selected":""}>${esc(s)}</option>`).join("")}</select></label>`;
+  if(per) $("#fields").innerHTML = `<div class="full" id="blks">${blkHtml(0)}</div><button type="button" class="full addItem" id="addItem">＋ 同じ依頼の商品をもう1点追加</button><div class="full sec">共通（<span id="blkN">全部の商品に同じ内容が入ります</span>）</div>` + stHtml + D.fields.filter(f=>!per.includes(f[0])).map(f=>fieldHtml(f, rawOf(f), 0)).join("");
+  else $("#fields").innerHTML = stHtml + D.fields.map(f=>fieldHtml(f, rawOf(f), 0)).join("") + (PER[tab] ? `<button type="button" class="full addItem" id="addLike">＋ この依頼に商品を追加する</button>` : "");
+  drawThumbs(0); drawDocs(); ebFields(); blkLabels();
   $("#del").hidden = !r; $("#save").textContent = r ? "変更を保存" : "登録する";
   $("#sheet").hidden = false; document.body.style.overflow = "hidden";
   $("#form").scrollTop = 0;
   try{ if(!(history.state && history.state.sheet)) history.pushState({sheet:1}, ""); }catch(_){}
 }
-function ebFields(){ if(tab!=="frima") return; const on = $("#f_site").value==="eBay"; EB.forEach(k=>{ const f = document.querySelector(`#fields [data-fk="${k}"]`); if(f) f.hidden = !on; }); }
+function blkHtml(i){ const D = T[tab]; return `<div class="blk" data-b="${i}"><div class="blkH"><b></b><button type="button" class="ghost danger" data-bx="${i}">この商品をはずす</button></div><div class="fields">${D.fields.filter(f=>PER[tab].includes(f[0])).map(f=>fieldHtml(f, i && f[0]==="supplier" ? lastVal("supplier") : "", i)).join("")}</div></div>`; }
+const lastVal = k => { for(let i=blk.length-1;i>=0;i--){ const e = blk[i] && $("#f_"+k+sfx(i)); if(e && e.value && e.value!=="__new__") return e.value; } return ""; };
+function blkLabels(){
+  const l = [...document.querySelectorAll("#blks .blk")]; if(!l.length) return;
+  l.forEach((b,n)=>{ b.querySelector(".blkH b").textContent = `商品${l.length>1?" "+(n+1):""}`; b.querySelector("[data-bx]").hidden = l.length<2; });
+  if(!editing) $("#save").textContent = l.length>1 ? `${l.length}点をまとめて登録する` : "登録する";
+}
+function addBlk(){
+  const i = blk.length, h = blkHtml(i); blk.push({photos:[]});
+  $("#blks").insertAdjacentHTML("beforeend", h); drawThumbs(i); ebFields(); blkLabels();
+  const b = document.querySelector(`#blks [data-b="${i}"]`); b.scrollIntoView({block:"start"}); $("#form").scrollTop -= 70; $("#f_item"+sfx(i)).focus({preventScroll:true});
+}
+function ebFields(){ if(tab!=="frima") return; const on = $("#f_site").value==="eBay"; EB.forEach(k=>document.querySelectorAll(`#fields [data-fk="${k}"]`).forEach(f=>{ f.hidden = !on; })); }
 function closeForm(fromBack){
   if($("#sheet").hidden) return;
-  $("#sheet").hidden = true; editing = null; document.body.style.overflow = "";
+  $("#sheet").hidden = true; editing = null; grpOf = null; document.body.style.overflow = "";
   if(!fromBack && history.state && history.state.sheet) history.back();
 }
 window.addEventListener("popstate", ()=>{ if(!$("#sheet").hidden) closeForm(true); });
+let upN = 0;   // 送信中の写真（全部終わるまで登録ボタンを押せない）
 const photoLabel = () => tab==="shuppin" ? "＋ 出品リストを追加（Excel・PDF・写真）" : "＋ 写真を追加";
-function drawThumbs(){ const t = $("#fThumbs"); if(!t) return;
-  t.innerHTML = photos.map((p,i)=>`<span class="thumb"><img src="${photoUrl(p)}" alt="写真${i+1}"><button type="button" class="x" data-x="${i}" aria-label="写真を外す">×</button></span>`).join(""); }
+function drawThumbs(n){ const t = $("#fThumbs"+sfx(n)); if(!t || !blk[n]) return;
+  t.innerHTML = blk[n].photos.map((p,i)=>`<span class="thumb"><img src="${photoUrl(p)}" alt="写真${i+1}"><button type="button" class="x" data-x="${i}" data-xb="${n}" aria-label="写真を外す">×</button></span>`).join(""); }
 function drawDocs(){ const t = $("#fDocs"); if(t) t.innerHTML = docs.map((f,i)=>`<div class="docr"><a class="doc" href="${photoOpen(f.id)}" target="_blank" rel="noopener">見る<small>${esc(f.name)}</small></a><button type="button" data-dx="${i}">外す</button></div>`).join(""); }
 /* 貼られたドライブのリンクからIDを取り出す */
 function addDoc(){ const f = $("#f_docs"); if(!f || !f.value.trim()) return true; const m = f.value.match(/\/d\/([-\w]{20,})/) || f.value.match(/[?&]id=([-\w]{20,})/) || f.value.trim().match(/^([-\w]{20,})$/);
   if(!m){ toast("ドライブのリンクを確かめてください"); f.focus(); return false; }
-  if(!docs.some(d=>d.id===m[1])) docs.push({id:m[1], name:"返品明細書.pdf"}); f.value = ""; drawDocs(); return true; }
+  if(!docs.some(d=>d.id===m[1])) docs.push({id:m[1], name:docName(tab)+".pdf"}); f.value = ""; drawDocs(); return true; }
 /* 貼った瞬間に一覧へ入れる（入力欄を離れたときに画面が動くと「登録する」を押し損ねるため） */
 $("#fields").addEventListener("input", e=>{ if(e.target.id==="f_docs" && /\/d\/[-\w]{20,}|[?&]id=[-\w]{20,}/.test(e.target.value)) addDoc(); });
 $("#addBtn").addEventListener("click", ()=>openForm(null));
@@ -484,26 +564,32 @@ $("#close").addEventListener("click", ()=>closeForm());
 $("#sheet").addEventListener("click", e=>{ if(e.target.id==="sheet") closeForm(); });
 $("#fields").addEventListener("click", e=>{
   const dx = e.target.closest("[data-dx]"); if(dx){ docs.splice(+dx.dataset.dx,1); drawDocs(); return; }
-  const x = e.target.closest("[data-x]"); if(x){ photos.splice(+x.dataset.x,1); drawThumbs(); return; }
-  if(e.target.closest("#photoBtn")) $("#photoIn").click();
+  const x = e.target.closest("[data-x]"); if(x){ const n = +x.dataset.xb; blk[n].photos.splice(+x.dataset.x,1); drawThumbs(n); return; }
+  const pb = e.target.closest("[data-pb]"); if(pb){ $("#photoIn"+sfx(+pb.dataset.pb)).click(); return; }
+  if(e.target.closest("#addItem")){ addBlk(); return; }
+  if(e.target.closest("#addLike")){ openForm(null, editing); return; }
+  const bx = e.target.closest("[data-bx]");
+  if(bx){ const b = bx.closest(".blk"), used = [...b.querySelectorAll("input:not([type=file]),textarea")].some(i=>i.value.trim()) || blk[+bx.dataset.bx].photos.length;
+    if(used && !confirm("この商品の入力を消します。よろしいですか？")) return; b.remove(); blk[+bx.dataset.bx] = null; blkLabels(); }
 });
 $("#fields").addEventListener("change", e=>{
   const sel = e.target.closest("select[data-k]"); if(!sel) return;
   if(sel.dataset.k==="site") ebFields();
-  const box = $("#f_"+sel.dataset.k+"_new"); if(!box) return;
+  const box = $("#"+sel.id+"_new"); if(!box) return;
   box.hidden = sel.value!=="__new__"; if(!box.hidden) box.focus();
 });
 $("#fields").addEventListener("change", async e=>{
-  if(e.target.id!=="photoIn") return;
+  if(!e.target.matches("[data-pi]")) return;
+  const bn = +e.target.dataset.pi, my = blk[bn];
   const files = [...e.target.files]; e.target.value = ""; if(!files.length) return;
-  const btn = $("#photoBtn"); btn.disabled = true; $("#save").disabled = true;
+  const btn = $("#photoBtn"+sfx(bn)); upN++; btn.disabled = true; $("#save").disabled = true;
   try{
     for(let i=0;i<files.length;i++){
       const f = files[i], big = tab==="shuppin" ? 2200 : 1600;   /* 出品リストは文字が読めるよう大きめ */
       let imgs;
       if(tab==="shuppin" && window.isExcel && isExcel(f)){
         btn.textContent = `ExcelをPDFに変換中…（${i+1}/${files.length}）`;
-        photos.push(await excelToPdf(f, pass)); drawThumbs(); continue;
+        my.photos.push(await excelToPdf(f, pass)); if(blk[bn]===my) drawThumbs(bn); continue;
       }
       if(window.isPdf && isPdf(f)){
         try{ imgs = await pdfToJpegs(f, big, (p,n)=>{ btn.textContent = `PDFを読み込み中…（${p}/${n}ページ）`; }); }
@@ -511,11 +597,11 @@ $("#fields").addEventListener("change", async e=>{
       }else imgs = [await shrink(f, big)];
       for(let j=0;j<imgs.length;j++){
         btn.textContent = `アップロード中…（${i+1}/${files.length}${imgs.length>1?`・${j+1}/${imgs.length}ページ`:""}）`;
-        const r = await api("photo", {image: imgs[j]}); photos.push(r.id); drawThumbs();
+        const r = await api("photo", {image: imgs[j]}); my.photos.push(r.id); if(blk[bn]===my) drawThumbs(bn);
       }
     }
   }catch(err){ toast(err.code==="network" ? "写真を送れませんでした。電波を確認してください" : err.code==="pdf" ? "PDFを読み込めませんでした。スクショや写真で追加してください" : err.code==="no_converter" ? "Excelの変換はPCでの準備がまだです。準備が終わると使えます" : err.code==="passcode" ? "暗証番号が違うため変換できませんでした" : `写真を保存できませんでした（${err.code}）`); }
-  btn.disabled = false; btn.textContent = photoLabel(); $("#save").disabled = false;
+  btn.disabled = false; btn.textContent = photoLabel(); if(--upN===0) $("#save").disabled = false;
 });
 function shrink(file, max){
   return new Promise((ok, ng)=>{
@@ -530,23 +616,42 @@ function shrink(file, max){
 $("#form").addEventListener("submit", async e=>{
   e.preventDefault();
   if(!addDoc()) return;
-  const D = T[tab], item = {status: $("#f_status").value};
-  if(editing) item.id = editing.id;
-  for(const [k,lab,type,,,req] of D.fields){
-    if(type==="docs"){ item.docs = docs.map(d=>d.id+"|"+d.name).join("\n"); continue; }
-    if(type==="photos"){ item.photos = photos.join(","); continue; }
-    let v = $("#f_"+k).value.trim(); if(type==="num") v = v.replace(/[,，円¥\s]/g,""); if(type==="usd") v = v.replace(/[^\d.]/g,"");
-    if(v==="__new__"){ v = $("#f_"+k+"_new").value.trim(); if(!v){ toast(`${lab}の新しい名前を入れてください`); $("#f_"+k+"_new").focus(); return; } }
-    if(req && !v){ toast(`${lab}を入れてください`); $("#f_"+k).focus(); return; }
-    item[k] = v;
-  }
-  if(tab==="repair" && item.status==="受取済み" && !item.recv) item.recv = today();
-  if(tab==="shiire"){ if(item.status==="返金済み" && !item.refundDate) item.refundDate = today(); if(item.status==="返送済み" && !item.sentDate) item.sentDate = today(); }
-  if(tab==="frima"){ if(item.status==="返金完了" && editing && editing.status!=="返金完了" && !item.refundDate) item.refundDate = today(); }
-  if(!editing) item.id = newId();
-  const msg = editing ? "保存しました" : "登録しました";
-  closeForm();
-  saveFast(tab, item, msg);
+  const D = T[tab], per = !editing && PER[tab] || null;
+  const NG = {};
+  const read = (f, i) => {
+    const [k,lab,type,,,req] = f, x = sfx(i);
+    if(type==="docs") return docs.map(d=>d.id+"|"+d.name).join("\n");
+    if(type==="photos") return blk[i].photos.join(",");
+    const el = $("#f_"+k+x);
+    let v = el.value.trim(); if(type==="num"||type==="usd") v = v.replace(/[,，円¥\s]/g,""); if(type==="usd") v = v.replace(/[^\d.]/g,"");
+    if(v==="__new__"){ const nw = $("#f_"+k+x+"_new"); v = nw.value.trim(); if(!v){ toast(`${lab}の新しい名前を入れてください`); nw.focus(); throw NG; } }
+    if(req && !v){ toast(`${lab}を入れてください`); el.focus(); throw NG; }
+    return v;
+  };
+  const items = [];
+  try{
+    if(per){
+      const idx = blk.map((b,i)=>b?i:-1).filter(i=>i>=0), pf = D.fields.filter(f=>per.includes(f[0]));
+      // 何も入れていない余分な欄は飛ばす（1点目は必ず確かめる）
+      const use = idx.filter((i,n)=> n===0 || blk[i].photos.length || pf.some(f=>f[2]!=="photos" && f[0]!=="supplier" && $("#f_"+f[0]+sfx(i)).value.trim()));
+      use.forEach(i=>{ const o = {}; pf.forEach(f=>{ o[f[0]] = read(f, i); }); items.push(o); });
+      const c = {}; D.fields.filter(f=>!per.includes(f[0])).forEach(f=>{ c[f[0]] = read(f, 0); });
+      items.forEach(o=>Object.assign(o, c));
+    }else{ const o = {}; D.fields.forEach(f=>{ o[f[0]] = read(f, 0); }); items.push(o); }
+  }catch(err){ if(err===NG) return; throw err; }
+  const status = $("#f_status").value;
+  const g = grpOf ? (grpOf.grp || "g"+newId()) : items.length>1 ? "g"+newId() : "";
+  items.forEach(item=>{
+    item.status = status;
+    if(tab==="repair" && status==="受取済み" && !item.recv) item.recv = today();
+    if(tab==="shiire"){ if(status==="返金済み" && !item.refundDate) item.refundDate = today(); if(status==="返送済み" && !item.sentDate) item.sentDate = today(); }
+    if(tab==="frima"){ if(!editing || editing.site!==item.site) EB.forEach(k=>{ if(item.site!=="eBay") item[k] = ""; }); if(status==="返金完了" && editing && editing.status!=="返金完了" && !item.refundDate) item.refundDate = today(); }
+    item.id = editing ? editing.id : newId(); if(g) item.grp = g;
+  });
+  const ed = editing, src = grpOf; closeForm();
+  if(src && !src.grp) saveFast(tab, {id:src.id, grp:g}, "登録しました");
+  if(ed) saveFast(tab, items[0], "保存しました");
+  else saveMany(tab, items, items.length>1 ? `${items.length}点をまとめて登録しました` : "登録しました");
 });
 $("#del").addEventListener("click", async ()=>{
   if(!editing) return;
@@ -591,12 +696,13 @@ function autoShuppinDone(){
   (async()=>{ for(const r of list){ try{ await api("save", {table:"shuppin", item:{id:r.id, status:"出品済み"}}); }catch(_){} } autoBusy = false; })();
 }
 /* ---------- 同期・更新 ---------- */
-async function refresh(){ if(!pass || busy || writes || !API_URL) return; try{ await api("list"); autoShuppinDone(); }catch(err){ if(err.code==="network"){ online = false; status(); } } }
+window.rekilCanReload = () => $("#sheet").hidden && !busy && !writes;   // 登録の途中では読み直さない
+async function refresh(){ if(queue.length) await flush(); if(!pass || busy || writes || !API_URL) return; try{ await api("list"); autoShuppinDone(); }catch(err){ if(err.code==="network"){ online = false; status(); } } }
 async function checkUpdate(){
   try{
     const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"});
     const t = await r.text(); const m = t.match(/const APP_VERSION = "([^"]+)"/);
-    if(m && m[1] !== APP_VERSION){ if(busy||writes){ setTimeout(checkUpdate,2000); return; } location.replace(location.pathname + "?v=" + encodeURIComponent(m[1])); }
+    if(m && m[1] !== APP_VERSION){ if(busy||writes||!$("#sheet").hidden){ setTimeout(checkUpdate,2000); return; } location.replace(location.pathname + "?v=" + encodeURIComponent(m[1])); }
   }catch(_){}
 }
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ checkUpdate(); refresh(); } });
