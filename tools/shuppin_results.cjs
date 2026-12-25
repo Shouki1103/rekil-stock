@@ -7,6 +7,7 @@
         need=seisan：開催日を過ぎて、まだ結果が入っていない（精算書から入れる）
         need=relist：再出品日を過ぎて、再出品中の商品が残っている（その再出品回の精算書から入れる）
         need=sheet ：結果は入っているが、シートとの答え合わせがまだ（落札で管理番号のある商品）
+        uploaded＝代表がアプリからアップロードした精算書（GoogleドライブのファイルID）。あれば、まずこれを読む（2026-12-25）
         key＝精算書と照らし合わせる番号（箱番-枝番／アプレは B箱番-行番／オークネットは受付番号／ほかは表の行番号 No.）
    ② 書き戻し:     node tools/shuppin_results.cjs apply sheet.json results.json [今日]
       results.json = [{id, source: "精算書"|"シート", complete: true/false, note: "どの書類から読んだか等",
@@ -48,7 +49,7 @@ if(mode === "pending"){
       : its.some(it => it.res === "sold" && it.kanri && !it.sheetAt) ? "sheet" : "";
     if(!need) continue;
     const ks = keys(L);
-    out.push({id: L.id, auction: L.auction, aucName: L.aucName || NAME[L.auction] || L.auction, date: L.date, relist: L.relist || [], relistDone: L.relistDone || [], need,
+    out.push({id: L.id, auction: L.auction, aucName: L.aucName || NAME[L.auction] || L.auction, date: L.date, relist: L.relist || [], relistDone: L.relistDone || [], need, uploaded: L.seisanUp || [],
       items: its.map((it, i) => ({i, key: ks[i], no: i + 1, kanri: it.kanri || "", uke: it.uke || "", brand: it.brand || "", name: it.name || "", model: it.model || "", price: num(it.price), res: it.res || "", sold: num(it.sold), resBy: it.resBy || ""}))
         .filter(x => need === "relist" ? its[x.i].res === "relist" : true)});
   }
@@ -81,6 +82,7 @@ if(mode === "apply"){
       if(!L.endAt && its.every(it => it.res)) L.endAt = at;
       if(R.relistDate){ L.relistDone = [...new Set([...(L.relistDone || []), R.relistDate])]; }
     }
+    if(src !== "シート" && R.complete) delete L.seisanUp;   /* アップロード分は読み終えた */
     if(src !== "シート") L.resAuto = `${at} ${src}から自動入力${R.note ? "（" + R.note + "）" : ""}`;
     else L.sheetAuto = `${at} 在庫/売上管理シートと答え合わせ`;
     /* 返送チェックOKの判定（アプリと同じ：戻りが0点なら OK） */

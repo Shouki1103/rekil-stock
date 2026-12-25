@@ -178,6 +178,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 .rsng{background:#3a1d1b;border:1px solid #7a3a35;color:#ffc9c4;border-radius:10px;padding:10px;font-size:13px;line-height:1.6;margin:6px 0 10px}
 .rsd{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:10px}.rsd summary{cursor:pointer;font-weight:700}.rsl{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}.rsl span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .atag{display:inline-block;align-self:flex-start;font-size:11px;color:#9fd3ff;background:#16233a;border-radius:6px;padding:1px 7px;margin:2px 4px 0 0;white-space:nowrap}.atag.ng{color:#ffc9c4;background:#3a1d1b}
+.upz{margin:0 0 14px}.upz .rsi{margin:8px 0 0}
 .rsauto{background:#16233a;border:1px solid #2d4d7a;color:#cfe0ff;border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.6;margin:0 0 8px}
 .mbadge{display:inline-block;align-self:flex-start;background:#e64a4a;color:#fff;font-size:11.5px;font-weight:800;border-radius:6px;padding:2px 8px;margin:1px 0 3px;white-space:nowrap;line-height:1.5}
 .it.ml,.rsi.ml,.tli.ml{border-color:#e64a4a;box-shadow:inset 0 0 0 1px #e64a4a55}.rsi.ml{border-left-color:#e64a4a}.rsi.back.got.ml{border-left-color:var(--done)}.rsum .m b{color:#ff8a80}
@@ -361,11 +362,12 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script src="xl.js?v=2026-12-09-24"></script>
 <script src="auc.js?v=2026-12-25-yahoo"></script>
 <script src="merge.js?v=2026-12-25-stale"></script>
+<script src="seisan.js?v=2026-12-25-seisan"></script>
 <script src="fees.js?v=2026-12-09-38"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-25-stale";
+const APP_VERSION = "2026-12-25-seisan";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -553,7 +555,7 @@ function render(){
       && (!q || JSON.stringify([l.memo, l.boxes, (l.items || []).map(i => [i.brand, i.name, i.model, i.kanri, i.mlink, i.yname, i.yurl])]).normalize("NFKC").toUpperCase().includes(q)))
     .sort((a, b) => (a.status === "done") - (b.status === "done") || (filter === "done" ? String(b.date).localeCompare(a.date) : String(a.date || "9").localeCompare(b.date || "9")));
   const fOn = F.y || F.m || F.a || q;
-  const head = ls.length ? `<div class="sumline">${fOn ? "絞り込み中：" : ""}${ls.length}リスト・${ls.reduce((x, l) => x + (l.items || []).length, 0)}点・指値合計 ${yen(ls.reduce((x, l) => x + sumOf(l), 0))}円${fOn ? `　<a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : ""}</div>` : "";
+  const head = ls.length ? `${["done", "henso", "all"].includes(filter) ? `<label class="btn upbtn" style="display:block;text-align:center;margin:0 0 8px;padding:12px;cursor:pointer">📄 精算書をアップロード（落札・戻りを自動で振り分け）<input type="file" data-seisan multiple accept=".pdf,application/pdf,image/*,.csv,.xlsx" hidden></label>` : ""}<div class="sumline">${fOn ? "絞り込み中：" : ""}${ls.length}リスト・${ls.reduce((x, l) => x + (l.items || []).length, 0)}点・指値合計 ${yen(ls.reduce((x, l) => x + sumOf(l), 0))}円${fOn ? `　<a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : ""}</div>` : "";
   $("main").innerHTML = head + (ls.length ? ls.map(l => { const a = aOf(l.auction), n = (l.items || []).length;
     const st = stOf(l);
     if(l.status === "deleted") return `<div class="card gone"><div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill gone">削除済み${l.delAt ? " " + esc(l.delAt.slice(5).replace("-", "/")) : ""}</span></div>
@@ -1109,6 +1111,66 @@ function itLabel(L, i){ const a = aOf(L.auction); if(a.aucnet) return `No.${i + 
 function rsOrder(L){ const a = aOf(L.auction), its = L.items || []; return canFix(a) && !a.aucnet ? order(L, its, assign(L, its)) : its.map((_, i) => i); }
 function mlBtns(it){ const u = mlUrl(it.mlink), id = mlId(it.mlink); if(!it.mlink) return "";
   return `<span class="mlb">${u ? `<a class="btn sm ml" href="${esc(u)}" target="_blank" rel="noopener">🛍 メルカリを開く</a>` : ""}<button class="btn sm" data-mlcp="${esc(id)}">番号コピー ${esc(id)}</button></span>`; }
+/* ---- 精算書のアップロード（2026-12-25 代表「精算書をこっちがアップロードしたら自動的に振り分け」） ----
+   PDFはこの端末で読んで（seisan.js）、開催日と番号の合うリストへ落札・落札額・戻りを入れる。読めない書類・写真は Google ドライブの確認用フォルダへ送り、チャットの「結果入れて」で Claude が読む */
+const UP_FOLDER = "1Klqr91TDhWHGv7P_QGa0fLaDwwrOPFhY", PJV = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/";
+const upAsk = new Map(), upUndo = new Map(), upNote = new Map(); let pdfL = null, upBusy = false;
+const nowAt = () => { const d = new Date(Date.now()+9*3600e3).toISOString(); return d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); };
+function loadPdf(){ return pdfL || (pdfL = new Promise((ok, ng) => { if(window.pdfjsLib) return ok(window.pdfjsLib); const x = document.createElement("script"); x.src = PJV + "build/pdf.min.js"; x.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = PJV + "build/pdf.worker.min.js"; ok(pdfjsLib); }; x.onerror = () => { pdfL = null; ng(new Error("PDFを読む部品を読み込めませんでした。電波を確認してください")); }; document.head.appendChild(x); })); }
+async function pdfPages(file){ const lib = await loadPdf(), pdf = await lib.getDocument({data: await file.arrayBuffer(), cMapUrl: PJV + "cmaps/", cMapPacked: true}).promise, out = [];
+  try{ for(let i = 1; i <= Math.min(pdf.numPages, 60); i++){ const pg = await pdf.getPage(i), t = await pg.getTextContent(); out.push(t.items.filter(x => x.str && x.str.trim()).map(x => ({s: x.str, x: x.transform[4], y: x.transform[5], w: x.width}))); pg.cleanup(); } }finally{ pdf.destroy(); } return out; }
+async function toClaude(file, L, D){ const buf = new Uint8Array(await file.arrayBuffer()); if(buf.length > 20e6) throw new Error("ファイルが大きすぎます（20MBまで）"); let bin = ""; for(let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
+  const nm = [today().replace(/-/g, "").slice(2), L ? aOf(L.auction).name + " " + L.date : D && D.name || "", file.name].filter(Boolean).join("_"), j = await api("savefile", {folder: UP_FOLDER, name: nm, mime: file.type || "application/octet-stream", data: btoa(bin)});
+  if(!j.result || !j.result.id) throw new Error("ドライブに保存できませんでした"); if(L){ L.seisanUp = [...(L.seisanUp || []), {id: j.result.id, name: nm, at: nowAt()}]; markDirty(L); } }
+const SNAP = ["res", "sold", "resBy", "resAt", "got", "seisanDiff", "soldBy"], LSNAP = ["endAt", "okAt", "resAuto", "relistDone"];
+const pick = (o, ks) => Object.fromEntries(ks.filter(k => o[k] !== undefined).map(k => [k, o[k]])), putBack = (o, v, ks) => ks.forEach(k => { if(k in v) o[k] = v[k]; else delete o[k]; });
+/* 1つの書類を処理して、結果を言葉で返す。here＝今開いているリスト（あればそのリストだけに入れる） */
+async function takeSeisan(file, here){
+  const isP = /pdf/i.test(file.type) || /\.pdf$/i.test(file.name || ""); let D = null;
+  if(isP){ try{ D = SEISAN.parse(await pdfPages(file)); }catch(e){ if(/部品/.test(e.message || "")) throw e; console.error(e); D = null; } }
+  if(D && D.auc.length && D.buyOnly) return {ng: 1, t: `${D.name}（${D.date ? dayLabel(D.date) : "日付なし"}）：出品の売上が載っていない書類です（買いの明細だけ）。何も変えていません${D.name === "アプレ" ? "。「売上明細」のPDFを入れてください" : ""}`};
+  const send = async (L, why) => { await toClaude(file, L, D); return {ng: 1, L, t: `${why}。Claudeに送りました → チャットで「結果入れて」と送ると、Claudeが読んで入れます`}; };
+  if(!D || !D.auc.length || !D.rows.length) return send(here, isP ? "アプリでは読み取れない形の書類です" : "写真・表のファイルはアプリでは読めません");
+  const cand = here ? [here] : RL().filter(l => l.status === "done"), f = SEISAN.find(cand, D, AUCS), nm = `${D.name} ${D.date ? dayLabel(D.date) : ""}`;
+  if(!f.length || !f[0].m.hit && !f[0].m.ask.length){
+    if(here) return {ng: 1, t: `この精算書は「${nm}」の分です。今開いているリスト（${aOf(here.auction).name} ${dayLabel(here.date)}）とは合わないので、何も変えていません。一覧の「精算書をアップロード」から入れると、合うリストを自動で探します`};
+    const open = RL().find(l => l.status !== "done" && SEISAN.find([l], D, AUCS).some(x => x.m.hit));
+    return {ng: 1, t: open ? `「${nm}」のリストがまだ「登録済み」になっていません。先に「登録済みにする」を押してから入れてください` : `「${nm}」に合う登録済みのリストが見つかりませんでした。何も変えていません`}; }
+  const out = [];
+  for(const {L, m} of f){ if(!m.hit && !m.ask.length) continue; const aId = L.auction, at = nowAt();
+    upUndo.set(L.id, {items: (L.items || []).map(it => [it, pick(it, SNAP)]), meta: pick(L, LSNAP)});
+    /* 金額の合計が書類と合い、全部の行が決まったときだけ、載っていない商品を「戻り」にして返送待ちへ進める。オークネット・コメ兵は1枚に全部載るとは限らないので残りはそのまま */
+    const full = D.exact && !m.ask.length && !["auknet", "komehyo"].includes(aId), st = SEISAN.apply(L, D, m.pairs, today(), at, full); setOk(L);
+    if(m.ask.length) upAsk.set(L.id, m.ask.map(q => ({...q, D}))); else upAsk.delete(L.id);
+    const warn = !D.exact ? `⚠ 書類の売上合計${D.total == null ? "が読めませんでした" : `（${yen(D.total)}円）と、読み取った合計（${yen(D.sum)}円）が合いません`}。金額を確かめてください` : "";
+    const t = [`${nm}：落札${st.sold}点 ${yen(st.sum)}円`, st.back ? `戻り${st.back}点` : "", st.relist ? `再出品${st.relist}点` : "", st.keep ? `自分で入れた${st.keep}点はそのまま` : "", st.diff ? `⚠ 自分で入れた結果と違う${st.diff}点` : "", m.ask.length ? `⚠ 確認が必要${m.ask.length}点（下で商品を選んでください）` : "", warn].filter(Boolean).join("・");
+    upNote.set(L.id, {t, ng: !!(warn || m.ask.length || st.diff)}); markDirty(L); out.push({L, t, ng: !!(warn || m.ask.length || st.diff)}); }
+  return out.length ? {L: out[0].L, ng: out.some(o => o.ng), t: out.map(o => o.t).join("\n")} : {ng: 1, t: `「${nm}」に合う商品が見つかりませんでした`}; }
+async function takeFiles(files, here){ files = [...files]; if(!files.length || upBusy) return; if(isTest(here)){ toast("テスト用のリストには入れられません"); return; } if(!API_URL || !pass){ toast("データ側につながっていません"); return; }
+  upBusy = true; const id = here && here.id, res = []; toast(`精算書を読んでいます…（${files.length}件）`, 60000);
+  try{ if(!await pull() && !freshAt){ throw new Error("最新の内容を読み込めませんでした。電波を確認してください"); }
+    for(const f of files){ const L = id ? lists.find(l => l.id === id) : null; if(id && !L) throw new Error("このリストは削除されています"); try{ res.push({f, ...await takeSeisan(f, L)}); }catch(e){ console.error(e); res.push({f, ng: 1, t: `読めませんでした（${e.code === "network" ? "電波なし" : e.message || e}）`}); } }
+  }catch(e){ res.push({ng: 1, t: e.message || String(e)}); }finally{ upBusy = false; $("toast").style.display = "none"; }
+  render(); if(cur && !$("rs").hidden) drawRes(); const go = !id && res.length && res.find(r => r.L && !r.ng) || res.find(r => r.L);
+  upBox(res, !id && go ? go.L.id : ""); }
+function upBox(res, goId){ const o = document.createElement("div"); o.id = "staleBox"; o.style.cssText = "position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px"; const ok = res.length && res.every(r => !r.ng), c = ok ? "var(--done)" : "var(--warn)";
+  o.innerHTML = `<div role="alertdialog" aria-modal="true" style="background:var(--card);color:var(--ink);border:2px solid ${c};border-radius:14px;padding:18px;max-width:480px;width:100%;max-height:80vh;overflow:auto"><b style="font-size:17px;color:${c}">${ok ? "✅ 精算書から入れました" : "📄 精算書の結果"}</b>${res.map(r => `<div style="margin:12px 0;line-height:1.7;overflow-wrap:anywhere">${r.f ? `<small style="color:var(--sub)">${esc(r.f.name)}</small><br>` : ""}${esc(r.t).replace(/\n/g, "<br>")}</div>`).join("")}<div style="display:flex;gap:8px">${goId ? `<button type="button" class="btn main" style="flex:1;padding:13px" data-go>リストを開いて確認</button>` : ""}<button type="button" class="btn${goId ? "" : " main"}" style="${goId ? "" : "flex:1;"}padding:13px" data-no>閉じる</button></div></div>`;
+  document.querySelectorAll("#staleBox").forEach(x => x.remove()); document.body.appendChild(o); o.querySelector("[data-no]").onclick = () => o.remove(); const g = o.querySelector("[data-go]"); if(g) g.onclick = () => { o.remove(); cur = lists.find(l => l.id === goId) || null; if(cur){ render(); openRes(); } }; }
+function upHtml(L){ const q = upAsk.get(L.id) || [], n = upNote.get(L.id), its = L.items || [], up = L.seisanUp || [];
+  return `<div class="upz"><label class="btn main" style="display:block;text-align:center;padding:13px;cursor:pointer">📄 精算書をアップロード（自動で振り分け）<input type="file" data-seisan multiple accept=".pdf,application/pdf,image/*,.csv,.xlsx" hidden></label>
+    <p class="hint" style="margin:6px 2px 0">PDFを選ぶと、落札・落札額・戻りをすぐ入れます（自分で選んだ結果は変えません）。写真や読めない書類はClaudeに送ります。アップロードしなくても、チャットで「結果入れて」と送ればClaudeが精算書を探して入れます。</p>
+    ${n ? `<div class="${n.ng ? "rsng" : "rsauto"}" style="margin:8px 0 0">${esc(n.t)}${upUndo.has(L.id) ? `<br><button type="button" class="btn sm" data-upundo style="margin-top:6px">↩ 精算書で入れた分を元に戻す</button>` : ""}</div>` : ""}
+    ${up.length ? `<p class="hint" style="margin:6px 2px 0">Claude確認待ちの書類：${up.map(u => esc(u.name)).join("、")}</p>` : ""}
+    ${q.map((x, k) => `<div class="rsi" data-uq="${k}"><div class="rsb"><small>⚠ ${esc(x.why)}${x.r.key ? `（精算書の番号 ${esc(x.r.key)}）` : ""}</small><span>${esc(x.r.name)}　<b>${x.r.sold ? yen(x.r.sold) + "円" : "落札なし"}</b></span><div class="rsbt"><select data-uqs style="flex:1;min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--field);color:var(--ink);font-size:16px"><option value="">どの商品？</option>${its.map((it, i) => it.res === "sold" && it.resBy ? "" : `<option value="${i}"${i === x.i ? " selected" : ""}>${esc(itLabel(L, i))} ${esc([it.brand, it.name].filter(Boolean).join(" ").slice(0, 40))}</option>`).join("")}</select><button type="button" class="btn sm main" data-uqok>入れる</button><button type="button" class="btn sm" data-uqno>無視</button></div></div></div>`).join("")}</div>`; }
+$("rs").addEventListener("click", e => { const L = cur; if(!L) return;
+  if(e.target.closest("[data-upundo]")){ const u = upUndo.get(L.id); if(!u) return; if(!confirm("精算書で入れた落札・戻りを、入れる前の状態に戻しますか？")) return; u.items.forEach(([it, v]) => { if((L.items || []).includes(it)) putBack(it, v, SNAP); }); putBack(L, u.meta, LSNAP); upUndo.delete(L.id); upAsk.delete(L.id); upNote.delete(L.id); markDirty(L); drawRes(); toast("元に戻しました"); return; }
+  const row = e.target.closest("[data-uq]"); if(!row) return; const q = upAsk.get(L.id) || [], x = q[+row.dataset.uq], no = e.target.closest("[data-uqno]"); if(!x || !no && !e.target.closest("[data-uqok]")) return;
+  if(!no){ const v = row.querySelector("[data-uqs]").value; if(v === ""){ toast("商品を選んでください"); return; } const it = L.items[+v]; if(!it) return; it.res = x.r.sold ? "sold" : "back"; if(x.r.sold){ it.sold = String(x.r.sold); delete it.got; } it.resBy = "精算書"; it.resAt = nowAt(); delete it.seisanDiff; setOk(L); markDirty(L); }
+  if(no) q.ign = 1; q.splice(q.indexOf(x), 1); if(!q.length){ const all = !q.ign && x.D.exact && !["auknet", "komehyo"].includes(L.auction); if(all){ SEISAN.apply(L, x.D, [], today(), nowAt(), true); setOk(L); markDirty(L); } upAsk.delete(L.id); const n = upNote.get(L.id); if(n){ n.t = n.t.replace(/・⚠ 確認が必要.*?ください）/, ""); n.ng = /⚠/.test(n.t); } toast(all ? "確認が終わりました。残りの商品は「戻り」にしました" : "確認が終わりました。残りの商品の結果を選んで、オークション終了を押してください", 4000); } drawRes(); });
+document.addEventListener("change", e => { const f = e.target; if(!f || !f.matches || !f.matches("[data-seisan]")) return; const fs = [...f.files]; f.value = ""; takeFiles(fs, f.closest("#rs") ? cur : null); });
+/* PCは結果の画面・一覧にファイルを落としてもよい */
+addEventListener("dragover", e => { if(e.dataTransfer && [...e.dataTransfer.types].includes("Files") && (!$("rs").hidden || !cur)) e.preventDefault(); });
+addEventListener("drop", e => { if(!e.dataTransfer || !e.dataTransfer.files.length || ($("rs").hidden && cur)) return; e.preventDefault(); takeFiles(e.dataTransfer.files, $("rs").hidden ? null : cur); });
 function openRes(){ const box = $("rs"); box.hidden = false; drawRes(); box.scrollTop = 0; }
 function closeRes(){ const box = $("rs"); if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); box.hidden = true; box.innerHTML = ""; clearTimeout(flushT); flush(); render(); }
 function drawRes(){ const L = cur; if(!L) return; const a = aOf(L.auction), its = L.items || [], s = resStat(L), idx = rsOrder(L);
@@ -1117,6 +1179,7 @@ function drawRes(){ const L = cur; if(!L) return; const a = aOf(L.auction), its 
     <div class="rsum"><div><small>出品</small><b>${s.n}点</b><small>指値計 ${yen(sumOf(L))}円</small></div><div class="g"><small>落札</small><b>${s.sold}点</b><small>${yen(s.soldSum)}円</small></div><div class="w"><small>戻り</small><b>${s.back}点</b><small>${L.endAt ? `チェック ${s.got}/${s.back}` : "返送予定"}</small></div>${its.some(x => x.mlink) ? `<div class="m"><small>メルカリ出品中</small><b>${its.filter(x => x.mlink).length}点</b><small>${L.endAt ? `戻り ${its.filter(x => x.mlink && x.res === "back").length}点` : "リンクあり"}</small></div>` : ""}${s.relist ? `<div><small>再出品</small><b>${s.relist}点</b><small>業者に残す</small></div>` : ""}${s.none ? `<div class="r"><small>未入力</small><b>${s.none}点</b><small>結果を選ぶ</small></div>` : ""}</div>`;
   let h = head + (L.resAuto || L.sheetAuto ? `<div class="rsauto">${L.resAuto ? `🤖 ${esc(L.resAuto)}` : ""}${L.sheetAuto ? `${L.resAuto ? "<br>" : ""}📒 ${esc(L.sheetAuto)}` : ""}</div>` : "")
     + (!L.endAt && !L.resAuto ? `<p class="hint" style="margin:2px 2px 8px">オークション後、Claudeが毎日精算書を見て「落札・落札額」を自動で入れ、残りを戻りにして返送待ちに入れます（精算書が出るまで数日かかることがあります）。待たずに自分で入れてもOKです。</p>` : "");
+  h += upHtml(L);
   if(!L.endAt){
     h += `<h3 class="tlh">① オークションの結果を入れる</h3><p class="hint" style="margin:0 2px 8px">各商品を「落札」「戻り」「再出品（業者に残して次回また出す）」から選びます。落札は落札額も入れると、いくら売れたか合計が出ます。</p>
       <div class="acts" style="margin:0 0 8px"><button class="btn sm" data-rsall="back">未入力を全部「戻り」に</button><button class="btn sm" data-rsall="sold">未入力を全部「落札」に</button></div>`;
