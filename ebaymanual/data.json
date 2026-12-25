@@ -1,0 +1,109 @@
+{
+ "updated": "2026-12-26",
+ "items": [
+  {
+   "id": "ebay-economy",
+   "category": "eBay発送",
+   "name": "eBay SpeedPAK Economy の発送フロー",
+   "what": "日本郵便へ持ち込み（QRコード）で発送する手順。CPaSSの操作を画面つきで解説。",
+   "added": "2026-11-24",
+   "pdf": "../manual/guides/ebay-economy.pdf"
+  },
+  {
+   "id": "ebay-fedex",
+   "category": "eBay発送",
+   "name": "eBay SpeedPAK FedEx の発送フロー",
+   "what": "アメリカ向け。ラベル2枚の貼り方、集荷リクエストの手順。",
+   "added": "2026-11-24",
+   "pdf": "../manual/guides/ebay-fedex.pdf"
+  },
+  {
+   "id": "ebay-dhl",
+   "category": "eBay発送",
+   "name": "eBay SpeedPAK DHL の発送フロー",
+   "what": "ヨーロッパ向け。500ドル以上は成人指定配達サービスを選ぶ。",
+   "added": "2026-11-24",
+   "pdf": "../manual/guides/ebay-dhl.pdf"
+  },
+  {
+   "id": "ebay-auth",
+   "category": "eBay発送",
+   "name": "eBay 真贋保証サービスの発送フロー",
+   "what": "真贋保証対象商品の梱包・発送手順（A4 2枚）。",
+   "added": "2026-11-24",
+   "pdf": "../manual/guides/ebay-auth.pdf"
+  },
+  {
+   "id": "ebay-henpin",
+   "category": "eBay返品・手続き",
+   "name": "eBay 返品・再輸入免税・輸出手続きまとめ",
+   "what": "再輸入免税の依頼（真贋保証はDHLのフォーム、通常の返品はオレンジコネックス）、返送ラベルの発行、返金の期限、不備があったときの補填申請、毎月の輸出許可書の申請、送料・関税の請求確認、再発送の手順と連絡先。",
+   "added": "2026-12-26",
+   "pdf": "../manual/guides/ebay-henpin.pdf",
+   "sections": [
+    {
+     "t": "1. まずここを見る（早見表）",
+     "h": "<table><tr><th>返品の種類</th><th>再輸入免税の依頼先</th><th>料金・方針</th></tr>\n<tr><td><b>真贋保証の商品</b></td><td><b>DHLサイトのフォーム「追跡調査」</b>＋書類は DHL へメール（→ 2章）</td><td>毎回依頼する</td></tr>\n<tr><td><b>通常の返品（DHL）</b></td><td>オレンジコネックスへメール（→ 3章）</td><td>無料。基本はこちら</td></tr>\n<tr><td><b>通常の返品（FedEx）</b></td><td>自分でFedEx窓口に連絡</td><td>有料で高額。基本は行わない</td></tr>\n<tr><td><b>SpeedPAK Economy</b></td><td>現地の配送業者に相談</td><td>返送業者は選べない（→ 4章）</td></tr></table>\n<div class=\"n r\"><b>通関が終わる前に依頼する。</b>返送の追跡番号が分かったら、すぐに出す。免税になるかどうかは税関の判断。</div>"
+    },
+    {
+     "t": "2. 真贋保証の返品：再輸入免税の依頼<span class=\"new\">変更</span>",
+     "h": "<h3>手順① 追跡番号を2つ調べる</h3>\n<table><tr><th>番号</th><th>確認する場所</th></tr>\n<tr><td><b>返送のDHL番号</b></td><td>eBayの返品ページ ＞「Return tracking details」</td></tr>\n<tr><td><b>輸出時のDHL番号</b></td><td>eBayの注文ページ ＞「Track package」＞「Shipment history」＞「Hub to Buyer (Step 3)」</td></tr></table>\n<p>どちらも画面で分かるので、eBayへの問い合わせは不要。</p>\n<h3>手順② 免税の依頼：DHLサイトのフォームから送る</h3>\n<ol><li><a href=\"https://mydhl.express.dhl/jp/ja/help-and-support.html#/contact_us\">DHLのお問い合わせページ</a>を開き、<b>「追跡調査」</b>を選ぶ。</li>\n<li>運送状番号に<b>返送のDHL番号</b>を入れ、次の「フォームに書く文」を貼り付ける。電話番号と郵便番号は必須。</li>\n<li>画像認証をして送信し、DHLの受付メールが届くか確認する。</li></ol>\n<p>受付メールが来ないときは電話で確認：<b>0120-39-2580</b>（ガイダンスで2番、平日8:00〜18:30）</p>\n<h3>手順③ 書類の依頼：DHLへメールする</h3>\n<p>ReKiLのGmailから <b>jpcqhandling@dhl.com</b> へ、次の2つを毎回まとめて頼む。</p>\n<ul><li><b>輸出許可書</b>の発行（輸出時のDHL番号）</li><li>通関後の<b>輸入許可通知書</b>の送付（返送のDHL番号）</li></ul>\n<div class=\"n r\"><b>間違えやすいところ</b><br>・jpcqhandling@dhl.com では<b>免税（通関）の依頼は受けてもらえない</b>。免税は必ずフォームから。<br>・真贋保証の荷物はオレンジコネックス経由ではないので、<b>オレンジコネックスには送らない</b>。</div>\n<div class=\"n g\"><b>USバイヤーの返品：</b>鑑定センター宛ての返送ラベルは、eBayからバイヤーへ直接渡される。こちらで用意しなくてよい。ただし鑑定センターまでの返送料はセラー負担。</div>\n\n<div class=\"n b\"><b>フォームに書く文</b><pre>eBayで販売し輸出した商品が、返品によりDHLで日本へ返送されます。再輸入免税でのお手続きをお願いいたします。\n・商品：（ブランド・商品名）\n・返送の運送状番号：（10桁）\n・輸出時の運送状番号：（10桁）（○年○月○日 配達済み）\n・eBay注文番号：／返品番号：\n・eBay真贋保証の商品のため、日本の鑑定センターから輸出されています。\n通関前に確認事項や必要書類がありましたら、ご連絡ください。\n合同会社ReKiL 櫻井祥貴（rekil.usedclothing@gmail.com）</pre></div>"
+    },
+    {
+     "t": "3. 通常の返品（DHL）：再輸入免税の依頼",
+     "h": "<ol><li>返送ラベルを発行する（→ 4章）。</li><li><b>cs.jp@orangeconnex.com</b> へ、件名<b>「再輸入免税の申請」</b>でメールする。</li><li>発行した<b>返送ラベルを添付</b>する。</li></ol>"
+    },
+    {
+     "t": "4. 返送ラベルの発行と管理",
+     "h": "<h3>発行のしかた（SpeedPAK Economy以外）</h3>\n<ol><li>CPaSS ＞ 配送業者設定 ＞ SpeedPAKセラーポータルへ進む。</li><li>「出荷管理」の<b>CPaSS出荷（eBay SpeedPAKで手配）</b>を開く。</li><li><b>「EX」から始まる番号</b>で検索する。</li><li>該当分を選び、<b>返送用ラベルを発行</b>する。</li><li>電子申告は<b>「はい」</b>を選ぶ。</li><li>印刷画面で<b>「ラベル」と「請求書の発行」の2つ</b>をダウンロードする。</li><li>2つのPDFを<b>1つのファイルにまとめる</b>（「請求書の発行」が税関用のインボイスになる）。</li><li>eBayの返品ページのラベル欄にアップロードする。</li><li><b>配送業者名</b>と<b>返送の追跡番号</b>を登録して完了。</li></ol>\n<h3>発行したあとの管理</h3>\n<ul><li>セラーポータルの<b>「国際返送」</b>で、追跡番号の確認・ラベルの再印刷・キャンセルができる。</li><li>返品がなくなったら「国際返送」からキャンセルする。バイヤーが荷物を業者に渡したあとはキャンセルできない。</li></ul>\n<h3>DHLラベルの追跡番号の見方</h3>\n<div class=\"n g\">使うのは、中央のバーコード下にある<b>「WAYBILL」の10桁</b>。<br>例：WAYBILL 12 3456 7890 → <b>1234567890</b></div>\n<p>「Ref No: EX…」「RETURN SHIPMENT」「(2L)JP…」「(J)JD01…」は、DHLの追跡番号ではない。</p>\n<h3>返送料の確定額</h3>\n<p>ラベル作成時の金額は見積り。「各注文番号の料金明細」で返送のEX番号を検索し、<b>備考欄に返送のラストマイル追跡番号が出ていれば、それが確定額</b>。</p>\n<h3>SpeedPAK Economyの場合</h3>\n<ul><li>セラーポータルから返送ラベルは発行できず、返送業者も選べない。バイヤー現地の業者での返送になる。</li><li>ラベルは各配送業者で発行し、再輸入免税もその業者に相談する。</li></ul>"
+    },
+    {
+     "t": "5. 返金の期限",
+     "h": "<p>返品商品を受け取ったら<b>2営業日以内</b>に、返品ページから返金する。</p>\n<table><tr><th>返品の種類</th><th>期限を過ぎると</th></tr>\n<tr><td><b>通常の返品</b></td><td>自動で返金され、<b>Defect（ディフェクト）が付く</b></td></tr>\n<tr><td><b>真贋保証の返品</b><span class=\"new\">変更</span></td><td>自動で返金される。鑑定を通過した商品はセラー保護の対象で、Defectや悪い評価は数日以内に自動で消える</td></tr></table>\n<div class=\"n r\"><b>二重返金に注意：</b>手動で返金する前に、すでに返金済みになっていないか返品ページで確認する。</div>\n<p>参考：<a href=\"https://www.ebay.co.jp/knowledge/trouble/article95\">eBay「返品リクエストの返金対応方法」</a></p>"
+    },
+    {
+     "t": "6. 届いた返品に不備があったとき（真贋保証の補填申請）<span class=\"new\">変更</span>",
+     "h": "<p>発送時・鑑定時には無かった不備がある状態で戻ってきた場合（ファスナーの破れなど）。</p>\n<ol><li>届いたらすぐ、不備のアップ・全体・付属品の<b>写真を撮る</b>。発送前の写真もあれば並べる。</li><li>返金は5章のとおり進める。</li><li>写真を付けて、eBayに<b>補填の調査</b>を依頼する。修理の見積書があれば一緒に出す。</li></ol>\n<div class=\"n r\"><b>期限は、返品リクエストがクローズしてから30日以内。</b>商品を受け取ってからでないと依頼できない。補填されるかは調査の結果次第で、匂いなど感じ方で分かれるものは対象外になることがある。</div>"
+    },
+    {
+     "t": "7. 輸出許可書の申請（毎月5日・前月分）<span class=\"new\">変更</span>",
+     "h": "<p>先に、オレンジコネックスの請求書から「注文番号・追跡番号・配送サービス」の一覧（年月_輸出許可書申請データ）を作る。</p>\n<table><tr><th>発送方法</th><th>申請のしかた</th></tr>\n<tr><td><b>Economy</b></td><td>cs.jp@orangeconnex.com へ、件名「輸出許可書の申請」で一覧を添付してメール。発送がない月は送らない</td></tr>\n<tr><td><b>FedEx</b></td><td>FedExのフォーム「輸出許可通知書のリクエスト」に追跡番号を1件ずつ入力。20件を超えたら一度送信して、続きを最初から入力</td></tr>\n<tr><td><b>DHL</b></td><td>オレンジコネックスの<a href=\"https://ebay-jp.orangeconnex.com/transactionDetails\">取引の詳細</a>で前月1日〜末日を検索し、200件表示にして「証明書をダウンロードする」</td></tr>\n<tr><td><b>真贋保証</b></td><td>① <a href=\"https://eportal.ebay.co.jp/portals/inquiry_input\">eBayの問い合わせフォーム</a>で、鑑定機関からバイヤーへ発送したときのDHL追跡番号の一覧をもらう<br>② その番号で、ReKiLのGmailから jpcqhandling@dhl.com へ輸出許可書を依頼する</td></tr></table>\n<p>依頼・受け取りの状況は「電子書類 自動保存ルール」の<b>輸出許可書進捗</b>シートで管理。15日と月末に、未着がないか確認する。</p>"
+    },
+    {
+     "t": "8. 送料・関税の請求確認（毎月）<span class=\"new\">変更</span>",
+     "h": "<ol><li>CPaSS ＞ 配送業者設定 ＞ SpeedPAKセラーポータル ＞<b>「各注文番号の料金明細」</b>を開く。</li><li>前月分を検索し、右の「実行する」＞「詳細」で金額の内訳を見る。</li><li>想定より高いものは、注文番号をCPaSSの「配送済み」で検索し、<b>推定送料と実際の請求額</b>を比べる。</li><li>差があれば、別紙「請求確認のフロー」のとおりに申し立てる。</li></ol>\n<p>eBayのTotal fundsから引かれた費用（税・関税など）は、<b>Payments ＞ Reports ＞ Financial documents</b> の書類で確認する。</p>"
+    },
+    {
+     "t": "9. もう一度発送するとき<span class=\"new\">変更</span>",
+     "h": "<p>CPaSSの<b>「出荷を複製」</b>で、元の取引のまま新しく発送手続きをする。<b>「出荷待ち」</b>になっていれば、そのまま発送してよい。</p>\n<p>参考：<a href=\"https://asiaassets.ebay.com/uploadmanager/uploadImages/Japan/CPaSS_user_guide_JP.pdf\">CPaSSユーザーガイド（PDF）</a></p>"
+    },
+    {
+     "t": "10. 連絡先",
+     "h": "<table><tr><th>連絡先</th><th>使うとき</th></tr>\n<tr><td><b>DHLサイト「追跡調査」フォーム</b><br>電話 0120-39-2580</td><td>真贋保証の返品の再輸入免税</td></tr>\n<tr><td><b>jpcqhandling@dhl.com</b></td><td>真贋保証の輸出許可書・輸入許可通知書（免税の依頼は不可）</td></tr>\n<tr><td><b>cs.jp@orangeconnex.com</b><br>電話 0800-100-3671（月〜土 9〜18時）</td><td>通常の返品（DHL）の再輸入免税、Economyの輸出許可書、配送の問い合わせ</td></tr></table>\n<p>メールはすべて <b>rekil.usedclothing@gmail.com</b> から送る。</p>\n</div>"
+    }
+   ]
+  },
+  {
+   "id": "ebay-shuppin",
+   "category": "eBay出品",
+   "name": "eBay 出品の禁止・注意商品",
+   "what": "ファー・ハラコ素材のバッグの可否と説明文の書き方、社外品ストラップ付きバッグ（真贋保証）の書き方、出品前の確認。",
+   "added": "2026-12-26",
+   "pdf": "../manual/guides/ebay-shuppin.pdf",
+   "sections": [
+    {
+     "t": "1. ファー・ハラコ素材のバッグ",
+     "h": "<table><tr><th>可否</th><th>素材</th></tr>\n<tr><td><b>出品できる</b></td><td>牛・馬など家畜の革や毛皮（ハラコ）、フェイクファー</td></tr>\n<tr><td><b>出品できない</b></td><td>① 絶滅危惧種、ワシントン条約（CITES）付属書I・IIの動物の毛皮・皮革<br>② 犬・猫の毛皮（全面禁止）</td></tr>\n<tr><td><b>注意</b></td><td>発送先の国・州の規制。カリフォルニア州は、キツネ・ミンク・チンチラ・ウサギなどの新品の毛皮製品に厳しい</td></tr></table>\n<h3>商品名・説明文の書き方</h3>\n<div class=\"n r\"><b>使わない言葉：</b>Pony／Leopard／Zebra／Tiger、「ハラコ」の直訳<br>本物の野生動物の毛皮と判断され、削除されることがある。</div>\n<div class=\"n g\"><b>使う言葉：</b>Calf hair／Printed Cowhide／Faux leopard print<br>牛革に柄をプリントしたものと分かるように書く。</div>\n<p>eBayで出品できても、配送業者や税関で止まることがある。インボイスの書き方は配送業者に相談する。</p>\n<p>参考：<a href=\"https://www.ebay.com/help/policies/prohibited-restricted-items/animal-products-policy?id=5046\">eBay 動物製品のポリシー（英語）</a>／<a href=\"https://ebay.co.jp/knowledge/listing1/article49/\">eBay Japan ワシントン条約の解説</a></p>"
+    },
+    {
+     "t": "2. 社外品のストラップが付いたバッグ（真贋保証）",
+     "h": "<ul><li>出品ページに<b>「社外品であること」と「ストラップの詳細」</b>を書いておけば、通常どおり鑑定してもらえる。</li>\n<li>書いていないと「出品内容と実物が違う」と判断され、購入を続けるかeBayからバイヤーに確認が入る。</li>\n<li>バッグ本体と<b>違うブランドのロゴ入り</b>ストラップは、鑑定の結果しだいで返送されることがある。</li></ul>"
+    },
+    {
+     "t": "3. 出品前の確認",
+     "h": "<ul><li>価格は<b>最低オファーより高く</b>する。同じ金額もエラーになる。</li><li><b>「製品のメーカー」「製品の安全性」</b>の両方がオンで、メーカーの会社名が正しいか確認する。</li><li>重複の出品かどうかは、商品説明欄の<b>管理番号</b>で判断する。番号が違えば別の商品。</li></ul>"
+    }
+   ]
+  }
+ ]
+}

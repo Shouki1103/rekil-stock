@@ -97,7 +97,8 @@
       "irai",
       "ebay",
       "campaign",
-      "ebaylist"
+      "ebaylist",
+      "ebaymanual"
      ]
     },
     {
@@ -364,6 +365,12 @@
    "name": "eBay出品一覧",
    "url": "../ebaylist/",
    "icon": "../ebaylist/icon-180.png"
+  },
+  {
+   "id": "ebaymanual",
+   "name": "マニュアル",
+   "url": "../ebaymanual/",
+   "icon": "../ebaymanual/icon-180.png"
   }
  ]
 }
