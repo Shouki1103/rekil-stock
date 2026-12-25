@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="値段テコ入れ">
+<meta name="theme-color" content="#0d1014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>値段テコ入れ</title>
+<style>:root{--bg:#14181d;--surface:#1d232a;--line:#2f3740;--fg:#e8ebee;--muted:#9aa4af;--accent:#f2a541;--steel:#0d1014;--danger:#ff5d4d;--ok:#5fcf7a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{flex:0 0 auto;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;white-space:nowrap}
+.brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
+.hb{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 640px)/2)) 0;overflow-x:auto}
+.tabs button{flex:1 0 auto;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}
+.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 640px)/2)) calc(90px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card h2{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:700}
+h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14px;font-weight:600}.row .t small{display:block;color:var(--muted);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto;white-space:nowrap}
+.tag.a{color:#14181d;background:var(--accent);border-color:var(--accent)}.tag.r{color:#fff;background:var(--danger);border-color:var(--danger)}.tag.g{color:#14181d;background:var(--ok);border-color:var(--ok)}
+.btn{font:inherit;font-size:14px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 14px;cursor:pointer}
+.btn.p{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
+textarea{min-height:90px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
+a{color:var(--accent)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+.tp{position:sticky;top:-10px;z-index:5;background:var(--bg);padding:8px 0 4px}
+.it{padding:0;overflow:hidden}.it .ph{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;cursor:zoom-in}
+.it .bd{padding:10px 12px 12px}.it .no{font-size:17px;font-weight:800}.it .no.x{font-size:12px;font-weight:400;color:var(--muted)}
+.it .ti{font-size:13px;line-height:1.5;margin:3px 0 6px;color:var(--fg)}.it .tg{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.pr{display:grid;grid-template-columns:1fr auto 1.35fr;gap:8px;align-items:end}.pr small{display:block;font-size:11px;color:var(--muted);margin-bottom:3px}.pr b{font-size:20px;line-height:46px}.pr span{line-height:46px;color:var(--muted)}
+.pr input{font-size:20px;font-weight:800;height:46px;border:2px solid var(--accent);text-align:left}
+.qk{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:8px}.qk button{padding:0;font-size:13px;min-height:38px}
+.ms{font-size:12.5px;line-height:1.55;margin:7px 0 0;color:var(--muted)}.ms.w{color:#ffb4a8;font-weight:700}
+.it.on{border-color:var(--accent)}.lk{display:inline-block;margin-top:9px;font-size:13px}
+.ft{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding:9px max(14px,calc((100% - 640px)/2)) calc(9px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px}.ft div{flex:1;font-size:13px;line-height:1.45}.ft b{font-size:16px}
+#big{position:fixed;inset:0;z-index:80;background:#000e;display:flex;align-items:center;justify-content:center}#big[hidden]{display:none}#big img{max-width:100%;max-height:100%}
+main{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
+</style>
+</head>
+<body>
+<script>/* rekil-common */</script>
+<header><div class="brand"><i></i>値段テコ入れ</div><button class="hb" id="how" type="button">使い方</button></header>
+<main><div class="card" id="cp"></div>
+<div class="tp"><input id="q" type="search" placeholder="検索（管理番号・ブランド・型番）" autocomplete="off"><div class="chips" style="margin:8px 0 2px"><button data-f="">すべて</button><button data-f="in">入力した</button><button data-f="no">まだ</button></div></div>
+<p class="muted" id="inf" style="margin:4px 2px 8px"></p><div id="list"></div></main>
+<div class="ft"><div><b id="n">0点</b> 入力済み<br><span class="muted" id="sv"></span></div><button class="btn p" id="go" type="button">入力が終わった</button></div>
+<div id="big" hidden><img alt=""></div>
+<div class="sheet" id="sh" hidden><div class="box" id="shb"></div></div>
+<script src="../lib/live.js?v=1" defer></script>
+<script>
+const APP_VERSION = "2026-12-26-1";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(_){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} } };
+const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const W = "日月火水木金土";
+const md = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCMonth()+1}/${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
+const yen = n => (Math.round(+n||0)).toLocaleString("ja-JP") + "円";
+function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; document.body.appendChild(el); } el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
+const getPass = (...keys) => { try{ for(const k of [...keys,"rekil-pass"]){ const v = localStorage.getItem(k); if(v) return v; } }catch(_){} return ""; };
+async function gas(url, body){ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
+function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
+  document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
+
+
+
+/* 値段のテコ入れ（2026-12-26 代表依頼）。商品は ebaylist/data.json、管理番号・カート表示・最低オファーは extra.json（どちらもClaudeが更新）。
+   入力した価格は eBay販促管理のデータ（進捗の「テコ入れ」の行のメモ）に {"m":元のメモ,"p":{商品番号:価格},"r":{商品番号:結果}} の形で保存する。
+   押した瞬間に端末へ保存し、裏で1つずつ送る。送る直前に最新を読み、この端末で変えた商品だけを重ねる（ほかの端末の入力を消さない） */
+const API = "https://script.google.com/macros/s/AKfycby3F-MYmPDbMyj3CC4sR2WC2KwtC73femnvFT4XG67PgCpaQjw9Z5Dp6qRk_KgknGrc/exec";
+let pass = getPass("rekil-campaign-pass","rekil-shitami-pass"), D = ls.get("teko-data",null), X = ls.get("teko-extra",{items:{}}), C = ls.get("teko-camp",null);
+let cur = ls.get("teko-cur",""), F = "", dirty = ls.get("teko-dirty",{}), sending = false, timer = 0, tries = 0;
+const num = v => { const n = parseFloat(String(v).normalize("NFKC").replace(/[^\d.]/g,"")); return n > 0 ? n : null; };
+const memo = s => { try{ const j = JSON.parse(s && s.memo || ""); if(j && typeof j === "object" && j.p) return {m:j.m||"", p:j.p||{}, r:j.r||{}}; }catch(_){} return {m:s && s.memo || "", p:{}, r:{}}; };
+const jst = v => { v = String(v||""); if(/^\d{4}-\d\d-\d\dT.*Z$/.test(v)){ const t = new Date(Date.parse(v)+9*36e5).toISOString(); return t.slice(0,10)+" "+t.slice(11,16); } return v; };
+const stepsOpen = () => !C ? [] : C.steps.filter(s => /テコ入れ/.test(s.step) && !/完了|不要/.test(s.status)).map(s => ({s, c:C.campaigns.find(c => c.id === s.campaign_id) || {id:s.campaign_id, name:s.campaign_id}})).filter(x => !jst(x.c.start_jst) || jst(x.c.start_jst) > new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace("T"," ")).sort((a,b) => jst(a.c.start_jst).localeCompare(jst(b.c.start_jst)));
+const step = () => { const o = stepsOpen(); return o.find(x => x.s.sid === cur) || o[0] || null; };
+const prices = () => { const st = step(); if(!st) return {}; const p = {...memo(st.s).p}, d = dirty[st.s.sid] || {}; for(const k in d) d[k] == null ? delete p[k] : p[k] = d[k]; return p; };
+const minP = () => { const st = step(); return st ? (num(/^[\d.,$\s]+$/.test(String(st.c.min_price_usd)) ? st.c.min_price_usd : "") || 0) : 0; };
+function items(){ if(!D) return []; const e = X.items || {};
+  return D.items.map(a => { const o = {}; D.f.forEach((k,i) => o[k] = a[i]); return {...o, ...(e[o.id]||{})}; })
+    .filter(o => (o.lw = o.w < 5, o.nc = o.cart === "なし", o.lw || o.nc)).sort((a,b) => (b.lw&&b.nc) - (a.lw&&a.nc) || a.w - b.w || a.v - b.v || String(a.s).localeCompare(b.s)); }
+function msg(o, v){ if(!v) return ["",""]; const lo = minP(), t = [];
+  if(v >= o.p) return ["今の価格以上です。値下げになりません","w"]; if(lo && v < lo) t.push(`$${lo}を下回るので、クーポンの対象から外れます`);
+  if(v < o.p*0.7) t.push(`${Math.round((1-v/o.p)*100)}%の値下げです。金額を確かめてください`); const w = t.length ? "w" : "";
+  t.push(o.off ? (v <= o.off ? `最低オファー $${o.off} → $${v-5}` : `最低オファーは $${o.off} のまま`) : "最低オファーを下回るときは、変更後の価格−5ドルにします"); return [t.join("／"), w]; }
+function paint(el, o, v){ const [t,w] = msg(o,v), m = el.querySelector(".ms"); m.textContent = t; m.className = "ms " + w; el.classList.toggle("on", !!v); }
+let L = [];
+function foot(){ $("#n").textContent = Object.keys(prices()).length + "点"; const st = step(), wait = st && Object.keys(dirty[st.s.sid]||{}).length;
+  $("#sv").textContent = !st ? "" : !pass ? "暗証番号が未入力です（この端末に保存中）" : wait ? "保存中…" : "保存しました"; }
+function render(){ const st = step(), op = stepsOpen(), P = prices();
+  $("#cp").innerHTML = !C ? (pass ? "読み込み中…" : lockHtml()) : !st ? "<b>これから始まるテコ入れはありません</b><p class='muted' style='margin:4px 0 0'>キャンペーンに申し込むと、ここに出ます。下の一覧は見るだけです。</p>" :
+    (op.length > 1 ? `<select id="cs" style="margin-bottom:8px">${op.map(x=>`<option value="${esc(x.s.sid)}"${x===st||x.s.sid===st.s.sid?" selected":""}>${esc(x.c.name)}</option>`).join("")}</select>` : `<b>${esc(st.c.name)}</b>`) + `<p class="muted" style="margin:4px 0 0">${esc(jst(st.c.start_jst))} 開始${minP()?`・クーポン対象は$${minP()}以上`:""}</p>`;
+  $$("[data-f]").forEach(b => b.classList.toggle("on", b.dataset.f === F));
+  const q = $("#q").value.normalize("NFKC").trim().toLowerCase().split(/\s+/).filter(Boolean), R = st ? memo(st.s).r : {}; L = items();
+  const V = L.filter(o => (!F || (F==="in") === !!P[o.id]) && q.every(w => (o.t+" "+(o.no||"")+" "+o.id).toLowerCase().includes(w)));
+  $("#inf").textContent = D ? `${V.length}点（対象 ${L.length}点）・データ ${D.updated}` : "";
+  $("#list").innerHTML = V.map(o => { const v = P[o.id] || "", [t,w] = msg(o,v), dis = st ? "" : " disabled";
+    return `<div class="card it${v?" on":""}" data-id="${esc(o.id)}">${o.img?`<img class="ph" loading="lazy" decoding="async" src="https://i.ebayimg.com/images/g/${esc(o.img)}/s-l500.jpg" alt="${esc(o.t)}">`:""}<div class="bd">
+    <div class="no${o.no?"":" x"}">${o.no?esc(o.no):"管理番号はリスト作成時に入ります"}</div><p class="ti">${esc(o.t)}</p>
+    <div class="tg"><span class="tag${o.lw?" a":""}">ウォッチ ${+o.w}</span><span class="tag${o.nc?" a":""}">${esc(o.cart ? (o.nc ? "カート表示なし" : o.cart.replace(/^あり：.*?(\d+).*/,"カート $1人")) : "カート未確認")}</span><span class="tag">ビュー ${+o.v}</span>${R[o.id]?`<span class="tag g">${esc(R[o.id])}</span>`:""}</div>
+    <div class="pr"><div><small>現在価格</small><b>$${(+o.p).toLocaleString("en-US")}</b></div><span>→</span><div><small>変更後価格（$）</small><input inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="変更後価格" placeholder="変えない" value="${esc(v)}"${dis}></div></div>
+    <div class="qk">${[["-10","−$10"],["-30","−$30"],["-50","−$50"],["%","−10%"],["x","消す"]].map(([k,l])=>`<button class="btn" type="button" data-k="${k}"${dis}>${l}</button>`).join("")}</div>
+    <p class="ms ${w}">${esc(t)}</p><a class="lk" href="https://www.ebay.com/itm/${esc(o.id)}" target="_blank" rel="noopener">商品ページを開く ↗</a></div></div>`; }).join("") || `<div class="empty">${D?"該当する商品はありません":"読み込み中…"}</div>`;
+  foot(); }
+function lockHtml(){ return `<b>社内の暗証番号を入れてください</b><p class="muted" style="margin:4px 0 8px">一度入れると、この端末では次から不要です。</p><form id="lk" style="display:flex;gap:8px"><input type="password" id="pw" autocomplete="off"><button class="btn p" style="flex:0 0 auto">開く</button></form>`; }
+function setP(id, v){ const st = step(); if(!st) return; (dirty[st.s.sid] = dirty[st.s.sid] || {})[id] = v; ls.set("teko-dirty", dirty); foot(); tries = 0; clearTimeout(timer); timer = setTimeout(push, 900); }
+async function call(b){ let j; try{ j = await gas(API, {...b, pass}); }catch(e){ if(e.message === "passcode"){ pass = ""; C = null; ls.set("teko-camp", null); render(); toast("暗証番号が違います"); } throw e; } if(j.data){ C = {campaigns:j.data.campaigns||[], steps:j.data.steps||[]}; ls.set("teko-camp", C); } return j; }
+async function push(){ if(sending || !pass) return foot(); const sid = Object.keys(dirty).find(k => Object.keys(dirty[k]).length); if(!sid) return foot(); sending = true;
+  const d = {...dirty[sid]}; let ok = false;
+  try{ await call({action:"list"}); const s = C.steps.find(x => x.sid === sid);
+    if(s){ const m = memo(s); for(const k in d) d[k] == null ? delete m.p[k] : m.p[k] = d[k];
+      const rec = {sid, campaign_id:s.campaign_id, step_no:s.step_no, step:s.step, due:jst(s.due).slice(0,10), status:s.status, done:jst(s.done).slice(0,10), memo:JSON.stringify(m)};
+      await call({action:"saveStep", record:rec}); const n = C.steps.find(x => x.sid === sid); if(n && JSON.stringify(memo(n).p) !== JSON.stringify(m.p)) throw new Error("mismatch"); }
+    for(const k in d) if(dirty[sid][k] === d[k]) delete dirty[sid][k]; if(!Object.keys(dirty[sid]).length) delete dirty[sid]; ls.set("teko-dirty", dirty); ok = true; tries = 0;
+  }catch(e){ if(++tries === 3) toast("まだ送れていません。この端末には残っているので、あとで自動で送り直します"); }
+  sending = false; foot(); clearTimeout(timer); if(Object.keys(dirty).length && pass) timer = setTimeout(push, ok ? 300 : Math.min(60000, 1500 * 2 ** tries)); }
+const typing = () => document.activeElement && document.activeElement.closest && document.activeElement.closest("input,select");
+async function load(){ try{ const [d,x] = await Promise.all([getJSON("../ebaylist/data.json"), getJSON("extra.json").catch(()=>X)]); D = d; X = x; ls.set("teko-data",d); ls.set("teko-extra",x); }catch(_){}
+  if(pass && !sending) try{ await call({action:"list"}); }catch(_){} if(!typing()) render(); push(); }
+document.addEventListener("input", e => { if(e.target.id === "q") return render(); const el = e.target.closest(".it"); if(!el) return; const o = L.find(x => x.id === el.dataset.id), v = num(e.target.value); paint(el,o,v); setP(o.id, v); });
+document.addEventListener("change", e => { if(e.target.id === "cs"){ cur = e.target.value; ls.set("teko-cur",cur); render(); } });
+document.addEventListener("submit", async e => { e.preventDefault(); if(e.target.id !== "lk") return; pass = $("#pw").value.trim(); if(!pass) return; try{ await call({action:"list"}); try{ localStorage.setItem("rekil-campaign-pass", pass); }catch(_){} render(); push(); }catch(x){ if(x.message !== "passcode") toast("つながりませんでした。電波を確かめてください"); } });
+document.addEventListener("click", async e => { const t = e.target;
+  if(t.closest("#big")){ $("#big").hidden = true; return; } if(t.classList.contains("ph")){ $("#big img").src = t.src.replace("s-l500","s-l1600"); $("#big").hidden = false; return; }
+  const f = t.closest("[data-f]"); if(f){ F = f.dataset.f; render(); return; }
+  const k = t.closest("[data-k]"); if(k){ const el = k.closest(".it"), o = L.find(x => x.id === el.dataset.id), i = el.querySelector("input"), b = num(i.value) || o.p; let v = k.dataset.k === "x" ? null : k.dataset.k === "%" ? Math.round(o.p*0.9/5)*5 : b + +k.dataset.k; if(v !== null && v < 5) v = 5; i.value = v ?? ""; paint(el,o,v); setP(o.id,v); return; }
+  if(t.id === "sh" || t.closest("[data-x]")){ $("#sh").hidden = true; return; }
+  if(t.closest("[data-cp]")){ try{ await navigator.clipboard.writeText(listText()); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } return; }
+  if(t.id === "how") return sheet(`<h3 style="margin-top:0">使い方</h3><ol style="padding-left:1.4em;line-height:1.8;margin:0 0 12px"><li>下げたい商品だけ「変更後価格」に金額を入れます。空の商品は変えません。</li><li>終わったら、eBayにログインしたPCのClaudeに「テコ入れやって」と送ります。</li><li>変更後の価格が最低オファー以下になる商品は、最低オファーを変更後の価格−5ドルにします。</li></ol><p class="muted">対象は、ウォッチ5未満、または「カートに入れている人」の表示がない商品です。入力は自動で保存され、ほかの端末でも続きができます。</p><button class="btn" data-x style="width:100%">閉じる</button>`);
+  if(t.id === "go"){ const n = Object.keys(prices()).length; if(!n) return toast("まだ入力がありません"); sheet(`<h3 style="margin-top:0">${n}点を入力しました</h3><p style="line-height:1.8;margin:0 0 12px">eBayにログインしたPCのClaudeに<b>「テコ入れやって」</b>と送ってください。入力した商品だけ、価格を変えます。</p><button class="btn p" data-cp style="width:100%;margin-bottom:8px">入力した内容をコピー</button><button class="btn" data-x style="width:100%">閉じる</button>`); } });
+const listText = () => { const P = prices(); return "テコ入れやって\n" + items().filter(o => P[o.id]).map(o => `${o.no||"-"}\t${o.id}\t$${o.p}→$${P[o.id]}\t${o.t}`).join("\n"); };
+function sheet(h){ $("#shb").innerHTML = h; $("#sh").hidden = false; }
+window.addEventListener("online", push); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") load(); });
+render(); load();
+</script>
+<script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
+<script src="../lib/voice.js"></script>
+<script src="../lib/live.js?v=1" defer></script>
+</body>
+</html>

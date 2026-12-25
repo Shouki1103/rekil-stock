@@ -170,7 +170,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby3F-MYmPDbMyj3CC4sR2WC2KwtC73femnvFT4XG67PgCpaQjw9Z5Dp6qRk_KgknGrc/exec";
-const APP_VERSION = "2026-12-26-teko";
+const APP_VERSION = "2026-12-26-teko2";
 
 const $=id=>document.getElementById(id);
 const C_FIELDS=["id","name","status","apply_deadline","start_jst","end_jst","coupon_code","offer","cashback_rate","cashback_cap_usd","budget_usd","min_price_usd","target_items","excluded_items","conditions","cashback_due","inquiry_tag","orders","sales_usd","discount_usd","fees_usd","cashback_expected_usd","cashback_received_usd","cashback_received_date","note","result_pdf"];
@@ -237,7 +237,7 @@ function render(){
   const nameOf=id=>(campaigns.find(c=>c.id===id)||{}).name||id;
   const todo=steps.filter(s=>!isDone(s)&&s.due).sort((a,b)=>String(a.due).localeCompare(String(b.due))).slice(0,8);
   $("todo").innerHTML=todo.length?todo.map(s=>{const n=days(s.due);const cls=n<0?"over":n<=3?"soon":"";const lbl=n<0?`${-n}日超過`:n===0?"今日":n===1?"明日":`あと${n}日`;
-    return `<div class="trow"><button class="chk" data-done="${esc(s.sid)}" aria-label="完了にする"></button><div class="t"><b>${esc(s.step)}</b><span>${esc(nameOf(s.campaign_id))}・期限 ${md(s.due)}</span></div><span class="due ${cls}">${lbl}</span></div>`}).join(""):'<div class="empty" style="padding:16px">予定の作業はありません</div>';
+    return `<div class="trow"><button class="chk" data-done="${esc(s.sid)}" aria-label="完了にする"></button><div class="t"><b>${esc(s.step)}</b><span>${esc(nameOf(s.campaign_id))}・期限 ${md(s.due)}${/テコ入れ/.test(s.step)?'　<a class="lnk" href="../teko/">価格を入力する</a>':""}</span></div><span class="due ${cls}">${lbl}</span></div>`}).join(""):'<div class="empty" style="padding:16px">予定の作業はありません</div>';
   // キャンペーン一覧
   const yOf=c=>String(c.start_jst||c.end_jst||"").slice(0,4);
   const years=[...new Set(campaigns.map(yOf).filter(Boolean))].sort().reverse();

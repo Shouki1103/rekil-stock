@@ -97,6 +97,7 @@
       "irai",
       "ebay",
       "campaign",
+      "teko",
       "ebaylist",
       "ebaymanual"
      ]
@@ -371,6 +372,12 @@
    "name": "マニュアル",
    "url": "../ebaymanual/",
    "icon": "../ebaymanual/icon-180.png"
+  },
+  {
+   "id": "teko",
+   "name": "値段テコ入れ",
+   "url": "../teko/",
+   "icon": "../teko/icon-180.png"
   }
  ]
 }
