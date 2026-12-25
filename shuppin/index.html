@@ -371,7 +371,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-25-sen";
+const APP_VERSION = "2026-12-25-one";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -763,7 +763,8 @@ function restoreList(id){ const L = lists.find(l => l.id === id); if(!L) return;
 function purgeList(id){ const L = lists.find(l => l.id === id); if(!L || !confirm(`${dayLabel(L.date)} ${aOf(L.auction).name}（${(L.items || []).length}点）を完全に削除しますか？\n元に戻せなくなります。`)) return;
   (L.hpIds || []).forEach(x => hpRemove(x).catch(() => {}));
   lists = lists.filter(l => l.id !== id); dirty.delete(id); cache(); render(); if(API_URL && !String(id).startsWith("TEST")) api("remove", {id}).then(render).catch(e => toast(`削除を送れませんでした（${e.code}）`)); }
-$("main").addEventListener("click", e => { const ao = e.target.closest("[data-aopen]"); if(ao){ agOpen.add(+ao.dataset.aopen); agRe(); return; }
+$("main").addEventListener("click", e => { const ao = e.target.closest("[data-aopen]"); if(ao){ /* 開くのは1つだけ。前に開いていた番号は閉じる（代表の希望 2026-12-25）。上が閉じて画面がずれるので、開いた番号を見出しのすぐ下に出す */
+    const i = +ao.dataset.aopen; agOpen = new Set([i]); agRe(); const r = document.querySelector(`.ag[data-ai="${i}"]`), hd = document.querySelector("header"); if(r) scrollBy(0, r.getBoundingClientRect().top - (hd ? hd.getBoundingClientRect().bottom : 0) - 8); return; }
   const ac2 = e.target.closest("[data-aclose]"); if(ac2){ agOpen.delete(+ac2.dataset.aclose); agRe(); return; }
   const pd = e.target.closest("[data-phdel]"); if(pd){ const it = cur.items[+pd.dataset.phdel]; if(it) delPhoto(cur, it); return; } if(e.target.closest("[data-amk]")){ openMk(); return; } if(e.target.closest("[data-aadd]")){ agAdd(); return; }
   const d = e.target.closest("[data-adel]"); if(d){ const i = +d.dataset.adel, it = cur.items[i]; if(!confirm(`No.${i + 1}（${[it.brand, it.name].filter(Boolean).join(" ") || "空"}）を削除しますか？\n後ろの番号は1つずつ繰り上がります。`)) return; cur.items.splice(i, 1); agOpen = new Set(); markDirty(cur); agRe(); } });
