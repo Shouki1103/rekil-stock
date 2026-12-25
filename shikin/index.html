@@ -54,6 +54,13 @@ h3{font-size:13px;color:var(--muted);margin:16px 2px 6px;display:flex;justify-co
 .item .d small{display:block;font-size:10px;font-weight:600}.item .x{flex:1;min-width:0}.item .x div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .x small{color:var(--muted);font-size:12px}.item .a{text-align:right;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}.item .a small{display:block;font-weight:600;font-size:11px;color:var(--muted)}
 .list{background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:8px}
+.free{padding:14px}.free .big{font-size:32px;font-weight:900;line-height:1.2;font-variant-numeric:tabular-nums}.free .big.ng{color:var(--danger)}.free .big.non{color:var(--muted);font-size:20px}
+.free .lb{font-size:13px;color:var(--muted);font-weight:700}
+.kv{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px;font-variant-numeric:tabular-nums}.kv td{padding:4px 0;border-top:1px solid var(--line)}.kv td:last-child{text-align:right;font-weight:700;white-space:nowrap}
+.warn{margin-top:8px;font-size:13px;padding:8px 10px;border-radius:8px;background:#3a3020;color:#ffe3ad}
+.mv{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:10px;background:#1f3b31;margin-bottom:6px;font-size:14px}.mv b{font-size:16px}.mv small{color:#b9d9cc}
+.role{font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;white-space:nowrap}
+.trend svg{display:block;width:100%;height:auto}.trend text{fill:var(--muted);font-size:11px}
 .empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
 .fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(560px,calc(100% - 32px));min-height:52px;border-radius:14px;border:0;background:var(--accent);color:#0d1014;font:inherit;font-weight:800;font-size:16px}
 .sheet{position:fixed;inset:0;z-index:30;background:#000a;display:flex;align-items:flex-end;justify-content:center}
@@ -163,7 +170,7 @@ function alerts(fc, data){
 }
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（apps-script.gs を参照） */
 const API_URL = "https://script.google.com/macros/s/AKfycbwPEnxv2qxf7SGJ54_wfUQzZMecvQfv0EMmmatYxsqfmzIg1Utms_VCCayMEOSlZkWECA/exec";
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-26-yoyu";
 const PASS_KEY = "rekil-bank-pass";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -192,6 +199,56 @@ async function api(action, params={}){
 }
 function status(){ $("#sync").textContent = !API_URL ? "設定待ち" : busy ? "保存中…" : "↻ 更新"; }
 
+/* ---------- 口座の役割・余裕・移動の提案（2026-12-26 代表「いくら余裕あるとか」）。追加の情報は設定シートの roles / hist / incoming に置く（Apps Script は変更なし） ---------- */
+const ROLES = [["both","入金・支払い"],["pay","支払い口座"],["in","売上の入金口座"],["none","ふだん使わない"]];
+const pj = (v, d) => { try{ const x = typeof v==="string" ? JSON.parse(v) : v; return x || d; }catch(_){ return d; } };
+const roleOf = id => pj(data.settings.roles, {})[id] || "both";
+const rateNow = () => +data.settings.usdRate || 150;
+const toYen = (a, v) => a.cur==="USD" ? v*rateNow() : v;
+/* 使えるお金＝その期間で一番少なくなる時の残高 − 下限。これからの入金の見込みは入れない（登録した「入金」の予定だけ入る） */
+function cash(fc){
+  const need = fc.accounts.filter(a=>!a.has && (a.events.length || roleOf(a.id)!=="none"));
+  const lowest = list => { let run = list.reduce((s,a)=>s+toYen(a,+a.balance),0), min = run, at = null;
+    list.flatMap(a=>a.events.map(e=>({d:e.date, v:e.sign*toYen(a,e.amount), n:e.name}))).sort((x,y)=>x.d<y.d?-1:x.d>y.d?1:x.v-y.v).forEach(e=>{ run += e.v; if(run<min){ min = run; at = e; } }); return {min, at}; };
+  const has = fc.accounts.filter(a=>a.has), jpy = has.filter(a=>a.cur!=="USD"), usd = has.filter(a=>a.cur==="USD");
+  const low = l => l.reduce((s,a)=>s+toYen(a,+a.low||0),0), all = lowest(has), y = lowest(jpy), u = lowest(usd);
+  return {need, stale: has.filter(a=>a.stale && roleOf(a.id)!=="none"), now: has.reduce((s,a)=>s+toYen(a,+a.balance),0), out: fc.accounts.reduce((s,a)=>s+toYen(a,a.out),0),
+    low: low(has), free: all.min-low(has), at: all.at, yen: y.min-low(jpy), usd: u.min-low(usd), hasUsd: usd.length>0};
+}
+/* 足りない口座へ、余っている口座からいくら移すか */
+function moves(fc){
+  const spare = fc.accounts.filter(a=>a.has && a.status==="OK" && roleOf(a.id)!=="none").map(a=>({a, left: Math.max(0, Math.floor(toYen(a, a.min-(+a.low||0))))})).filter(x=>x.left>=10000)
+    .sort((x,y)=>(x.a.cur==="USD")-(y.a.cur==="USD") || y.left-x.left);
+  const out = [];
+  /* 足りなくなる日ごとに、その時に必要な分だけ（1万円単位で切り上げ） */
+  fc.accounts.filter(a=>a.has && a.cur!=="USD" && (a.neg||a.lowHit)).flatMap(a=>{ let run = +a.balance, st = []; const low = +a.low||0;
+      a.events.forEach(e=>{ run += e.sign*e.amount; if(run<low){ const n = Math.ceil((low-run)/10000)*10000; run += n; const l = st[st.length-1]; if(l && l.date===e.date) l.need += n; else st.push({a, date:e.date, need:n}); } }); return st; })
+    .sort((x,y)=>x.date<y.date?-1:1).forEach(x=>{
+      let n = x.need;
+      spare.forEach(sp=>{ if(n<=0 || sp.left<=0) return; const v = Math.min(n, sp.left); sp.left -= v; n -= v; out.push({from:sp.a, to:x.a, v, by:prevBiz(x.date)}); });
+      if(n>0) out.push({from:null, to:x.a, v:n, by:prevBiz(x.date)});
+    });
+  return out;
+}
+/* 残高の推移：3口座以上の残高が入った日だけを点にする（1口座だけ更新した日は合計がずれるため） */
+function trend(){
+  const H = pj(data.settings.hist, {}), ids = data.accounts.filter(a=>roleOf(a.id)!=="none"), last = {}, pts = [];
+  Object.keys(H).sort().forEach(d=>{ Object.assign(last, H[d]); if(Object.keys(H[d]).length>=3 && ids.every(a=>last[a.id]!==undefined)) pts.push({d, v: data.accounts.reduce((s,a)=>s+(last[a.id]===undefined?0:toYen(a,+last[a.id])),0)}); });
+  return pts.slice(-12);
+}
+function trendSvg(p){
+  const W=600,H=190,l=10,r=10,t=30,b=28, mx=Math.max(...p.map(x=>x.v)), t0=pD(p[0].d).getTime(), t1=pD(p[p.length-1].d).getTime();
+  const X=d=>l+40+(W-l-r-80)*(pD(d).getTime()-t0)/Math.max(1,t1-t0), Y=v=>H-b-(H-t-b)*Math.max(0,v)/(mx||1);
+  const man=v=>Math.round(v/10000).toLocaleString("ja-JP")+"万";
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="残高の合計の推移"><line x1="${l}" x2="${W-r}" y1="${H-b}" y2="${H-b}" stroke="#2f3740"/><polyline fill="none" stroke="#4fc99a" stroke-width="3" points="${p.map(x=>X(x.d)+","+Y(x.v)).join(" ")}"/>${p.map((x,i)=>{ const show = p.length<=6 || i===0 || i===p.length-1 || x.v===mx; return `<circle cx="${X(x.d)}" cy="${Y(x.v)}" r="4.5" fill="#4fc99a"/>${show?`<text x="${X(x.d)}" y="${Y(x.v)-10}" text-anchor="middle" style="font-size:15px;font-weight:700;fill:#e8ebee">${man(x.v)}</text><text x="${X(x.d)}" y="${H-8}" text-anchor="middle" style="font-size:14px">${md(x.d)}</text>`:""}`; }).join("")}</svg>`;
+}
+const dueTxt = d => d<today() ? "今すぐ" : `${md(d)}（${wd(d)}）まで`;
+async function addHist(vals){
+  const H = pj(data.settings.hist, {}), d = today(); H[d] = {...(H[d]||{}), ...vals};
+  Object.keys(H).sort().slice(0,-120).forEach(k=>delete H[k]);
+  await api("saveSettings", {settings:{hist: JSON.stringify(H)}});
+}
+
 /* ---------- 画面 ---------- */
 function render(){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.t===tab));
@@ -201,22 +258,27 @@ function render(){
 }
 function viewAcc(fc){
   if(!data.accounts.length) return `<div class="empty">${API_URL ? "読み込み中…" : "データ側（Apps Script）の設定待ちです。<br>設定が終わるとここに口座が出ます。"}</div>`;
-  const rate = +data.settings.usdRate || 150, toY = (a,v)=> a.cur==="USD" ? v*rate : v;
-  const has = fc.accounts.filter(a=>a.has);
-  const tot = has.reduce((s,a)=>s+toY(a,+a.balance),0), outT = fc.accounts.reduce((s,a)=>s+toY(a,a.out),0), endT = has.reduce((s,a)=>s+toY(a,a.end),0);
-  const al = alerts(fc, data);
-  let h = `<div class="card sum"><div><b>¥${yen(tot)}</b><span>今の合計</span></div><div><b>¥${yen(outT)}</b><span>${md(fc.to)}までの出金</span></div><div><b style="color:${endT<0?"var(--danger)":"inherit"}">${mon("¥",endT)}</b><span>${md(fc.to)}の見込み</span></div></div>`;
+  const C = cash(fc), al = alerts(fc, data), mv = C.need.length ? [] : moves(fc), pts = trend(), inc = pj(data.settings.incoming, null), nm = l => l.map(a=>esc(a.name)).join("・");
+  let h = `<div class="card free"><div class="lb">${md(fc.to)}まで支払っても残る、使えるお金</div>`;
+  if(C.need.length) h += `<div class="big non">まだ計算できません</div><div class="warn">残高が入っていない口座があります：<b>${nm(C.need)}</b>。入れると、いくら余裕があるかが出ます。</div>`;
+  else h += `<div class="big ${C.free<0?"ng":""}">${mon("¥",C.free)}</div>${C.free<0?`<div class="need">全部の口座を合わせても足りません。${C.at?`${md(C.at.d)}の「${esc(C.at.n)}」までに`:""}入金が必要です。</div>`:""}${C.stale.length?`<div class="warn">残高が古い口座があるので、参考の金額です：${C.stale.map(a=>`${esc(a.name)}（${md(a.base)}）`).join("・")}</div>`:""}`;
+  h += `<table class="kv"><tr><td>今の残高の合計${C.need.length?"（入っている口座だけ）":""}</td><td>¥${yen(C.now)}</td></tr><tr><td>${md(fc.to)}までの引き落とし予定</td><td>−¥${yen(C.out)}</td></tr>${C.low?`<tr><td>残しておくお金（下限の合計）</td><td>−¥${yen(C.low)}</td></tr>`:""}${!C.need.length && C.hasUsd?`<tr><td>使えるお金のうち 円の口座</td><td>${mon("¥",C.yen)}</td></tr><tr><td>使えるお金のうち ドルの口座（1ドル${rateNow()}円）</td><td>${mon("¥",C.usd)}</td></tr>`:""}</table>
+    <div class="row"><button class="btn main" type="button" id="balAll" style="flex:1">残高をまとめて入力</button></div>
+    <p class="hint" style="margin-top:8px">オークションの仕入代など、登録していない支払いは引いていません。</p></div>`;
+  if(mv.length) h += `<h3>口座の間で移すお金</h3>` + mv.map(m=>m.from ? `<div class="mv"><span>${esc(m.from.name)} → ${esc(m.to.name)}</span><b>${m.from.cur==="USD"?`$${yen(Math.ceil(m.v/rateNow()/10)*10)}（約¥${yen(m.v)}）`:`¥${yen(m.v)}`}</b><small>${dueTxt(m.by)}${m.from.cur==="USD"?"（円の口座に着くまで1〜2営業日みておく）":""}</small></div>` : `<div class="al l2"><span>⚠️ ${esc(m.to.name)}：移せる口座がありません（${dueTxt(m.by)}）</span><em>¥${yen(m.v)}不足</em></div>`).join("");
   if(al.length) h += `<h3>お知らせ</h3>` + al.map(x=>`<div class="al l${x.lv}"><span>${x.lv===2?"⚠️":x.lv===1?"⚠":"・"} ${esc(x.t)}</span><em>${esc(x.v)}</em></div>`).join("");
-  else h += `<div class="al" style="color:var(--accent)">✓ ${md(fc.to)}まで、どの口座も足りています</div>`;
+  else if(!C.need.length) h += `<div class="al" style="color:var(--accent)">✓ ${md(fc.to)}まで、どの口座も足りています</div>`;
+  if(inc && (inc.items||[]).length) h += `<h3><span>入金の目安（使えるお金には入れていません）</span><span>${inc.asof?md(inc.asof)+"時点":""}</span></h3><div class="card"><table class="kv" style="margin-top:0">${inc.items.map(x=>`<tr><td>${esc(x.t)}${x.memo?`<br><small style="color:var(--muted)">${esc(x.memo)}</small>`:""}</td><td>${x.cur==="USD"?`$${yen(x.v)}<br><small style="color:var(--muted)">約¥${yen(x.v*rateNow())}</small>`:`¥${yen(x.v)}`}</td></tr>`).join("")}</table></div>`;
+  if(pts.length>1) h += `<h3>残高の合計の推移</h3><div class="card trend">${trendSvg(pts)}</div>`;
   h += `<h3>口座</h3>`;
-  h += fc.accounts.map(a=>{
+  h += [...fc.accounts].sort((x,y)=>(roleOf(x.id)==="none")-(roleOf(y.id)==="none")).map(a=>{
     const c = cur(a);
     const age = a.base ? (a.age===0 ? "今日" : a.age+"日前") : "";
     let need = "";
-    if(a.neg) need = `<div class="need">${md(a.neg.date)}（${wd(a.neg.date)}）の「${esc(a.neg.name)}」で足りなくなります。<b>${md(prevBiz(a.neg.date))}までに ${c}${yen(a.neg.need)} 以上</b>の入金が必要です。</div>`;
+    if(a.neg) need = `<div class="need">${md(a.neg.date)}（${wd(a.neg.date)}）の「${esc(a.neg.name)}」で足りなくなります。<b>${prevBiz(a.neg.date)<today()?"今すぐ":md(prevBiz(a.neg.date))+"までに"} ${c}${yen(a.neg.need)} 以上</b>の入金が必要です。</div>`;
     else if(a.lowHit) need = `<div class="need w">${md(a.lowHit.date)}の「${esc(a.lowHit.name)}」のあと、下限（${c}${yen(a.low)}）を下回ります。下限まで ${c}${yen(a.lowHit.need)} 足りません。</div>`;
     const ev = open[a.id] ? `<table class="ev">${a.has?`<tr><td>${a.base?md(a.base):""}</td><td>今の残高</td><td class="r"></td><td class="r">${c}${yen(a.balance)}</td></tr>`:""}${a.events.map(e=>`<tr><td>${md(e.date)}(${wd(e.date)})</td><td>${esc(e.name)}${e.est?'<span class="tag">目安</span>':""}</td><td class="r ${e.sign<0?"m":"p"}">${e.sign<0?"−":"＋"}${yen(e.amount)}</td><td class="r ${e.after<0?"neg":""}">${a.has?mon(c,e.after):""}</td></tr>`).join("") || `<tr><td colspan="4" class="meta">${md(fc.to)}までの予定はありません</td></tr>`}</table>` : "";
-    return `<div class="card acc"><div class="nm"><span>${esc(a.name)}</span><span class="bd ${a.status}">${a.status==="OK"?"足りる":a.status}</span></div>
+    return `<div class="card acc"><div class="nm"><span>${esc(a.name)}<span class="role">${ROLES.find(r=>r[0]===roleOf(a.id))[1]}</span></span><span class="bd ${a.status}">${a.status==="OK"?"足りる":a.status}</span></div>
       <div class="bal">${a.has ? c+yen(a.balance) : "—"}</div>
       <div class="meta">${a.has ? `${esc(a.base)} ${age}${a.by?"・"+esc(a.by):""}${a.stale?' <span class="old">更新が古い</span>':""}　｜　${md(fc.to)}見込み ${mon(c,a.end)}` : "残高が未入力です"}</div>
       ${need}${ev}
@@ -254,7 +316,7 @@ function viewReg(){
     }).join("") + `</div>`;
   });
   if(!h) h = `<div class="empty">まだ予定がありません</div>`;
-  h += `<h3><span>口座</span><button class="btn" type="button" id="addAcc" style="min-height:30px;padding:2px 10px;font-size:12px">＋ 口座</button></h3><div class="list">` + data.accounts.map(a=>`<div class="item" data-acc="${esc(a.id)}"><div class="x"><div>${esc(a.name)}</div><small>${a.cur==="USD"?"ドル口座":"円口座"}・下限 ${cur(a)}${yen(a.low)}</small></div><div class="a">›</div></div>`).join("") + `</div>`;
+  h += `<h3><span>口座</span><button class="btn" type="button" id="addAcc" style="min-height:30px;padding:2px 10px;font-size:12px">＋ 口座</button></h3><div class="list">` + data.accounts.map(a=>`<div class="item" data-acc="${esc(a.id)}"><div class="x"><div>${esc(a.name)}</div><small>${ROLES.find(r=>r[0]===roleOf(a.id))[1]}・${a.cur==="USD"?"ドル":"円"}・下限 ${cur(a)}${yen(a.low)}</small></div><div class="a">›</div></div>`).join("") + `</div>`;
   const s = data.settings;
   h += `<h3>設定</h3><div class="card" style="font-size:14px">見る期間：${+s.months||1}か月先の月末まで ／ 更新が古いと知らせる：${+s.staleDays||7}日 ／ ドル換算：1ドル＝${+s.usdRate||150}円<div class="row"><button class="btn" type="button" id="editSet">設定を変える</button></div>
     <p class="hint" style="margin-top:8px">不足・下限割れ・残高の更新忘れがあると、毎日11時台に ${esc(s.mail||"rekil.usedclothing@gmail.com")} へメールします。</p></div>`;
@@ -269,7 +331,19 @@ function balForm(id){
   sheet(`<h4>${esc(a.name)} の残高</h4><label>今の残高（${a.cur==="USD"?"ドル":"円"}）<input name="b" inputmode="decimal" autofocus value="${a.balance!==""?esc(a.balance):""}" placeholder="例：1234567"></label>
     <p class="hint">入れた日時より前の引き落としは、残高に反映済みとして計算します。</p><div class="btns">${closeBtn}<button class="main" type="submit">保存</button></div>`, async f=>{
     const b = num(f.elements.b.value); if(b===null||f.elements.b.value.trim()===""){ toast("数字を入れてください"); return; }
-    $("#sheet").hidden = true; try{ await api("setBalance", {id, balance:b, by:"手入力"}); toast("保存しました"); }catch(e){ if(e.message!=="nourl") toast("保存できませんでした"); }
+    $("#sheet").hidden = true; try{ await api("setBalance", {id, balance:b, by:"手入力"}); await addHist({[id]:b}); toast("保存しました"); }catch(e){ if(e.message!=="nourl") toast("保存できませんでした"); }
+  });
+}
+function balAllForm(){
+  const list = [...data.accounts].sort((x,y)=>(roleOf(x.id)==="none")-(roleOf(y.id)==="none"));
+  sheet(`<h4>残高をまとめて入力</h4><p class="hint">今の残高を入れてください。空欄の口座は変わりません。銀行の画面のスクショをClaudeに送って「残高入れて」でも入ります。</p>
+    ${list.map(a=>`<label>${esc(a.name)}（${a.cur==="USD"?"ドル":"円"}）<input name="b_${esc(a.id)}" inputmode="decimal" placeholder="${a.balance!==""&&a.balance!==undefined?"前回 "+yen(a.balance)+(a.updated?"（"+md(String(a.updated).slice(0,10))+"）":""):"未入力"}"></label>`).join("")}
+    <div class="btns">${closeBtn}<button class="main" type="submit">保存</button></div>`, async f=>{
+    const vals = {}; for(const a of list){ const v = f.elements["b_"+a.id].value.trim(); if(!v) continue; const n = num(v); if(n===null){ toast(a.name+"は数字で入れてください"); return; } vals[a.id] = n; }
+    const ids = Object.keys(vals); if(!ids.length){ toast("残高を入れてください"); return; }
+    $("#sheet").hidden = true; let done = 0;
+    try{ for(const id of ids){ await api("setBalance", {id, balance:vals[id], by:"手入力"}); done++; } await addHist(vals); toast(`${ids.length}口座の残高を保存しました`); }
+    catch(e){ if(e.message!=="nourl") toast(done<ids.length ? `${done}/${ids.length}口座まで保存。残りは入れ直してください` : "残高は保存しました（推移の記録だけ失敗）"); }
   });
 }
 function occForm(oid){
@@ -319,11 +393,12 @@ function accForm(a){
   const isNew = !a; a = a || {cur:"JPY", low:0};
   sheet(`<h4>${isNew?"口座を追加":"口座を編集"}</h4><label>口座名<input name="name" required value="${esc(a.name||"")}"></label>
     <div class="g2"><label>通貨<select name="cur"><option value="JPY" ${a.cur!=="USD"?"selected":""}>円</option><option value="USD" ${a.cur==="USD"?"selected":""}>ドル</option></select></label><label>並び順<input name="order" inputmode="numeric" value="${esc(a.order||"")}"></label></div>
+    <label>口座の役割<select name="role">${ROLES.map(r=>`<option value="${r[0]}" ${(isNew?"both":roleOf(a.id))===r[0]?"selected":""}>${r[1]}</option>`).join("")}</select></label>
     <label>下限（これを下回りそうなら注意）<input name="low" inputmode="decimal" value="${esc(a.low||0)}"></label>
     <label>メモ<input name="memo" value="${esc(a.memo||"")}"></label>
     <div class="btns">${isNew?"":`<button type="button" class="del" id="delA">削除</button>`}${closeBtn}<button class="main" type="submit">保存</button></div>`, async f=>{
     const E = f.elements, item = {...a, id: a.id || ("a"+Date.now().toString(36)), name:E.name.value.trim(), cur:E.cur.value, order:E.order.value.trim(), low:num(E.low.value||0)||0, memo:E.memo.value.trim()};
-    $("#sheet").hidden = true; try{ await api("saveAccount",{item}); toast("保存しました"); }catch(_){}
+    $("#sheet").hidden = true; try{ await api("saveAccount",{item}); await api("saveSettings",{settings:{roles: JSON.stringify({...pj(data.settings.roles,{}), [item.id]:E.role.value})}}); toast("保存しました"); }catch(_){}
   });
   const d = $("#delA"); if(d) d.onclick = async ()=>{ if(!d.dataset.arm){ d.dataset.arm=1; d.textContent="もう一度で削除"; return; } $("#sheet").hidden = true; try{ await api("removeAccount",{id:a.id}); toast("削除しました"); }catch(_){} };
 }
@@ -331,7 +406,7 @@ function setForm(){
   const s = data.settings;
   sheet(`<h4>設定</h4><label>何か月先の月末まで見るか<select name="months">${[1,2,3].map(n=>`<option value="${n}" ${+s.months===n?"selected":""}>${n===1?"来月末まで":n+"か月先の月末まで"}</option>`).join("")}</select></label>
     <label>残高の更新が何日古いと知らせるか<input name="staleDays" inputmode="numeric" value="${esc(s.staleDays||7)}"></label>
-    <label>ドル→円のレート（Payoneerの合計用）<input name="usdRate" inputmode="decimal" value="${esc(s.usdRate||150)}"></label>
+    <label>ドル→円のレート（Payoneerを円に直す用）<input name="usdRate" inputmode="decimal" value="${esc(s.usdRate||150)}"></label>
     <div class="btns">${closeBtn}<button class="main" type="submit">保存</button></div>`, async f=>{
     const E = f.elements; $("#sheet").hidden = true;
     try{ await api("saveSettings",{settings:{months:+E.months.value, staleDays:num(E.staleDays.value)||7, usdRate:num(E.usdRate.value)||150}}); toast("保存しました"); }catch(_){}
@@ -341,12 +416,13 @@ function setForm(){
 /* ---------- 操作 ---------- */
 $("#tabs").onclick = e=>{ const b = e.target.closest("[data-t]"); if(b){ tab = b.dataset.t; render(); scrollTo(0,0); } };
 $("#main").onclick = e=>{
-  const t = e.target.closest("[data-bal],[data-open],[data-occ],[data-plan],[data-acc],#addAcc,#editSet"); if(!t) return;
+  const t = e.target.closest("[data-bal],[data-open],[data-occ],[data-plan],[data-acc],#addAcc,#editSet,#balAll"); if(!t) return;
   if(t.dataset.bal) balForm(t.dataset.bal);
   else if(t.dataset.open){ open[t.dataset.open] = !open[t.dataset.open]; render(); }
   else if(t.dataset.occ) occForm(t.dataset.occ);
   else if(t.dataset.plan) planForm(data.plans.find(p=>p.id===t.dataset.plan));
   else if(t.dataset.acc) accForm(data.accounts.find(a=>a.id===t.dataset.acc));
+  else if(t.id==="balAll") balAllForm();
   else if(t.id==="addAcc") accForm(null);
   else if(t.id==="editSet") setForm();
 };
