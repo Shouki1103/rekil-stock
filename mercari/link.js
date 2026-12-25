@@ -19,7 +19,7 @@ function pick(lists){ const out = [], bad = [];
     (L.items || []).forEach((it, i) => { if(!S(it.mlink)) return; const m = mid(it.mlink), nm = [it.brand, it.name || it.material].map(S).filter(Boolean).join(" ");
       if(!m){ bad.push({lid: L.id, auction: L.aucName || AC[L.auction] || L.auction, date: L.date || "", name: nm}); return; }
       const re = (L.relist || []).slice().sort(), rd = S(it.rd) || L.date || "", fin = L.status === "done" && L.endAt && (it.res === "sold" || it.res === "back");
-      out.push({mid: m, lid: L.id, auction: L.aucName || AC[L.auction] || L.auction, date: L.date || "", relist: re, name: nm, lot: L.auction === "yahoo" ? (yg ? yg[i].id : "") : lotOf(L, i), yn: yg ? yg[i].name : S(it.yname), ph: S(it.photoId), kan: S(it.kanri), reg: L.status === "done",
+      out.push({mid: m, lid: L.id, auction: L.aucName || AC[L.auction] || L.auction, date: L.date || "", relist: re.concat(L.relistOld || []), name: nm, lot: L.auction === "yahoo" ? (yg ? yg[i].id : "") : lotOf(L, i), yn: yg ? yg[i].name : S(it.yname), ph: S(it.photoId), kan: S(it.kanri), reg: L.status === "done",
         res: L.status === "done" && L.endAt ? S(it.res) : "", next: fin ? rd : re.find(d => d > rd) || re[re.length - 1] || "", upd: +L.updated || 0}); }); });
   return {rows: out, bad}; }
 const FIN = ["return", "sold", "relisted", "closed"];

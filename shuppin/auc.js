@@ -271,6 +271,23 @@ function roundRes(L, it, d){ const first = d === rounds(L)[0], r = it.res || "",
 const flowRes = (L, d) => nextRound(L, d) ? "relist" : "back";
 /* 精算書の日付に一番近い回 */
 const nearRound = (L, d) => rounds(L).map(x => [Math.abs(Date.parse(x) - Date.parse(d)), x]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1))[0]?.[1] || S(L.date);
-const API = {rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+/* 再出品日を後から変える・足す（from=""）・外す（to=""）（2026-12-25 代表）。L を書き換える。だめなときは何も変えずに {err}。
+   その日の結果が入っていれば結果の日付（rd）も一緒に動かす。外して次の回が無くなった「流れ」の商品は「戻り」（toBack 点）。確認だけなら dry */
+function moveRound(L, from, to, dry){
+  const its = L.items || [], rs = rounds(L), has = !!from && its.some(it => it.res && S(it.rd) === from), jp = d => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+  const last = its.reduce((m, it) => it.res && S(it.rd) !== from && rdOf(L, it) > m ? rdOf(L, it) : m, S(L.date));
+  if(to){
+    if(to <= S(L.date)) return {err: `再出品日は開催日（${jp(L.date)}）より後の日にしてください`};
+    if(to !== from && rs.includes(to)) return {err: `${jp(to)}はもう再出品日に入っています`};
+    if(has){ const k = rs.indexOf(from), nx = rs[k + 1] || ""; if(to <= rs[k - 1] || (nx && to >= nx)) return {err: `${jp(from)}の結果が入っているので、${jp(rs[k - 1])}より後${nx ? `・${jp(nx)}より前` : ""}の日にしてください`}; }
+    else if(to <= last) return {err: `${jp(last)}の結果がもう入っているので、それより後の日にしてください`};
+  } else if(has) return {err: `${jp(from)}の結果が入っているので外せません`};
+  const relist = [...new Set((L.relist || []).filter(d => d !== from).concat(to || []))].sort(), after = {date: L.date, relist};
+  const lost = to ? [] : its.filter(it => it.res === "relist" && !nextRound(after, rdOf(L, it)));
+  if(dry) return {toBack: lost.length};
+  L.relist = relist; lost.forEach(it => { it.res = "back"; });
+  if(has){ its.forEach(it => { if(S(it.rd) === from) it.rd = to; }); if(L.relistDone) L.relistDone = L.relistDone.map(d => d === from ? to : d); L.relistOld = [...new Set([...(L.relistOld || []), from])]; }
+  return {toBack: lost.length}; }
+const API = {moveRound, rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);

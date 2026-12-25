@@ -32,7 +32,7 @@ h1 small{font-size:12px;color:var(--sub);font-weight:400;display:flex;align-item
 .rcal .rd.off{color:#555;cursor:default}.rcal .rd.kai{border-color:var(--warn);color:var(--warn)}
 .rcal .rd.on{background:var(--acc);color:#fff;font-weight:700}.rcal .rd.td{text-decoration:underline}
 .due{font-weight:700}.due.near{color:var(--danger)}.due.ok{color:var(--warn)}
-.duep{position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;margin:4px 0;padding:8px 11px;border:1px solid currentColor;border-radius:9px;background:var(--field);cursor:pointer;font-weight:700;color:var(--mut,var(--ink))}.duep:has(.near){color:var(--danger)}.duep:has(.ok){color:var(--warn)}.duep i{font-style:normal;font-size:12px;opacity:.8;white-space:nowrap}.duep input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}.duep:focus-within{outline:2px solid var(--acc)}
+.duep{position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;margin:4px 0;padding:8px 11px;border:1px solid currentColor;border-radius:9px;background:var(--field);cursor:pointer;font-weight:700;color:var(--mut,var(--ink))}.duep:has(.near){color:var(--danger)}.duep:has(.ok){color:var(--warn)}.duep i{font-style:normal;font-size:12px;opacity:.8;white-space:nowrap}.duep input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}.relbox{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}.relw{display:inline-flex;align-items:center;gap:4px}.duep.rel{color:#8bbcff}.reldel{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:9px;min-width:38px;height:38px;font-size:14px;cursor:pointer}.duep:focus-within{outline:2px solid var(--acc)}
 .dest{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;font-size:14px;line-height:1.6}
 .dest b{font-size:15px}.dl{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px;cursor:pointer;background:var(--field)}
 .flt{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.flt select,.flt input{flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);font-size:14px}
@@ -363,14 +363,14 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
-<script src="auc.js?v=2026-12-25-round"></script>
+<script src="auc.js?v=2026-12-25-redate"></script>
 <script src="merge.js?v=2026-12-25-stale"></script>
 <script src="seisan.js?v=2026-12-25-round"></script>
 <script src="fees.js?v=2026-12-09-38"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-25-due";
+const APP_VERSION = "2026-12-25-redate";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -396,7 +396,22 @@ function dueTxt(L){ if(!L.due) return ""; const n = daysTo(L.due), near = L.stat
    カレンダーを開いている間は一覧を描き直さない（閉じてしまうため）。閉じたら描き直す */
 const dueIn = L => L.due ? dueTxt(L) + "<i>✎ 変更</i>" : "<span>📦 着荷締切を入れる</span>";
 const dueBox = L => `<span class="duep"><span class="dt" style="display:contents">${dueIn(L)}</span><input type="date" data-due="${esc(L.id)}" value="${esc(L.due || "")}" aria-label="着荷締切を変更"></span>`;
-const dueEditing = () => { const a = document.activeElement; return !!(a && a.dataset && a.dataset.due); };
+/* 再出品日もその場で変える・足す・外す（2026-12-25 代表「再出品日を後から変更できるように」）。決まりは auc.js の moveRound */
+const relChip = (L, d) => `<span class="duep rel"><span class="dt" style="display:contents">${relIn(d)}</span><input type="date" data-rel="${esc(L.id)}" data-old="${d}" value="${d}" aria-label="${d ? "再出品日を変更" : "再出品日を追加"}"></span>`;
+const relIn = d => d ? `<span>🔁 再出品日 ${dayLabel(d)}</span><i>✎ 変更</i>` : "<span>＋ 再出品日を追加</span>";
+const relBox = L => { const ds = AUCS.rounds(L).slice(1); return L.date ? `<div class="relbox">${ds.map(d => `<span class="relw">${relChip(L, d)}<button type="button" class="reldel" data-reldel="${d}" aria-label="${esc(dayLabel(d))}の再出品日を外す">✕</button></span>`).join("")}${relChip(L, "")}</div>` : ""; };
+function relSaved(L){ upUndo.delete(L.id); setOk(L); markDirty(L); clearTimeout(relSaved.t); if(L.status === "done") relSaved.t = setTimeout(() => { relHp(L); syncHP(L, true); }, 3000); }
+/* 業者出品の一覧で、ほかの行に相乗りしていた再出品日は、日付が変わったら新しい日で入れ直す */
+function relHp(L){ const a = L.hpAdopt || {}; Object.keys(a).forEach(id => { if(!id.endsWith("-0")){ delete a[id]; L.hpIds = (L.hpIds || []).filter(x => x !== id); } }); }
+function relSet(f){ const L = lists.find(l => l.id === f.dataset.rel), v = f.value, old = f.dataset.old; if(!L || v === old) return;
+  if(v && (v < "2024" || v > "2100")) return;   /* 年を打っている途中 */
+  if(!v){ f.value = old; toast("外すときは右の ✕ を押してください"); return; }
+  const r = AUCS.moveRound(L, old, v); if(r.err){ toast(r.err + "（変えていません）", 5000); return; }
+  f.dataset.old = v; f.parentElement.querySelector(".dt").innerHTML = relIn(v); relSaved(L); toast(old ? `再出品日を ${dayLabel(old)} → ${dayLabel(v)} に変えました` : `再出品日 ${dayLabel(v)} を追加しました`, 3000); }
+function relDel(L, d){ const r = AUCS.moveRound(L, d, "", true); if(r.err){ toast(r.err, 5000); return; }
+  if(!confirm(`${dayLabel(d)}の再出品日を外しますか？${r.toBack ? `\n流れて再出品を待っている${r.toBack}点は「戻り」になります` : ""}`)) return;
+  AUCS.moveRound(L, d, ""); relSaved(L); render(); toast(`${dayLabel(d)}の再出品日を外しました`); }
+const dueEditing = () => { const a = document.activeElement; return !!(a && a.dataset && (a.dataset.due || a.dataset.rel)); };
 function dueSet(f){ const L = lists.find(l => l.id === f.dataset.due), v = f.value; if(!L || v === (L.due || "")) return;
   if(v && (v < "2024" || v > "2100")) return;   /* 年を打っている途中 */
   L.due = v; markDirty(L); f.parentElement.querySelector(".dt").innerHTML = dueIn(L); toast(v ? `着荷締切を ${dayLabel(v)} にしました` : "着荷締切を外しました"); }
@@ -568,7 +583,7 @@ function render(){
   const fOn = F.y || F.m || F.a || q;
   /* 再出品日ごとのカード（流れた商品がある日だけ）。開催日のリストとは別の日として並べる */
   const reCards = filter !== "done" && filter !== "all" ? [] : RL().filter(l => l.status === "done" && multi(l) && (!F.a || l.auction === F.a) && (!q || JSON.stringify([l.memo, l.boxes, (l.items || []).map(i => [i.brand, i.name, i.model, i.kanri, i.mlink])]).normalize("NFKC").toUpperCase().includes(q))).flatMap(l => AUCS.rounds(l).slice(1).filter(d => (!F.y || d.slice(0,4) === F.y) && (!F.m || d.slice(5,7) === F.m) && roundStat(l, d).n).map(d => ({l, d})));
-  const cardRe = ({l, d}) => { const s = roundStat(l, d); return `<div class="card done" data-open="${esc(l.id)}" data-round="${d}" style="border-left-color:#6aa9ff"><div class="row"><span class="nm">${dayLabel(d)} ${esc(aOf(l.auction).name)}</span><span class="pill" style="background:#6aa9ff;color:#111">🔁 再出品</span></div><div class="meta">${esc(dayLabel(l.date))}に出した商品の再出品<br><b style="color:${s.none ? "#6aa9ff" : "var(--done)"}">${esc(roundLine(l, d))}</b></div></div>`; };
+  const cardRe = ({l, d}) => { const s = roundStat(l, d); return `<div class="card done" data-open="${esc(l.id)}" data-round="${d}" style="border-left-color:#6aa9ff"><div class="row"><span class="nm">${dayLabel(d)} ${esc(aOf(l.auction).name)}</span><span class="pill" style="background:#6aa9ff;color:#111">🔁 再出品</span></div><div class="meta">${esc(dayLabel(l.date))}に出した商品の再出品<br>${relChip(l, d)}<br><b style="color:${s.none ? "#6aa9ff" : "var(--done)"}">${esc(roundLine(l, d))}</b></div></div>`; };
   const head = ls.length ? `${["done", "henso", "all"].includes(filter) ? `<label class="btn upbtn" style="display:block;text-align:center;margin:0 0 8px;padding:12px;cursor:pointer">📄 精算書をアップロード（落札・戻りを自動で振り分け）<input type="file" data-seisan multiple accept=".pdf,application/pdf,image/*,.csv,.xlsx" hidden></label>` : ""}<div class="sumline">${fOn ? "絞り込み中：" : ""}${ls.length}リスト・${ls.reduce((x, l) => x + (l.items || []).length, 0)}点・指値合計 ${yen(ls.reduce((x, l) => x + sumOf(l), 0))}円${fOn ? `　<a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : ""}</div>` : "";
   $("main").innerHTML = head + (ls.length || reCards.length ? [...ls.map(l => ({l, d: l.date || "9"})), ...reCards.map(r => ({...r, re: 1}))].sort((x, y) => (x.l.status === "done") - (y.l.status === "done") || (filter === "done" ? String(y.d).localeCompare(x.d) : String(x.d).localeCompare(y.d))).map(({l, d, re}) => { if(re) return cardRe({l, d}); const a = aOf(l.auction), n = (l.items || []).length;
     const st = stOf(l);
@@ -578,7 +593,7 @@ function render(){
     const hs = isHenso(l), rl = resLine(l);
     return `<div class="card ${hs ? "henso" : st}" data-open="${esc(l.id)}">
       <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${hs ? "henso" : l.okAt ? "okd" : st}">${l.status === "toroku" ? "オークネット登録待ち" : hs ? "返送待ち" : l.okAt ? "返送OK" : ST_NAME[st]}</span><button class="ldel" data-ldel="${esc(l.id)}" aria-label="この出品リストを削除">🗑</button></div>
-      <div class="meta">${l.due || st !== "done" ? dueBox(l) + "<br>" : ""}${n}点・指値合計 ${yen(sumOf(l))}円${(l.relist || []).length ? `・再出品 ${l.relist.length}回` : ""}${(l.items || []).some(x => x.mlink) ? `　<span class="mbadge">メルカリ出品中 ${(l.items || []).filter(x => x.mlink).length}点</span>` : ""}${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>Excel出力 ${esc(l.outAt)}` : ""}${l.finAt ? `　登録済み ${esc(l.finAt)}` : ""}${multi(l) && l.endAt ? `<br>${esc(dayLabel(l.date))}：${esc(roundLine(l, l.date))}` : ""}${rl ? `<br><b style="color:${l.okAt ? "var(--done)" : "#e0884a"}">${esc(rl)}</b>` : ""}${hasRelist(l) ? `<br><b style="color:#6aa9ff">🔁 再出品の結果待ちがあります</b>` : ""}</div></div>`; }).join("")
+      <div class="meta">${l.due || st !== "done" ? dueBox(l) + "<br>" : ""}${multi(l) ? AUCS.rounds(l).slice(1).map(d => relChip(l, d)).join(" ") + "<br>" : ""}${n}点・指値合計 ${yen(sumOf(l))}円${(l.relist || []).length ? `・再出品 ${l.relist.length}回` : ""}${(l.items || []).some(x => x.mlink) ? `　<span class="mbadge">メルカリ出品中 ${(l.items || []).filter(x => x.mlink).length}点</span>` : ""}${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>Excel出力 ${esc(l.outAt)}` : ""}${l.finAt ? `　登録済み ${esc(l.finAt)}` : ""}${multi(l) && l.endAt ? `<br>${esc(dayLabel(l.date))}：${esc(roundLine(l, l.date))}` : ""}${rl ? `<br><b style="color:${l.okAt ? "var(--done)" : "#e0884a"}">${esc(rl)}</b>` : ""}${hasRelist(l) ? `<br><b style="color:#6aa9ff">🔁 再出品の結果待ちがあります</b>` : ""}</div></div>`; }).join("")
     : `<div class="empty">${fOn ? `条件に合うリストがありません<br><a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : filter === "deleted" ? "削除済みのリストはありません" : filter === "henso" ? "返送待ちのリストはありません。<br>登録済みのリストを開いて「オークション結果・返送チェック」から、結果を入れて返送待ちに入れます。" : filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`);
 }
 /* ---- 写真（商品ごとに1枚。売上入力のときに見分けるため。オークションには登録しない） ---- */
@@ -705,7 +720,7 @@ $("main").addEventListener("input", e => { const r = e.target.closest(".ag"); if
   if(k === "uke") f.closest(".uk").classList.toggle("ok", !!f.value.trim()); markDirty(cur); });
 
 $("main").addEventListener("focusout", () => setTimeout(() => { if(agPending && !agEditing() && !dueEditing()){ agPending = false; render(); } }, 0));
-$("main").addEventListener("change", e => { const f = e.target; if(!f.dataset || !f.dataset.due) return; dueSet(f); if(matchMedia("(pointer:fine)").matches){ agPending = true; f.blur(); } else agPending = true; });
+$("main").addEventListener("change", e => { const f = e.target; if(!f.dataset || !(f.dataset.due || f.dataset.rel)) return; f.dataset.rel ? relSet(f) : dueSet(f); if(matchMedia("(pointer:fine)").matches){ agPending = true; f.blur(); } else agPending = true; });
 /* オークネット登録の依頼文（コピーしてClaudeに送るだけ） */
 const RC_URL = "https://claude.ai/artifact/NLKGXfJbL6VnFzfj1eidju";
 /* 俊輔の段階で先に在庫登録（代表の希望 2026-12-13）：受付番号のない商品だけを指値なしで在庫登録し、受付番号を入れる。状態は変えない */
@@ -965,6 +980,7 @@ $("fY").onchange = setF; $("fM").onchange = setF; $("fA").onchange = setF;
 let fqT; $("fQ").oninput = () => { clearTimeout(fqT); fqT = setTimeout(render, 150); };
 $("tabs").onclick = e => { const t = e.target.closest(".tab"); if(!t) return; filter = t.dataset.f; try{ localStorage.setItem("shuppin-filter", filter); }catch(_){} render(); };
 $("main").addEventListener("click", e => {
+  const rx = e.target.closest("[data-reldel]"); if(rx){ if(cur) relDel(cur, rx.dataset.reldel); return; }
   if(e.target.closest(".duep")) return;   /* 着荷締切のカレンダーを開くだけ（リストは開かない） */
   if(e.target.closest("[data-clr]")){ e.preventDefault(); F.y = F.m = F.a = ""; $("fQ").value = ""; try{ localStorage.removeItem("shuppin-flt"); }catch(_){} render(); return; }
   const dl = e.target.closest("[data-ldel]"); if(dl){ e.stopPropagation(); delQuick(dl.dataset.ldel); return; }
@@ -1016,7 +1032,7 @@ function renderDetail(){
   $("hTitle").textContent = `${dayLabel(L.date)} ${a.name}`; $("backBtn").hidden = false; $("tabs").hidden = true; $("flt").hidden = true; $("fab").textContent = a.aucnet ? `＋ No.${its.length + 1} を追加` : "＋ 商品を追加";
   const w = check(L, its);
   let h = `<div class="dhead"><div class="dttl">${L.date ? `${esc(dayLabel(L.date))} ${a.yahoo ? "終了" : "開催"}` : `${a.yahoo ? "終了日" : "開催日"} 未設定`}　<span class="dauc">${esc(a.name)}</span></div><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円${its.some(x => x.mlink) ? `　<span class="mbadge">メルカリ出品中 ${its.filter(x => x.mlink).length}点</span>` : ""}</div>
-    <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}${canAddBox(a) ? `　<button class="btn sm" data-act="addbox">＋ 箱番を追加</button>` : ""}` : ""}${a.tracking ? trkBox(L) : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}<br>${dueBox(L)}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}${L.driveUrl ? `<br>📁 ドライブに保存済み（${esc(L.driveAt || "")}）：<a href="${esc(L.driveUrl)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(L.driveName || "開く")}</a>` : ""}</div>
+    <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}${canAddBox(a) ? `　<button class="btn sm" data-act="addbox">＋ 箱番を追加</button>` : ""}` : ""}${a.tracking ? trkBox(L) : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}<br>${dueBox(L)}${relBox(L)}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}${L.driveUrl ? `<br>📁 ドライブに保存済み（${esc(L.driveAt || "")}）：<a href="${esc(L.driveUrl)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(L.driveName || "開く")}</a>` : ""}</div>
     ${aucLinks(a)}
     ${destCard(L)}
     ${feeBox(L)}
@@ -1343,11 +1359,24 @@ $("lDate").onchange = () => { const k = $("lDate").value; if(k){ calYm = ymOf(k)
 $("lReq").onclick = () => saveList(true);
 $("lSave").onclick = () => saveList(false);
 function reqStamp(L){ const d = new Date(Date.now()+9*3600e3).toISOString(); if(!L.reqFirst) L.reqFirst = d.slice(0,10); L.reqId = String(Date.now()); L.reqAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); if(L.status !== "done") L.status = "draft"; }
+/* リストの設定で開催日・再出品日を変えたときも、入っている結果の日付を一緒に動かす。変えられないときは理由を返す */
+function relForm(L, v){ if(!(L.items || []).some(i => i.res)) return "";
+  const old = AUCS.rounds(L).slice(1), out = old.filter(d => !v.relist.includes(d)), add = v.relist.filter(d => !old.includes(d));
+  if(!out.length && !add.length && v.date === L.date) return "";
+  const pairs = Array.from({length: Math.max(out.length, add.length)}, (_, i) => [out[i] || "", add[i] || ""]); let why = "", back = 0;
+  for(const ps of [pairs, pairs.slice().reverse()]){ const T = JSON.parse(JSON.stringify(L)); why = ""; back = 0;
+    if(v.date !== L.date){ T.items.forEach(i => { if(i.rd === L.date) i.rd = v.date; }); T.date = v.date; }
+    for(const [a, b] of ps){ const r = AUCS.moveRound(T, a, b); if(r.err){ why = r.err; break; } back += r.toBack; }
+    if(why) continue;
+    if(back && !confirm(`流れて再出品を待っている${back}点は「戻り」になります。よろしいですか？`)) return "変更をやめました";
+    L.items.forEach((i, k) => { const t = T.items[k]; i.res = t.res; if(t.rd) i.rd = t.rd; }); ["relistDone", "relistOld"].forEach(k => { if(T[k]) L[k] = T[k]; }); upUndo.delete(L.id); relHp(L); return ""; }
+  return why; }
 function saveList(req){
   const v = {auction: $("lAuc").value, date: $("lDate").value, boxes: $("lBox").value.trim(), tracking: $("lTr").value.trim(), area: $("lAr").value, month: $("lMo").value, memo: $("lMemo").value.trim(), due: $("lDue").value, dest: $("lDest").value,
     relist: [...relSel].sort()};
   if(v.relist.some(d => v.date && d <= v.date)){ toast("再出品日は開催日より後の日にしてください"); return; }
   if(!v.date && !confirm("開催日が空です。このまま保存しますか？")) return;
+  if(editingList){ const e0 = editingList, why = relForm(e0, v); if(why){ toast(why, 5000); return; } }
   try{ localStorage.setItem("shuppin-lastAuc", v.auction); }catch(_){}
   let L;
   if(editingList){ L = editingList; Object.assign(L, v); }
