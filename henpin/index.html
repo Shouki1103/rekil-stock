@@ -72,6 +72,8 @@ main{max-width:640px;margin:0 auto;padding:12px max(16px,env(safe-area-inset-rig
 .thumb{position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .thumb .x{position:absolute;top:2px;right:2px;min-height:0;padding:0 7px;font-size:12px;line-height:20px;border-radius:999px}
+.doc{display:flex;flex-direction:column;gap:1px;padding:8px 12px;border:1px solid var(--accent);border-radius:8px;color:var(--accent);font-size:14px;font-weight:700;text-decoration:none;margin-top:4px;line-height:1.4}.doc small{color:var(--muted);font-weight:500;font-size:12px;overflow-wrap:anywhere}
+.docr{display:flex;gap:8px;align-items:center}.docr .doc{flex:1;min-width:0;margin:0}
 .quick{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}
 .quick button{min-height:36px;padding:4px 12px;font-size:13px;border-color:var(--accent);color:var(--accent);background:transparent}
 button{font:inherit;font-weight:700;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:10px 14px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
@@ -127,6 +129,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <main>
   <div class="alerts" id="alerts"></div>
   <div class="chips" id="chips" aria-label="絞り込み"></div>
+  <select id="vsel" hidden aria-label="仕入先で絞り込み"></select>
   <span class="summary" id="summary"></span>
   <div class="list" id="list" style="display:flex;flex-direction:column;gap:10px"></div>
   <p class="empty" id="empty" hidden></p>
@@ -156,7 +159,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-26-hen1";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -171,10 +174,15 @@ const md = d => d ? `${+d.slice(5,7)}/${+d.slice(8,10)}(${wd(d)})` : "";
 const days = d => d ? Math.round((Date.parse(d+"T00:00:00Z") - Date.parse(today()+"T00:00:00Z"))/864e5) : null;
 const yen = v => v===""||v==null ? "" : "¥" + Number(String(v).replace(/[^\d.-]/g,"")||0).toLocaleString("ja-JP");
 const photoUrl = id => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w400`;
+/* 返品明細書：Googleドライブのファイル（1行に「ID|ファイル名」）。中身は公開せず、ドライブを見られるアカウントだけが開ける */
+const docList = v => String(v||"").split("\n").map(x=>{ const [id,...n] = x.split("|"); return {id:id.trim(), name:n.join("|").trim()||"返品明細書.pdf"}; }).filter(d=>/^[-\w]{20,}$/.test(d.id));
 const photoOpen = id => `https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
 
 const AUCTIONS = ["オークネット","エコリング","JDS","JBA","コメ兵オークション","モノバンク","プライムオークション","浜屋オークション","大吉オークション","JWAオークション","トレファクオークション","ペンギンオークション","アプレ","リバオク"];
-const VENDORS = [...AUCTIONS,"トレファクオンライン","セカンドストリートオンライン","RAGTAGオンライン","その他"];
+/* 仕入返品で選べる仕入先（2026-12-26 代表「各業者オークションは全て、あとはセカスト・トレファク・買取王国・ラグタグのEC」） */
+const V_AUC = ["オークネット","エコリング","エコトレ（道具市）","JDS","JWAオークション","JBA","コメ兵オークション","モノバンク","プライムオークション","大吉オークション","アプレ","リバオク","ペンギンオークション","スターバイヤーズ","トレファクオークション","浜屋オークション","ダイバーシティオークション","おたからや","タイムレス"];
+const V_EC = ["セカストEC","トレファクEC","買取王国EC","ラグタグEC"];
+const VENDORS = [...V_AUC, ...V_EC, "その他"];
 
 /* 各タブの項目。[キー, 表示名, 種類, 全幅, 候補, 必須, 初期値] */
 const T = {
@@ -185,16 +193,19 @@ const T = {
       ["item","出品内容","textarea",1],["photos","出品リスト（Excel・PDF・写真。ExcelはPDFにして保存。売上入力アプリでも見られます）","photos",1],["memo","保留の処理メモ（承諾・拒否・再出品など）","textarea",1]]},
   shiire:{name:"業者仕入の返品", add:"＋ 仕入返品を追加",
     flow:["返品申請","業者回答待ち","返送済み","返金待ち","返金済み"], closed:["返金済み","返品不可"], extra:["返品不可"],
-    fields:[["item","商品名","text",1,null,1],["vendor","仕入先","select",0,VENDORS],["kanri","管理番号","text"],
+    fields:[["item","商品名","text",1,null,1],["vendor","仕入先","select",0,VENDORS,1],["orderNo","箱番・注文番号","text"],["kanri","管理番号","text"],
       ["shiireDate","仕入日","date"],["shiireAmt","仕入額(円)","num"],["reason","不備内容","textarea",1],
       ["applyDate","申請日","date",0,null,0,"today"],["deadline","次の対応期限","date"],
-      ["tracking","返送の追跡番号","text"],["refund","返金額(円)","num"],["memo","メモ","textarea",1]]},
+      ["sentDate","返送日","date"],["tracking","返送の追跡番号","text"],
+      ["refund","返金額(円)","num"],["refundHow","返金方法","select",0,["銀行振込","次回の精算で相殺","カード・決済の取消","ポイント","その他"]],
+      ["refundDue","返金予定日","date"],["refundDate","返金日","date"],
+      ["docs","返品明細書","docs",1],["photos","不備の写真","photos",1],["memo","メモ","textarea",1]]},
   frima:{name:"販売の返品・トラブル（メルカリ・ヤフオク・eBayほか）", add:"＋ 返品・トラブルを追加",
     flow:["返品依頼","協議中","返送待ち","受取・検品","返金完了"], closed:["返金完了","返品不可"], extra:["返品不可"],
     fields:[["item","商品名","text",1,null,1],["site","販路","select",0,["メルカリ","メルカリShops","ヤフオク","Yahoo!フリマ","ラクマ","eBay","Catawiki","業販","その他"]],["orderId","取引ID","text"],
       ["buyer","購入者","text"],["price","販売額(円。eBayは円換算の目安、ドルはメモに)","num"],["reason","返品理由・トラブル内容（返品／未着ケース／一部返金の相談など）","textarea",1],
       ["applyDate","依頼日","date",0,null,0,"today"],["deadline","次の対応期限","date"],
-      ["tracking","返送の追跡番号","text"],["memo","メモ","textarea",1]]},
+      ["tracking","返送の追跡番号","text"],["docs","返品明細書","docs",1],["memo","メモ","textarea",1]]},
   repair:{name:"リペア外注", add:"＋ リペア依頼を追加",
     flow:["依頼中","受取済み"], closed:["受取済み"], extra:[],
     fields:[["item","商品名","text",1,null,1],["kanri","管理番号","text"],["supplier","仕入先","select",0,VENDORS],
@@ -208,7 +219,7 @@ let pass = "";
 try{ pass = localStorage.getItem("rekil-henpin-pass") || localStorage.getItem("rekil-pass") || localStorage.getItem("rekil-shiire-pass") || ""; }catch(_){}
 let data = ls.get("henpin-data", {shuppin:[],shiire:[],frima:[],repair:[]});
 let tab = ls.get("henpin-tab", "shuppin"); if(!T[tab]) tab = "shuppin";
-let filter = "対応中", online = false, busy = 0;
+let filter = "対応中", vfil = "", online = false, busy = 0;
 
 class ApiError extends Error{ constructor(c){ super(c); this.code = c; } }
 let writes = 0;   // 送信中の保存・削除の数（すべて終わるまで画面の表示を優先する）
@@ -267,6 +278,7 @@ const errMsg = c => c==="network" ? "通信できませんでした。電波の�
 function due(t, r){
   if(T[t].closed.includes(r.status)) return null;
   if(t==="repair") return r.due ? {date:r.due, what:"受取予定日"} : null;
+  if(t==="shiire" && !r.deadline) return r.refundDue ? {date:r.refundDue, what:"返金予定日"} : null;
   if(t!=="shuppin") return r.deadline ? {date:r.deadline, what:"対応期限"} : null;
   if(!r.kaisai) return null;
   const n = days(r.kaisai);
@@ -290,13 +302,18 @@ function render(){
   $("#alerts").innerHTML = al.slice(0,5).map(a=>`<div class="alert ${a.l==="bad"?"bad":""}"><b>${dueTxt(a.d)}</b><span>${esc(T[a.t].name)}｜${esc(a.t==="shuppin"?a.r.auction:a.r.item)}：${esc(a.d.what)}</span></div>`).join("");
 
   const D = T[tab], all = data[tab] || [];
-  const opts = ["対応中","すべて",...D.flow,...D.extra];
+  const opts = ["対応中","すべて",...D.flow,...D.extra, ...(tab==="shiire"||tab==="frima" ? ["明細書あり"] : [])];
   if(!opts.includes(filter)) filter = "対応中";
-  const cnt = s => s==="対応中" ? all.filter(r=>!D.closed.includes(r.status)).length : s==="すべて" ? all.length : all.filter(r=>r.status===s).length;
+  const cnt = s => s==="対応中" ? all.filter(r=>!D.closed.includes(r.status)).length : s==="すべて" ? all.length : s==="明細書あり" ? all.filter(r=>docList(r.docs).length).length : all.filter(r=>r.status===s).length;
   $("#chips").innerHTML = opts.map(o=>`<button type="button" data-f="${esc(o)}" aria-pressed="${o===filter}">${esc(o)}<small style="font-family:var(--font-code);color:var(--muted);margin-left:4px">${cnt(o)}</small></button>`).join("");
 
-  let rows = all.filter(r=> filter==="対応中" ? !D.closed.includes(r.status) : filter==="すべて" ? true : r.status===filter);
-  $("#summary").textContent = `${D.name}：${rows.length}件`;
+  let rows = all.filter(r=> filter==="対応中" ? !D.closed.includes(r.status) : filter==="すべて" ? true : filter==="明細書あり" ? docList(r.docs).length>0 : r.status===filter);
+  const vs = $("#vsel"), vn = {}; if(tab==="shiire") all.forEach(r=>{ const v = r.vendor||"未入力"; vn[v] = (vn[v]||0)+1; });
+  const vk = Object.keys(vn).sort((a,b)=>a.localeCompare(b,"ja")); if(!vn[vfil]) vfil = "";
+  vs.hidden = vk.length<2; vs.innerHTML = `<option value="">仕入先：すべて</option>` + vk.map(v=>`<option value="${esc(v)}" ${v===vfil?"selected":""}>${esc(v)}（${vn[v]}）</option>`).join("");
+  if(vfil) rows = rows.filter(r=>(r.vendor||"未入力")===vfil);
+  const sumOf = l => l.reduce((a,r)=>a+(+String(r.refund||(filter==="対応中"?r.shiireAmt:"")||0).replace(/[^\d.]/g,"")||0),0), sm = tab==="shiire" ? sumOf(rows) : 0;
+  $("#summary").textContent = `${D.name}：${rows.length}件` + (sm ? `・${filter==="対応中"?"戻る予定":"返金の合計"} ${yen(sm)}` : "");
   $("#empty").hidden = rows.length>0;
   $("#empty").innerHTML = all.length ? "この条件のものはありません。" : `まだありません。<br>下の「${esc(D.add)}」から登録するか、チャットに送れば登録します。`;
 
@@ -310,7 +327,7 @@ function render(){
         by[d].sort((a,b)=>a.auction.localeCompare(b.auction,"ja")).map(r=>cardHtml(r)).join("") + `</section>`;
     }).join("");
   }else{
-    rows.sort((a,b)=>{ const da = due(tab,a)?.date || "9999", db = due(tab,b)?.date || "9999"; return da.localeCompare(db) || String(b.created||"").localeCompare(String(a.created||"")); });
+    rows.sort((a,b)=>{ const da = due(tab,a)?.date || "9999", db = due(tab,b)?.date || "9999"; return da.localeCompare(db) || String(b.refundDate||b.applyDate||"").localeCompare(String(a.refundDate||a.applyDate||"")) || String(b.created||"").localeCompare(String(a.created||"")); });
     $("#list").innerHTML = rows.map(r=>cardHtml(r)).join("");
   }
   status();
@@ -321,13 +338,14 @@ function cardHtml(r){
   const title = tab==="shuppin" ? r.auction : r.item;
   const meta = {
     shuppin:[["出品",r.count&&r.count+"点"],["保留",r.horyuCount&&r.horyuCount+"点"]],
-    shiire:[["仕入先",r.vendor],["仕入額",yen(r.shiireAmt)],["申請日",md(r.applyDate)],["返金",yen(r.refund)]],
+    shiire:[["仕入先",r.vendor],["箱番・注文番号",r.orderNo],["仕入額",yen(r.shiireAmt)],["申請日",md(r.applyDate)],["返送日",md(r.sentDate)],["返金予定",r.refundDate?"":md(r.refundDue)],["返金日",md(r.refundDate)],["返金額",yen(r.refund)],["方法",r.refundHow]],
     frima:[["販路",r.site],["販売額",yen(r.price)],["依頼日",md(r.applyDate)],["購入者",r.buyer]],
     repair:[["外注先",r.gaichu],["料金",yen(r.price)],["依頼日",md(r.sent)],["支払",r.paid],["仕入先",r.supplier],["受取日",md(r.recv)]]
   }[tab].filter(m=>m[1]);
-  const ph = tab==="repair"||tab==="shuppin" ? String(r.photos||"").split(",").filter(Boolean) : [];
+  const ph = tab!=="frima" ? String(r.photos||"").split(",").filter(Boolean) : [];
   const quick = tab==="shuppin" && !D.closed.includes(r.status) && days(r.kaisai)<=0
       ? `<div class="quick"><button type="button" data-q="保留処理済み" data-id="${esc(r.id)}">保留処理済みにする</button><button type="button" data-q="保留なし" data-id="${esc(r.id)}">保留なし</button></div>`
+    : tab==="shiire" && i>=0 && D.flow[i+1] ? `<div class="quick"><button type="button" data-next="${esc(D.flow[i+1])}" data-id="${esc(r.id)}">次へ：${esc(D.flow[i+1])}にする</button></div>`
     : tab==="repair" && r.status!=="受取済み" ? `<div class="quick"><button type="button" data-q="受取済み" data-id="${esc(r.id)}">受取済みにする</button></div>` : "";
   return `<div class="card" role="button" tabindex="0" data-id="${esc(r.id)}">
     <div class="row"><span class="nm">${esc(title||"（名前なし）")}</span><span class="tag ${st}">${esc(r.status)}</span>${d&&tab!=="shuppin"?`<span class="tag ${l}">${esc(d.what)} ${md(d.date)}・${dueTxt(d)}</span>`:""}</div>
@@ -337,14 +355,25 @@ function cardHtml(r){
     ${tab==="shuppin"&&r.item?`<div class="meta">${esc(r.item)}</div>`:""}
     ${r.memo?`<div class="meta">メモ：${esc(r.memo)}</div>`:""}
     ${ph.length?`${tab==="shuppin"?`<div class="meta">出品リスト ${ph.length}枚</div>`:""}<div class="thumbs">${ph.map(p=>`<a class="thumb" href="${photoOpen(p)}" target="_blank" rel="noopener"><img src="${photoUrl(p)}" alt="写真" loading="lazy"></a>`).join("")}</div>`:""}
+    ${docList(r.docs).map(f=>`<a class="doc" href="${photoOpen(f.id)}" target="_blank" rel="noopener">返品明細書を見る<small>${esc(f.name)}</small></a>`).join("")}
     ${quick}
   </div>`;
 }
 
 $(".tabs").addEventListener("click", e=>{ const b = e.target.closest("[data-t]"); if(!b) return; tab = b.dataset.t; filter = "対応中"; ls.set("henpin-tab", tab); render(); window.scrollTo({top:0}); });
+$("#vsel").addEventListener("change", e=>{ vfil = e.target.value; render(); });
 $("#chips").addEventListener("click", e=>{ const b = e.target.closest("[data-f]"); if(!b) return; filter = b.dataset.f; render(); });
 $("#list").addEventListener("click", async e=>{
   if(e.target.closest("a")) return;
+  const nx = e.target.closest("[data-next]");
+  if(nx){
+    e.stopPropagation();
+    const r = (data[tab]||[]).find(x=>x.id===nx.dataset.id); if(!r) return;
+    const st = nx.dataset.next;
+    if(st==="返金済み"){ openForm(r); $("#f_status").value = st; if(!r.refundDate) $("#f_refundDate").value = today(); const f = $("#f_refund"); f.scrollIntoView({block:"center"}); if(!f.value) f.focus(); toast("返金額と返金日を確かめて保存してください"); return; }
+    const item = {id:r.id, status:st}; if(st==="返送済み" && !r.sentDate) item.sentDate = today();
+    saveFast(tab, item, `${st}にしました`); return;
+  }
   const q = e.target.closest("[data-q]");
   if(q){
     e.stopPropagation();
@@ -358,7 +387,7 @@ $("#list").addEventListener("click", async e=>{
 $("#list").addEventListener("keydown", e=>{ if((e.key==="Enter"||e.key===" ") && e.target.classList.contains("card")){ e.preventDefault(); e.target.click(); } });
 
 /* ---------- 追加・編集 ---------- */
-let editing = null, photos = [];
+let editing = null, photos = [], docs = [];
 /* 自分で追加した名前（オークション・仕入先・外注先など）も、次回から候補に出す */
 const ADDABLE = ["auction","vendor","supplier","site"];
 const SAME = {auction:["auction","vendor","supplier"], vendor:["vendor","supplier","auction"], supplier:["supplier","vendor","auction"], site:["site"]};
@@ -372,7 +401,7 @@ function optionsFor(k, base, raw){
   return list;
 }
 function openForm(r){
-  const D = T[tab]; editing = r || null; photos = r ? String(r.photos||"").split(",").filter(Boolean) : [];
+  const D = T[tab]; editing = r || null; photos = r ? String(r.photos||"").split(",").filter(Boolean) : []; docs = docList(r?.docs);
   $("#formT").textContent = (r ? "編集" : "追加") + "｜" + D.name;
   const stOpts = [...D.flow, ...D.extra];
   let h = `<label class="f full"><span class="label">状況</span><select id="f_status">${stOpts.map(s=>`<option ${(r?.status||D.flow[0])===s?"selected":""}>${esc(s)}</option>`).join("")}</select></label>`;
@@ -381,17 +410,18 @@ function openForm(r){
     const v = esc(raw);
     let input;
     if(type==="photos") input = `<div class="thumbs" id="fThumbs"></div><button type="button" class="photoBtn" id="photoBtn">${photoLabel()}</button><input type="file" id="photoIn" accept="${tab==="shuppin"?"image/*,application/pdf,.pdf,.xlsx,.xlsm,.xls,.csv":"image/*"}" multiple hidden>`;
+    else if(type==="docs") input = `<div id="fDocs" style="display:grid;gap:6px"></div><input id="f_docs" type="text" placeholder="ドライブのリンクを貼ると追加できます" autocomplete="off"><p class="note">PDFはClaudeに送れば、指定フォルダへの保存と同時にここにも入ります。</p>`;
     else if(type==="textarea") input = `<textarea id="f_${k}">${v}</textarea>`;
     else if(type==="select"){
       const list = optionsFor(k, opts, raw), add = ADDABLE.includes(k);
-      input = `<select id="f_${k}" data-k="${k}"><option value="">選んでください</option>${list.map(o=>`<option ${o===raw?"selected":""}>${esc(o)}</option>`).join("")}${add?`<option value="__new__">＋ 新しく入力する</option>`:""}</select>`
+      input = `<select id="f_${k}" data-k="${k}"><option value="">選んでください</option>${k==="vendor" ? [["業者オークション",list.filter(o=>!V_EC.includes(o)&&o!=="その他")],["オンライン（EC）",list.filter(o=>V_EC.includes(o))],["その他",["その他"]]].map(([g,l])=>`<optgroup label="${g}">${l.map(o=>`<option ${o===raw?"selected":""}>${esc(o)}</option>`).join("")}</optgroup>`).join("") : list.map(o=>`<option ${o===raw?"selected":""}>${esc(o)}</option>`).join("")}${add?`<option value="__new__">＋ 新しく入力する</option>`:""}</select>`
         + (add ? `<input id="f_${k}_new" type="text" placeholder="新しい名前を入力（次回から選べます）" hidden>` : "");
     }
     else input = `<input id="f_${k}" type="${type==="num"?"text":type}" ${type==="num"?'inputmode="numeric"':""} value="${v}">`;
     h += `<div class="f ${full?"full":""}"><span class="label">${esc(lab)}${req?"（必須）":""}</span>${input}</div>`;
   }
   $("#fields").innerHTML = h;
-  drawThumbs();
+  drawThumbs(); drawDocs();
   $("#del").hidden = !r; $("#save").textContent = r ? "変更を保存" : "登録する";
   $("#sheet").hidden = false; document.body.style.overflow = "hidden";
   $("#form").scrollTop = 0;
@@ -406,10 +436,18 @@ window.addEventListener("popstate", ()=>{ if(!$("#sheet").hidden) closeForm(true
 const photoLabel = () => tab==="shuppin" ? "＋ 出品リストを追加（Excel・PDF・写真）" : "＋ 写真を追加";
 function drawThumbs(){ const t = $("#fThumbs"); if(!t) return;
   t.innerHTML = photos.map((p,i)=>`<span class="thumb"><img src="${photoUrl(p)}" alt="写真${i+1}"><button type="button" class="x" data-x="${i}" aria-label="写真を外す">×</button></span>`).join(""); }
+function drawDocs(){ const t = $("#fDocs"); if(t) t.innerHTML = docs.map((f,i)=>`<div class="docr"><a class="doc" href="${photoOpen(f.id)}" target="_blank" rel="noopener">見る<small>${esc(f.name)}</small></a><button type="button" data-dx="${i}">外す</button></div>`).join(""); }
+/* 貼られたドライブのリンクからIDを取り出す */
+function addDoc(){ const f = $("#f_docs"); if(!f || !f.value.trim()) return true; const m = f.value.match(/\/d\/([-\w]{20,})/) || f.value.match(/[?&]id=([-\w]{20,})/) || f.value.trim().match(/^([-\w]{20,})$/);
+  if(!m){ toast("ドライブのリンクを確かめてください"); f.focus(); return false; }
+  if(!docs.some(d=>d.id===m[1])) docs.push({id:m[1], name:"返品明細書.pdf"}); f.value = ""; drawDocs(); return true; }
+/* 貼った瞬間に一覧へ入れる（入力欄を離れたときに画面が動くと「登録する」を押し損ねるため） */
+$("#fields").addEventListener("input", e=>{ if(e.target.id==="f_docs" && /\/d\/[-\w]{20,}|[?&]id=[-\w]{20,}/.test(e.target.value)) addDoc(); });
 $("#addBtn").addEventListener("click", ()=>openForm(null));
 $("#close").addEventListener("click", ()=>closeForm());
 $("#sheet").addEventListener("click", e=>{ if(e.target.id==="sheet") closeForm(); });
 $("#fields").addEventListener("click", e=>{
+  const dx = e.target.closest("[data-dx]"); if(dx){ docs.splice(+dx.dataset.dx,1); drawDocs(); return; }
   const x = e.target.closest("[data-x]"); if(x){ photos.splice(+x.dataset.x,1); drawThumbs(); return; }
   if(e.target.closest("#photoBtn")) $("#photoIn").click();
 });
@@ -454,9 +492,11 @@ function shrink(file, max){
 }
 $("#form").addEventListener("submit", async e=>{
   e.preventDefault();
+  if(!addDoc()) return;
   const D = T[tab], item = {status: $("#f_status").value};
   if(editing) item.id = editing.id;
   for(const [k,lab,type,,,req] of D.fields){
+    if(type==="docs"){ item.docs = docs.map(d=>d.id+"|"+d.name).join("\n"); continue; }
     if(type==="photos"){ item.photos = photos.join(","); continue; }
     let v = $("#f_"+k).value.trim(); if(type==="num") v = v.replace(/[,，円¥\s]/g,"");
     if(v==="__new__"){ v = $("#f_"+k+"_new").value.trim(); if(!v){ toast(`${lab}の新しい名前を入れてください`); $("#f_"+k+"_new").focus(); return; } }
@@ -464,6 +504,7 @@ $("#form").addEventListener("submit", async e=>{
     item[k] = v;
   }
   if(tab==="repair" && item.status==="受取済み" && !item.recv) item.recv = today();
+  if(tab==="shiire"){ if(item.status==="返金済み" && !item.refundDate) item.refundDate = today(); if(item.status==="返送済み" && !item.sentDate) item.sentDate = today(); }
   if(!editing) item.id = newId();
   const msg = editing ? "保存しました" : "登録しました";
   closeForm();
