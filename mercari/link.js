@@ -7,7 +7,6 @@
 (function(root){
 const S = v => String(v ?? "").trim();
 const mid = u => { const m = /(?:^|\/)(m\d{8,})(?:\D|$)/i.exec(S(u).normalize("NFKC")); return m ? m[1].toLowerCase() : ""; };
-const today = () => new Date(Date.now() + 9*3600e3).toISOString().slice(0, 10);
 const AC = {jds:"JDS【新宿】", jds_osaka:"JDS【大阪】", jwa:"JWA", apre:"アプレ", prime:"プライム", ecooku:"エコオク【ブランド】", ecotre:"エコトレ【道具】", auknet:"オークネット", monobank:"モノバンク", penguin:"ペンギン", komehyo:"コメ兵", starbuyers:"スターバイヤーズ", jba:"JBA", revauc:"リバオク", trefac:"トレファク", yahoo:"ヤフオク"};
 function lotOf(L, i){ const it = L.items[i]; if(L.auction === "auknet") return S(it.uke) ? "受付番号 " + S(it.uke) : "No." + (i + 1);
   const A = root.AUCS, a = A && A.AUC.find(x => x.id === L.auction);
@@ -19,17 +18,17 @@ function pick(lists){ const out = [], bad = [];
     const yg = L.auction === "yahoo" && root.AUCS && root.AUCS.yahooGroups ? root.AUCS.yahooGroups(L.items || []) : null;
     (L.items || []).forEach((it, i) => { if(!S(it.mlink)) return; const m = mid(it.mlink), nm = [it.brand, it.name || it.material].map(S).filter(Boolean).join(" ");
       if(!m){ bad.push({lid: L.id, auction: L.aucName || AC[L.auction] || L.auction, date: L.date || "", name: nm}); return; }
-      const re = (L.relist || []).slice().sort(), t = today();
+      const re = (L.relist || []).slice().sort(), rd = S(it.rd) || L.date || "", fin = L.status === "done" && L.endAt && (it.res === "sold" || it.res === "back");
       out.push({mid: m, lid: L.id, auction: L.aucName || AC[L.auction] || L.auction, date: L.date || "", relist: re, name: nm, lot: L.auction === "yahoo" ? (yg ? yg[i].id : "") : lotOf(L, i), yn: yg ? yg[i].name : S(it.yname), ph: S(it.photoId), kan: S(it.kanri), reg: L.status === "done",
-        res: L.status === "done" && L.endAt ? S(it.res) : "", next: re.find(d => d >= t) || re[re.length - 1] || "", upd: +L.updated || 0}); }); });
+        res: L.status === "done" && L.endAt ? S(it.res) : "", next: fin ? rd : re.find(d => d > rd) || re[re.length - 1] || "", upd: +L.updated || 0}); }); });
   return {rows: out, bad}; }
 const FIN = ["return", "sold", "relisted", "closed"];
 function merge(items, rows){ const by = {}, d9 = r => r.date || "9999";
   (rows || []).forEach(r => { const o = by[r.mid]; if(!o || d9(r) > d9(o) || (d9(r) === d9(o) && r.upd > o.upd)) by[r.mid] = r; });
   const out = (items || []).slice();
   Object.values(by).forEach(r => {
-    const date = r.res === "relist" && r.next ? r.next : r.date, status = {sold: "sold", back: "return"}[r.res] || "shuppin";
-    const info = {_l: r.lid, _reg: r.reg, _ph: r.ph, _kan: r.kan, _yn: r.yn, _re: r.res === "relist"};
+    const date = r.res && r.next ? r.next : r.date, status = {sold: "sold", back: "return"}[r.res] || "shuppin";
+    const info = {_l: r.lid, _reg: r.reg, _ph: r.ph, _kan: r.kan, _yn: r.yn, _re: !!r.res && date !== r.date};
     const mine = out.map((x, k) => ({x, k})).filter(o => o.x.mid === r.mid);
     const bound = mine.find(o => FIN.includes(o.x.status) && (r.date ? o.x.date === r.date || (o.x.date && r.relist.includes(o.x.date)) : !o.x.date && o.x.auction === r.auction));
     if(bound){ out[bound.k] = {...bound.x, _l: r.lid, _reg: r.reg, _ph: r.ph, _kan: r.kan, _yn: r.yn}; return; }

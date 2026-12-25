@@ -258,6 +258,19 @@ const yahooId = u => { const m = /auction\/([a-z]?\d{8,12})/i.exec(S(u).normaliz
 function yahooGroups(items){ const byName = {}; items.forEach(it => { const id = yahooId(it.yurl), n = S(it.yname); if(id && n && !byName[n]) byName[n] = id; });
   const nameOf = {}; items.forEach(it => { const n = S(it.yname), id = yahooId(it.yurl) || byName[n] || ""; if(id && n && !nameOf[id]) nameOf[id] = n; });
   return items.map((it, i) => { const n = S(it.yname), id = yahooId(it.yurl) || byName[n] || ""; return {key: id || (n ? "n:" + n : "i:" + i), id, name: n || nameOf[id] || ""}; }); }
-const API = {yahooId, yahooGroups, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+/* ---- 開催日と再出品日を「回」に分ける（2026-12-25 代表「25の不落札は流れにして再出品へ、27の不落札は戻りに。別日で売上入力するから分けて」） ----
+   商品の res＝今の結果（sold/back/relist）、rd＝その結果が出た回の日付（無ければ1回目）。res=relist・rd=12/25 なら「12/25に流れて、次の回へ」。
+   ある回に出ている商品＝1回目は全部、2回目からは前の回で流れた商品だけ（前の回で落札・戻りになった商品は入らない） */
+const rounds = L => [...new Set([S(L.date), ...(L.relist || []).filter(d => d > S(L.date))])].filter(Boolean).sort();
+const rdOf = (L, it) => S(it.rd) || S(L.date);
+const nextRound = (L, d) => rounds(L).find(x => x > d) || "";
+/* その回での結果："sold"｜"back"｜"flow"（流れて次の回へ）｜""（まだ）｜null（この回には出ていない） */
+function roundRes(L, it, d){ const first = d === rounds(L)[0], r = it.res || "", rd = rdOf(L, it); if(!r) return first ? "" : null;
+  if(d < rd) return "flow"; if(d === rd) return r === "relist" ? "flow" : r; return r === "relist" && nextRound(L, rd) === d ? "" : null; }
+/* 流れたときの結果：次の回があれば再出品、最後の回なら戻り */
+const flowRes = (L, d) => nextRound(L, d) ? "relist" : "back";
+/* 精算書の日付に一番近い回 */
+const nearRound = (L, d) => rounds(L).map(x => [Math.abs(Date.parse(x) - Date.parse(d)), x]).sort((a, b) => a[0] - b[0] || (a[1] < b[1] ? -1 : 1))[0]?.[1] || S(L.date);
+const API = {rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);

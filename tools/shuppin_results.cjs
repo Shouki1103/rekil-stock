@@ -12,7 +12,8 @@
    ② 書き戻し:     node tools/shuppin_results.cjs apply sheet.json results.json [今日]
       results.json = [{id, source: "精算書"|"シート", complete: true/false, note: "どの書類から読んだか等",
                        items: [{i, res: "sold"|"back"|"relist", sold: 数字（落札額・税込）, sheet: 数字（シートの売上。答え合わせ用）}]}]
-        complete=true（精算書の全部を読めた）なら、精算書に無かった商品は自動で「戻り」（再出品日が先にあり、まだ再出品していない回なら「再出品」）。
+        round＝結果を入れる回の日付。その日付の精算書だけを読む。need=relist のときは results に relistDate: round を必ず付ける（2026-12-25）
+        complete=true（精算書の全部を読めた）なら、精算書に無かった商品は自動で、次の回があれば「再出品（流れ）」、最後の回なら「戻り」。途中の回の res:"back" も「再出品」になる。
         利用者がアプリで自分で選んだ結果（resBy が "user"）は上書きしない。シートは落札額が空なら入れ、違えば sheetDiff に残す（上書きしない）。
       → 標準出力に [{range, value}]（商品!G○ と リスト!H○）。これを1件ずつ update_values で書く。ほかのセルは触らない。 */
 const fs = require("fs"), path = require("path");
@@ -36,8 +37,11 @@ function keys(L){ const a = A.AUC.find(x => x.id === L.auction) || {}, its = L.i
   if(A.canFix(a)){ const sl = A.assign(L, its); return sl.map(s => s.box === "" ? "" : (a.seqBox ? "B" + String(s.box).replace(/^[A-Za-z]+/, "") : s.box) + "-" + s.eda); }
   return A.posOf(its).map(p => "No." + (p + 1)); }
 const stamp = () => { const d = new Date(Date.now() + 9 * 3600e3).toISOString(); return d.slice(5, 10).replace("-", "/") + " " + d.slice(11, 16); };
+/* 開催日・再出品日ごとの「回」の決まりは shuppin/auc.js の rounds / roundRes / flowRes（アプリと同じ。2026-12-25） */
 const relistPending = L => (L.items || []).some(it => it.res === "relist");
 const pastRelist = L => (L.relist || []).filter(d => d < today).sort();
+/* 結果待ちの商品がある、一番早い再出品の回（開催済みだけ） */
+const dueRelist = L => pastRelist(L).find(d => (L.items || []).some(it => it.res === "relist" && A.roundRes(L, it, d) === "")) || "";
 
 if(mode === "pending"){
   const out = [];
@@ -45,13 +49,13 @@ if(mode === "pending"){
     if(L.auction === "yahoo") continue;   /* ヤフオクは精算書がない。結果は利用者が入れる（2026-12-25） */
     if(L.status !== "done" || !L.date || L.date >= today || !(L.items || []).length) continue;
     const its = L.items, need = !L.endAt && its.some(it => !it.res) ? "seisan"
-      : relistPending(L) && pastRelist(L).some(d => !(L.relistDone || []).includes(d)) ? "relist"
+      : relistPending(L) && dueRelist(L) ? "relist"
       : its.some(it => it.res === "sold" && it.kanri && !it.sheetAt) ? "sheet" : "";
     if(!need) continue;
     const ks = keys(L);
-    out.push({id: L.id, auction: L.auction, aucName: L.aucName || NAME[L.auction] || L.auction, date: L.date, relist: L.relist || [], relistDone: L.relistDone || [], need, uploaded: L.seisanUp || [],
+    out.push({id: L.id, auction: L.auction, aucName: L.aucName || NAME[L.auction] || L.auction, date: L.date, relist: L.relist || [], relistDone: L.relistDone || [], need, round: need === "relist" ? dueRelist(L) : L.date, uploaded: L.seisanUp || [],
       items: its.map((it, i) => ({i, key: ks[i], no: i + 1, kanri: it.kanri || "", uke: it.uke || "", brand: it.brand || "", name: it.name || "", model: it.model || "", price: num(it.price), res: it.res || "", sold: num(it.sold), resBy: it.resBy || ""}))
-        .filter(x => need === "relist" ? its[x.i].res === "relist" : true)});
+        .filter(x => need === "relist" ? its[x.i].res === "relist" && A.roundRes(L, its[x.i], dueRelist(L)) === "" : true)});
   }
   console.log(JSON.stringify(out, null, 1)); process.exit(0);
 }
@@ -61,7 +65,9 @@ if(mode === "apply"){
   for(const R of res){
     const L = lists.find(l => l.id === R.id); if(!L) continue;
     const its = L.items, changed = new Set(), at = stamp(), src = R.source || "精算書";
-    const user = it => it.resBy === "user" && it.res;
+    /* relistDate の付け忘れ対策：1回目の結果が全部入っていて結果待ちの再出品の回があれば、その回とみなす */
+    const d = R.relistDate || (src !== "シート" && its.every(it => it.res) && dueRelist(L)) || L.date, flow = A.flowRes(L, d), rd = it => A.rdOf(L, it);
+    const user = it => it.resBy === "user" && it.res && !(it.res === "relist" && rd(it) < d);
     for(const x of R.items || []){ const it = its[x.i]; if(!it) continue;
       if(src === "シート"){
         const v = num(x.sheet); if(!v) continue; it.sheetAt = at;
@@ -72,15 +78,16 @@ if(mode === "apply"){
         const say = (x.res || "sold") === "sold" ? "落札" + (num(x.sold) ? " " + num(x.sold).toLocaleString("ja-JP") + "円" : "") : x.res === "back" ? "戻り" : "再出品";
         if((x.res || "sold") !== it.res || (it.res === "sold" && num(x.sold) && num(it.sold) && num(x.sold) !== num(it.sold))){ it.seisanDiff = say; changed.add(x.i); } else if(it.seisanDiff){ delete it.seisanDiff; changed.add(x.i); }
         continue; }
-      it.res = x.res || "sold"; if(it.res === "sold" && x.sold != null && num(x.sold)) it.sold = String(num(x.sold));
+      if(it.res && it.res !== "relist" && rd(it) !== d){ if((x.res || "sold") === "sold"){ it.seisanDiff = `${d}に落札`; changed.add(x.i); } continue; }   /* ほかの回で落札・戻りになった商品 */
+      if(it.res === "relist" && rd(it) > d && (x.res || "sold") !== "sold") continue;
+      it.res = (x.res || "sold") === "sold" ? "sold" : flow; it.rd = d; if(it.res === "sold" && x.sold != null && num(x.sold)) it.sold = String(num(x.sold));
       if(it.res !== "back") delete it.got; it.resBy = src; it.resAt = at; changed.add(x.i); }
     if(src !== "シート" && R.complete){
-      /* 精算書に無かった商品：まだ再出品する回が先にあれば「再出品」、なければ「戻り」 */
-      const future = (L.relist || []).some(d => d >= today);
-      its.forEach((it, i) => { if(user(it) || (R.items || []).some(x => x.i === i)) return;
-        if(!it.res || it.res === "relist"){ it.res = future ? "relist" : "back"; it.resBy = src; it.resAt = at; changed.add(i); } });
+      /* 精算書に無かった商品：次の回があれば「再出品（流れ）」、最後の回なら「戻り」。その回に出ていない商品・1回目の結果が無い商品は触らない */
+      its.forEach((it, i) => { if(user(it) || (R.items || []).some(x => x.i === i) || A.roundRes(L, it, d) !== "") return;
+        it.res = flow; it.rd = d; it.resBy = src; it.resAt = at; changed.add(i); });
       if(!L.endAt && its.every(it => it.res)) L.endAt = at;
-      if(R.relistDate){ L.relistDone = [...new Set([...(L.relistDone || []), R.relistDate])]; }
+      if(d !== L.date) L.relistDone = [...new Set([...(L.relistDone || []), d])];
     }
     if(src !== "シート" && R.complete) delete L.seisanUp;   /* アップロード分は読み終えた */
     if(src !== "シート") L.resAuto = `${at} ${src}から自動入力${R.note ? "（" + R.note + "）" : ""}`;

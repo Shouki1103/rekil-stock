@@ -70,7 +70,8 @@
   const sim = (it, name) => { const a = new Set(words([it.brand, it.name, it.model, it.kanri].join(" "))), b = new Set(words(name)); if(!a.size || !b.size) return 0; let n = 0; a.forEach(w => { if(b.has(w)) n++; }); return n / Math.min(a.size, b.size); };
   const strip = k => String(k || "").replace(/^[A-Za-z]+/, "").replace(/\b0+(?=\d)/g, "");
   function keysOf(L, A){ const a = A.AUC.find(x => x.id === L.auction) || {}, its = L.items || []; if(a.aucnet) return its.map(i => nk(i.uke).trim()); if(A.canFix(a)) return A.assign(L, its).map(s => s.box === "" ? "" : strip(s.box) + "-" + s.eda); return its.map(i => i.box && i.eda ? strip(i.box) + "-" + i.eda : ""); }
-  function match(L, D, A){ const its = L.items || [], ks = keysOf(L, A), used = new Set(), pairs = [], ask = [];
+  /* その回に出ていた商品だけを相手にする（1回目で落札した商品を、再出品の回の精算書に合わせない） */
+  function match(L, D, A){ const its = L.items || [], ks = keysOf(L, A), d = A.nearRound(L, D.date), used = new Set(d === A.rounds(L)[0] ? [] : its.map((it, i) => it.res && A.roundRes(L, it, d) === null ? i : -1).filter(i => i >= 0)), pairs = [], ask = [];
     D.rows.forEach((r, n) => { const i = r.key ? ks.findIndex((k, x) => k && k === (r.uke ? r.key : strip(r.key)) && !used.has(x)) : -1; if(i < 0) return; if(!brandOk(its[i], r.name)){ ask.push({r, n, i, why: "番号は合うがブランドが違います"}); return; } used.add(i); pairs.push({i, r, n}); });
     const done = new Set([...pairs, ...ask].map(p => p.n)), hasKey = ks.some(Boolean);
     D.rows.forEach((r, n) => { if(done.has(n) || !r.sold) return;      /* 番号が無い業者は商品名で。はっきり1つに決まるときだけ自動 */
@@ -80,14 +81,31 @@
   /* どのリストの精算書か。日付（開催日か再出品日）が合い、番号・商品名が一番合うもの */
   const days = (a, b) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
   function find(lists, D, A){ const tol = D.auc[0] === "auknet" ? 99 : D.auc[0] === "monobank" ? 4 : 1;
-    const c = lists.filter(L => D.auc.includes(L.auction) && L.status !== "deleted" && (L.items || []).length && L.date).map(L => { const d = Math.min(...[L.date, ...(L.relist || [])].map(x => days(x, D.date))); return {L, d, m: match(L, D, A)}; }).filter(x => x.d <= tol).sort((a, b) => b.m.hit - a.m.hit || a.d - b.d);
-    if(D.auc[0] === "auknet") return c.filter(x => x.m.hit); return c.filter((x, i) => x.m.hit && (i === 0 || (x.L.id !== c[0].L.id && x.L.auction === c[0].L.auction && x.m.hit === x.L.items.length))).slice(0, 1).concat(c.length && !c[0].m.hit ? [c[0]] : []); }
-  function apply(L, D, pairs, today, at, complete){ const its = L.items, user = it => it.resBy === "user" && it.res, st = {sold: 0, sum: 0, back: 0, relist: 0, keep: 0, diff: 0}, seen = new Set(), future = (L.relist || []).some(d => d > D.date && d >= today);
-    const rest = i => { const it = its[i]; if(user(it)){ st.keep++; return; } if(it.res === "sold" || it.res === "back"){ return; } it.res = future ? "relist" : "back"; it.resBy = "精算書"; it.resAt = at; st[it.res]++; };
-    pairs.forEach(({i, r}) => { const it = its[i]; seen.add(i); if(!r.sold){ if(user(it)){ if(it.res === "sold"){ it.seisanDiff = "落札なし"; st.diff++; } else delete it.seisanDiff; st.keep++; } else if(it.res !== "sold") rest(i); return; }
-      if(user(it)){ if(it.res !== "sold" || (num(it.sold) && num(it.sold) !== r.sold)){ it.seisanDiff = "落札 " + r.sold.toLocaleString("ja-JP") + "円"; st.diff++; } else { delete it.seisanDiff; if(!num(it.sold)) it.sold = String(r.sold); } st.keep++; return; }
-      it.res = "sold"; it.sold = String(r.sold); it.resBy = "精算書"; it.resAt = at; delete it.got; delete it.seisanDiff; st.sold++; st.sum += r.sold; });
-    if(complete){ its.forEach((it, i) => { if(!seen.has(i)) rest(i); }); if(!L.endAt && its.every(it => it.res)) L.endAt = at; if((L.relist || []).includes(D.date)) L.relistDone = [...new Set([...(L.relistDone || []), D.date])]; }
-    L.resAuto = `${at} 精算書から自動入力（アップロード）`; return st; }
+    let c = lists.filter(L => D.auc.includes(L.auction) && L.status !== "deleted" && (L.items || []).length && L.date).map(L => { const d = Math.min(...A.rounds(L).map(x => days(x, D.date))); return {L, d, m: match(L, D, A)}; }).filter(x => x.d <= tol).sort((a, b) => b.m.hit - a.m.hit || a.d - b.d);
+    if(!c.length || !c[0].m.hit) return c.slice(0, 1);
+    /* 同じ日の精算書には「前の回から流れた商品のリスト」と「その日が1回目のリスト」が一緒に載る。1行は一番合う1つのリストだけに入れ、どのリストにも無い行だけを確認に回す */
+    c = c.filter(x => x.L.auction === c[0].L.auction && (D.auc[0] === "auknet" || x.d === c[0].d));
+    const own = {}; c.forEach((x, k) => x.m.pairs.forEach(p => { const v = sim(x.L.items[p.i], p.r.name) + (p.r.uke ? 9 : 0); if(!own[p.n] || v > own[p.n].v) own[p.n] = {k, v}; }));
+    const asked = new Set();
+    c.forEach((x, k) => { x.m.pairs = x.m.pairs.filter(p => own[p.n].k === k); x.m.hit = x.m.pairs.length; });
+    [...c].sort((a, b) => a.d - b.d).forEach(x => { x.m.ask = x.m.ask.filter(q => { if(own[q.n]) return false; const best = Math.max(...c.map(y => { const z = y.m.ask.find(w => w.n === q.n && w.i >= 0); return z ? 1 : 0; })); if(asked.has(q.n) || (best && q.i < 0)) return false; asked.add(q.n); return true; }); });
+    const any = c.some(x => x.m.ask.length);
+    /* その回に出ていたのに1点も載っていないリスト＝落札の行しか載らない精算書で全部流れた。合計が合い、日付がぴったりのときだけ一緒に扱う */
+    return c.filter(x => x.m.hit || x.m.ask.length || (D.auc[0] !== "auknet" && D.exact && !any && x.d === 0)).map(x => ({...x, any})); }
+  function apply(L, D, pairs, today, at, complete, A){ A = A || root.AUCS; const its = L.items, d = A.nearRound(L, D.date), first = d === A.rounds(L)[0], flow = A.flowRes(L, d), rd = it => A.rdOf(L, it);
+    const st = {sold: 0, sum: 0, back: 0, relist: 0, keep: 0, diff: 0, unk: 0, d, next: A.nextRound(L, d)}, seen = new Set();
+    /* 自分で選んだ結果は変えない。ただし前の回で「流れ」にした商品は、この回の結果を入れてよい */
+    const user = it => it.resBy === "user" && it.res && !(it.res === "relist" && rd(it) < d);
+    const set = (it, r) => { it.res = r; it.rd = d; it.resBy = "精算書"; it.resAt = at; delete it.seisanDiff; if(r !== "back") delete it.got; };
+    /* この回で落札しなかった：次の回があれば「流れ（再出品へ）」、最後の回なら「戻り」 */
+    const rest = it => { if(it.res && rd(it) > d) return; if((it.res === "sold" || it.res === "back") && rd(it) < d) return; if(user(it)){ st.keep++; return; } if(it.res === "sold" || it.got) return; set(it, flow); st[flow]++; };
+    pairs.forEach(({i, r}) => { const it = its[i]; seen.add(i); if(!r.sold){ if(user(it) && rd(it) === d){ if(it.res === "sold"){ it.seisanDiff = "落札なし"; st.diff++; } else delete it.seisanDiff; st.keep++; } else rest(it); return; }
+      const other = it.res === "sold" && rd(it) !== d;
+      if(user(it) || other){ if(other || it.res !== "sold" || (num(it.sold) && num(it.sold) !== r.sold)){ it.seisanDiff = (other ? d.slice(5).replace("-", "/") + "に" : "") + "落札 " + r.sold.toLocaleString("ja-JP") + "円"; st.diff++; } else { delete it.seisanDiff; if(!num(it.sold)) it.sold = String(r.sold); } st.keep++; return; }
+      set(it, "sold"); it.sold = String(r.sold); st.sold++; st.sum += r.sold; });
+    if(complete){ its.forEach((it, i) => { if(seen.has(i)) return; if(!it.res && !first){ st.unk++; return; } rest(it); });   /* 1回目の結果が無い商品は、1回目で落札したのか流れたのか分からないので入れない */
+      if(!first) L.relistDone = [...new Set([...(L.relistDone || []), d])]; }
+    if(complete && !L.endAt && its.every(it => it.res)) L.endAt = at;
+    L.resAuto = `${at} 精算書から自動入力（アップロード・${+d.slice(5, 7)}/${+d.slice(8)}の分）`; return st; }
   const api = {lines, parse, match, find, apply, brandOk, sim}; if(typeof module !== "undefined" && module.exports) module.exports = api; root.SEISAN = api;
 })(typeof window !== "undefined" ? window : globalThis);
