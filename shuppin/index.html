@@ -361,7 +361,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-25-enter";
+const APP_VERSION = "2026-12-25-mlphoto";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -508,7 +508,10 @@ function render(){
 /* ---- 写真（商品ごとに1枚。売上入力のときに見分けるため。オークションには登録しない） ---- */
 const thumbUrl = id => `https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w400`;
 const phLocal = new WeakMap();   /* 送信中の写真はこの端末だけで表示（保存データには入れない） */
-const phSrc = it => phLocal.get(it) || (it.photoId ? thumbUrl(it.photoId) : "");
+/* 写真を付けていない商品は、メルカリのリンクから1枚目を表示する（表示だけ・保存しない。2026-12-25 代表） */
+const mlPh = it => { const m = /(?:^|\/)(m\d{8,})(?:\D|$)/i.exec(String(it.mlink || "").trim()); return m ? `https://static.mercdn.net/item/detail/orig/photos/${m[1].toLowerCase()}_1.jpg` : ""; };
+const phSrc = it => phLocal.get(it) || (it.photoId ? thumbUrl(it.photoId) : mlPh(it).replace("item/detail/orig/photos", "thumb/item/webp"));
+document.addEventListener("error", e => { const t = e.target; if(t.tagName === "IMG" && /static\.mercdn\.net/.test(t.src)){ const b = t.closest(".phbox"); if(b) b.classList.remove("has"); else t.style.display = "none"; } }, true);
 function shrink(file, max, q){ return new Promise((res, rej) => { const img = new Image(), url = URL.createObjectURL(file);
   img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", q)); };
@@ -588,7 +591,7 @@ function aucGrid(L){
     <span class="sum" data-aopen="${i}">${MB(it)}<span>${esc([it.brand, it.line, it.shape].filter(Boolean).join("・") || "（未入力）")}</span><small>${esc(it.name || "")}${pnum(it.price) ? "　指値 " + yen(pnum(it.price)) + "円" : ""}${it.uke ? "　受付 " + esc(it.uke) : ""}</small></span>
     <button class="btn sm" data-aopen="${i}">開く</button></div></div>`;
   const row = (it, i) => { if(!agOpen.has(i)) return mini(it, i); const g = aumGenre(it); return `<div class="ag" data-ai="${i}">
-    <div class="agh">${phBox(i, it)}<b>No.${i + 1}</b><span class="uk ${it.uke ? "ok" : ""}">受付番号 <input data-k="uke" value="${v(it, "uke")}" placeholder="未登録" inputmode="numeric" autocomplete="off"></span><span class="agbtns"><button class="btn sm" data-aclose="${i}">閉じる</button>${phSrc(it) ? `<button class="btn sm" data-phdel="${i}">写真を消す</button>` : ""}<button class="btn sm del" data-adel="${i}">削除</button></span></div>
+    <div class="agh">${phBox(i, it)}<b>No.${i + 1}</b><span class="uk ${it.uke ? "ok" : ""}">受付番号 <input data-k="uke" value="${v(it, "uke")}" placeholder="未登録" inputmode="numeric" autocomplete="off"></span><span class="agbtns"><button class="btn sm" data-aclose="${i}">閉じる</button>${phLocal.get(it) || it.photoId ? `<button class="btn sm" data-phdel="${i}">写真を消す</button>` : ""}<button class="btn sm del" data-adel="${i}">削除</button></span></div>
     <div class="agb">
       <label class="w">メーカー名<span class="mq"><select data-mq>${grpOpts(AUM.gOf && it.brand ? (aumGroups(), AUM.gOf[it.brand]) : (aumGroups(), "主なメーカー"))}</select><select data-k="brand">${makerOpts(it)}</select></span><span class="zen">一覧にないブランドは「Ｏｔｈｅｒｓ」を選んで、商品名にブランド名を入れてください</span></label>
       <label class="w">ライン/タイプ${g ? `<span class="gen">ジャンル：${esc(g[0])}</span>` : ""}<select data-k="line">${lineOpts(it)}</select></label>
@@ -1316,7 +1319,7 @@ function openPrint(ls){
     idx.forEach((i, n) => { const it = its[i], b = sl[i];
       let no = String(n + 1);
       if(fx && b.box !== ""){ no = `${bxLabel(a, b.box)}-${b.eda}`; if(b.box !== last){ rows += `<tr class="bx"><td colspan="${nc}">箱 ${esc(bxLabel(a, b.box))}</td></tr>`; last = b.box; } }
-      rows += `<tr><td class="c">${fx ? n + 1 : ps[i] + 1}</td><td class="c pht">${phSrc(it) ? `<a href="${it.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(it.photoId)}/view` : esc(phSrc(it))}" target="_blank" rel="noopener"><img src="${esc(it.photoId ? thumbUrl(it.photoId).replace("sz=w400", "sz=w800") : phSrc(it))}" alt="写真"></a>` : ""}</td>${sb ? `<td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td>` : ""}${sbr ? `<td>${esc(it.brand)}</td>` : ""}<td>${esc([sbr ? "" : it.brand, it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}</td>
+      rows += `<tr><td class="c">${fx ? n + 1 : ps[i] + 1}</td><td class="c pht">${phSrc(it) ? `<a href="${it.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(it.photoId)}/view` : esc(phSrc(it))}" target="_blank" rel="noopener"><img src="${esc(it.photoId ? thumbUrl(it.photoId).replace("sz=w400", "sz=w800") : phLocal.get(it) || mlPh(it))}" alt="写真"></a>` : ""}</td>${sb ? `<td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td>` : ""}${sbr ? `<td>${esc(it.brand)}</td>` : ""}<td>${esc([sbr ? "" : it.brand, it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}</td>
         ${sr ? `<td class="c">${esc(it.rank || "")}</td>` : ""}<td>${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</td><td class="r">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : ""}</td><td>${esc(it.kanri || "")}</td></tr>`; });
     return `<h2>${dayLabel(L.date)} ${esc(a.name)} 出品リスト</h2><div class="pvm">${its.length}点・指値合計 ${yen(sumOf(L))}円${L.boxes ? "・箱 " + esc(L.boxes) : ""}${L.tracking ? "・追跡番号 " + esc(L.tracking) : ""}${L.due ? "・着荷締切 " + dayLabel(L.due) : ""}${(L.relist || []).length ? "・再出品日 " + L.relist.map(dayLabel).join("・") : ""}${destOf(L) ? "・発送先 " + esc(dName(destOf(L))) : ""}${L.memo ? "・" + esc(L.memo) : ""}</div>
       <div class="tw"><table><thead><tr><th>No</th><th>写真</th>${sb ? "<th>箱-枝／受付</th>" : ""}${sbr ? "<th>ブランド</th>" : ""}<th>商品名</th>${sr ? "<th>ランク</th>" : ""}<th>付属・ダメージ</th><th>指値</th><th>管理番号</th></tr></thead><tbody>${rows || `<tr><td colspan="${nc}">商品がありません</td></tr>`}</tbody></table></div>`; }).join("");
