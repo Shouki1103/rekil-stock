@@ -32,6 +32,7 @@ h1 small{font-size:12px;color:var(--sub);font-weight:400;display:flex;align-item
 .rcal .rd.off{color:#555;cursor:default}.rcal .rd.kai{border-color:var(--warn);color:var(--warn)}
 .rcal .rd.on{background:var(--acc);color:#fff;font-weight:700}.rcal .rd.td{text-decoration:underline}
 .due{font-weight:700}.due.near{color:var(--danger)}.due.ok{color:var(--warn)}
+.duep{position:relative;display:inline-flex;align-items:center;gap:6px;max-width:100%;margin:4px 0;padding:8px 11px;border:1px solid currentColor;border-radius:9px;background:var(--field);cursor:pointer;font-weight:700;color:var(--mut,var(--ink))}.duep:has(.near){color:var(--danger)}.duep:has(.ok){color:var(--warn)}.duep i{font-style:normal;font-size:12px;opacity:.8;white-space:nowrap}.duep input{position:absolute;inset:0;width:100%;height:100%;margin:0;padding:0;border:0;opacity:0;cursor:pointer;font-size:16px;-webkit-appearance:none;appearance:none}.duep:focus-within{outline:2px solid var(--acc)}
 .dest{background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:10px;font-size:14px;line-height:1.6}
 .dest b{font-size:15px}.dl{border:1px solid var(--line);border-radius:10px;padding:10px;margin-bottom:6px;cursor:pointer;background:var(--field)}
 .flt{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.flt select,.flt input{flex:1;min-width:0;padding:8px;border:1px solid var(--line);border-radius:9px;background:var(--field);color:var(--ink);font-size:14px}
@@ -369,7 +370,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-25-round";
+const APP_VERSION = "2026-12-25-due";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -391,6 +392,14 @@ const stOf = l => l.status === "done" ? "done" : l.status === "sashine" ? "sashi
 const daysTo = d => Math.round((Date.parse(d + "T00:00:00Z") - Date.parse(today() + "T00:00:00Z")) / 864e5);
 function dueTxt(L){ if(!L.due) return ""; const n = daysTo(L.due), near = L.status !== "done" && n <= 5;
   return `<span class="due ${near ? "near" : "ok"}">📦 着荷締切 ${dayLabel(L.due)}${L.status === "done" ? "" : n < 0 ? `（${-n}日過ぎています）` : n === 0 ? "（今日）" : `（あと${n}日）`}</span>`; }
+/* 着荷締切をその場で変える（2026-12-25 代表「登録後、ワンタッチで変更できるように」）。文字の上に透明の日付欄を重ね、押すとカレンダーが出て、選んだ瞬間に保存する。
+   カレンダーを開いている間は一覧を描き直さない（閉じてしまうため）。閉じたら描き直す */
+const dueIn = L => L.due ? dueTxt(L) + "<i>✎ 変更</i>" : "<span>📦 着荷締切を入れる</span>";
+const dueBox = L => `<span class="duep"><span class="dt" style="display:contents">${dueIn(L)}</span><input type="date" data-due="${esc(L.id)}" value="${esc(L.due || "")}" aria-label="着荷締切を変更"></span>`;
+const dueEditing = () => { const a = document.activeElement; return !!(a && a.dataset && a.dataset.due); };
+function dueSet(f){ const L = lists.find(l => l.id === f.dataset.due), v = f.value; if(!L || v === (L.due || "")) return;
+  if(v && (v < "2024" || v > "2100")) return;   /* 年を打っている途中 */
+  L.due = v; markDirty(L); f.parentElement.querySelector(".dt").innerHTML = dueIn(L); toast(v ? `着荷締切を ${dayLabel(v)} にしました` : "着荷締切を外しました"); }
 /* ヤマトB2クラウドのお届け先マスタに登録済みの発送先（2026-12-07 取り込み）。
    画面に出すときだけ足す（保存データは書き換えない）。直す・消すと設定行に保存され、そちらが優先される */
 /* 発送先は代表の指定どおり15件（2026-12-07）。label＝一覧に出る名前、name＝荷札に印刷する宛名 */
@@ -546,7 +555,7 @@ addEventListener("online", () => flush());
 function sumOf(L){ return (L.items || []).reduce((a, i) => a + pnum(i.price), 0); }
 function render(){
   setSync();
-  if(agEditing()){ agPending = true; return; }
+  if(agEditing() || dueEditing()){ agPending = true; return; }
   const c = {draft: 0, sashine: 0, done: 0}; RL().forEach(l => c[stOf(l)]++);
   $("cDraft").textContent = c.draft; $("cSashine").textContent = c.sashine; $("cDone").textContent = c.done; $("cAll").textContent = RL().length; $("cDel").textContent = RD().length; $("cHenso").textContent = RL().filter(isHenso).length;
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.f === filter));
@@ -569,7 +578,7 @@ function render(){
     const hs = isHenso(l), rl = resLine(l);
     return `<div class="card ${hs ? "henso" : st}" data-open="${esc(l.id)}">
       <div class="row"><span class="nm">${dayLabel(l.date)} ${esc(a.name)}</span><span class="pill ${hs ? "henso" : l.okAt ? "okd" : st}">${l.status === "toroku" ? "オークネット登録待ち" : hs ? "返送待ち" : l.okAt ? "返送OK" : ST_NAME[st]}</span><button class="ldel" data-ldel="${esc(l.id)}" aria-label="この出品リストを削除">🗑</button></div>
-      <div class="meta">${dueTxt(l) ? dueTxt(l) + "<br>" : ""}${n}点・指値合計 ${yen(sumOf(l))}円${(l.relist || []).length ? `・再出品 ${l.relist.length}回` : ""}${(l.items || []).some(x => x.mlink) ? `　<span class="mbadge">メルカリ出品中 ${(l.items || []).filter(x => x.mlink).length}点</span>` : ""}${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>Excel出力 ${esc(l.outAt)}` : ""}${l.finAt ? `　登録済み ${esc(l.finAt)}` : ""}${multi(l) && l.endAt ? `<br>${esc(dayLabel(l.date))}：${esc(roundLine(l, l.date))}` : ""}${rl ? `<br><b style="color:${l.okAt ? "var(--done)" : "#e0884a"}">${esc(rl)}</b>` : ""}${hasRelist(l) ? `<br><b style="color:#6aa9ff">🔁 再出品の結果待ちがあります</b>` : ""}</div></div>`; }).join("")
+      <div class="meta">${l.due || st !== "done" ? dueBox(l) + "<br>" : ""}${n}点・指値合計 ${yen(sumOf(l))}円${(l.relist || []).length ? `・再出品 ${l.relist.length}回` : ""}${(l.items || []).some(x => x.mlink) ? `　<span class="mbadge">メルカリ出品中 ${(l.items || []).filter(x => x.mlink).length}点</span>` : ""}${l.boxes ? `・箱 ${esc(l.boxes)}` : ""}${l.memo ? `<br>${esc(l.memo)}` : ""}${l.outAt ? `<br>Excel出力 ${esc(l.outAt)}` : ""}${l.finAt ? `　登録済み ${esc(l.finAt)}` : ""}${multi(l) && l.endAt ? `<br>${esc(dayLabel(l.date))}：${esc(roundLine(l, l.date))}` : ""}${rl ? `<br><b style="color:${l.okAt ? "var(--done)" : "#e0884a"}">${esc(rl)}</b>` : ""}${hasRelist(l) ? `<br><b style="color:#6aa9ff">🔁 再出品の結果待ちがあります</b>` : ""}</div></div>`; }).join("")
     : `<div class="empty">${fOn ? `条件に合うリストがありません<br><a href="#" data-clr style="color:var(--acc)">絞り込みを解除</a>` : filter === "deleted" ? "削除済みのリストはありません" : filter === "henso" ? "返送待ちのリストはありません。<br>登録済みのリストを開いて「オークション結果・返送チェック」から、結果を入れて返送待ちに入れます。" : filter === "done" ? "登録済みのリストはまだありません" : filter === "sashine" ? "指値待ちのリストはありません" : "「＋ 新しい出品リスト」から、オークションと開催日を選んで作り始めます。<br>商品を入れたら「Excelを作る」で、各オークションの雛形どおりのファイルができます。"}</div>`);
 }
 /* ---- 写真（商品ごとに1枚。売上入力のときに見分けるため。オークションには登録しない） ---- */
@@ -695,7 +704,8 @@ $("main").addEventListener("input", e => { const r = e.target.closest(".ag"); if
   if(k === "name"){ const z = f.closest("label").querySelector(".zen"); if(z) z.textContent = f.value ? "オークネットには全角で：" + toZen(f.value) : "オークネットには全角に直して登録します"; }
   if(k === "uke") f.closest(".uk").classList.toggle("ok", !!f.value.trim()); markDirty(cur); });
 
-$("main").addEventListener("focusout", () => setTimeout(() => { if(agPending && !agEditing()){ agPending = false; render(); } }, 0));
+$("main").addEventListener("focusout", () => setTimeout(() => { if(agPending && !agEditing() && !dueEditing()){ agPending = false; render(); } }, 0));
+$("main").addEventListener("change", e => { const f = e.target; if(!f.dataset || !f.dataset.due) return; dueSet(f); if(matchMedia("(pointer:fine)").matches){ agPending = true; f.blur(); } else agPending = true; });
 /* オークネット登録の依頼文（コピーしてClaudeに送るだけ） */
 const RC_URL = "https://claude.ai/artifact/NLKGXfJbL6VnFzfj1eidju";
 /* 俊輔の段階で先に在庫登録（代表の希望 2026-12-13）：受付番号のない商品だけを指値なしで在庫登録し、受付番号を入れる。状態は変えない */
@@ -955,6 +965,7 @@ $("fY").onchange = setF; $("fM").onchange = setF; $("fA").onchange = setF;
 let fqT; $("fQ").oninput = () => { clearTimeout(fqT); fqT = setTimeout(render, 150); };
 $("tabs").onclick = e => { const t = e.target.closest(".tab"); if(!t) return; filter = t.dataset.f; try{ localStorage.setItem("shuppin-filter", filter); }catch(_){} render(); };
 $("main").addEventListener("click", e => {
+  if(e.target.closest(".duep")) return;   /* 着荷締切のカレンダーを開くだけ（リストは開かない） */
   if(e.target.closest("[data-clr]")){ e.preventDefault(); F.y = F.m = F.a = ""; $("fQ").value = ""; try{ localStorage.removeItem("shuppin-flt"); }catch(_){} render(); return; }
   const dl = e.target.closest("[data-ldel]"); if(dl){ e.stopPropagation(); delQuick(dl.dataset.ldel); return; }
   const lr = e.target.closest("[data-lrest]"); if(lr){ restoreList(lr.dataset.lrest); return; }
@@ -1005,7 +1016,7 @@ function renderDetail(){
   $("hTitle").textContent = `${dayLabel(L.date)} ${a.name}`; $("backBtn").hidden = false; $("tabs").hidden = true; $("flt").hidden = true; $("fab").textContent = a.aucnet ? `＋ No.${its.length + 1} を追加` : "＋ 商品を追加";
   const w = check(L, its);
   let h = `<div class="dhead"><div class="dttl">${L.date ? `${esc(dayLabel(L.date))} ${a.yahoo ? "終了" : "開催"}` : `${a.yahoo ? "終了日" : "開催日"} 未設定`}　<span class="dauc">${esc(a.name)}</span></div><div class="t">${its.length}点・指値合計 ${yen(sumOf(L))}円${its.some(x => x.mlink) ? `　<span class="mbadge">メルカリ出品中 ${its.filter(x => x.mlink).length}点</span>` : ""}</div>
-    <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}${canAddBox(a) ? `　<button class="btn sm" data-act="addbox">＋ 箱番を追加</button>` : ""}` : ""}${a.tracking ? trkBox(L) : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}${L.due ? `<br>${dueTxt(L)}` : ""}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}${L.driveUrl ? `<br>📁 ドライブに保存済み（${esc(L.driveAt || "")}）：<a href="${esc(L.driveUrl)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(L.driveName || "開く")}</a>` : ""}</div>
+    <div class="meta">${a.boxes ? `箱：${esc(L.boxes || "未入力")}${canAddBox(a) ? `　<button class="btn sm" data-act="addbox">＋ 箱番を追加</button>` : ""}` : ""}${a.tracking ? trkBox(L) : ""}${a.area ? `　エリア：${esc(L.area || "関東")}` : ""}${L.memo ? `<br>${esc(L.memo)}` : ""}<br>${dueBox(L)}${(L.relist || []).length ? `<br>🔁 再出品日：${L.relist.map(dayLabel).join("・")}` : ""}${L.hpAt ? `<br>📋 オークション出品一覧に掲載済み（${esc(L.hpAt)}）` : ""}${L.driveUrl ? `<br>📁 ドライブに保存済み（${esc(L.driveAt || "")}）：<a href="${esc(L.driveUrl)}" target="_blank" rel="noopener" style="color:var(--acc)">${esc(L.driveName || "開く")}</a>` : ""}</div>
     ${aucLinks(a)}
     ${destCard(L)}
     ${feeBox(L)}
