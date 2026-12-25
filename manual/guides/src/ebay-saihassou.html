@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><title>eBay 再発送フロー</title><style>
+@page{size:A4;margin:15mm 15mm 16mm}
+*{box-sizing:border-box}body{margin:0;padding-right:1px;font-family:'Noto Sans CJK JP',sans-serif;color:#222;font-size:11pt;line-height:1.65}
+h1{font-size:20pt;margin:0;color:#1a2b4a;line-height:1.35}.sub{color:#555;font-size:10pt;border-bottom:2px solid #c8102e;padding-bottom:7px;margin-bottom:10px}
+h2{font-size:13.5pt;color:#fff;background:#1a2b4a;margin:20px 0 8px;padding:5px 11px;break-after:avoid}
+h3{font-size:11.5pt;color:#1a2b4a;margin:12px 0 3px;break-after:avoid}
+p{margin:4px 0}ol,ul{margin:3px 0;padding-left:1.6em}li{margin:2px 0;break-inside:avoid}ol>li::marker{color:#c8102e;font-weight:700}
+table{border-collapse:collapse;width:100%;margin:6px 0;font-size:10pt;line-height:1.5}tr{break-inside:avoid}th{background:#1a2b4a;color:#fff;text-align:left}th,td{border:1px solid #c9d2e0;padding:5px 8px;vertical-align:top}tr:nth-child(odd) td{background:#f4f6fa}
+.n{border:1px solid;padding:6px 11px;margin:7px 0;font-size:10.5pt;break-inside:avoid}.r{background:#fdf3ef;border-color:#c8102e}.b{background:#eef1f6;border-color:#1a2b4a}.g{background:#eef4ee;border-color:#2e7d32}
+.new{background:#c8102e;color:#fff;font-size:8.5pt;padding:1px 6px;margin-left:8px;border-radius:3px;font-weight:700;vertical-align:2px}
+a{color:#1a4f9c;word-break:break-all}pre{font-family:inherit;white-space:pre-wrap;margin:4px 0;font-size:10pt;line-height:1.6}
+</style></head><body>
+<h1>eBay 再発送フロー</h1>
+<div class="sub">発送通知をして、DHLなどに荷物を渡したあとに出し直すとき　／　ReKiL社内マニュアル　2026年12月26日作成</div>
+
+<h2 style="margin-top:10px">1. 使う場面と全体の流れ</h2>
+<p>付属品の入れ忘れ、違う商品を送ったなど。<b>注文のキャンセルや、発送通知の取り消しは不要。</b></p>
+<div class="n g"><b>Claudeに頼むとき：</b>eBayとCPaSSにログインしたPCのClaudeに、<b>「再発送お願い　注文番号（または商品名）　理由」</b>と送る。①〜⑤をClaudeが続けて行う。人がやるのは、送料の確認の返事・ラベルの印刷・梱包・業者への引き渡しだけ。</div>
+<table><tr><th style="width:8%">順番</th><th style="width:34%">やること</th><th>どこで</th></tr>
+<tr><td><b>①</b></td><td><b>荷物を止めて返送してもらう</b></td><td>オレンジコネックスへ連絡（→ 2章）</td></tr>
+<tr><td><b>②</b></td><td><b>「出荷を複製」して、新しいラベルで発送</b></td><td>CPaSS（→ 3章）</td></tr>
+<tr><td><b>③</b></td><td><b>追跡番号を新しい番号に差し替える</b></td><td>eBayの注文画面（→ 4章）</td></tr>
+<tr><td><b>④</b></td><td><b>元のラベルの送料の取り下げを頼む</b></td><td>オレンジコネックスへメール（→ 5章）</td></tr>
+<tr><td><b>⑤</b></td><td><b>返金と書類を確認する</b></td><td>請求書・輸出許可書（→ 6章）</td></tr></table>
+<div class="n r"><b>発送期限内に、新しい荷物を業者へ渡す。</b>間に合えば、バイヤーへの連絡は不要。間に合わないときや、バイヤーから聞かれたときは連絡する。</div>
+
+<h2>2. 荷物を止めて返送してもらう</h2>
+<ol><li>気づいたら<b>すぐ</b>オレンジコネックスへ連絡する。電話 0800-100-3671（月〜土 9〜18時）／cs.jp@orangeconnex.com</li>
+<li>元の<b>「EX」から始まる追跡番号</b>を伝えて、<b>返送</b>を頼む。</li>
+<li>返送のDHL追跡番号を教えてもらい、届いたら中身を確認する。</li></ol>
+<div class="n g"><b>国内で止まり、通関の前に返送された場合：</b>再輸入免税などの手続きは不要（12月にオレンジコネックスへ確認済み）。</div>
+<div class="n r"><b>もう日本を出てしまった場合：</b>この流れのとおりにはならない。止められるか、送料と通関をどうするかを、先にオレンジコネックスへ確認する。</div>
+
+<h2>3. CPaSSで「出荷を複製」して発送する</h2>
+<ol><li>CPaSSで元の注文を開き、<b>「アクション」＞「出荷を複製」</b>を押す。</li>
+<li>もう一度、発送準備をする。<b>最初からいつもと同じ流れ</b>で、梱包サイズ・重さなどを入れて<b>新しいラベルを発行</b>する。</li>
+<li><b>「出荷待ち」</b>になっていれば、そのまま発送してよい（eBayの回答。<a href="https://asiaassets.ebay.com/uploadmanager/uploadImages/Japan/CPaSS_user_guide_JP.pdf">CPaSSユーザーガイド</a>）。</li>
+<li>集荷を予約して、新しいラベルを貼った荷物を渡す。<b>箱を使い回すときは、古いラベルを必ずはがす。</b></li></ol>
+
+<h2>4. eBayの追跡番号を差し替える</h2>
+<ol><li>eBayの注文画面で、該当の注文の<b>「配送の管理」</b>から追跡番号の編集を開く。</li>
+<li><b>古い番号を消して、新しい「EX」から始まる番号</b>に書き換え、保存する。</li></ol>
+<ul><li>新しい番号は、CPaSSの画面で確認する。ラベルの「Ref No」にも出ているが、<b>末尾の「-」と数字は入れない</b>。</li>
+<li>古い番号のままだと、バイヤーの画面に「返送」などと出てしまう。発送した日のうちに直す。</li></ul>
+
+<h2>5. 元のラベルの送料の取り下げを頼む</h2>
+<p>荷物を業者に渡すと、<b>元のラベルの送料はもう発生している</b>。自動では消えないので、ReKiLのGmailから <b>cs.jp@orangeconnex.com</b> へメールする。</p>
+<div class="n b"><b>メールの文</b><pre>件名：国内で返送のため、送料取り下げのお願い（EX…）
+
+お世話になっております。合同会社ReKiLの櫻井です。
+下記の荷物は、日本国内で返送となりました。同じ注文は、新しいラベルで発送し直しています。
+元のラベルの送料の取り消し（取り下げ）をお願いいたします。
+
+・元のSpeedPAK追跡番号：EX…
+・元のDHL運送状番号：（10桁）
+・返送のDHL追跡番号：（10桁）
+・新しいSpeedPAK追跡番号：EX…
+
+返金が完了しましたら、ご連絡をお願いいたします。
+合同会社ReKiL 櫻井祥貴（rekil.usedclothing@gmail.com）</pre></div>
+<p>送料が発生するのは、まとめ払いは<b>業者が集荷したとき</b>、都度払いは<b>追跡番号が発行されたとき</b>（オレンジコネックスの回答）。</p>
+
+<h2>6. 最後に確認すること</h2>
+<ul><li>オレンジコネックスから<b>「返金完了」のメール</b>が届いたか。</li>
+<li>次の請求書で、元のEX番号の送料が消えているか、返金されているか。</li>
+<li>毎月の輸出許可書の申請から、<b>元のEX番号を外す</b>。輸出していないので、許可書は出ない。新しい番号の分だけ申請する。</li></ul>
+<div class="n g"><b>実例（2026年12月・DHL）：</b>21日に発送 → 付属品の入れ忘れに気づき、国内で返送 →「出荷を複製」で新しいラベルを発行 → 追跡番号を差し替え → 23日に元の送料の返金が完了。FedEx・Economyはまだ実例がないので、返送と送料の扱いを先に確認する。</div>
+</body></html>

@@ -1400,6 +1400,15 @@
    "pdf": "guides/ebay-auth.pdf"
   },
   {
+   "id": "ebay-saihassou",
+   "category": "eBay発送",
+   "name": "eBay 再発送フロー（発送したあとに出し直すとき）",
+   "what": "発送通知をして業者に荷物を渡したあとの出し直し。荷物の返送、CPaSSの「出荷を複製」、追跡番号の差し替え、元のラベルの送料の取り下げメール、最後の確認。",
+   "source": "eBay・オレンジコネックスの回答（2026年12月）と実際の対応をまとめたもの",
+   "added": "2026-12-26",
+   "pdf": "guides/ebay-saihassou.pdf"
+  },
+  {
    "id": "ebay-henpin",
    "category": "eBay返品・手続き",
    "name": "eBay 返品・再輸入免税・輸出手続きまとめ",
