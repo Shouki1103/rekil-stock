@@ -24,6 +24,13 @@ function setup(){
   mails_(EBAY_QUERY).concat(mails_(MERCARI_QUERY)).forEach(m => seen_(m.getId(), true));   // 入れる前のメールでは動かさない
   ScriptApp.newTrigger("watch").timeBased().everyMinutes(1).create();
 }
+/* 見るだけの確認（何も書き換えない・メールも送らない） */
+function check(){
+  const its = items_(api_({action:"get"})).filter(t => !t.del);
+  Logger.log("共有データ：読めました（登録 " + its.length + "件・見張る商品 " + its.filter(t => t.kind === "both" && !t.sold && !t.stopAt).length + "件）");
+  Logger.log("eBayの売れたメール（1日以内）：" + GmailApp.search(EBAY_QUERY, 0, 20).length + "件 ／ メルカリ：" + GmailApp.search(MERCARI_QUERY, 0, 20).length + "件");
+  Logger.log("1分ごとの見張り：" + ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "watch").length + "個 ／ メールの残り送信数 " + MailApp.getRemainingDailyQuota());
+}
 function watch(){
   const lock = LockService.getScriptLock(); if(!lock.tryLock(1000)) return;   // 前の回がまだ動いていたら飛ばす
   try{
