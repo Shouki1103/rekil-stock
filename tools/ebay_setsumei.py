@@ -156,8 +156,9 @@ for m in MONTHS:
     HS = json.load(open(f'{OUT}/hosoku.json')) if os.path.exists(f'{OUT}/hosoku.json') else {}
     if m in HS:
         x = HS[m]
+        hold_txt = f"うちeBayが保留中 {x['ebay_hold']:,.2f} USD・" if x.get('ebay_hold') else ''
         h.append(f"<h2>補足資料の要点（{m}_eBay補足資料（残高・入金・為替・輸出売上・経費）.xlsx）</h2><table class=wr><tr><th>資料</th><th>この月の要点</th></tr>"
-                 f"<tr><td>① eBayの月末残高（売掛金）</td><td>未送金 {x['ebay_bal']:,.2f} USD（円換算 約{x['ebay_bal_jpy']:,}円・月末レート {x['rate_end']}）／Payoneer 残高 {x['pyn_bal']:,.2f} USD（帳簿価額 {x['pyn_book']:,}円）</td></tr>"
+                 f"<tr><td>① eBayの月末残高（売掛金）</td><td>未送金 {x['ebay_bal']:,.2f} USD（{hold_txt}円換算 約{x['ebay_bal_jpy']:,}円・月末レート {x['rate_end']}）／Payoneer 残高 {x['pyn_bal']:,.2f} USD（帳簿価額 {x['pyn_book']:,}円）</td></tr>"
                  f"<tr><td>② 入金の照合</td><td>eBay送金 {x['payouts']}回 {x['payout_usd']:,.2f} USD → Payoneer 入金と {x['payout_ok']}/{x['payouts']}件一致／GMOあおぞらへ出金 {x['wd']}回 {x['wd_usd']:,.2f} USD → 着金 {x['wd_jpy']:,}円</td></tr>"
                  f"<tr><td>③ 為替の差額（参考）</td><td>両替時の差額 {x['fx_real']:+,}円／月末の評価差額 {x['fx_val']:+,}円（計上の要否はご判断ください）</td></tr>"
                  f"<tr><td>④ 輸出売上（免税）</td><td>{x['exp_n']}件 {x['exp_yen']:,}円（輸出許可書あり {x['exp_p']}件 {x['exp_yen_p']:,}円）</td></tr>"

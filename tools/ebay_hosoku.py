@@ -169,7 +169,17 @@ for m in MONTHS:
     unpaid = [t for t in TR if t['Type'] != 'Payout' and t['_d'] and t['_d'] <= e and (t['_pd'] is None or t['_pd'] > e) and abs(t['_net']) > 0]
     ru = [[str(t['_d']), t['Type'], t['Order number'], (t['Item title'] if t['Item title'] != '--' else t['Description'])[:60], round(t['_net'], 2),
            str(t['_pd'] or '未送金'), t['Payout ID'] if t['Payout ID'] != '--' else '', t['Payout status'], t['Reason for hold'] if t['Reason for hold'] != '--' else ''] for t in sorted(unpaid, key=lambda t: t['_d'])]
-    ebay_bal = round(sum(t['_net'] for t in unpaid), 2)
+    # 保留（Hold）：eBayが送金から差し引いて預かっている分。取引明細では「Hold placed」がマイナス・「Hold released」がプラスで出るので、
+    # 月末までの合計を注文ごとに出し、まだ解除されていない分を残高に足す（足さないと残高が実際より少なくなる。2026-12-26 訂正）
+    hold = {}
+    for t in TR:
+        if t['Type'] == 'Hold' and t['_d'] and t['_d'] <= e:
+            x = hold.setdefault(t['Order number'], [0.0, t]); x[0] += t['_net']
+            if t['_net'] < 0: x[1] = t
+    ru += [[str(t['_d']), '保留中', o, (t['Item title'] if t['Item title'] != '--' else t['Description'])[:60], round(-v, 2),
+            '', '', '保留中', t['Reason for hold'] if t['Reason for hold'] != '--' else t['Description'][:40]] for o, (v, t) in sorted(hold.items(), key=lambda z: z[1][1]['_d']) if v < -0.005]
+    held = round(-sum(v for v, _ in hold.values()), 2)
+    ebay_bal = round(sum(t['_net'] for t in unpaid) + held, 2)
     pays_m = [p for p in PAY if p['d'] <= e]
     pyn_bal = pays_m[-1]['bal'] if pays_m else 0.0
     pu, pj = pool_at(e); avg = pj / pu if pu else 0
@@ -265,7 +275,7 @@ for m in MONTHS:
         ws.append(['この月の OrangeConnex の請求書は保存されていません（保存は2026年9月分から）。' if m < '2609' else 'この月の OrangeConnex の請求書はありません。'])
     ws.column_dimensions['J'].width = 13
     wb.save(f'{OUT}/{m}_eBay補足資料（残高・入金・為替・輸出売上・経費）.xlsx')
-    SUM[m] = {'ebay_bal': ebay_bal, 'ebay_bal_jpy': round(ebay_bal * er), 'pyn_bal': pyn_bal, 'pyn_book': round(pj), 'rate_end': round(er, 2),
+    SUM[m] = {'ebay_bal': ebay_bal, 'ebay_hold': held, 'ebay_bal_jpy': round(ebay_bal * er), 'pyn_bal': pyn_bal, 'pyn_book': round(pj), 'rate_end': round(er, 2),
               'payouts': len(rp), 'payout_ok': sum(1 for r in rp if r[5].startswith('○')), 'payout_usd': round(sum(r[2] for r in rp), 2),
               'wd': len(wm), 'wd_usd': round(sum(w['usd'] for w in wm), 2), 'wd_jpy': int(sum(w['jpy'] for w in wm)), 'wd_missing': len(po),
               'fx_real': real, 'fx_val': val, 'exp_n': len(re_), 'exp_yen': yen, 'exp_p': sum(1 for x in re_ if x[9] == '○'), 'exp_yen_p': yen_p,
