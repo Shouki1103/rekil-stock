@@ -1,7 +1,10 @@
 <!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width"><title>写真の並び（Claude確認用）</title>
 <!-- 使い方：tools/narabi.html?m=m96183420386,m17164240479 … 出品中のメルカリ商品の写真を、1枚目から番号つきで並べる（ログイン不要・メルカリのページは開かない） -->
-<style>body{font:12px sans-serif;margin:4px}.r{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px}.r b{width:100%}.c{position:relative;width:130px;height:130px}.c img{width:100%;height:100%;object-fit:contain;background:#eee}.c i{position:absolute;left:0;top:0;background:#000;color:#fff;padding:1px 4px;font-style:normal;font-weight:700}</style>
+<style>body{font:12px sans-serif;margin:4px}.r{display:flex;flex-wrap:wrap;gap:3px;margin-bottom:8px}.r b{width:100%}.c{position:relative;width:130px;height:130px}.c img{width:100%;height:100%;object-fit:contain;background:#eee}.c i{position:absolute;left:0;top:0;background:#000;color:#fff;padding:1px 4px;font-style:normal;font-weight:700}</style><body>
 <script>
 (new URLSearchParams(location.search).get("m") || "").split(",").filter(x => /^m\d{8,}$/.test(x)).slice(0, 6).forEach(id => { const r = document.createElement("div"); r.className = "r"; r.innerHTML = "<b>" + id + "</b>"; document.body.append(r);
   const add = n => { if(n > 20) return; const im = new Image(); im.onload = () => { const c = document.createElement("div"); c.className = "c"; c.innerHTML = "<i>" + n + "</i>"; c.prepend(im); r.append(c); add(n + 1); }; im.src = "https://static.mercdn.net/thumb/item/webp/" + id + "_" + n + ".jpg"; }; add(1); });
-</script></html>
+/* eBay：&e=画像ID,画像ID,…（i.ebayimg.com/images/g/【画像ID】/s-l500.jpg を商品の並び順で。商品の区切りは「|」） */
+(new URLSearchParams(location.search).get("e") || "").split("|").filter(Boolean).slice(0, 8).forEach((g, k) => { const r = document.createElement("div"); r.className = "r"; r.innerHTML = "<b>eBay " + (k + 1) + "</b>"; document.body.append(r);
+  g.split(",").filter(x => /^[\w~-]+$/.test(x)).forEach((x, n) => { const c = document.createElement("div"); c.className = "c"; c.innerHTML = "<i>" + (n + 1) + "</i><img src='https://i.ebayimg.com/images/g/" + x + "/s-l300.jpg'>"; r.append(c); }); });
+</script></body></html>
