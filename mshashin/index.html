@@ -85,7 +85,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <div class="sheet" id="ed" role="dialog" aria-modal="true" hidden><div class="box"><b id="edT"></b><label class="f" for="edH">ブランド名（必須）</label><input id="edH" autocomplete="off"><label class="f">カテゴリー（必須）</label><div class="chips cat" id="edC"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div><div class="need" id="edNeed" role="alert" hidden></div><div class="acts"><button class="btn p" type="button" id="edOk">保存</button><button class="btn" type="button" id="edNo">閉じる</button></div></div></div>
 <script>
-const APP_VERSION = "2026-12-23-12";
+const APP_VERSION = "2026-12-25-narabi";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -227,7 +227,7 @@ function drawPics(){
 function drawNo(){
   const sl = slots(); $$("[data-o]").forEach(d => { const [k, i] = d.dataset.o.split(":"), o = k === "s" ? ord : blocks[+k].ord, at = o.indexOf((k === "s" ? pics : blocks[+k])[+i]), n = at < 0 ? 0 : k === "s" ? sl[at] : at + 1, e = d.querySelector(".no"); e.hidden = !n; e.textContent = n || ""; d.classList.toggle("on", !!n); });
   const all = pics.length + blocks.filter(b => b.length).length, nAt = blocks.filter(b => b.length && b.slot).length, rest = all - ord.length - nAt, any = ord.length || blocks.some(b => b.slot) || blocks.some(b => b.ord.length);
-  $("#ordn").innerHTML = all ? `<span>${!ord.length ? "載せたい順に写真をタップすると番号が付きます。付けない写真はClaudeが並べます。" : rest ? `番号のない${rest}つは、空いている所にClaudeが並べます。` : "全部に番号が付きました。"}</span>${any ? '<button class="btn" type="button" id="ordClr">番号を消す</button>' : ""}` : "";
+  $("#ordn").innerHTML = all ? `<span>${!ord.length ? "順番はそのままでOK。Claudeがアイテムごとの正しい順番に並べ直します。場所を決めたい写真だけタップして番号を付けてください。" : rest ? `番号のない${rest}つは、Claudeが正しい順番に並べます。` : "全部に番号が付きました。"}</span>${any ? '<button class="btn" type="button" id="ordClr">番号を消す</button>' : ""}` : "";
 }
 $("#file").addEventListener("change", e => { const fs = [...e.target.files]; e.target.value = ""; showMsg("");
   if(addTo){ const j = jobs.find(x => x.id === addTo); addTo = null; if(!j) return; const n = outOf(j) + fs.length; if(n > LIM){ showMsg(`${j.code}：${overT(n)}。写真は足していません。`); return; } const more = []; addFiles(fs, more, MAX - (+j.count || 0));

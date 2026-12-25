@@ -227,14 +227,14 @@ const PJ = (() => {
         if(urls.has(p.k)){ URL.revokeObjectURL(urls.get(p.k)); urls.delete(p.k); } if(p.fid) bin([p.fid]); if(r.ph.length) keepOrd(r); else drop(r); render(); run(); }}; };
       boxes(B, {one:r.ph.filter(p => !p.g).map(it), col:groups(r).map(x => ({id:x.g, list:x.ph.map(it), more:!S && x.ph.length < CG && total < MAX ? btn("このコラージュに足す（あと" + (CG - x.ph.length) + "枚まで）", "ghost", () => pick(d.code, x.g)) : null})),
         ord:r.ord, at:r.at, inn:r.inn, base:live ? colOf(live).length : 0, edit:!S && !live, save:() => keepOrd(r), add:room ? addOne() : null});
-      if(live && !S) B.append(el("p", "note", "足した写真の順番は、送ったあとに決められます。"));
+      if(live && !S) B.append(el("p", "note", "足した写真も、Claudeが正しい順番に並べて入れます。"));
       if(r.err) row.append(btn("送り直す", "", () => run()));
     }
     if(can && !total) B.append(addOne());
     if(room) B.append(btn("＋ コラージュを追加（2〜4枚を1枚に）", "ghost pjadd", () => pick(d.code, "new")));
     if(can && total){ const out = outOf(d.code);;
       B.append(el("div", out > OUT ? "pjerr" : "meta", "eBayに入る枚数：" + out + "／" + OUT + "枚"));
-      if(!(live && r)) B.append(el("p", "note", "入れたい順に写真を押すと番号が付きます（1番がメイン写真。もう一度押すと外れます）。番号のない写真は、空いている所にClaudeが並べます。")); }
+      if(!(live && r)) B.append(el("p", "note", "順番はそのままで大丈夫です。Claudeが出品中の商品と同じ順番に並べ直して入れます。場所を決めたい写真があるときだけ、押して番号を付けてください（1番がメイン写真。もう一度押すと外れます）。")); }
     if(live && live.status === "error" && !r) row.append(btn("このまま進める", "ghost", () => send(live.id, () => api("pjStatus", {id:live.id, status:"pending", note:"このまま進めてOK：" + live.reason + tagOf(live)}))));
     if(live && live.status !== "working" && !r) row.append(btn("写真依頼を取り消す", "danger", () => confirmDelete(row, () => send(live.id, () => api("pjDelete", {ids:both(live)})))));
     if(s === "photo" && !r && !d.free) row.append(btn("写真は入れ済み（完了にする）", "ghost", () => { closePhoto(); mark([d], true); }));
