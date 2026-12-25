@@ -16,6 +16,9 @@
   {"src":"a.jpg","kind":"logo","moji":[左,上,右,下]}  ブランドロゴ・刻印のアップ。moji＝ロゴの文字全体を囲む枠（0〜1の割合、®や made in ○○ も含む）。
      文字が幅の約7割になるまで寄って正方形に切り取る（2026-12-23 代表の見本どおり）。背景はそのまま。小さいときだけ1200pxまで拡大する
   {"kind":"kado","srcs":[2〜4枚]}   コラージュ1枚に。4枚＝2×2、2枚＝左右、3枚＝左に大きく1枚・右に2枚（すき間なし。"sukima":true で角丸・すき間あり）
+  {"kind":"sokumen","srcs":[左,右]}  左右の側面2枚は必ずこれ（kado は使わない）。バッグ本体（持ち手・下がった金具・影を除く、口のふち〜底）の高さを同じ大きさにし、
+     底の高さをそろえて並べる（2026-12-25 代表「高さとか大きさ揃えて欲しい、左右おかしいから」）。白抜き済み・影つきの写真はそのまま使い、背景つきの写真は白抜きする（how・waku・ten も使える）。
+     最後に出る「本体の高さ」が左右同じか確かめる。白っぽいバッグなどで本体を読み違えるときは、写真ごとに "hontai":[口のふち,底]（0〜1、写真の高さの割合。box・kaiten の後で数える）を書く
   向き：スマホが記録した向きは自動で直る。それでも横向き・逆さま・傾いて見える写真は "kaiten":時計回りの角度 を付ける（90・180・270 は画質がまったく落ちない。
      傾きは 3 や -2.5 など小さい角度。背景を残す写真は、回してできた角の余白が出ないよう内側を切り取る）。左右が逆に写って文字が読めない写真は "hanten":true
      コラージュの写真も {"src":"a.jpg","kaiten":90} の形で1枚ずつ直せる。box・waku・ten・moji の位置は、向きを直した後の写真で数える
@@ -150,6 +153,52 @@ def kado(srcs, sukima):
         cv.paste(t, (x, y), m)
     return cv
 
+def hontai(m):
+    """商品の形（白黒）から、バッグ本体の [上の行, 下の行, 左, 右] を返す。細い持ち手・下がった金具は開き処理で消す"""
+    k = 700/max(m.shape); q = cv2.resize(m, None, fx=k, fy=k, interpolation=cv2.INTER_AREA); q = (q > 100).astype(np.uint8)
+    xs = np.where(q.any(0))[0]
+    if not len(xs): return None
+    n = max(5, int((xs.max()-xs.min())*0.16)); o = cv2.morphologyEx(cv2.copyMakeBorder(q, n, n, n, n, cv2.BORDER_CONSTANT), cv2.MORPH_OPEN, np.ones((n, n), np.uint8))[n:-n, n:-n]
+    c, lab, st, _ = cv2.connectedComponentsWithStats(o)
+    if c < 2: return None
+    x, y, w, h = st[1+st[1:, 4].argmax(), :4]
+    return [y/k, (y+h)/k, x/k, (x+w)/k]
+
+def shohin(im):
+    """白抜き済み・影つきの写真で、影（色のない灰色）を除いた商品だけの形"""
+    g = np.array(im).astype(np.int16); mx, mn = g.max(2), g.min(2)
+    m = np.where((mn < 110) | ((mx-mn > 18) & (mn < 235)), 255, 0).astype(np.uint8)
+    return cv2.morphologyEx(cv2.medianBlur(m, 5), cv2.MORPH_CLOSE, np.ones((15, 15), np.uint8))
+
+def sokumen(srcs, ookii=False):
+    if len(srcs) != 2: raise SystemExit("sokumen は左右の側面2枚です")
+    P = []
+    for s in srcs:
+        s = {"src": s} if isinstance(s, str) else s; im = load(s["src"], s.get("box"), s.get("kaiten"), s.get("hanten"), False); g = np.array(im)
+        fuchi = np.concatenate([g[:, 0], g[:, -1], g[-1]]).min(1)
+        if s.get("how") or (fuchi > 240).mean() < 0.85: im = place(im, mask_of(im, s.get("how", "isnet"), s.get("waku"), s.get("ten"), s.get("haba", 8)), True, True)
+        m = shohin(im); b = hontai(m)
+        if s.get("hontai"): b = [s["hontai"][0]*im.height, s["hontai"][1]*im.height]+(b[2:] if b else [0, im.width])
+        if not b: raise SystemExit("バッグ本体が見つかりません。hontai を指定してください: "+s["src"])
+        ys, xs = np.where(m > 0); P.append((im, b, xs.min(), xs.max()+1, ys.min(), ys.max()+1))
+    H = (max if ookii else min)(b[1]-b[0] for _, b, *_ in P); Q = []    # eBayは小さい方に合わせる（引き伸ばさない）。メルカリ（ookii）は縮めない決まりなので大きい方
+    for im, b, l, r, t, d in P:
+        k = H/(b[1]-b[0]); im = im.resize((round(im.width*k), round(im.height*k)), Image.LANCZOS) if k != 1 else im
+        Q.append((im, b[1]*k, l*k, r*k, t*k, d*k))
+    kire = [t <= 3 for *_, t, _ in Q]                                # 持ち手が写真の上で切れているか
+    ue = min(b-t for (_, b, _, _, t, _), c in zip(Q, kire) if c) if any(kire) else max(b-t for _, b, _, _, t, _ in Q)*1.02
+    shita = max(d-b for _, b, _, _, _, d in Q)+H*0.05                 # 底・金具・影まで見える余白
+    ws = [r-l for _, _, l, r, _, _ in Q]; h = ue+shita; n = int(max(h, sum(ws)+H*0.22)); gap = (n-sum(ws))/3
+    cv = np.full((int(h) if n > h*1.02 else n, n, 3), 255, np.uint8); y0 = ue; x = gap
+    for (im, b, l, r, t, d), w in zip(Q, ws):
+        M = np.float32([[1, 0, round(x-l)], [0, 1, round(y0-b)]])      # 影は掛け合わせて重ねる（白い背景は消える）
+        cv = cv2.multiply(cv, cv2.warpAffine(np.array(im), M, (cv.shape[1], cv.shape[0]), borderMode=cv2.BORDER_CONSTANT, borderValue=(255, 255, 255)), scale=1/255); x += w+gap
+    z = [hontai(shohin(Image.fromarray(q))) for q in (cv[:, :int(gap*1.5+ws[0])], cv[:, int(gap*1.5+ws[0]):])]
+    if all(z): print("   側面の本体（上・下・高さ）左:", *[round(v) for v in (z[0][0], z[0][1], z[0][1]-z[0][0])], " 右:", *[round(v) for v in (z[1][0], z[1][1], z[1][1]-z[1][0])])
+    im = Image.fromarray(cv)
+    if max(im.size) > KMAX and not ookii: im.thumbnail((KMAX, KMAX), Image.LANCZOS)
+    return im
+
 def ichiran(out, files):
     T, n = 380, len(files); col = 4 if n > 4 else max(1, n); row = -(-n//col)
     cv = Image.new("RGB", (col*T, row*T), "#777"); d = ImageDraw.Draw(cv); f = ImageFont.load_default(34)
@@ -168,6 +217,7 @@ def main():
     for i, it in enumerate(plan, 1):
         k = it["kind"]
         if k == "kado": im = kado(it["srcs"], it.get("sukima"))
+        elif k == "sokumen": im = sokumen(it["srcs"])
         else:
             im = load(it["src"], it.get("box"), it.get("kaiten"), it.get("hanten"), k not in ("nuki", "shiro"))
             if k == "nuki": im = place(im, mask_of(im, it.get("how", "isnet"), it.get("waku"), it.get("ten"), it.get("haba", 8)), it.get("kage", True), True)

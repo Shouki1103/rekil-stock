@@ -6,7 +6,8 @@
 計画.json は、メルカリに入れる順番に並べた配列（1〜20枚）：
   {"kind":"yori","src":"a.jpg"}      1枚目用。白抜き＋影、バッグを横幅いっぱいに大きく（持ち手の上は切れてよい）
   {"kind":"nuki","src":"a.jpg"}      白抜き＋影、全体が入る大きさ（正面・背面・底・持ち手）
-  {"kind":"narabe","srcs":[2枚]}     左右の側面を白抜きして横に並べる
+  {"kind":"narabe","srcs":[2枚]}     左右の側面を白抜きして横に並べる。バッグ本体（口のふち〜底）の高さと大きさは自動でそろう（2026-12-25 代表）。
+                                     本体を読み違えるときは写真ごとに "hontai":[口のふち,底]（0〜1、写真の高さの割合。box・rot の後）を書く
   {"kind":"sonomama","src":"a.jpg"}  背景を残して正方形に切り取る（着画・ロゴ・傷）
   {"kind":"kado","srcs":[2〜4枚]}    コラージュ（白いすき間・角丸。4枚＝2×2、3枚＝上1枚＋下2枚、2枚＝左右）
   srcs の中身は "a.jpg" でも {"src":"a.jpg","box":…,"how":…} でもよい
@@ -112,9 +113,23 @@ def nuki(it, yori=False):
 
 def narabe(srcs):
     if len(srcs) != 2: raise SystemExit("側面の写真が2枚ではありません")
-    c = [cut(s) for s in srcs]; hh = max(a.shape[0] for _, a in c); r = [a.shape[1]/a.shape[0] for _, a in c]
-    H = hh; n = math.ceil(max(H/0.86, H*sum(r)/0.84)); ws = [round(H*x) for x in r]; gap = (n-sum(ws))/3; x, cv = gap*0.85, white(n)
-    for (rgb, al), w in zip(c, ws): cv = paste(cv, rgb, al, int(x), int((n-H)/2), w, round(H)); x += w+gap
+    from shashin_kakou import hontai, sokumen
+    D = [{"src": i} if isinstance(i, str) else i for i in srcs]
+    if all(d.get("how") == "shiro" for d in D):                                      # 白抜き済み（影つきも）は、今ある影を使う（影を二重にしない）
+        return sokumen([{**{k: v for k, v in d.items() if k in ("src", "box", "hontai")}, "kaiten": d.get("rot", 0)} for d in D], True)
+    c = []
+    for it in srcs:                                                                  # 本体の上下を調べる（持ち手・下がった金具・影は数えない）
+        rgb, al = cut(it); d = it if isinstance(it, dict) else {}
+        if d.get("hontai"):
+            im = load(it, False); y0 = np.where(mask_of(im, it) > 40)[0].min(); b = [v*im.height-y0 for v in d["hontai"]]
+        else: b = hontai(al)
+        if not b: raise SystemExit("バッグ本体が見つかりません。hontai を指定してください")
+        c.append((rgb, al, b[0], b[1]))
+    B = max(b-t for *_, t, b in c); q = []                                           # 縮めないので、大きい方に合わせる
+    for rgb, al, t, b in c: k = B/(b-t); q.append((rgb, al, round(al.shape[1]*k), round(al.shape[0]*k), b*k))
+    ue = max(b for *_, b in q); H = ue+max(h-b for _, _, _, h, b in q); W = sum(w for _, _, w, _, _ in q)
+    n = math.ceil(max(H/0.86, W/0.84)); gap = (n-W)/3; x, cv = gap*0.85, white(n)
+    for rgb, al, w, h, b in q: cv = paste(cv, rgb, al, int(x), round((n-H)/2+ue-b), w, h); x += w+gap      # 底の高さをそろえる
     return Image.fromarray(cv)
 
 def square(im):
