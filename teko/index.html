@@ -45,6 +45,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
 a{color:var(--accent)}
 input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
 .tp{position:sticky;top:-10px;z-index:5;background:var(--bg);padding:8px 0 4px}
+.cps{display:flex;gap:8px;overflow-x:auto;margin-bottom:6px;padding-bottom:4px;-webkit-overflow-scrolling:touch}.cc{flex:0 0 auto;width:min(270px,78%);text-align:left;font:inherit;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer}.cc:only-child{width:100%}.cc.on{border:2px solid var(--accent)}.cc b{display:block;font-size:14px;line-height:1.45}.cc span{display:block;font-size:12px;color:var(--muted);margin-top:3px}
 .it{padding:0;overflow:hidden}.it .ph{display:block;width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;cursor:zoom-in}
 .it .bd{padding:10px 12px 12px}.it .no{font-size:17px;font-weight:800}.it .no.x{font-size:12px;font-weight:400;color:var(--muted)}
 .it .ti{font-size:13px;line-height:1.5;margin:3px 0 6px;color:var(--fg)}.it .tg{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
@@ -69,7 +70,7 @@ main{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 <div class="sheet" id="sh" hidden><div class="box" id="shb"></div></div>
 <script src="../lib/live.js?v=1" defer></script>
 <script>
-const APP_VERSION = "2026-12-26-2";
+const APP_VERSION = "2026-12-26-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -93,7 +94,7 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
    入力した価格は eBay販促管理のデータ（進捗の「テコ入れ」の行のメモ）に {"m":元のメモ,"p":{商品番号:価格},"r":{商品番号:結果}} の形で保存する。
    押した瞬間に端末へ保存し、裏で1つずつ送る。送る直前に最新を読み、この端末で変えた商品だけを重ねる（ほかの端末の入力を消さない） */
 const API = "https://script.google.com/macros/s/AKfycby3F-MYmPDbMyj3CC4sR2WC2KwtC73femnvFT4XG67PgCpaQjw9Z5Dp6qRk_KgknGrc/exec";
-let pass = getPass("rekil-campaign-pass","rekil-shitami-pass"), D = ls.get("teko-data",null), X = ls.get("teko-extra",{items:{}}), C = ls.get("teko-camp",null);
+let pass = getPass("rekil-campaign-pass","rekil-shitami-pass"), D = ls.get("teko-data",null), X = ls.get("teko-extra",{items:{}}), C = ls.get("teko-camp",null), SO = ls.get("teko-sold",[]);
 let cur = ls.get("teko-cur",""), F = "", dirty = ls.get("teko-dirty",{}), sending = false, timer = 0, tries = 0;
 const num = v => { const n = parseFloat(String(v).normalize("NFKC").replace(/[^\d.]/g,"")); return n > 0 ? n : null; };
 const memo = s => { try{ const j = JSON.parse(s && s.memo || ""); if(j && typeof j === "object" && j.p) return {m:j.m||"", p:j.p||{}, r:j.r||{}}; }catch(_){} return {m:s && s.memo || "", p:{}, r:{}}; };
@@ -102,24 +103,29 @@ const stepsOpen = () => !C ? [] : C.steps.filter(s => /テコ入れ/.test(s.step
 const step = () => { const o = stepsOpen(); return o.find(x => x.s.sid === cur) || o[0] || null; };
 const prices = () => { const st = step(); if(!st) return {}; const p = {...memo(st.s).p}, d = dirty[st.s.sid] || {}; for(const k in d) d[k] == null ? delete p[k] : p[k] = d[k]; return p; };
 const minP = () => { const st = step(); return st ? (num(/^[\d.,$\s]+$/.test(String(st.c.min_price_usd)) ? st.c.min_price_usd : "") || 0) : 0; };
-function items(){ if(!D) return []; const e = X.items || {};
+/* 出品中だけにする：一覧は在庫1以上の出品だけ。さらに、一覧を取ったあとに売れた商品（sold.json）も外す。
+   キャンペーンに最低価格があるときは、その価格以上の商品だけ（クーポンの対象）を出す */
+function items(){ if(!D) return []; const e = X.items || {}, day = String(D.updated).slice(0,10), SOLD = new Set(SO.filter(x => x[1] >= day).map(x => x[0]));
   return D.items.map(a => { const o = {}; D.f.forEach((k,i) => o[k] = a[i]); return {...o, ...(e[o.id]||{})}; })
-    .filter(o => (o.lw = o.w < 5, o.nc = o.cart === "なし", o.lw || o.nc)).sort((a,b) => (b.lw&&b.nc) - (a.lw&&a.nc) || a.w - b.w || a.v - b.v || String(a.s).localeCompare(b.s)); }
+    .filter(o => !SOLD.has(o.id) && o.p >= minP()).filter(o => (o.lw = o.w < 5, o.nc = o.cart === "なし", o.lw || o.nc)).sort((a,b) => (b.lw&&b.nc) - (a.lw&&a.nc) || a.w - b.w || a.v - b.v || String(a.s).localeCompare(b.s)); }
 function msg(o, v){ if(!v) return ["",""]; const lo = minP(), t = [];
   if(v >= o.p) return ["今の価格以上です。値下げになりません","w"]; if(lo && v < lo) t.push(`$${lo}を下回るので、クーポンの対象から外れます`);
   if(v < o.p*0.7) t.push(`${Math.round((1-v/o.p)*100)}%の値下げです。金額を確かめてください`); const w = t.length ? "w" : "";
   t.push(o.off ? (v <= o.off ? `最低オファー $${o.off} → $${v-5}` : `最低オファーは $${o.off} のまま`) : "最低オファーを下回るときは、変更後の価格−5ドルにします"); return [t.join("／"), w]; }
 function paint(el, o, v){ const [t,w] = msg(o,v), m = el.querySelector(".ms"); m.textContent = t; m.className = "ms " + w; el.classList.toggle("on", !!v); }
 let L = [];
-function foot(){ $("#n").textContent = Object.keys(prices()).length + "点"; const st = step(), wait = st && Object.keys(dirty[st.s.sid]||{}).length;
+const live = () => { const P = prices(); return items().filter(o => P[o.id]); };
+function foot(){ const c = live().length, cn = $(".cc.on [data-n]"); $("#n").textContent = c + "点"; if(cn) cn.textContent = c; const st = step(), wait = st && Object.keys(dirty[st.s.sid]||{}).length;
   $("#sv").textContent = !st ? "" : !pass ? "暗証番号が未入力です（この端末に保存中）" : wait ? "保存中…" : "保存しました"; }
 function render(){ const st = step(), op = stepsOpen(), P = prices();
-  $("#cp").innerHTML = !C ? (pass ? "読み込み中…" : lockHtml()) : !st ? "<b>これから始まるテコ入れはありません</b><p class='muted' style='margin:4px 0 0'>キャンペーンに申し込むと、ここに出ます。下の一覧は見るだけです。</p>" :
-    (op.length > 1 ? `<select id="cs" style="margin-bottom:8px">${op.map(x=>`<option value="${esc(x.s.sid)}"${x===st||x.s.sid===st.s.sid?" selected":""}>${esc(x.c.name)}</option>`).join("")}</select>` : `<b>${esc(st.c.name)}</b>`) + `<p class="muted" style="margin:4px 0 0">${esc(jst(st.c.start_jst))} 開始${minP()?`・クーポン対象は$${minP()}以上`:""}</p>`;
+  $("#cp").className = op.length && C ? "cps" : "card";
+  $("#cp").innerHTML = !C ? (pass ? "読み込み中…" : lockHtml()) : !st ? "<b>これから始まるキャンペーンはありません</b><p class='muted' style='margin:4px 0 0'>申し込むと、ここにキャンペーンごとに出ます。下の一覧は見るだけです。</p>" :
+    op.map(x => { const m = memo(x.s), d = dirty[x.s.sid]||{}, P2 = {...m.p}; for(const k in d) d[k] == null ? delete P2[k] : P2[k] = d[k]; const t = jst(x.c.start_jst), n = Math.round((Date.parse(t.slice(0,10)) - Date.parse(today()))/864e5), z = Object.keys(m.r).length, lo = num(/^[\d.,$\s]+$/.test(String(x.c.min_price_usd)) ? x.c.min_price_usd : "");
+      return `<button type="button" class="cc${x.s.sid===st.s.sid?" on":""}" data-c="${esc(x.s.sid)}"><b>${esc(x.c.name)}</b><span>${t?esc(md(t.slice(0,10)))+" "+esc(t.slice(11))+" 開始":""}${t?(n>0?`・あと${n}日`:"・今日"):""}</span><span>入力 <i data-n style="font-style:normal">${x.s.sid===st.s.sid?live().length:Object.keys(P2).length}</i>点${z?`・変更済み ${z}点`:""}${lo?`・$${lo}以上が対象`:""}</span></button>`; }).join("");
   $$("[data-f]").forEach(b => b.classList.toggle("on", b.dataset.f === F));
   const q = $("#q").value.normalize("NFKC").trim().toLowerCase().split(/\s+/).filter(Boolean), R = st ? memo(st.s).r : {}; L = items();
   const V = L.filter(o => (!F || (F==="in") === !!P[o.id]) && q.every(w => (o.t+" "+(o.no||"")+" "+o.id).toLowerCase().includes(w)));
-  $("#inf").textContent = D ? `${V.length}点（対象 ${L.length}点）・データ ${D.updated}` : "";
+  $("#inf").textContent = D ? `${V.length}点（対象 ${L.length}点）・出品中のみ・データ ${D.updated}${Date.now() - Date.parse(D.updated.replace(" ","T")+":00+09:00") > 36*36e5 ? "（古いです。PCのClaudeに「売変リスト作って」と送ると最新になります）" : ""}` : "";
   $("#list").innerHTML = V.map(o => { const v = P[o.id] || "", [t,w] = msg(o,v), dis = st ? "" : " disabled";
     return `<div class="card it${v?" on":""}" data-id="${esc(o.id)}">${o.img?`<img class="ph" loading="lazy" decoding="async" src="https://i.ebayimg.com/images/g/${esc(o.img)}/s-l500.jpg" alt="${esc(o.t)}">`:""}<div class="bd">
     <div class="no${o.no?"":" x"}">${o.no?esc(o.no):"管理番号はリスト作成時に入ります"}</div><p class="ti">${esc(o.t)}</p>
@@ -141,19 +147,19 @@ async function push(){ if(sending || !pass) return foot(); const sid = Object.ke
   }catch(e){ if(++tries === 3) toast("まだ送れていません。この端末には残っているので、あとで自動で送り直します"); }
   sending = false; foot(); clearTimeout(timer); if(Object.keys(dirty).length && pass) timer = setTimeout(push, ok ? 300 : Math.min(60000, 1500 * 2 ** tries)); }
 const typing = () => document.activeElement && document.activeElement.closest && document.activeElement.closest("input,select");
-async function load(){ try{ const [d,x] = await Promise.all([getJSON("../ebaylist/data.json"), getJSON("extra.json").catch(()=>X)]); D = d; X = x; ls.set("teko-data",d); ls.set("teko-extra",x); }catch(_){}
+async function load(){ try{ const [d,x] = await Promise.all([getJSON("../ebaylist/data.json"), getJSON("extra.json").catch(()=>X), getJSON("../ebaylist/sold.json").then(j => { const a = j.f.indexOf("id"), b = j.f.indexOf("s"); SO = j.items.map(i => [i[a], i[b]]).slice(0,200); ls.set("teko-sold",SO); }).catch(()=>{})]); D = d; X = x; ls.set("teko-data",d); ls.set("teko-extra",x); }catch(_){}
   if(pass && !sending) try{ await call({action:"list"}); }catch(_){} if(!typing()) render(); push(); }
 document.addEventListener("input", e => { if(e.target.id === "q") return render(); const el = e.target.closest(".it"); if(!el) return; const o = L.find(x => x.id === el.dataset.id), v = num(e.target.value); paint(el,o,v); setP(o.id, v); });
-document.addEventListener("change", e => { if(e.target.id === "cs"){ cur = e.target.value; ls.set("teko-cur",cur); render(); } });
 document.addEventListener("submit", async e => { e.preventDefault(); if(e.target.id !== "lk") return; pass = $("#pw").value.trim(); if(!pass) return; try{ await call({action:"list"}); try{ localStorage.setItem("rekil-campaign-pass", pass); }catch(_){} render(); push(); }catch(x){ if(x.message !== "passcode") toast("つながりませんでした。電波を確かめてください"); } });
 document.addEventListener("click", async e => { const t = e.target;
   if(t.closest("#big")){ $("#big").hidden = true; return; } if(t.classList.contains("ph")){ $("#big img").src = t.src.replace("s-l500","s-l1600"); $("#big").hidden = false; return; }
   const f = t.closest("[data-f]"); if(f){ F = f.dataset.f; render(); return; }
   const k = t.closest("[data-k]"); if(k){ const el = k.closest(".it"), o = L.find(x => x.id === el.dataset.id), i = el.querySelector("input"), b = num(i.value) || o.p; let v = k.dataset.k === "x" ? null : k.dataset.k === "%" ? Math.round(o.p*0.9/5)*5 : b + +k.dataset.k; if(v !== null && v < 5) v = 5; i.value = v ?? ""; paint(el,o,v); setP(o.id,v); return; }
+  const cc = t.closest("[data-c]"); if(cc){ cur = cc.dataset.c; ls.set("teko-cur",cur); F = ""; render(); return; }
   if(t.id === "sh" || t.closest("[data-x]")){ $("#sh").hidden = true; return; }
   if(t.closest("[data-cp]")){ try{ await navigator.clipboard.writeText(listText()); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } return; }
   if(t.id === "how") return sheet(`<h3 style="margin-top:0">使い方</h3><ol style="padding-left:1.4em;line-height:1.8;margin:0 0 12px"><li>下げたい商品だけ「変更後価格」に金額を入れます。空の商品は変えません。</li><li>終わったら、eBayにログインしたPCのClaudeに「売変やって」と送ります。</li><li>変更後の価格が最低オファー以下になる商品は、最低オファーを変更後の価格−5ドルにします。</li></ol><p class="muted">対象は、ウォッチ5未満、または「カートに入れている人」の表示がない商品です。入力は自動で保存され、ほかの端末でも続きができます。</p><button class="btn" data-x style="width:100%">閉じる</button>`);
-  if(t.id === "go"){ const n = Object.keys(prices()).length; if(!n) return toast("まだ入力がありません"); sheet(`<h3 style="margin-top:0">${n}点を入力しました</h3><p style="line-height:1.8;margin:0 0 12px">eBayにログインしたPCのClaudeに<b>「売変やって」</b>と送ってください。入力した商品だけ、価格を変えます。</p><button class="btn p" data-cp style="width:100%;margin-bottom:8px">入力した内容をコピー</button><button class="btn" data-x style="width:100%">閉じる</button>`); } });
+  if(t.id === "go"){ const n = live().length; if(!n) return toast("まだ入力がありません"); sheet(`<h3 style="margin-top:0">${n}点を入力しました</h3><p style="line-height:1.8;margin:0 0 12px">eBayにログインしたPCのClaudeに<b>「売変やって」</b>と送ってください。入力した商品だけ、価格を変えます。</p><button class="btn p" data-cp style="width:100%;margin-bottom:8px">入力した内容をコピー</button><button class="btn" data-x style="width:100%">閉じる</button>`); } });
 const listText = () => { const P = prices(); return "売変やって\n" + items().filter(o => P[o.id]).map(o => `${o.no||"-"}\t${o.id}\t$${o.p}→$${P[o.id]}\t${o.t}`).join("\n"); };
 function sheet(h){ $("#shb").innerHTML = h; $("#sh").hidden = false; }
 window.addEventListener("online", push); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") load(); });
