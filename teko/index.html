@@ -73,7 +73,7 @@ main{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 <div class="sheet" id="sh" hidden><div class="box" id="shb"></div></div>
 <script src="../lib/live.js?v=1" defer></script>
 <script>
-const APP_VERSION = "2026-12-26-6";
+const APP_VERSION = "2026-12-26-7";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -117,12 +117,12 @@ function items(){ if(!D) return []; const e = X.items || {}, day = String(D.upda
   return D.items.map(a => { const o = {}; D.f.forEach((k,i) => o[k] = a[i]); return {...o, ...(e[o.id]||{})}; })
     .filter(o => !SOLD.has(o.id) && o.p >= minP()).filter(o => (o.lw = o.w < 5, o.nc = o.cart === "なし", o.lw || o.nc)).sort((a,b) => (b.lw&&b.nc) - (a.lw&&a.nc) || a.w - b.w || a.v - b.v || String(a.s).localeCompare(b.s)); }
 function msg(o, v){ if(!v) return ["",""]; /* 未入力のときは何も出さない */ const lo = minP(), t = [];
-  if(v >= o.p) return ["今の価格以上です。値下げになりません","w"]; if(lo && v < lo) t.push(`$${lo}を下回るので、クーポンの対象から外れます`);
+  if(v === +o.p) return ["今の価格と同じなので、この商品は何もしません",""]; if(v > o.p) return ["今の価格より高いです。値下げになりません","w"]; if(lo && v < lo) t.push(`$${lo}を下回るので、クーポンの対象から外れます`);
   if(v < o.p*0.7) t.push(`${Math.round((1-v/o.p)*100)}%の値下げです。金額を確かめてください`); const w = t.length ? "w" : "";
   t.push(o.off ? (v <= o.off ? `最低オファー $${o.off} → $${v-5}` : `最低オファーは $${o.off} のまま`) : ""); return [t.filter(Boolean).join("／"), w]; }
 function paint(el, o, v){ const [t,w] = msg(o,v), m = el.querySelector(".ms"); m.textContent = t; m.className = "ms " + w; el.classList.toggle("on", !!v); }
 let L = [];
-const live = () => { const P = prices(); return items().filter(o => P[o.id]); };
+const live = () => { const P = prices(); return items().filter(o => P[o.id] && P[o.id] !== +o.p); };
 function foot(){ const c = live().length, cn = $(".cc.on [data-n]"); $("#n").textContent = c + "点"; if(cn) cn.textContent = c; const st = step(), wait = st && Object.keys(dirty[st.s.sid]||{}).length;
   $("#sv").textContent = !st ? "" : !pass ? "暗証番号が未入力です（この端末に保存中）" : wait ? "保存中…" : "保存しました"; }
 function render(){ const st = step(), op = stepsOpen(), P = prices();
@@ -168,7 +168,7 @@ document.addEventListener("click", async e => { const t = e.target;
   if(t.id === "sh" || t.closest("[data-x]")){ $("#sh").hidden = true; return; }
   if(t.closest("[data-cp]")){ try{ await navigator.clipboard.writeText(listText()); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } return; }
   if(t.id === "how") return sheet(`<h3 style="margin-top:0">使い方</h3><ol style="padding-left:1.4em;line-height:1.8;margin:0 0 12px"><li>下げたい商品だけ「変更後価格」に金額を入れます。空の商品は変えません。</li><li>終わったら、eBayにログインしたPCのClaudeに「売変やって」と送ります。入力した商品だけ、出品を止めてから、新しい価格で類似出品します（商品番号は変わり、ウォッチは消えます）。</li><li>変更後の価格が最低オファー以下になる商品は、最低オファーを変更後の価格−5ドルにします。</li></ol><p class="muted">対象は、ウォッチ5未満、または「カートに入れている人」の表示がない商品です。入力は自動で保存され、ほかの端末でも続きができます。</p><button class="btn" data-x style="width:100%">閉じる</button>`);
-  if(t.id === "go"){ const n = live().length; if(!n) return toast("まだ入力がありません"); sheet(`<h3 style="margin-top:0">${n}点を入力しました</h3><p style="line-height:1.8;margin:0 0 12px">eBayにログインしたPCのClaudeに<b>「売変やって」</b>と送ってください。入力した商品だけ、出品を止めてから、新しい価格で類似出品します。</p><button class="btn p" data-cp style="width:100%;margin-bottom:8px">入力した内容をコピー</button><button class="btn" data-x style="width:100%">閉じる</button>`); } });
+  if(t.id === "go"){ const n = live().length; if(!n) return toast("まだ入力がありません"); sheet(`<h3 style="margin-top:0">${n}点を入力しました</h3><p style="line-height:1.8;margin:0 0 12px">eBayにログインしたPCのClaudeに<b>「売変やって」</b>と送ってください。入力した商品だけ、出品を止めてから、新しい価格で類似出品します。空欄の商品は何もしません。</p><button class="btn p" data-cp style="width:100%;margin-bottom:8px">入力した内容をコピー</button><button class="btn" data-x style="width:100%">閉じる</button>`); } });
 const listText = () => { const P = prices(); return "売変やって\n" + items().filter(o => P[o.id]).map(o => `${o.no||"-"}\t${o.id}\t$${o.p}→$${P[o.id]}\t${brandOf(o.t)}`).join("\n"); };
 function sheet(h){ $("#shb").innerHTML = h; $("#sh").hidden = false; }
 window.addEventListener("online", push); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") load(); });
