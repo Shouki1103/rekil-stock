@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-25-heibai2";
+const APP_VERSION = "2026-12-25-mlink";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -517,8 +517,10 @@ const SRC = {
   mercari: async () => {
     const API = "https://script.google.com/macros/s/AKfycbzc7ND5p6X7nAyZ5AImSXScpj59BJQUo9Ht1SlBvO5Km6wNUIW7eG3iQfpghGJJq3Mk/exec"; /* メルカリ再出品のデータ側 */
     const j = await call(API, needPass("rekil-mercari-pass"));
-    const t = today(), its = (j.data||{}).items||[];
-    const r = its.filter(i=>i.status==="return").length, w = its.filter(i=>i.status==="shuppin" && i.date && i.date < t).length;
+    const t = today(); let its = (j.data||{}).items||[];
+    /* 出品データに貼ったメルカリのリンクの分も数える（メルカリ再出品アプリと同じ重ね方。読めないときは控えの分だけ） */
+    try{ const x = await call("https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", needPass("rekil-shuppin-pass")); its = MLINK.merge(its, MLINK.pick((x.data||{}).lists).rows); }catch(_){}
+    const r = its.filter(i=>i.status==="return").length, w = its.filter(i=>!i._l && i.status==="shuppin" && i.date && i.date < t).length;
     const out = []; if(w) out.push({t:"業者オークションの結果入力待ち（メルカリ商品）", v:`${w}件`, u:"../mercari/"}); if(r) out.push({t:"メルカリ再出品待ち（業者から戻り）", v:`${r}件`, u:"../mercari/"});
     return {n: r+w, items: out};
   },
@@ -998,6 +1000,7 @@ if(window.visualViewport){ const vv=()=>{ if(visualViewport.offsetTop>0 || windo
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.onclick=()=>{try{const a=document.activeElement;if(a&&a.blur)a.blur();scrollTo(0,0)}catch(_){}};b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
 <script>/* Claude相談ボタン（代表のみ）：ヘッダーの「ReKiL ホーム」と時刻の間に小さく置く */try{if(localStorage.getItem("rekil-kyuyo-pass")){const c=document.createElement("a");c.href="https://claude.ai/artifact/NLKGXfJbL6VnFzfj1eidju";c.target="_blank";c.rel="noopener";c.className="askc";c.innerHTML='💬<span class="askl">チャットで</span>指示';c.title="Claudeに相談";const h=document.querySelector("header"),k=h&&h.querySelector(".hctl");if(h&&k)h.insertBefore(c,k)}}catch(_){}</script>
+<script src="../mercari/link.js?v=2026-12-25-link" defer></script>
 <script src="../lib/live.js?v=1" defer></script>
 </body>
 </html>
