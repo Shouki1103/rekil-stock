@@ -34,7 +34,8 @@ h1 small{font-size:12px;color:var(--sub);font-weight:400;display:flex;align-item
 .stat.on{outline:2px solid var(--ink)}
 .tools{display:flex;gap:8px}
 select,input,textarea,button{font:inherit}
-.tools{flex-wrap:wrap}.tools #fQ{flex-basis:100%}
+.tools{flex-wrap:wrap}.tools>*{flex-basis:calc(50% - 4px)!important}.tools #fQ{flex-basis:100%!important}
+.fclr{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--sub);margin-bottom:8px;flex-wrap:wrap}.fclr b{color:var(--ink)}
 .tools select,.tools input{flex:1;min-width:0;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
 main{padding:12px 14px 110px;max-width:760px;margin:0 auto}
 .grp{margin:18px 0 8px;background:#23262d;border-left:5px solid var(--shup);border-radius:8px;padding:9px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -128,7 +129,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   </div>
   <div class="tools">
     <select id="fAuc"><option value="">全オークション</option></select>
-    <select id="fCat"><option value="">全アイテム</option></select>
+    <select id="fDate"><option value="">全開催日</option></select>
     <input id="fQ" type="search" placeholder="商品名・番号で検索">
   </div>
 </header>
@@ -214,7 +215,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzc7ND5p6X7nAyZ5AImSXScpj59BJQUo9Ht1SlBvO5Km6wNUIW7eG3iQfpghGJJq3Mk/exec";
-const APP_VERSION = "2026-12-25-link";
+const APP_VERSION = "2026-12-25-kaisai";
 const DEF_AUC=["オークネット","エコオク","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const ST={hikae:"業者未登録",shuppin:"出品中",sold:"落札",return:"戻り・再出品待ち",relisted:"再出品済",closed:"完了"};
 const ACTIVE=["hikae","shuppin","return"];
@@ -311,11 +312,15 @@ function cardHtml(i,opt={}){
 let shownIds=[];
 function render(){
   vis=MLINK.merge(items,sx.rows);
-  const fa=$("fAuc"),cur=fa.value;
-  fa.innerHTML='<option value="">全オークション</option>'+[...new Set(settings.auctions.concat(vis.filter(i=>i._l&&i.auction).map(i=>i.auction)))].map(a=>`<option>${esc(a)}</option>`).join("");fa.value=cur;
   const inView=i=>view==="done"?["sold","relisted","closed"].includes(i.status):i.status===view;
-  const fc=$("fCat"),cc=fc.value,cn={};vis.filter(inView).forEach(i=>{const c=catOf(i);cn[c]=(cn[c]||0)+1});
-  fc.innerHTML='<option value="">全アイテム</option>'+CATS.map(c=>`<option value="${c}">${c}（${cn[c]||0}）</option>`).join("");fc.value=cc;
+  /* オークション・開催日の絞り込み（2026-12-25 代表）。今の画面にある分だけ、件数つき。オークションを選ぶと、その開催日だけになる */
+  const base=vis.filter(inView),fa=$("fAuc"),cur=fa.value,an={};base.forEach(i=>{if(i.auction)an[i.auction]=(an[i.auction]||0)+1});if(cur&&!an[cur])an[cur]=0;
+  const ao=settings.auctions.concat(Object.keys(an).filter(a=>!settings.auctions.includes(a)).sort()).filter(a=>a in an);
+  fa.innerHTML=`<option value="">全オークション</option>`+ao.map(a=>`<option value="${esc(a)}">${esc(a)}（${an[a]}）</option>`).join("");fa.value=cur;
+  const fd=$("fDate"),dn={};base.forEach(i=>{if(!cur||i.auction===cur){const d=i.date||(i.auction?"none":"");if(d)dn[d]=(dn[d]||0)+1}});if(fd.value&&!dn[fd.value])fd.value="";
+  const cd=fd.value,old=new Date(Date.now()-300*864e5).toISOString().slice(0,10);if(cd&&!dn[cd])dn[cd]=0;
+  const ds=Object.keys(dn).sort((a,b)=>view==="shuppin"?a.localeCompare(b):b.localeCompare(a));
+  fd.innerHTML=`<option value="">全開催日</option>`+ds.map(d=>`<option value="${d}">${d==="none"?"開催日 未設定":(d<old?d.slice(0,4)+"/":"")+dayLabel(d)}（${dn[d]}）</option>`).join("");fd.value=cd;
   const cnt=s=>vis.filter(i=>s.includes(i.status)).length;
   $("cHikae").textContent=cnt(["hikae"]);$("cShup").textContent=cnt(["shuppin"]);$("cRet").textContent=cnt(["return"]);$("cDone").textContent=cnt(["sold","relisted","closed"]);
   document.querySelectorAll(".stat").forEach(s=>s.classList.toggle("on",s.dataset.f===view));
@@ -323,15 +328,17 @@ function render(){
   let list=vis.filter(i=>{
     if(view==="done"?!["sold","relisted","closed"].includes(i.status):i.status!==view)return false;
     if(cur&&i.auction!==cur)return false;
-    if(cc&&catOf(i)!==cc)return false;
+    if(cd&&(cd==="none"?i.date||!i.auction:i.date!==cd))return false;
     if(q&&!((i.name||"")+" "+i.mid+" "+(i.lot||"")).toLowerCase().includes(q))return false;return true});
   shownIds=list.map(i=>i.id);
   for(const id of [...selected])if(!vis.some(i=>i.id===id&&i.status===(view==="return"?"return":"hikae")))selected.delete(id);
   selSync();
   const el=$("list");
   const note=(sxErr?`<div class="badl">出品データを読み込めませんでした（${sxErr}）。${sx.rows.length?"前回読み込んだ内容で表示しています。":""}</div>`:"")+(sx.bad.length?`<div class="badl">メルカリの番号（m〜）を読み取れないリンクが${sx.bad.length}件あります。出品データで直してください。<br>${sx.bad.slice(0,5).map(b=>`<a href="../shuppin/?open=${encodeURIComponent(b.lid)}">${dayLabel(b.date)} ${esc(b.auction)}　${esc(b.name||"商品名なし")}</a>`).join("<br>")}</div>`:"");
+  const on=cur||cd||q,clr=on?`<div class="fclr"><b>${list.length}点</b>を表示中（${[cur,cd&&(cd==="none"?"開催日 未設定":dayLabel(cd)+"開催"),q&&`「${esc($("fQ").value.trim())}」`].filter(Boolean).map(x=>x).join("・")}）<button class="btn sm" data-fclr>絞り込みを解除</button></div>`:"";
+  if(!list.length&&on){el.innerHTML=note+clr+`<div class="empty">絞り込みに合う商品はありません</div>`;return}
   if(!list.length){el.innerHTML=note+`<div class="empty">${{hikae:"業者に未登録のメルカリ商品はありません",shuppin:"業者に出品中の商品はありません",return:"再出品待ちはありません 🎉",done:"完了した商品はまだありません"}[view]}<br>右下の「＋ リンク追加」からメルカリのリンクを貼り付けて登録できます</div>`;return}
-  let html=note;
+  let html=note+clr;
   if(view==="shuppin"||view==="return"){
     const g={};list.forEach(i=>(g[gkey(i)]=g[gkey(i)]||[]).push(i));
     const keys=Object.keys(g).sort((a,b)=>view==="shuppin"?a.localeCompare(b):b.localeCompare(a));
@@ -349,7 +356,9 @@ function render(){
 }
 function setView(v){view=v;selMode=false;selected.clear();try{localStorage.setItem("mercari-view",v)}catch(_){}scrollTo(0,0);render()}
 document.querySelectorAll(".stat").forEach(s=>s.onclick=()=>setView(s.dataset.f));
-$("fAuc").onchange=render;$("fCat").onchange=render;$("fQ").oninput=render;
+$("fAuc").onchange=render;$("fDate").onchange=render;
+$("list").addEventListener("click",e=>{if(e.target.closest("[data-fclr]")){$("fAuc").value="";$("fDate").value="";$("fQ").value="";render()}});
+$("fQ").oninput=render;
 
 // ---- 保存（画面はすぐ反映、裏で送信） ----
 function commit(recs,msg){
