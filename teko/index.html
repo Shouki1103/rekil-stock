@@ -70,7 +70,7 @@ main{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 <div class="sheet" id="sh" hidden><div class="box" id="shb"></div></div>
 <script src="../lib/live.js?v=1" defer></script>
 <script>
-const APP_VERSION = "2026-12-26-4";
+const APP_VERSION = "2026-12-26-5";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -163,8 +163,8 @@ document.addEventListener("click", async e => { const t = e.target;
   const cc = t.closest("[data-c]"); if(cc){ cur = cc.dataset.c; ls.set("teko-cur",cur); F = ""; render(); return; }
   if(t.id === "sh" || t.closest("[data-x]")){ $("#sh").hidden = true; return; }
   if(t.closest("[data-cp]")){ try{ await navigator.clipboard.writeText(listText()); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } return; }
-  if(t.id === "how") return sheet(`<h3 style="margin-top:0">使い方</h3><ol style="padding-left:1.4em;line-height:1.8;margin:0 0 12px"><li>下げたい商品だけ「変更後価格」に金額を入れます。空の商品は変えません。</li><li>終わったら、eBayにログインしたPCのClaudeに「売変やって」と送ります。</li><li>変更後の価格が最低オファー以下になる商品は、最低オファーを変更後の価格−5ドルにします。</li></ol><p class="muted">対象は、ウォッチ5未満、または「カートに入れている人」の表示がない商品です。入力は自動で保存され、ほかの端末でも続きができます。</p><button class="btn" data-x style="width:100%">閉じる</button>`);
-  if(t.id === "go"){ const n = live().length; if(!n) return toast("まだ入力がありません"); sheet(`<h3 style="margin-top:0">${n}点を入力しました</h3><p style="line-height:1.8;margin:0 0 12px">eBayにログインしたPCのClaudeに<b>「売変やって」</b>と送ってください。入力した商品だけ、価格を変えます。</p><button class="btn p" data-cp style="width:100%;margin-bottom:8px">入力した内容をコピー</button><button class="btn" data-x style="width:100%">閉じる</button>`); } });
+  if(t.id === "how") return sheet(`<h3 style="margin-top:0">使い方</h3><ol style="padding-left:1.4em;line-height:1.8;margin:0 0 12px"><li>下げたい商品だけ「変更後価格」に金額を入れます。空の商品は変えません。</li><li>終わったら、eBayにログインしたPCのClaudeに「売変やって」と送ります。入力した商品だけ、出品を止めてから、新しい価格で類似出品します（商品番号は変わり、ウォッチは消えます）。</li><li>変更後の価格が最低オファー以下になる商品は、最低オファーを変更後の価格−5ドルにします。</li></ol><p class="muted">対象は、ウォッチ5未満、または「カートに入れている人」の表示がない商品です。入力は自動で保存され、ほかの端末でも続きができます。</p><button class="btn" data-x style="width:100%">閉じる</button>`);
+  if(t.id === "go"){ const n = live().length; if(!n) return toast("まだ入力がありません"); sheet(`<h3 style="margin-top:0">${n}点を入力しました</h3><p style="line-height:1.8;margin:0 0 12px">eBayにログインしたPCのClaudeに<b>「売変やって」</b>と送ってください。入力した商品だけ、出品を止めてから、新しい価格で類似出品します。</p><button class="btn p" data-cp style="width:100%;margin-bottom:8px">入力した内容をコピー</button><button class="btn" data-x style="width:100%">閉じる</button>`); } });
 const listText = () => { const P = prices(); return "売変やって\n" + items().filter(o => P[o.id]).map(o => `${o.no||"-"}\t${o.id}\t$${o.p}→$${P[o.id]}\t${brandOf(o.t)}`).join("\n"); };
 function sheet(h){ $("#shb").innerHTML = h; $("#sh").hidden = false; }
 window.addEventListener("online", push); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") load(); });
