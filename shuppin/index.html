@@ -92,6 +92,8 @@ main{padding:12px 14px 120px;max-width:760px;margin:0 auto}
 .ag.np:not(.col)::after{display:none}.ag.np:not(.col) [data-pw]{position:relative}.ag.np:not(.col) [data-pw]::after{content:"";position:absolute;inset:-5px;border-radius:10px;pointer-events:none;box-shadow:inset 0 0 0 2px #ff4d4d,inset 0 0 14px rgba(255,60,60,.7);animation:npg 1.4s ease-in-out infinite}
 #tb.cards .tbt tr.np [data-pw]::after{inset:-4px;border-radius:12px}.it.np .pr,.tbt tr.np .sp small{color:#ff8a80}
 @media (prefers-reduced-motion:reduce){.np::after,.np [data-pw]::after{animation:none!important}}
+#selBar{position:fixed;left:0;right:0;bottom:0;z-index:9;display:flex;gap:8px;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px))}#selBar[hidden]{display:none}#selBar .btn{padding:13px 12px;font-size:15px}#selDel{flex:1;background:#d93636;border-color:#d93636;color:#fff;font-weight:800}#selDel:disabled{opacity:.45}
+.agh .agx{padding:7px 10px;flex:none;color:var(--danger)}.ag.sel{cursor:pointer;user-select:none;-webkit-user-select:none}.ag.sel .agh input,.ag.sel .phbox{pointer-events:none}.ag.sel .agh input{width:24px;height:24px;flex:none;margin:0;accent-color:#d93636}.ag.sel.on{border-color:#d93636;background:#331b1c}.ag.sel::after{display:none!important}
 #npBar{position:fixed;left:14px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:8;background:#d93636;color:#fff;border:0;border-radius:99px;padding:14px 16px;font-size:15px;font-weight:800;white-space:nowrap;box-shadow:0 4px 18px rgba(0,0,0,.6);cursor:pointer}#npBar[hidden]{display:none}#npBar.tb{z-index:32}
 .npb{background:#d93636;color:#fff;border:0;border-radius:8px;padding:7px 12px;font-size:13.5px;font-weight:800;margin:6px 0 2px;cursor:pointer}@media print{#npBar{display:none!important}}
 .boxsep{font-size:12px;color:var(--sub);margin:12px 2px 4px;font-weight:700}
@@ -219,6 +221,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <main id="main"><div class="empty">読み込み中…</div></main>
 <button class="fab" id="fab">＋ 新しい出品リスト</button>
 <button id="npBar" hidden></button>
+<div id="selBar" hidden><button class="btn" id="selNo">やめる</button><button class="btn" id="selAll">全部選ぶ</button><button class="btn" id="selDel">商品を選ぶ</button></div>
 <div id="toast"></div>
 
 <!-- 出品リストの作成・編集 -->
@@ -381,7 +384,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-25-np";
+const APP_VERSION = "2026-12-25-del";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -616,7 +619,7 @@ function render(){
   const c = {draft: 0, sashine: 0, done: 0}; RL().forEach(l => c[stOf(l)]++);
   $("cDraft").textContent = c.draft; $("cSashine").textContent = c.sashine; $("cDone").textContent = c.done; $("cAll").textContent = RL().length; $("cDel").textContent = RD().length; $("cHenso").textContent = RL().filter(isHenso).length;
   document.querySelectorAll(".tab").forEach(t => t.classList.toggle("on", t.dataset.f === filter));
-  if(cur){ renderDetail(); npPaint(); return; } npPaint();
+  if(cur){ renderDetail(); npPaint(); agSelBar(); return; } npPaint(); agSelBar();
   $("hTitle").textContent = "出品データ"; $("backBtn").hidden = true; $("tabs").hidden = false; $("flt").hidden = false; drawFlt(); $("fab").textContent = "＋ 新しい出品リスト";
   const q = $("fQ").value.trim().normalize("NFKC").toUpperCase();
   const ls = (filter === "deleted" ? RD() : RL()).filter(l => (filter === "all" || filter === "deleted" || (filter === "henso" ? isHenso(l) : stOf(l) === filter)) && (!F.y || String(l.date || "").slice(0,4) === F.y) && (!F.m || String(l.date || "").slice(5,7) === F.m) && (!F.a || l.auction === F.a)
@@ -718,12 +721,13 @@ function aucGrid(L){
   loadAum();
   const its = L.items || [], v = (it, k) => esc(it[k] ?? "");
   if(!AUM) return `<div class="empty">オークネットの選択肢を読み込んでいます…</div>`;
-  if(agOpenFor !== L.id){ agOpenFor = L.id; agOpen = new Set(); }
+  if(agOpenFor !== L.id){ agOpenFor = L.id; agOpen = new Set(); agSel = null; }
   /* 入力中の番号だけ開き、ほかは1行に閉じる（タップで開く） */
   const mini = (it, i) => `<div class="ag col" data-ai="${i}"><div class="agh">${phBox(i, it)}<b>No.${i + 1}</b>
     <span class="sum" data-aopen="${i}">${MB(it)}<span>${esc([it.brand, it.line, it.shape].filter(Boolean).join("・") || "（未入力）")}</span><small>${esc(it.name || "")}${pnum(it.price) ? "　指値 " + yen(pnum(it.price)) + "円" : ""}${it.uke ? "　受付 " + esc(it.uke) : ""}</small></span>
-    <button class="btn sm" data-aopen="${i}">開く</button></div></div>`;
-  const row = (it, i) => { if(!agOpen.has(i)) return mini(it, i); const g = aumGenre(it); return `<div class="ag" data-ai="${i}">
+    <button class="btn sm" data-aopen="${i}">開く</button><button class="btn sm agx" data-adel="${i}" aria-label="No.${i + 1}を削除">🗑</button></div></div>`;
+  const pick = (it, i) => `<div class="ag col sel${agSel.has(it) ? " on" : ""}" data-ai="${i}" data-asel="${i}"><div class="agh"><input type="checkbox" tabindex="-1"${agSel.has(it) ? " checked" : ""}>${phBox(i, it)}<b>No.${i + 1}</b><span class="sum">${MB(it)}<span>${esc([it.brand, it.line, it.shape].filter(Boolean).join("・") || "（未入力）")}</span><small>${esc(it.name || "")}${pnum(it.price) ? "　指値 " + yen(pnum(it.price)) + "円" : ""}${it.uke ? "　受付 " + esc(it.uke) : ""}</small></span></div></div>`;
+  const row = (it, i) => { if(agSel) return pick(it, i); if(!agOpen.has(i)) return mini(it, i); const g = aumGenre(it); return `<div class="ag" data-ai="${i}">
     <div class="agh">${phBox(i, it)}<b>No.${i + 1}</b><span class="uk ${it.uke ? "ok" : ""}">受付番号 <input data-k="uke" value="${v(it, "uke")}" placeholder="未登録" inputmode="numeric" autocomplete="off"></span><span class="agbtns"><button class="btn sm" data-aclose="${i}">閉じる</button>${phLocal.get(it) || it.photoId ? `<button class="btn sm" data-phdel="${i}">写真を消す</button>` : ""}<button class="btn sm del" data-adel="${i}">削除</button></span></div>
     <div class="agb">
       <label class="w">メーカー名<span class="mq"><select data-mq>${grpOpts(AUM.gOf && it.brand ? (aumGroups(), AUM.gOf[it.brand]) : (aumGroups(), "主なメーカー"))}</select><select data-k="brand">${makerOpts(it)}</select></span><span class="zen">一覧にないブランドは「Ｏｔｈｅｒｓ」を選んで、商品名にブランド名を入れてください</span></label>
@@ -737,7 +741,7 @@ function aucGrid(L){
       <label class="w">セールスコメント（追加の記載事項）<textarea data-k="comment" rows="2">${v(it, "comment")}</textarea></label>
       <label class="w">メルカリのリンク（メルカリに出品中なら。戻ってきたらすぐ再出品）<input data-k="mlink" value="${v(it, "mlink")}" inputmode="url" placeholder="https://jp.mercari.com/item/m…" autocomplete="off"></label></div></div>`; };
   const hn = (cfg().hideMakers || []).length;
-  return `<div class="acts" style="margin:6px 0"><button class="btn sm" data-amk>メーカー一覧（使わないメーカーを外す）</button><span class="hint" style="margin:0;align-self:center">${hn ? `${hn}件を非表示中` : ""}</span></div>` + its.map(row).join("") + `<button class="btn main" data-aadd style="width:100%;margin:10px 0 90px;padding:14px">＋ No.${its.length + 1} を追加</button>`;
+  return `<div class="acts" style="margin:6px 0"><button class="btn sm" data-amk>メーカー一覧（使わないメーカーを外す）</button>${its.length && !agSel ? `<button class="btn sm" data-aselon>☑ まとめて選んで削除</button>` : ""}<span class="hint" style="margin:0;align-self:center">${hn ? `${hn}件を非表示中` : ""}</span></div>` + its.map(row).join("") + `<button class="btn main" data-aadd style="width:100%;margin:10px 0 90px;padding:14px">＋ No.${its.length + 1} を追加</button>`;
 }
 let agOpen = new Set(), agOpenFor = null;
 function agRe(){ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); agPending = false; render(); }
@@ -790,10 +794,11 @@ $("mSave").onclick = () => { const c = cfg(); c.hideMakers = [...$("mList").quer
 let undoBar = null;
 function delQuick(id){ const L = lists.find(l => l.id === id); if(!L || L.status === "deleted") return;
   L.prevStatus = L.status || "draft"; L.status = "deleted"; L.delAt = new Date(Date.now()+9*3600e3).toISOString().slice(0,16).replace("T", " "); markDirty(L); if(cur && cur.id === id) cur = null; render(); if((L.hpIds || []).length) syncHP(L, true);
-  if(undoBar) undoBar.remove(); const bar = undoBar = document.createElement("div"); bar.className = "undo";
-  bar.innerHTML = `<span>${esc(dayLabel(L.date) + " " + aOf(L.auction).name)}（${(L.items || []).length}点）を「削除済み」に移しました</span><button class="btn sm">元に戻す</button>`; document.body.appendChild(bar);
-  const t = setTimeout(() => { bar.remove(); if(undoBar === bar) undoBar = null; }, 6000);
-  bar.querySelector("button").onclick = () => { clearTimeout(t); bar.remove(); if(undoBar === bar) undoBar = null; restoreList(id); }; }
+  undoBox(`${dayLabel(L.date)} ${aOf(L.auction).name}（${(L.items || []).length}点）を「削除済み」に移しました`, 6000, () => restoreList(id)); }
+function undoBox(msg, ms, fn){ if(undoBar) undoBar.remove(); const bar = undoBar = document.createElement("div"); bar.className = "undo";
+  bar.innerHTML = `<span>${esc(msg)}</span><button class="btn sm">元に戻す</button>`; document.body.appendChild(bar);
+  const t = setTimeout(() => { bar.remove(); if(undoBar === bar) undoBar = null; }, ms);
+  bar.querySelector("button").onclick = () => { clearTimeout(t); bar.remove(); if(undoBar === bar) undoBar = null; fn(); }; }
 function restoreList(id){ const L = lists.find(l => l.id === id); if(!L) return; L.status = L.prevStatus && L.prevStatus !== "deleted" ? L.prevStatus : "draft"; delete L.delAt; markDirty(L); render(); if(L.status === "done") syncHP(L, true); toast("元に戻しました"); }
 function purgeList(id){ const L = lists.find(l => l.id === id); if(!L || !confirm(`${dayLabel(L.date)} ${aOf(L.auction).name}（${(L.items || []).length}点）を完全に削除しますか？\n元に戻せなくなります。`)) return;
   (L.hpIds || []).forEach(x => hpRemove(x).catch(() => {}));
@@ -802,7 +807,24 @@ $("main").addEventListener("click", e => { const ao = e.target.closest("[data-ao
     const i = +ao.dataset.aopen; agOpen = new Set([i]); agRe(); const r = document.querySelector(`.ag[data-ai="${i}"]`), hd = document.querySelector("header"); if(r) scrollBy(0, r.getBoundingClientRect().top - (hd ? hd.getBoundingClientRect().bottom : 0) - 8); return; }
   const ac2 = e.target.closest("[data-aclose]"); if(ac2){ agOpen.delete(+ac2.dataset.aclose); agRe(); return; }
   const pd = e.target.closest("[data-phdel]"); if(pd){ const it = cur.items[+pd.dataset.phdel]; if(it) delPhoto(cur, it); return; } if(e.target.closest("[data-amk]")){ openMk(); return; } if(e.target.closest("[data-aadd]")){ agAdd(); return; }
-  const d = e.target.closest("[data-adel]"); if(d){ const i = +d.dataset.adel, it = cur.items[i]; if(!confirm(`No.${i + 1}（${[it.brand, it.name].filter(Boolean).join(" ") || "空"}）を削除しますか？\n後ろの番号は1つずつ繰り上がります。`)) return; cur.items.splice(i, 1); agOpen = new Set(); markDirty(cur); agRe(); } });
+  const sl = e.target.closest("[data-asel]"); if(sl){ const it = cur.items[+sl.dataset.asel]; if(it && agSel){ agSel.has(it) ? agSel.delete(it) : agSel.add(it); const on = agSel.has(it); sl.classList.toggle("on", on); sl.querySelector("input").checked = on; agSelBar(); } return; }
+  if(e.target.closest("[data-aselon]")){ agSel = new Set(); agRe(); return; }
+  const d = e.target.closest("[data-adel]"); if(d){ const it = cur.items[+d.dataset.adel]; if(it) agDel([it]); } });
+/* オークネットの商品をワンタッチ・まとめて削除（代表の希望 2026-12-25）。確認は出さず、下の「元に戻す」で戻せる。
+   受付番号のある商品は、オークネット側には残るので知らせる */
+function agDel(del){ const L = cur; if(!L || !del.length) return; const its = L.items, back = del.map(it => [its.indexOf(it), it]).filter(x => x[0] >= 0).sort((a, b) => a[0] - b[0]), op = [...agOpen].map(i => its[i]); if(!back.length) return;
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  L.items = its.filter(it => !del.includes(it)); agOpen = new Set(op.map(it => L.items.indexOf(it)).filter(i => i >= 0)); agSel = null; markDirty(L); agRe();
+  const uk = back.filter(x => String(x[1].uke || "").trim()).length, one = back[0];
+  const bar = undoBox(`${back.length === 1 ? `No.${one[0] + 1}（${[one[1].brand, one[1].name].filter(Boolean).join(" ") || "空"}）` : `${back.length}件`}を削除しました${uk ? `。受付番号のある${uk}件は、オークネットの在庫には残っています` : ""}`, uk ? 15000 : 10000, () => {
+    const T = lists.find(l => l.id === L.id); if(!T) return; T.items = T.items || []; const o = cur && cur.id === T.id ? [...agOpen].map(i => T.items[i]) : null; back.forEach(([i, it]) => { if(!T.items.includes(it)) T.items.splice(Math.min(i, T.items.length), 0, it); });
+    if(o) agOpen = new Set(o.map(it => T.items.indexOf(it)).filter(i => i >= 0)); markDirty(T); agRe(); toast("元に戻しました"); }); return bar; }
+let agSel = null;   /* 選んで削除の間だけ、選んだ商品（なければ null） */
+function agSelBar(){ const b = $("selBar"), L = cur, on = !!(agSel && L && aOf(L.auction).aucnet); if(!on) agSel = null; b.hidden = !on; $("fab").style.display = on ? "none" : ""; if(!on) return; $("npBar").hidden = true;
+  const its = L.items || []; agSel = new Set(its.filter(it => agSel.has(it))); const n = agSel.size; $("selAll").textContent = n && n === its.length ? "全部外す" : "全部選ぶ"; $("selDel").disabled = !n; $("selDel").textContent = n ? `${n}件を削除` : "商品を選ぶ"; }
+$("selAll").onclick = () => { const its = cur.items || []; agSel = new Set(agSel.size === its.length ? [] : its); agRe(); };
+$("selNo").onclick = () => { agSel = null; agRe(); };
+$("selDel").onclick = () => agDel([...agSel]);
 
 /* 指値の「手入力にする」（代表の希望 2026-12-25）。チェックなし＝数字の後ろに000を付ける。1,000円単位でない指値は、保存の印がなくても手入力として開く */
 const tnOn = it => !!it.tenyu || pnum(it.price) % 1000 !== 0;
