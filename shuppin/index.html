@@ -119,6 +119,24 @@ label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px}
 /* 表の線をやわらかく（2026-12-15 代表「セルごとの線がはっきりしていて見にくい」） */
 .tbt td{border-bottom-color:rgba(255,255,255,.06);border-right-color:rgba(255,255,255,.035)}.tbt th{border-bottom-color:rgba(255,255,255,.12)}.tbt tbody tr:nth-child(even) td{background-color:rgba(255,255,255,.022)}.tbt tr.bxtop td{border-top:2px solid rgba(47,143,131,.6)}.tbw{border-color:rgba(255,255,255,.08)}
 .tbt input:not([type=checkbox]),.tbt select{text-align:center;text-align-last:center}.tbt tr.empty td.c.no{color:var(--sub)}
+/* スマホのカード表示（2026-12-25 代表「スマホだと表の全体が見えず入力しづらい」）。表の中身・保存は同じで、見せ方だけ変える（#tb.cards） */
+.tbt .sum,.tbt .cnav,#tbMode,#tbEmp{display:none}
+@media (max-width:760px){#tbMode{display:inline-flex}}
+@media (pointer:coarse){.tbt input:not([type=checkbox]),.tbt select{font-size:16px!important}}
+#tb.cards{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}#tb.cards .tbbar{position:static;padding-bottom:4px}#tb.cards .tbbar b{flex:1 1 55%}#tb.cards .thint{display:none}
+#tb.cards #tbEmp{display:inline-flex;margin:8px 0 0}
+#tb.cards .tbw{overflow:visible;max-height:none;border:0}#tb.cards .tbt,#tb.cards .tbt tbody{display:block}#tb.cards .tbt thead{display:none}
+#tb.cards .tbt tr{display:block;padding:0;text-align:left;line-height:normal;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-top:8px;overflow:hidden;scroll-margin-top:8px}
+#tb.cards .tbt tr.bxtop{margin-top:18px}#tb.cards .tbt tr td{display:none;border:0;background:none!important}
+#tb.cards .tbt tr td.sum{display:flex;gap:10px;align-items:center;padding:11px 12px;cursor:pointer;min-height:50px}
+.sum .sb{flex:none;font-weight:800;font-size:15px;color:#a9d4ff;min-width:52px}.sum .st{flex:1;min-width:0;font-size:15px;line-height:1.4;font-weight:600;overflow-wrap:anywhere}.sum .st small{display:block;color:var(--sub);font-size:12px;font-weight:400}.sum .sp{flex:none;font-weight:700;font-size:15px;text-align:right}.sum .sp small{display:block;font-weight:700;font-size:11px;color:var(--warn)}
+#tb.cards .tbt tr.empty{border-style:dashed}#tb.cards .tbt tr.empty .st{color:var(--sub);font-weight:400}#tb.cards:not(.all) .tbt tr.cx:not(.op){display:none}
+#tb.cards .tbt tr.op{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:dense;gap:10px;padding:0 12px 12px;border:2px solid var(--acc)}
+#tb.cards .tbt tr.op td.sum{grid-column:1/-1;margin:0 -12px;border-bottom:1px solid var(--line)}
+#tb.cards .tbt tr.op td[data-l]{display:block;min-width:0}#tb.cards .tbt tr.op td.w2{grid-column:1/-1}#tb.cards .tbt td[data-l]::before{content:attr(data-l);display:block;font-size:12px;color:var(--sub);margin-bottom:3px}
+#tb.cards .tbt td[data-l] input:not([type=checkbox]),#tb.cards .tbt td[data-l] select,#tb.cards .tbr{width:100%;min-width:0;min-height:46px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);text-align:left;text-align-last:left}
+#tb.cards .tbr{align-items:flex-start}#tb.cards .tacc{min-width:0}#tb.cards .tbt td[data-l] input[type=checkbox]{width:28px;height:28px;margin:8px 0}#tb.cards .tbt td[data-l]>span{text-align:left!important}
+#tb.cards .tbt tr.op td.cnav{grid-column:1/-1;display:flex;gap:8px}.cnav .btn{flex:1;padding:12px 6px}.cnav .btn.main{flex:1.6}
 .pckey{display:none}@media (hover:hover) and (pointer:fine){.pckey{display:inline}}.tbr:focus{outline:2px solid var(--acc);background:var(--field)}.tbt input[type=checkbox]:focus{outline-offset:3px}#accPick .achip{position:relative}#accPick .achip input{display:block;position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}.achip:focus-within,.brc:focus,.achip:focus{outline:2px solid var(--ink);outline-offset:1px}.tacc{display:flex;align-items:stretch;cursor:pointer;min-width:120px}.tacc input::placeholder{font-size:14px}.tacc input{cursor:pointer}.tacc input{flex:1}.taccb{border:0;background:var(--field);color:var(--acc);padding:0 10px;cursor:pointer}
 .tbr{display:flex;flex-direction:column;justify-content:center;align-items:center;min-height:40px;padding:4px 8px;cursor:pointer;line-height:1.25}.tbrj{font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap}.tbre{font-size:11px;color:var(--sub);white-space:nowrap}.tbrph{font-weight:400;color:var(--sub)}
 .brl{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;max-height:52vh;overflow:auto;margin:6px 0}.brc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);text-align:left;cursor:pointer}.brc b{font-size:15px;white-space:nowrap}.brc small{white-space:nowrap}.brc small{font-size:11px;color:var(--sub)}.brc.on{background:var(--acc);border-color:var(--acc);color:#fff}.brc.on small{color:#e8fff8}
@@ -343,7 +361,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-25-yajirushi";
+const APP_VERSION = "2026-12-25-card";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -711,22 +729,48 @@ function addBoxes(v){ const num0 = x => String(x).normalize("NFKC").replace(/^[A
   if(!add.length){ toast(String(v || "").trim() ? "新しい箱番がありません（同じ番号はすでに入っています）" : "箱番号を入れてください"); return 0; }
   cur.boxes = have.concat(add).join(","); markDirty(cur); toast(`箱番 ${add.join("・")} を追加しました`); return add.length; }
 /* アプレ：先頭箱番（数字）から並び順で箱番号（B195…）と行番1〜10 */
+/* 1行分のHTML。.sum と .cnav はスマホのカード表示だけで見える */
+const TW2 = new Set(["brand", "name", "material", "damage", "mlink"]);
+const tLabel = (a, k) => a.tableLabel && a.tableLabel[k] ? a.tableLabel[k] : k === "rank" && a.ranks ? "商品状態" : k === "name" && a.id.startsWith("eco") ? "商品名" : TCOL[k][0];
+function tSum(a, r, n){ const it = r.i >= 0 && cur.items[r.i] || {}, t = [it.brand, it.name || it.material].filter(Boolean).join(" ");
+  const sub = [it.kanri ? "管理 " + it.kanri : "", it.acc, it.rank ? "状態 " + it.rank : "", it.mlink ? "メルカリ" : ""].filter(Boolean).join("・");
+  return `<span class="sb">${r.slot ? esc(bxLabel(a, r.slot.box)) + "-" + r.slot.eda : "No." + (n + 1)}</span><span class="st">${t ? esc(t) : r.i >= 0 && hasData(it) ? "（品名なし）" : "＋ タップして入力"}${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="sp">${it.price ? yen(pnum(it.price)) + "円" : t ? "<small>指値なし</small>" : ""}</span>`; }
+function tRow(a, cols, r, n){ const it = r.i >= 0 ? cur.items[r.i] : {};
+  return `<tr data-tr="${n}" class="${r.i >= 0 ? "" : "empty"}${r.slot && r.slot.eda === 1 ? " bxtop" : ""}"><td class="sum">${tSum(a, r, n)}</td><td class="c no">${n + 1}</td>${canFix(a) ? `<td class="c bx">${r.slot ? esc(bxLabel(a, r.slot.box)) : ""}</td><td class="c ed">${r.slot ? r.slot.eda : ""}</td>` : ""}${cols.map(k => `<td data-l="${esc(tLabel(a, k))}"${TW2.has(k) ? ' class="w2"' : ""}>${tCell(a, k, it)}</td>`).join("")}<td class="cnav"><button type="button" class="btn" data-cv="-1">← 前</button><button type="button" class="btn" data-cv="0">閉じる</button><button type="button" class="btn main" data-cv="1">次の商品 →</button></td></tr>`; }
+/* カード表示：空の行は、箱ごとに次に入れる1行だけ出す */
+const isCards = () => $("tb").classList.contains("cards");
+function tVis(){ const last = {}, g = r => r.slot ? String(r.slot.box) : "", el = $("tb").querySelectorAll(".tbt [data-tr]");
+  tbRows.forEach((r, n) => { if(r.i >= 0) last[g(r)] = n; }); const seen = {};
+  tbRows.forEach((r, n) => { const k = g(r); let show = r.i >= 0; if(!show && !seen[k] && n > (last[k] ?? -1)){ show = true; seen[k] = 1; } if(el[n]) el[n].classList.toggle("cx", !show); }); }
+function tMode(){ let m = ""; try{ m = localStorage.getItem("shuppin-tbmode") || ""; }catch(_){} const on = matchMedia("(max-width:760px)").matches && m !== "table";
+  $("tb").classList.toggle("cards", on); const b = $("tbMode"); if(b) b.textContent = on ? "▦ 表で見る" : "☰ カードで見る"; }
+function tOpen(n, scroll){ if(document.activeElement && document.activeElement.closest(".tbt")) document.activeElement.blur();
+  $("tb").querySelectorAll(".tbt tr.op").forEach(x => x.classList.remove("op")); tVis(); const tr = n >= 0 && $("tb").querySelector(`.tbt [data-tr="${n}"]`);
+  if(tr){ tr.classList.add("op"); if(scroll !== false) tr.scrollIntoView({block: "start"}); } }
+$("tb").addEventListener("click", e => { if(!isCards()) return; const tr = e.target.closest(".tbt [data-tr]"); if(!tr) return; const n = +tr.dataset.tr;
+  const b = e.target.closest("[data-cv]"); if(b){ const d = +b.dataset.cv; if(!d){ tOpen(-1); tr.scrollIntoView({block: "nearest"}); return; }
+    if(n + d < 0 || n + d >= tbRows.length){ toast(d > 0 ? "最後の行です" : "最初の行です"); return; } tOpen(n + d); return; }
+  if(e.target.closest(".sum")) tOpen(tr.classList.contains("op") ? -1 : n); });
+matchMedia("(max-width:760px)").addEventListener("change", () => { if(!$("tb").hidden) tMode(); });
 function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows = tRows(L); const box = $("tb");
   try{ localStorage.setItem("shuppin-tb", L.id); }catch(_){}   /* アプリを閉じても、次に開くとこの表から続けられる */
-  box.innerHTML = `<div class="tbbar"><button class="btn" id="tbBack">← 一覧へ戻る</button><b>${esc(dayLabel(L.date))} ${esc(a.name)}　表で入力</b><span class="hint" id="tbN"></span><span class="tbsv" id="tbSv"></span>${canAddBox(a) ? `<button class="btn" id="tbBox">＋ 箱番を追加</button>` : ""}<button class="btn main" id="tbDl">⬇ Excelを出力</button><button class="btn" id="tbXl">送り方・共有</button></div>
+  box.innerHTML = `<div class="tbbar"><button class="btn" id="tbBack">← 一覧へ戻る</button><button class="btn" id="tbMode"></button><b>${esc(dayLabel(L.date))} ${esc(a.name)}　表で入力</b><span class="hint" id="tbN"></span><span class="tbsv" id="tbSv"></span>${canAddBox(a) ? `<button class="btn" id="tbBox">＋ 箱番を追加</button>` : ""}<button class="btn main" id="tbDl">⬇ Excelを出力</button><button class="btn" id="tbXl">送り方・共有</button></div>
     ${canAddBox(a) ? `<div class="hint" style="margin:0 2px">箱：<b style="color:var(--ink)">${esc(boxList(L).join("・") || "未入力")}</b></div>` : ""}
     ${a.tracking ? `<div style="margin:6px 2px">${trkBox(L)}</div>` : ""}
-    <p class="hint" style="margin:4px 2px 8px">Excelの雛形と同じ並びです。入れたそばからアプリに保存されます（保存ボタン不要）。<span class="pckey">PCは矢印キーでマスを移動、Enterで下へ。文字の途中を直すときはもう一度クリックかF2。</span>${canFix(a) && boxList(L).length ? `箱番ごとに${a.seqBox ? "行番" : "枝番"}1〜10の行が並んでいます。` : ""}${a.id === "jds" || a.id === "jds_osaka" ? "出品者ID 1062 はExcelに自動で入ります。" : ""}</p>
-    <div class="tbw"><table class="tbt"><thead><tr><th class="c">${a.seqBox ? "通し番号" : a.noLabel || "No."}</th>${canFix(a) ? `<th class="c">${a.seqBox ? "箱番号" : "箱番"}</th><th class="c">${a.seqBox ? "行番" : "枝番"}</th>` : ""}${cols.map(k => `<th style="min-width:${(a.tableWidth && a.tableWidth[k]) || TCOL[k][1]}px">${a.tableLabel && a.tableLabel[k] ? a.tableLabel[k] : k === "rank" && a.ranks ? "商品状態" : k === "name" && a.id.startsWith("eco") ? "商品名" : TCOL[k][0]}</th>`).join("")}</tr></thead>
-    <tbody>${tbRows.map((r, n) => { const it = r.i >= 0 ? L.items[r.i] : {}; return `<tr data-tr="${n}" class="${r.i >= 0 ? "" : "empty"}${r.slot && r.slot.eda === 1 ? " bxtop" : ""}"><td class="c no">${n + 1}</td>${canFix(a) ? `<td class="c bx">${r.slot ? esc(bxLabel(a, r.slot.box)) : ""}</td><td class="c ed">${r.slot ? r.slot.eda : ""}</td>` : ""}${cols.map(k => `<td>${tCell(a, k, it)}</td>`).join("")}</tr>`; }).join("")}</tbody></table></div>
+    <p class="hint thint" style="margin:4px 2px 8px">Excelの雛形と同じ並びです。入れたそばからアプリに保存されます（保存ボタン不要）。<span class="pckey">PCは矢印キーでマスを移動、Enterで下へ。文字の途中を直すときはもう一度クリックかF2。</span>${canFix(a) && boxList(L).length ? `箱番ごとに${a.seqBox ? "行番" : "枝番"}1〜10の行が並んでいます。` : ""}${a.id === "jds" || a.id === "jds_osaka" ? "出品者ID 1062 はExcelに自動で入ります。" : ""}</p>
+    <button class="btn sm" id="tbEmp">空の行も全部出す</button>
+    <div class="tbw"><table class="tbt"><thead><tr><th class="sum"></th><th class="c">${a.seqBox ? "通し番号" : a.noLabel || "No."}</th>${canFix(a) ? `<th class="c">${a.seqBox ? "箱番号" : "箱番"}</th><th class="c">${a.seqBox ? "行番" : "枝番"}</th>` : ""}${cols.map(k => `<th style="min-width:${(a.tableWidth && a.tableWidth[k]) || TCOL[k][1]}px">${tLabel(a, k)}</th>`).join("")}<th class="cnav"></th></tr></thead>
+    <tbody>${tbRows.map((r, n) => tRow(a, cols, r, n)).join("")}</tbody></table></div>
     ${canAddBox(a) ? `<div id="tbAddBox" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0"><b>＋ 新規の箱番号</b><input id="tbBoxIn" inputmode="numeric" autocomplete="off" placeholder="例：186,187（複数OK）" style="flex:1;min-width:180px;max-width:320px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:16px"><button class="btn main" id="tbBoxGo">追加</button><span class="hint" style="margin:0">今の箱：${esc(boxList(L).join("・") || "なし")}</span></div>` : `<button class="btn" id="tbMore" style="margin:10px 0">＋ 新規追加（行を5つ）</button>`}
     <h3 class="tlh">入力した商品（写真を付ける）</h3><p class="hint" style="margin:0 2px 6px">表に入れた商品がここに並びます。📷をタップして商品ごとに写真を1枚付けられます（売上入力のときに見分ける用。オークションには登録しません）。</p>
     <div id="tbList"></div>`;
-  box.hidden = false; box.scrollTop = 0; tCount(); tList();
+  box.hidden = false; box.scrollTop = 0; box.classList.remove("all"); tMode(); tVis(); tCount(); tList();
+  $("tbMode").onclick = () => { const on = isCards(); try{ localStorage.setItem("shuppin-tbmode", on ? "table" : "card"); }catch(_){} tOpen(-1); tMode(); box.scrollTop = 0; };
+  $("tbEmp").onclick = () => { $("tbEmp").textContent = box.classList.toggle("all") ? "空の行をかくす" : "空の行も全部出す"; };
   $("tbBack").onclick = closeTable;
   if($("tbBox")) $("tbBox").onclick = () => { const i = $("tbBoxIn"); i.scrollIntoView({block: "center", behavior: "smooth"}); setTimeout(() => i.focus(), 250); };
   if($("tbBoxGo")){ const go = () => { const v = $("tbBoxIn").value; if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
-      if(addBoxes(v)){ openTable(); const w = $("tb").querySelector(".tbw"); w.scrollTop = w.scrollHeight; } };
+      if(addBoxes(v)){ openTable(); const w = $("tb").querySelector(".tbw"); w.scrollTop = w.scrollHeight; if(isCards()){ const l = [...w.querySelectorAll("tr[data-tr]:not(.cx)")].filter(x => tbRows[+x.dataset.tr].slot).pop(); if(l) l.scrollIntoView({block: "center"}); } } };
     $("tbBoxGo").onclick = go; $("tbBoxIn").onkeydown = e => { if(e.key === "Enter"){ e.preventDefault(); go(); } }; } $("tbXl").onclick = () => { closeTable(); openOut(); };
   /* 表のページからボタン1つでExcelを出力（代表の希望 2026-12-09）。空の行は入れない */
   $("tbDl").onclick = async e => { const b = e.currentTarget; if(b.disabled) return; b.disabled = true; const t0 = b.textContent; b.textContent = "作成中…";
@@ -737,7 +781,7 @@ function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows
     catch(err){ console.error(err); toast("ファイルを作れませんでした（" + (err.message || err) + "）"); }
     finally{ b.disabled = false; b.textContent = t0; } };
   if($("tbMore")) $("tbMore").onclick = () => { const tb = box.querySelector("tbody"); for(let n = 0; n < 5; n++){ tbRows.push({i: -1, slot: null}); const m = tbRows.length - 1;
-    tb.insertAdjacentHTML("beforeend", `<tr data-tr="${m}" class="empty"><td class="c no">${m + 1}</td>${canFix(a) ? "<td></td><td></td>" : ""}${cols.map(k => `<td>${tCell(a, k, {})}</td>`).join("")}</tr>`); } };
+    tb.insertAdjacentHTML("beforeend", tRow(a, cols, tbRows[m], m)); } tVis(); };
 }
 /* 表の下の「入力した商品」：表の並び順で、写真枠付き */
 let tListT = 0;
@@ -760,6 +804,7 @@ $("tb").addEventListener("input", e => { const f = e.target.closest("[data-tk]")
   let it = r.i >= 0 ? cur.items[r.i] : null;
   if(!it){ it = {hold: "可"}; if(r.slot){ it.box = String(r.slot.box); it.eda = String(r.slot.eda); } else it.row = +tr.dataset.tr; cur.items = cur.items || []; cur.items.push(it); r.i = cur.items.length - 1; tr.classList.remove("empty"); }
   it[k] = k === "betten" ? f.checked : k === "price" ? (f.value.trim() ? String(pnum(f.value)) : "") : f.value;
+  tr.querySelector(".sum").innerHTML = tSum(aOf(cur.auction), r, +tr.dataset.tr);
   markDirty(cur); tCount(); });
 $("tb").addEventListener("click", e => { const br = e.target.closest("[data-brpick]"); if(br){ pkBack = br; openBrPick(br); return; } const b = e.target.closest("[data-accpick]"); if(b){ pkBack = b.querySelector("input"); openAccPick(pkBack); } });
 $("accPick").addEventListener("click", e => { const pk = $("accPick");
@@ -787,9 +832,9 @@ const imeKey = e => e.isComposing || e.keyCode === 229;
 function tbGo(f, dr, dc){ let td = f.closest("td"), tr = td.parentNode, c = td.cellIndex;
   for(;;){ if(dr){ tr = dr > 0 ? tr.nextElementSibling : tr.previousElementSibling; if(!tr) return; } else { c += dc; if(c < 0 || c >= tr.cells.length) return; }
     const t = tr.cells[c] && tr.cells[c].querySelector(TBF); if(t){ tbFocus(t); return; } } }
-function tbFocus(t){ t.focus({preventScroll: true}); tbEdit = false; if(isTx(t)) t.select();
+function tbFocus(t){ t.focus({preventScroll: true}); tbEdit = false; if(isCards()){ t.scrollIntoView({block: "nearest"}); return; } if(isTx(t)) t.select();
   /* 見出しの行に隠れないように、表の中だけを動かす */
-  const w = t.closest(".tbw"), b = t.closest("td").getBoundingClientRect(), v = w.getBoundingClientRect(), h = w.querySelector("th").offsetHeight;
+  const w = t.closest(".tbw"), b = t.closest("td").getBoundingClientRect(), v = w.getBoundingClientRect(), h = w.querySelector("th.c").offsetHeight;
   if(b.top < v.top + h) w.scrollTop -= v.top + h - b.top; else if(b.bottom > v.top + w.clientHeight) w.scrollTop += b.bottom - v.top - w.clientHeight;
   if(b.left < v.left) w.scrollLeft -= v.left - b.left + 4; else if(b.right > v.left + w.clientWidth) w.scrollLeft += b.right - v.left - w.clientWidth + 4;
   const y = t.getBoundingClientRect(), bar = $("tb").querySelector(".tbbar").getBoundingClientRect().bottom;
@@ -798,6 +843,8 @@ $("tb").addEventListener("focusin", () => { tbEdit = false; });
 $("tb").addEventListener("mousedown", e => { const f = e.target.closest(".tbt [data-tk]"); if(f && f === document.activeElement && isTx(f)) tbEdit = true; });
 $("tb").addEventListener("keydown", e => { const f = e.target.closest(".tbt [data-brpick], .tbt [data-tk]"); if(!f || imeKey(e) || e.ctrlKey || e.metaKey || e.altKey) return;
   const k = e.key, pick = f.closest("[data-brpick], [data-accpick]");
+  if(isCards()){ /* カード：Enter（改行・確定）で、その商品の次の文字の欄へ */ if(k !== "Enter" || !isTx(f)) return; e.preventDefault();
+    const l = [...f.closest("tr").querySelectorAll("[data-tk]")].filter(isTx), nx = l[l.indexOf(f) + 1]; if(nx) nx.focus(); else f.blur(); return; }
   if(k === "F2" && isTx(f)){ e.preventDefault(); tbEdit = true; f.setSelectionRange(f.value.length, f.value.length); return; }
   if(pick && (k === "Enter" || k === " " || k === "F2")){ e.preventDefault(); if(e.repeat) return; pkBack = f; pick.click(); pkFocus(); return; }
   if(k === "Enter"){ e.preventDefault(); tbGo(f, e.shiftKey ? -1 : 1, 0); return; }
