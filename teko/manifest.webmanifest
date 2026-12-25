@@ -1,6 +1,6 @@
 {
- "name": "値段テコ入れ",
- "short_name": "値段テコ入れ",
+ "name": "eBay売変",
+ "short_name": "eBay売変",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
