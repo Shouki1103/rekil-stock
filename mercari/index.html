@@ -39,6 +39,8 @@ select,input,textarea,button{font:inherit}
 .tools select,.tools input{flex:1;min-width:0;padding:9px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
 main{padding:12px 14px 110px;max-width:760px;margin:0 auto}
 .grp{margin:18px 0 8px;background:#23262d;border-left:5px solid var(--shup);border-radius:8px;padding:9px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grp.fold{cursor:pointer;padding:13px 12px;margin:10px 0 8px;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}.grp.fold .ar{flex:none;width:16px;color:var(--sub);font-size:13px;transition:transform .15s}.grp.fold.op .ar{transform:rotate(90deg)}.grp.fold:focus-visible{outline:2px solid var(--ink)}
+.grp.hit{background:#4a1c20;border-left-color:#ff4d55;box-shadow:0 0 0 2px #ff4d55,0 0 16px #ff4d5566}.grp.hit .gt{color:#fff}.grp.hit .ar{color:#fff}.grp .hn{background:#ff4d55;color:#fff;border-radius:99px;padding:2px 9px;font-size:12px;font-weight:800;white-space:nowrap}.grp.miss{opacity:.4}
 .grp.ret{border-left-color:var(--ret)}
 .grp .gt{flex:1;font-weight:800;font-size:16px}
 .grp .gt small{font-weight:700;color:var(--sub);font-size:12px;margin-left:6px}
@@ -216,7 +218,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzc7ND5p6X7nAyZ5AImSXScpj59BJQUo9Ht1SlBvO5Km6wNUIW7eG3iQfpghGJJq3Mk/exec";
-const APP_VERSION = "2026-12-25-nocat";
+const APP_VERSION = "2026-12-25-fold";
 const DEF_AUC=["オークネット","エコオク","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const ST={hikae:"業者未登録",shuppin:"出品中",sold:"落札",return:"戻り・再出品待ち",relisted:"再出品済",closed:"完了"};
 const ACTIVE=["hikae","shuppin","return"];
@@ -306,7 +308,8 @@ function cardHtml(i,opt={}){
   return `<div class="card s-${i.status}">${body}</div>`;
 }
 
-let shownIds=[];
+/* 業者に出品中：オークション（開催）ごとに畳んで表示し、タップで開く（2026-12-25 代表）。検索中は該当する開催を赤く光らせ、開くと該当の商品だけ出す */
+let shownIds=[];const tgl=new Map();
 function render(){
   vis=MLINK.merge(items,sx.rows);
   const inView=i=>view==="done"?["sold","relisted","closed"].includes(i.status):i.status===view;
@@ -322,17 +325,18 @@ function render(){
   $("cHikae").textContent=cnt(["hikae"]);$("cShup").textContent=cnt(["shuppin"]);$("cRet").textContent=cnt(["return"]);$("cDone").textContent=cnt(["sold","relisted","closed"]);
   document.querySelectorAll(".stat").forEach(s=>s.classList.toggle("on",s.dataset.f===view));
   const q=$("fQ").value.trim().toLowerCase();
+  const fold=view==="shuppin",hit=i=>!q||((i.name||"")+" "+i.mid+" "+(i.lot||"")+" "+kanOf(i)).toLowerCase().includes(q);
   let list=vis.filter(i=>{
     if(view==="done"?!["sold","relisted","closed"].includes(i.status):i.status!==view)return false;
     if(cur&&i.auction!==cur)return false;
     if(cd&&(cd==="none"?i.date||!i.auction:i.date!==cd))return false;
-    if(q&&!((i.name||"")+" "+i.mid+" "+(i.lot||"")+" "+kanOf(i)).toLowerCase().includes(q))return false;return true});
-  shownIds=list.map(i=>i.id);
+    if(!fold&&!hit(i))return false;return true});
+  const hits=list.filter(hit);shownIds=hits.map(i=>i.id);
   for(const id of [...selected])if(!vis.some(i=>i.id===id&&i.status===(view==="return"?"return":"hikae")))selected.delete(id);
   selSync();
   const el=$("list");
   const note=(sxErr?`<div class="badl">出品データを読み込めませんでした（${sxErr}）。${sx.rows.length?"前回読み込んだ内容で表示しています。":""}</div>`:"")+(sx.bad.length?`<div class="badl">メルカリの番号（m〜）を読み取れないリンクが${sx.bad.length}件あります。出品データで直してください。<br>${sx.bad.slice(0,5).map(b=>`<a href="../shuppin/?open=${encodeURIComponent(b.lid)}">${dayLabel(b.date)} ${esc(b.auction)}　${esc(b.name||"商品名なし")}</a>`).join("<br>")}</div>`:"");
-  const on=cur||cd||q,clr=on?`<div class="fclr"><b>${list.length}点</b>を表示中（${[cur,cd&&(cd==="none"?"開催日 未設定":dayLabel(cd)+"開催"),q&&`「${esc($("fQ").value.trim())}」`].filter(Boolean).map(x=>x).join("・")}）<button class="btn sm" data-fclr>絞り込みを解除</button></div>`:"";
+  const on=cur||cd||q,clr=on?`<div class="fclr"><b>${hits.length}点</b>${fold&&q?"が該当":"を表示中"}（${[cur,cd&&(cd==="none"?"開催日 未設定":dayLabel(cd)+"開催"),q&&`「${esc($("fQ").value.trim())}」`].filter(Boolean).map(x=>x).join("・")}）<button class="btn sm" data-fclr>絞り込みを解除</button></div>`:"";
   if(!list.length&&on){el.innerHTML=note+clr+`<div class="empty">絞り込みに合う商品はありません</div>`;return}
   if(!list.length){el.innerHTML=note+`<div class="empty">${{hikae:"業者に未登録のメルカリ商品はありません",shuppin:"業者に出品中の商品はありません",return:"再出品待ちはありません 🎉",done:"完了した商品はまだありません"}[view]}<br>右下の「＋ リンク追加」からメルカリのリンクを貼り付けて登録できます</div>`;return}
   let html=note+clr;
@@ -343,6 +347,9 @@ function render(){
     for(const k of keys){const a=g[k],f=a[0];const past=f.date&&f.date<=t;
       a.sort((x,y)=>(nLot(x.lot)||"").localeCompare(nLot(y.lot)||"",undefined,{numeric:true}));
       const btn=view==="shuppin"&&!selMode&&a.some(i=>!i._l)?`<button class="btn sm ${past?"main":""}" data-a="result" data-k="${esc(k)}">${past?"結果を入力":"結果入力"}</button>`:view==="return"&&!selMode?`<button class="btn sm" data-a="cpall" data-k="${esc(k)}">番号をまとめてコピー</button>`:"";
+      if(fold){const h=q?a.filter(hit):a,op=tgl.has(k)?tgl.get(k):!!(cur&&cd&&!q);
+        html+=`<div class="grp fold${op?" op":""}${q?(h.length?" hit":" miss"):""}" data-g="${esc(k)}" role="button" tabindex="0" aria-expanded="${op}"><span class="ar">▶</span><span class="gt">${esc(f.auction||"オークション未設定")}　${dayLabel(f.date)}<small>${a.length}点${past?"・開催済み":""}</small></span>${q&&h.length?`<span class="hn">該当 ${h.length}点</span>`:""}${btn}</div>`;
+        if(op)html+=h.length?h.map(i=>cardHtml(i,{noAuc:true})).join(""):`<div class="empty" style="padding:14px">この開催に該当する商品はありません</div>`;continue}
       html+=`<div class="grp${view==="return"?" ret":""}"><span class="gt">${esc(f.auction||"オークション未設定")}　${dayLabel(f.date)}<small>${a.length}点${view==="shuppin"&&past?"・開催済み":""}</small></span>${btn}</div>`;
       html+=a.map(i=>cardHtml(i,{noAuc:true})).join("");}
   }else{
@@ -353,9 +360,9 @@ function render(){
 }
 function setView(v){view=v;selMode=false;selected.clear();try{localStorage.setItem("mercari-view",v)}catch(_){}scrollTo(0,0);render()}
 document.querySelectorAll(".stat").forEach(s=>s.onclick=()=>setView(s.dataset.f));
-$("fAuc").onchange=render;$("fDate").onchange=render;
-$("list").addEventListener("click",e=>{if(e.target.closest("[data-fclr]")){$("fAuc").value="";$("fDate").value="";$("fQ").value="";render()}});
-$("fQ").oninput=render;
+$("fAuc").onchange=$("fDate").onchange=()=>{tgl.clear();render()};
+$("list").addEventListener("click",e=>{if(e.target.closest("[data-fclr]")){$("fAuc").value="";$("fDate").value="";$("fQ").value="";tgl.clear();render()}});
+$("fQ").oninput=()=>{tgl.clear();render()};
 
 // ---- 保存（画面はすぐ反映、裏で送信） ----
 function commit(recs,msg){
@@ -499,7 +506,10 @@ function pickPhoto(cb){const f=document.createElement("input");f.type="file";f.a
     img.onerror=()=>toast("写真を読み込めませんでした");img.src=url};f.click()}
 $("zoom").onclick=()=>$("zoom").classList.remove("open");
 // ---- 一覧の操作 ----
+const foldTap=g=>{tgl.set(g.dataset.g,!g.classList.contains("op"));render();const n=[...document.querySelectorAll(".grp.fold")].find(x=>x.dataset.g===g.dataset.g);if(n)n.focus({preventScroll:true})};
+$("list").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.classList.contains("fold")){e.preventDefault();foldTap(e.target)}});
 $("list").onclick=e=>{
+  const g=e.target.closest("[data-g]");if(g&&!e.target.closest("button")){foldTap(g);return}
   const z=e.target.closest("[data-zoom]");if(z&&!selMode){const mm=/static\.mercdn\.net\/thumb\/item\/webp\/(m\d+)_1/.exec(z.src);$("zoomImg").onerror=()=>{$("zoomImg").onerror=null;$("zoomImg").src=z.src};$("zoomImg").src=mm?mimgL(mm[1]):z.src;$("zoom").classList.add("open");return}
   const cp=e.target.closest("[data-cp]");if(cp){e.stopPropagation();copyText(cp.dataset.cp,cp);return}
   const sc=e.target.closest("[data-sel]");if(selMode&&sc){const id=sc.dataset.sel;selected.has(id)?selected.delete(id):selected.add(id);render();return}
