@@ -370,7 +370,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-25-redate";
+const APP_VERSION = "2026-12-25-tick";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -400,7 +400,9 @@ const dueBox = L => `<span class="duep"><span class="dt" style="display:contents
 const relChip = (L, d) => `<span class="duep rel"><span class="dt" style="display:contents">${relIn(d)}</span><input type="date" data-rel="${esc(L.id)}" data-old="${d}" value="${d}" aria-label="${d ? "再出品日を変更" : "再出品日を追加"}"></span>`;
 const relIn = d => d ? `<span>🔁 再出品日 ${dayLabel(d)}</span><i>✎ 変更</i>` : "<span>＋ 再出品日を追加</span>";
 const relBox = L => { const ds = AUCS.rounds(L).slice(1); return L.date ? `<div class="relbox">${ds.map(d => `<span class="relw">${relChip(L, d)}<button type="button" class="reldel" data-reldel="${d}" aria-label="${esc(dayLabel(d))}の再出品日を外す">✕</button></span>`).join("")}${relChip(L, "")}</div>` : ""; };
-function relSaved(L){ upUndo.delete(L.id); setOk(L); markDirty(L); clearTimeout(relSaved.t); if(L.status === "done") relSaved.t = setTimeout(() => { relHp(L); syncHP(L, true); }, 3000); }
+function relSaved(L){ upUndo.delete(L.id); setOk(L); markDirty(L); clearTimeout(relSaved.t); relSaved.f = L.status === "done" ? () => { relSaved.f = null; clearTimeout(relSaved.t); relHp(L); syncHP(L, "date"); } : null; if(relSaved.f) relSaved.t = setTimeout(relSaved.f, 600); }
+/* 変えた直後にアプリを閉じても、業者出品の一覧（お知らせメールの日付のもと）と保存を先に送る */
+document.addEventListener("visibilitychange", () => { if(document.hidden && relSaved.f){ relSaved.f(); clearTimeout(flushT); flush(); } });
 /* 業者出品の一覧で、ほかの行に相乗りしていた再出品日は、日付が変わったら新しい日で入れ直す */
 function relHp(L){ const a = L.hpAdopt || {}; Object.keys(a).forEach(id => { if(!id.endsWith("-0")){ delete a[id]; L.hpIds = (L.hpIds || []).filter(x => x !== id); } }); }
 function relSet(f){ const L = lists.find(l => l.id === f.dataset.rel), v = f.value, old = f.dataset.old; if(!L || v === old) return;
@@ -552,13 +554,17 @@ async function flush(){
     const snap = new Map(lists.filter(l => ids.includes(l.id)).map(l => [l.id, l.updated || 0]));
     const j = await api("save", {lists: send}, true);
     ids.forEach(id => { const l = lists.find(x => x.id === id); if(!l || (l.updated || 0) === snap.get(id)) dirty.delete(id); });
-    if(j.data && j.data.lists) adopt(j.data.lists); }
+    if(j.data && j.data.lists) adopt(j.data.lists); if(j.tick) tickToast(j.tick); }
   catch(e){ if(e.code === "network"){ clearTimeout(flushT); flushT = setTimeout(flush, 5000); return; }   // 電波が戻ったら送る（端末には保存済み）
     if(e.code !== "passcode" && !flush.err){ flush.err = 1; clearTimeout(flushT); flushT = setTimeout(() => { flush.err = 0; flush(); }, 3000); return; }
     flush.err = 0; toast(`保存できませんでした（${e.code}）`); return; }
   finally{ cache(); setSync(); }
   render();
 }
+/* TickTick は Apps Script（shuppin/apps-script.gs の tick〜）が保存と同時に変える。結果だけ出す */
+function tickToast(k){ const n = [k.moved && `${k.moved}件の日付を変更`, k.added && `${k.added}件を追加`, k.removed && `${k.removed}件を削除`].filter(Boolean).join("・");
+  if(k.error) setTimeout(() => toast("TickTickにまだ反映できていません。自動でやり直します", 5000), 1500);
+  else if(n) setTimeout(() => toast(`TickTick：${n}しました${k.missing ? `（前のタスク${k.missing}件は見つからず、完了済みか移動済みの可能性）` : ""}`, 5000), 1500); }
 async function refresh(){ if(!API_URL || !pass) return; try{ if(dirty.size) await flush(); else { await api("list"); render(); } }catch(e){ if(e.code === "network") toast("通信できませんでした。電波の良い場所でもう一度開いてください"); }
   finally{ if(pvWant && !pvWant.loaded){ pvWant.loaded = true; showWanted(); } } }
 function showLock(msg){ $("lock").hidden = false; $("lockMsg").textContent = msg || "暗証番号を入れてください（ほかのReKiLアプリと同じ番号）"; $("passIn").focus(); }
@@ -1601,6 +1607,7 @@ async function syncHP(L, quiet){
   try{
     const gone = L.status === "deleted" || !L.date, rows = gone ? [] : hpRows(L), want = new Set(rows.map(r => r.id));
     if(!gone && !quiet) toast("オークション出品一覧に載せています…", 4000);
+    let was = []; try{ const k = JSON.parse(L.hpKey || "[]"); was = [k[0], ...(k[1] || [])]; }catch(_){}
     const done = new Set(L.hpIds || []), adopt = L.hpAdopt || (L.hpAdopt = {});
     const target = id => adopt[id] || id;
     for(const id of [...done]) if(!want.has(id)){ if(!adopt[id]) await hpRemove(id); delete adopt[id]; done.delete(id); L.hpIds = [...done]; }
@@ -1612,14 +1619,15 @@ async function syncHP(L, quiet){
         if(same) adopt[r.id] = same.id;
       }
       const tid = target(r.id);
-      await hpSave(adopt[r.id] ? {id: tid, count: r.count, item: r.item} : done.has(r.id) ? r : {...r, status: "出品予定", created: new Date().toISOString()});
+      const moved = was[+r.id.split("-").pop()]; await hpSave(adopt[r.id] ? {id: tid, count: r.count, item: r.item} : done.has(r.id) ? (moved && moved !== r.kaisai ? {...r, status: "出品予定"} : r) /* 日付が変わったら保留処理済みなどを戻し、新しい日にもお知らせメールが届くようにする */ : {...r, status: "出品予定", created: new Date().toISOString()});
       done.add(r.id); L.hpIds = [...done];
     }
     L.hpKey = gone ? "" : JSON.stringify([L.date, L.relist || []]);
     if(!gone){ const d = new Date(Date.now()+9*3600e3).toISOString(); L.hpAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); }
     markDirty(L); render();
+    if(quiet === "date") toast("お知らせメールの日付も変えました", 2500);
     if(!quiet && !gone) toast(`オークション出品一覧に${rows.length}件（開催日${rows.length > 1 ? "＋再出品日" : ""}）載せました`, 3500);
-  }catch(e){ if(!quiet) toast(`オークション出品一覧に載せられませんでした（${e.code || e.message}）。もう一度押してください`, 5000); else L.hpKey = "";
+  }catch(e){ if(quiet === "date") L.hpKey = ""; if(!quiet || quiet === "date") toast(`オークション出品一覧に載せられませんでした（${e.code || e.message}）。もう一度押してください`, 5000); else L.hpKey = "";
   }finally{ hpBusy.delete(L.id); if(L.hpAgain){ delete L.hpAgain; syncHP(L, true); } }
 }
 

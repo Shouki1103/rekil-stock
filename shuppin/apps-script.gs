@@ -27,10 +27,11 @@ function doPost(e){
   const lock = LockService.getScriptLock(); lock.waitLock(25000);
   try{
     const ss = book_(); const ls = sheet_(ss, "リスト", LIST_HEAD), is = sheet_(ss, "商品", ITEM_HEAD);
-    let result = null;
-    if(p.action === "save"){ (p.lists || (p.list ? [p.list] : [])).forEach(L => saveList_(ls, is, L)); result = true; }
+    let result = null, tick = null;
+    if(p.action === "save"){ (p.lists || (p.list ? [p.list] : [])).forEach(L => { const ch = tickChanged_(ls, L); saveList_(ls, is, L); if(ch) tick = tickRun_(L, tick); }); result = true; }
+    else if(p.action === "list") tickRetry_(ls);
     else if(p.action === "remove"){ removeList_(ls, is, String(p.id || "")); result = true; }
-    return out({ok:true, result, data:{lists: load_(ls, is)}, sheet: ss.getUrl()});
+    return out({ok:true, result, tick, data:{lists: load_(ls, is)}, sheet: ss.getUrl()});
   }catch(err){ return out({ok:false, error:String(err && err.message || err)}); }
   finally{ lock.releaseLock(); }
 }
@@ -124,3 +125,77 @@ function load_(ls, is){
     m.id = String(r[0]); m.items = by[m.id] || []; return m; });
 }
 function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ==== TickTick：開催日・再出品日を変えた瞬間に、TickTick のタスクも動かす（2026-12-25 代表「変えた瞬間に」） ====
+   準備（1回だけ）：TickTick の Web版 → 設定 → アカウントとセキュリティ → API Token で作ったトークンを、
+   スクリプト プロパティ TICKTICK_TOKEN に入れる（トークンはチャットにもコードにも書かない）→ tickTest を1回実行して許可する。
+   ・対象は「登録済み」のリストだけ（ヤフオクは除く）。今日以降の日付だけ。1日につき 10:00 出品日／15:00・18:00 出品・保留操作
+   ・登録記録（TICK_LOG）は毎晩21:37の定期タスクと共通。キー「リストid|日付|時刻」が同じなので二重に入らない。I列＝タスクID、J列＝プロジェクトID
+   ・日付の変更は消して作り直さず、同じタスクの日付を動かす（タグ・メモが残る）
+   ・失敗したら TICK_PENDING に残し、次の読み込み（アプリを開いている間は10秒ごと）でやり直す。5回だめならメールで知らせる */
+const TICK_LOG = "1IOVRnR2bNBlech71-7UUD0HYHZPBisRNKsoQ78U5Brk", TICK_API = "https://api.ticktick.com/open/v1";
+const TICK_AT = [["10:00", n => n + "出品日"], ["15:00", n => n + "オークション出品/保留操作する"], ["18:00", n => n + "オークション出品/保留操作する"]];
+const tickToken_ = () => PropertiesService.getScriptProperties().getProperty("TICKTICK_TOKEN");
+const tickDates_ = L => String(L.status) === "done" && L.auction !== "yahoo" && L.date ? [L.date].concat((L.relist || []).filter(d => d > L.date)) : [];
+function tickChanged_(ls, L){
+  if(!L || !L.id || String(L.id).indexOf("__") === 0 || !tickToken_() || String(L.status) !== "done") return false;
+  const r = rows_(ls, LIST_HEAD.length).find(x => String(x[0]) === L.id); let old = []; if(r){ try{ old = tickDates_(JSON.parse(r[7])); }catch(_){} }
+  return JSON.stringify(old) !== JSON.stringify(tickDates_(L));
+}
+function tickRun_(L, sum){
+  sum = sum || {moved: 0, added: 0, removed: 0, missing: 0};
+  try{ const r = tickSync_(L); Object.keys(r).forEach(k => sum[k] += r[k]); tickPend_(L.id, 0); }
+  catch(err){ console.error(err); sum.error = String(err && err.message || err); tickPend_(L.id, 1, sum.error); }
+  return sum;
+}
+function tickPend_(id, fail, why){
+  const pr = PropertiesService.getScriptProperties(); let q = {}; try{ q = JSON.parse(pr.getProperty("TICK_PENDING") || "{}"); }catch(_){}
+  if(!fail){ if(!q[id]) return; delete q[id]; }
+  else { const n = (q[id] ? q[id].n : 0) + 1; q[id] = {n, at: Date.now()};
+    if(n === 5) try{ MailApp.sendEmail(MAIL_TO, "【出品データ】TickTickの日付を変えられませんでした", "出品データで変えた日付を、TickTickに反映できませんでした（5回やり直しました）。\nTickTickのタスクの日付を確認してください。\n\n理由：" + why + "\nhttps://shouki1103.github.io/rekil-stock/shuppin/?open=" + encodeURIComponent(id)); }catch(_){} }
+  pr.setProperty("TICK_PENDING", JSON.stringify(q));
+}
+function tickRetry_(ls){
+  if(!tickToken_()) return; let q = {}; try{ q = JSON.parse(PropertiesService.getScriptProperties().getProperty("TICK_PENDING") || "{}"); }catch(_){}
+  const id = Object.keys(q).find(k => q[k].n < 5 && Date.now() - q[k].at > 60000 * q[k].n); if(!id) return;
+  const r = rows_(ls, LIST_HEAD.length).find(x => String(x[0]) === id); let L = null; if(r){ try{ L = JSON.parse(r[7]); L.id = id; }catch(_){} }
+  if(L && String(L.status) === "done") tickRun_(L); else tickPend_(id, 0);
+}
+function tickCall_(method, path, body){
+  const r = UrlFetchApp.fetch(TICK_API + path, {method, contentType: "application/json", headers: {Authorization: "Bearer " + tickToken_()}, muteHttpExceptions: true, ...(body ? {payload: JSON.stringify(body)} : {})});
+  const c = r.getResponseCode(), t = r.getContentText(); if(c === 404) return null;
+  if(c < 200 || c > 299) throw new Error("TickTick " + c + (c === 401 ? "（トークンが無効です。作り直してください）" : "")); return t ? JSON.parse(t) : {};
+}
+const tickMs_ = (d, t) => Date.parse(d + "T" + t + ":00+09:00"), tickWhen_ = (d, t) => d + "T" + t + ":00+0900";
+const tickToday_ = () => Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy-MM-dd");
+function tickSync_(L){
+  const sh = SpreadsheetApp.openById(TICK_LOG).getSheets()[0], today = tickToday_(), name = aucName_(L), st = {moved: 0, added: 0, removed: 0, missing: 0};
+  /* シートが日付・時刻に直してしまうことがあるので、キー（文字）から読む */
+  const rows = rows_(sh, 10).map((r, i) => { const k = String(r[0]).split("|"); return {n: i + 2, id: k[0], d: k[1], t: k[2], name: String(r[6]), tid: String(r[8] || ""), pid: String(r[9] || "")}; });
+  const mine = rows.filter(r => r.id === L.id && r.d >= today), days = tickDates_(L), want = [];
+  days.filter(d => d >= today).forEach(d => TICK_AT.forEach(a => want.push({d, t: a[0], title: a[1](name), kind: d === L.date ? "開催日" : "再出品日"})));
+  const gone = mine.filter(r => !want.some(w => w.d === r.d && w.t === r.t)), add = want.filter(w => !mine.some(r => r.d === w.d && r.t === w.t)); if(!gone.length && !add.length) return st;
+  let box = null; const inbox = () => box || (box = tickCall_("get", "/project/inbox/data") || {tasks: []});
+  const same = (x, r) => x.title === r.name && Date.parse(String(x.dueDate || x.startDate || "").replace(/\+0000$/, "Z")) === tickMs_(r.d, r.t);
+  const find = r => { if(r.tid && r.pid){ const x = tickCall_("get", "/project/" + r.pid + "/task/" + r.tid); if(x && x.id && x.status !== 2) return x; } return (inbox().tasks || []).find(x => same(x, r)) || null; };
+  const stamp = () => Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy/MM/dd HH:mm") + "（アプリから自動）";
+  const line = (w, x) => [L.id + "|" + w.d + "|" + w.t, L.id, name, "'" + w.d, w.kind, "'" + w.t, w.title, stamp(), x.id, x.projectId], del = [];
+  const make = w => { const ref = (inbox().tasks || []).find(x => /出品日$|オークション出品\/保留操作する$/.test(x.title || "") && (x.tags || []).length);
+    const x = tickCall_("post", "/task", {title: w.title, startDate: tickWhen_(w.d, w.t), dueDate: tickWhen_(w.d, w.t), isAllDay: false, timeZone: "Asia/Tokyo", reminders: ["TRIGGER:PT0S"], ...(ref ? {tags: ref.tags} : {})});
+    if(!x || !x.id) throw new Error("TickTick にタスクを作れませんでした"); return x; };
+  gone.forEach(r => { const x = find(r), k = add.findIndex(w => w.t === r.t), w = k >= 0 ? add.splice(k, 1)[0] : null; if(!x) st.missing++;
+    if(w){ let y = x; if(x){ y = tickCall_("post", "/task/" + x.id, {...x, title: w.title, startDate: tickWhen_(w.d, w.t), dueDate: tickWhen_(w.d, w.t), isAllDay: false, timeZone: "Asia/Tokyo", reminders: ["TRIGGER:PT0S"]}); if(!y) throw new Error("TickTick のタスクを変えられませんでした"); y = {id: x.id, projectId: x.projectId}; st.moved++; } else { y = make(w); st.added++; }
+      sh.getRange(r.n, 1, 1, 10).setValues([line(w, y)]); }
+    else { if(x){ tickCall_("delete", "/project/" + x.projectId + "/task/" + x.id); st.removed++; } del.push(r.n); } });
+  add.forEach(w => { const x = (inbox().tasks || []).find(z => same(z, {name: w.title, d: w.d, t: w.t})) || make(w); st.added++; sh.appendRow(line(w, x)); });
+  del.sort((a, b) => b - a).forEach(n => sh.deleteRow(n));
+  return st;
+}
+/* 最初に1回だけ手で実行：つながるか、登録済みのタスクが見つかるかを見るだけ（TickTick は変えない） */
+function tickTest(){
+  if(!tickToken_()){ Logger.log("スクリプト プロパティ TICKTICK_TOKEN がありません"); return; }
+  const box = tickCall_("get", "/project/inbox/data"); Logger.log("受信トレイ：" + (box && box.tasks ? box.tasks.length : "読めません") + "件"); if(!box) return;
+  const sh = SpreadsheetApp.openById(TICK_LOG).getSheets()[0], today = tickToday_();
+  rows_(sh, 10).forEach(r => { const k = String(r[0]).split("|"); if(k[1] < today) return; const x = (box.tasks || []).find(x => x.title === String(r[6]) && Date.parse(String(x.dueDate || x.startDate || "").replace(/\+0000$/, "Z")) === tickMs_(k[1], k[2]));
+    Logger.log((x ? "○ " : "× 見つからない ") + k[1] + " " + k[2] + " " + r[6] + (x ? " タグ：" + (x.tags || []).join("・") + " お知らせ：" + (x.reminders || []).join(",") : "")); });
+}
