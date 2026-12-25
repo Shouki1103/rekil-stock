@@ -78,7 +78,7 @@ window.RekilPhoto = (() => {
   const want = () => JSON.parse(localStorage.__rekilWant || "{}");
   const me = {st: "", ids, add, del, arrange, checkOrder, read};
   me.run = async o => {
-    me.st = "作業中";
+    me.st = "作業中"; me.t = null;    // 前の商品・前回の確認結果で保存できないようにする
     try{
       const rep = o.rep || {}, tsuika = o.tsuika || [], hazusu = (o.hazusu || []).map(String), key = o.order.map(x => String(x[0])), kinds = o.order.map(x => x[1]);
       if(!window.RekilBrand) throw Error("先に tools/ebay_brand.js を実行してください");
