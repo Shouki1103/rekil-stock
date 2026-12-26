@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-27-mail";
+const APP_VERSION = "2026-12-27-ok";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -441,8 +441,10 @@ const SRC = {
     // 全部返品できたのに、まだメールを送っていない回（henpin の mailWait と同じ決まり）
     const kai = {}, by = {}; (d.shiire||[]).forEach(r=>{ const m = String(r.orderNo||"").normalize("NFKC").match(/^\s*(\d{2,4})回/); r._k = m ? m[1] : ""; if(m && r.grp) kai[r.grp] = m[1]; });
     (d.shiire||[]).forEach(r=>{ const m = r._k || kai[r.grp]; if(m) (by[r.vendor+"|"+m] = by[r.vendor+"|"+m]||[]).push(r); });
-    const mw = Object.values(by).filter(l=>l.every(r=>closed.shiire.includes(r.status)) && l.some(r=>!r.mail)).length;
+    const fin = Object.values(by).filter(l=>l.every(r=>closed.shiire.includes(r.status))), mw = fin.filter(l=>l.some(r=>!r.mail)).length;
+    const ow = fin.filter(l=>l.every(r=>r.mail) && l.some(r=>/^\d{4}-/.test(r.mail) && !r.ok)).length;
     if(mw){ n += mw; out.push({t:"返品が終わった回のメール送信", v:`${mw}回`, u:"../henpin/?t=shiire"}); }
+    if(ow){ n += ow; out.push({t:"返品の承諾メール待ち", v:`${ow}回`, u:"../henpin/?t=shiire"}); }
     return {n, items: out};
   },
   shitami: async () => {
