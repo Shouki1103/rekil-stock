@@ -92,7 +92,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-27-4";
+const APP_VERSION = "2026-12-27-5";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -154,7 +154,9 @@ function head(){
 const IMG = i => /^https:/.test(i) ? i : "https://auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/" + i;
 const card = (x, fav) => `<div class="it${x.x?" end":""}" data-id="${esc(x.id)}"><a href="https://auctions.yahoo.co.jp/jp/auction/${esc(x.id)}" target="_blank" rel="noopener"><img src="${esc(IMG(x.i))}" loading="lazy" decoding="async" alt="">${fav?`<div class="s">${x.x?`<span class="e">${esc(x.x)}</span>　`:""}${favBy==="l"?esc(x.s||"店舗を確認中")+"・":""}${x.g==="w"?"レディース":"メンズ"}</div>`:""}<div class="n">${esc(x.t)}</div><div class="p">${yen(x.p)}</div></a><button type="button" class="h${isFav(x.id)?" on":""}" data-h="${esc(x.id)}" aria-pressed="${isFav(x.id)}" aria-label="お気に入り">${isFav(x.id)?"♥":"♡"}</button></div>`;
 function msg(t){ $("#msg").hidden = !t; $("#msg").textContent = t||""; }
-async function feed(q){ const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 25000);
+/* ヤフオク側の一時的な不調が時々あるので、少し待って最大3回まで読む */
+async function feed(q){ for(let i=0;;i++){ try{ return await feed1(q); }catch(e){ if(i>=2 || /^bad_/.test(e.message)) throw e; await new Promise(r=>setTimeout(r, 1200*(i+1))); } } }
+async function feed1(q){ const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 25000);
   try{ const j = await (await fetch(FEED+"?"+q, {signal:ac.signal})).json(); if(!j.ok) throw new Error(j.error||"error"); return j; } finally{ clearTimeout(tm); } }
 async function load(add){
   ls.set("sekast-sel", S); head(); const n = ++reqN;
