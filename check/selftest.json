@@ -1,6 +1,6 @@
 {
- "at": "2026-12-25 10:42",
- "total": 54,
+ "at": "2026-12-26 10:42",
+ "total": 56,
  "ng": 0,
  "apps": [
   {
@@ -66,6 +66,12 @@
   {
    "app": "ebaylist",
    "title": "eBay出品一覧",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "ebaymanual",
+   "title": "eBayマニュアル",
    "ok": true,
    "errors": []
   },
@@ -292,6 +298,12 @@
    "errors": []
   },
   {
+   "app": "teko",
+   "title": "eBay売変",
+   "ok": true,
+   "errors": []
+  },
+  {
    "app": "tenki",
    "title": "仕入日の天気・交通",
    "ok": true,
@@ -395,6 +407,6 @@
    "error": ""
   }
  ],
- "pages_ok": null,
- "pages_note": "この回は公開ページを読み込む許可が得られず確認できず（停止の証拠なし）"
+ "pages_ok": true,
+ "pages_note": "ページの直接取得はこの実行環境の通信制限で不可。GitHub Pages の公開処理（pages build and deployment）は 2026-12-26 10:12 まで成功"
 }
