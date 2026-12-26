@@ -3,7 +3,11 @@
      RekilBrand.check("LOUIS VUITTON", "M40156")   … ブランド, 型番（無ければ ""）
    製品のメーカー（国まで）と製品の安全性も、check の中でいっしょに確かめる（2026-12-25 LOUIS VUITTONの下書き10件で国が空欄、eBayの出品エラー）。
    "OK" で始まるときだけ保存してよい。"NG" なら直してからもう一度。読めないときも必ずNG（OKにしない）。
-   読むだけで、画面は書き換えない。 */
+   読むだけで、項目は書き換えない。
+   2026-12-26 代表「何回も言ってるけど同じミスする、どうにかして」（4回目）で追加：
+     ・このファイルを実行した時点で、ブランドが違う間は保存・出品ボタンを押しても止まる（Claude が JS で click しても止まる）。外す方法は作らない。直してから押す。
+     ・下書き一覧の画面で RekilBrand.audit() … 全部の下書きの Brand を1件ずつ読む（保存後にくずれたものを見つける）。進み具合と結果は RekilBrand.au。
+   PCのChromeの拡張機能「ReKiL ブランドガード」（ebayguard/）も、このファイルをそのまま使う。直したら python3 ebayguard/build.py で zip を作り直す。 */
 window.RekilBrand = (() => {
   const norm = s => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
   /* アプリの表記 → eBayの候補の表記（どちらでも正しい） */
@@ -73,5 +77,69 @@ window.RekilBrand = (() => {
     ng.push(...checkSafety());
     return ng.length ? "NG 保存しない：" + ng.join("／") : `OK Brand：${b[0]}／MPN：${m[0] || "なし"}／メーカー：国まで入力済み`;
   };
-  return {check, read, maker};
+  /* ここから：ブランド違いのまま保存・出品できないようにする */
+  const KNOWN = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","MIU MIU","DIOR HOMME","CHRISTIAN DIOR","DIOR","CELINE","FENDI","LOEWE","YVES SAINT LAURENT","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","BURBERRY","SALVATORE FERRAGAMO","FERRAGAMO","COACH","SEE BY CHLOE","CHLOE","GIVENCHY","MARIO VALENTINO","VALENTINO","CARTIER","BVLGARI","TIFFANY & CO","ROLEX","OMEGA","MONCLER","MCM","VIVIENNE WESTWOOD","TORY BURCH","FURLA","KATE SPADE","MICHAEL KORS","CHRISTIAN LOUBOUTIN","JIMMY CHOO","ETRO","LONGCHAMP","MARC BY MARC JACOBS","MARC JACOBS","MAISON MARGIELA","MAX MARA","TOD'S","DOLCE & GABBANA","VERSACE","MULBERRY","MONTBLANC","DELVAUX","VALEXTRA"];
+  const key = s => norm(s).replace(/[^A-Z0-9]/g, "");
+  const LOOSE = [["DIOR HOMME", "DIOR", "CHRISTIAN DIOR"], ["KATE SPADE", "KATE SPADE NEW YORK"], ["VALENTINO", "VALENTINO GARAVANI"], ["MAISON MARGIELA", "MARTIN MARGIELA", "MAISON MARTIN MARGIELA"], ["BVLGARI", "BULGARI"]];
+  const eq = (a, b) => !!key(a) && (key(a) === key(b) || SAME.concat(LOOSE).some(g => g.some(x => key(x) === key(a)) && g.some(x => key(x) === key(b))));
+  /* タイトルの先頭のブランド（長い名前から見る）。知らないブランドは "" */
+  const titleBrand = t => KNOWN.slice().sort((a, b) => b.length - a.length).find(b => (norm(t).replace(/[^A-Z0-9]+/g, " ").trim() + " ").startsWith(b.replace(/[^A-Z0-9]+/g, " ").trim() + " ")) || "";
+  /* {st:"ok"|"ng"|"unknown", msg}。ng のときだけ止める */
+  const judge = (t, b, mpn) => {
+    const want = titleBrand(t); b = String(b || "").trim();
+    if(want && eq(b, want)) return {st: "ok", want, b, msg: "Brand：" + b};
+    if(want) return {st: "ng", want, b, msg: `Brandが「${b || "空欄"}」です。正しくは「${want}」`};
+    if(b && mpn && key(b) === key(mpn) || /^[A-Z]{1,3}[-\s]?\d{3,}/i.test(b)) return {st: "ng", want, b, msg: `Brandに型番「${b}」が入っています`};
+    if(b && (key(t)).startsWith(key(b))) return {st: "ok", want, b, msg: "Brand：" + b};
+    return {st: "unknown", want, b, msg: `Brand「${b || "空欄"}」が合っているか、目で確かめてください`};
+  };
+  const now = () => {
+    const t = title(); if(!t || !document.querySelector('[name="attributes.Brand"]')) return null;
+    const b = read("Brand"), m = read("MPN")[0] || "", all = b.map(x => judge(t, x, m));
+    return all.find(x => x.st === "ng") || all.find(x => x.st === "unknown") || all[0] || judge(t, "", m);
+  };
+  const HOW = "直し方：Brand欄の「消去」→ ブランド名で検索 → まったく同じ名前を選ぶ";
+  const show = (msg, color) => {
+    let e = document.getElementById("rekil-brand-bar");
+    if(!msg){ if(e) e.remove(); return; }
+    if(!e){ e = document.createElement("div"); e.id = "rekil-brand-bar"; e.setAttribute("role", "status"); (document.body || document.documentElement).append(e); }
+    e.style.cssText = `position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483647;max-width:min(92vw,760px);padding:12px 18px;border-radius:10px;background:${color};color:#fff;font:700 15px/1.5 sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35);white-space:pre-line;pointer-events:none`;
+    if(e.textContent !== msg) e.textContent = msg;
+  };
+  const SAVE = /^(保存して後で使用|下書きを保存|出品|出品する|今すぐ出品|変更を保存|修正する|save for later|save draft|list it|list item|list|revise it|save changes|update)$/i;
+  let blocked = 0;
+  const stop = ev => {
+    if(!/^\/(sl|lstng)/.test(location.pathname)) return;
+    const el = ev.target && ev.target.closest && ev.target.closest("button,[role=button],a,input[type=submit]");
+    if(!el || el.closest("[role=dialog]") && !/^(出品|出品する|list it)$/i.test((el.innerText || "").trim())) return;
+    if(!SAVE.test((el.innerText || el.value || "").replace(/\s+/g, " ").trim())) return;
+    const j = now(); if(!j || j.st !== "ng") return;
+    ev.preventDefault(); ev.stopImmediatePropagation(); blocked = Date.now();
+    show(`保存・出品を止めました\n${j.msg}\n${HOW}`, "#c62828");
+  };
+  /* 同じ画面で2回実行しても、止める仕組みは1つだけ */
+  if(window.__rekilBrandStop) window.removeEventListener("click", window.__rekilBrandStop, true);
+  window.__rekilBrandStop = stop; window.addEventListener("click", stop, true);
+
+  /* 下書き一覧の全件確認。読むだけ。1件ずつ間隔をあける */
+  const au = {st: "", n: 0, all: 0, ng: [], unknown: [], fail: []};
+  const audit = async () => {
+    if(au.st === "作業中") return au;
+    const rows = [...document.querySelectorAll("a")].filter(a => /^(下書きを再開|Resume draft)$/i.test(a.innerText.trim())).map(a => ({href: a.href, t: ((a.closest("tr") || a.parentElement).innerText.match(/[^\n\t]{25,}/) || [""])[0].trim()}));
+    Object.assign(au, {st: "作業中", n: 0, all: rows.length, ng: [], unknown: [], fail: []});
+    if(!rows.length){ au.st = "止まりました：下書きの一覧を読めません（下書き一覧の画面で実行する）"; return au; }
+    const at = (h, k) => { const m = h.match(new RegExp(`"attributes\\.${k}","value":\\[([^\\]]*)`)); if(!m) return null; const v = m[1].match(/"((?:[^"\\]|\\.)*)"/); try{ return v ? JSON.parse(`"${v[1]}"`) : ""; }catch(e){ return v[1]; } };
+    for(const x of rows){
+      try{
+        const res = await fetch(x.href, {credentials: "include"});
+        if(!res.ok || /signin/.test(res.url)){ au.st = "止まりました：eBayが読み込みを断りました（ログインを確かめて、時間をおいてからやり直す）"; return au; }
+        const h = await res.text(), b = at(h, "Brand"), m = at(h, "MPN") || "";
+        if(b === null || !x.t) au.fail.push({...x, msg: "読めませんでした"});
+        else { const j = judge(x.t, b, m); if(j.st !== "ok") au[j.st].push({...x, brand: b, mpn: m, msg: j.msg}); }
+      }catch(e){ au.fail.push({...x, msg: "読めませんでした"}); }
+      au.n++; if(au.n < rows.length) await new Promise(z => setTimeout(z, 1500 + Math.random() * 2000));
+    }
+    au.st = "完了"; return au;
+  };
+  return {check, read, maker, judge, now, titleBrand, show, audit, au, HOW, blocked: () => blocked};
 })();

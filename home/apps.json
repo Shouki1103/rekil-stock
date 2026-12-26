@@ -99,7 +99,7 @@
       "campaign",
       "teko",
       "ebaylist",
-      "ebaymanual"
+      "ebaymanual", "ebayguard"
      ]
     },
     {
@@ -342,6 +342,7 @@
   }
  ],
  "folderApps": [
+  {"id": "ebayguard", "name": "ブランドガード", "url": "../ebayguard/", "icon": "../ebayguard/icon-180.png"},
   {
    "id": "irai",
    "name": "eBay出品依頼",

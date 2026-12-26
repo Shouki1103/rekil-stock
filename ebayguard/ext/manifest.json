@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "ReKiL ブランドガード",
+  "version": "1.0.0",
+  "description": "eBayの下書き・出品で、タイトルとBrandのブランドが違うと保存・出品を止める",
+  "content_scripts": [{
+    "matches": ["https://www.ebay.com/sl/*", "https://www.ebay.com/lstng*", "https://www.ebay.com/sh/*"],
+    "js": ["ebay_brand.js", "ui.js"],
+    "run_at": "document_idle"
+  }],
+  "icons": {"180": "icon.png"}
+}
