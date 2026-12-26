@@ -384,13 +384,14 @@ a.mbadge{text-decoration:none;cursor:pointer;position:relative}a.mbadge::after{c
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
 <script src="auc.js?v=2026-12-26-no"></script>
+<script src="brand.js?v=2026-12-26-brand"></script>
 <script src="merge.js?v=2026-12-25-stale"></script>
 <script src="seisan.js?v=2026-12-25-round"></script>
 <script src="fees.js?v=2026-12-09-38"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-26-no";
+const APP_VERSION = "2026-12-26-brand";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -978,11 +979,17 @@ $("tb").addEventListener("input", e => { const f = e.target.closest("[data-tk]")
   it[k] = k === "betten" ? f.checked : k === "price" ? (f.value.trim() ? String(pnum(f.value)) : "") : f.value; if(k === "price") tnPut(it, f);
   tr.querySelector(".sum").innerHTML = tSum(aOf(cur.auction), r, +tr.dataset.tr);
   markDirty(cur); tCount(); });
+/* 日本語で入れたブランド名を英語に直す（brand.js。2026-12-26 代表）。打っている途中は触らず、欄を離れたときにその欄だけ直す */
+const brEn = (k, v, brand) => { try{ return window.BRANDEN && cur && BRANDEN.forKey(aOf(cur.auction), k, brand) ? BRANDEN.conv(v) : v; }catch(_){ return v; } };
+$("tb").addEventListener("change", e => { const f = e.target; if(!f.matches || !f.matches("input[data-tk=brand], input[data-tk=name]") || !cur) return;
+  const tr = f.closest("[data-tr]"), r = tr && tbRows[+tr.dataset.tr], it = r && r.i >= 0 ? cur.items[r.i] : {}, n = brEn(f.dataset.tk, f.value, it.brand);
+  if(n !== f.value){ f.value = n; f.dispatchEvent(new Event("input", {bubbles: true})); } });
+["iBrand", "iName"].forEach(id => $(id).addEventListener("change", () => { $(id).value = brEn(id === "iBrand" ? "brand" : "name", $(id).value, $("iBrand").value); }));
 $("tb").addEventListener("click", e => { const br = e.target.closest("[data-brpick]"); if(br){ pkBack = br; openBrPick(br); return; } const b = e.target.closest("[data-accpick]"); if(b){ pkBack = b.querySelector("input"); openAccPick(pkBack); } });
 $("accPick").addEventListener("click", e => { const pk = $("accPick");
   if(brCell){ if(e.target === pk || e.target.closest("[data-brx]")){ pk.hidden = true; brCell = null; return; }
     const c = e.target.closest("[data-brv]"); if(c){ brSet(c.dataset.brv); return; }
-    if(e.target.closest("[data-brok]")){ brSet(String($("brOther").value || "").trim()); return; }
+    if(e.target.closest("[data-brok]")){ brSet(brEn("brand", String($("brOther").value || "").trim())); return; }
     if(e.target.closest("[data-brclr]")){ brSet(""); return; } return; }
   if(e.target === pk){ accApply(); return; }
   const c = e.target.closest("[data-accn]"); if(c){ c.closest("label").classList.toggle("on", c.checked); return; }
@@ -1509,6 +1516,7 @@ $("iYsame").addEventListener("click", e => { const b = e.target.closest("[data-y
 /* ヤフオクのアプリの共有（「出品名 URL」）を貼ったら、出品名も取り出す */
 $("iYurl").addEventListener("change", () => { const m = /^([\s\S]*?)(https?:\/\/\S+)/.exec($("iYurl").value); if(!m) return; if(m[1].trim() && !$("iYname").value.trim()) $("iYname").value = m[1].replace(/\s+/g, " ").trim(); $("iYurl").value = m[2]; });
 function readItem(){ const o = {}; for(const [k, id] of Object.entries(IF)) o[k] = $(id).value.trim();
+  o.name = brEn("name", o.name, o.brand); o.brand = brEn("brand", o.brand);
   if(o.price) o.price = String(pnum(o.price)); o.tenyu = ""; tnPut(o, $("iPrice")); o.rank = !$("iRankSel").hidden ? $("iRankSel").value : rank; o.betten = $("iBet").checked;
   if(canFix(aOf(cur.auction))){ o.box = String(boxVal($("iBox").value)); o.eda = String($("iEda").value).normalize("NFKC").replace(/\D/g, ""); } return o; }
 /* 箱番の確認：重複しないように。枝番が空なら空いている番号を入れる。問題があれば文言を返す */
@@ -1555,7 +1563,7 @@ $("iDup").onclick = () => { const c = JSON.parse(JSON.stringify(cur.items[editId
 
 /* ---- まとめて追加 ---- */
 function parseBulk(t){
-  return String(t || "").split(/\r?\n/).map(s => s.trim()).filter(Boolean).map(line => {
+  return String(t || "").split(/\r?\n/).map(s => brEn("brand", s.trim())).filter(Boolean).map(line => {
     if(line.includes("\t")){ const c = line.split("\t").map(x => x.trim()); return {brand: c[0] || "", name: c[1] || "", price: c[2] ? String(pnum(c[2])) : "", kanri: c[3] || ""}; }
     const p = line.normalize("NFKC").split(/\s+/); let price = "";
     if(p.length > 1 && /^[\d,]+円?$/.test(p[p.length-1])){ price = String(pnum(p.pop())); }
