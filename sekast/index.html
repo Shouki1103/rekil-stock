@@ -53,6 +53,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .shops{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px}
 .shops h3{grid-column:1/-1;margin:6px 2px 0;font-size:13px;color:var(--muted)}
 .shops button{min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:14px;padding:4px 8px;line-height:1.3}.shops button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+.shops .all{grid-column:1/-1;font-weight:700;font-size:15px}.non{min-height:40px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:14px;padding:0 10px}
 .cat{display:flex;gap:6px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px}.cat button{min-height:40px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--fg);font-size:14px;padding:0 13px}
 .bar{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}.bar select{width:auto;min-height:42px;font-size:16px}
 .open{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-weight:700;text-decoration:none}
@@ -86,12 +87,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
  <div class="g" id="list"></div><div class="msg" id="msg" hidden></div>
  <button type="button" class="btn more" id="more" hidden>もっと見る</button>
 </div>
-<div data-view="fav"><div class="bar" style="margin-bottom:10px"><span id="fc"></span><button type="button" class="btn" id="chk" style="min-height:44px">売り切れを確認</button></div><div class="g" id="favs"></div><div class="msg" id="fm" hidden>まだありません。商品の ♡ を押すと、ここに残ります。</div></div>
+<div data-view="fav"><div class="bar" style="margin-bottom:10px"><span id="fc"></span><button type="button" class="btn" id="chk" style="min-height:44px">売り切れを確認</button></div><div class="seg" style="margin-bottom:8px"><button type="button" data-fb="s">店舗ごと</button><button type="button" data-fb="l">県ごと</button></div><div class="stk" id="favs"></div><div class="msg" id="fm" hidden>まだありません。商品の ♡ を押すと、ここに残ります。</div></div>
 <div data-view="url"><div class="seg" id="pref2"></div><div id="urls" style="margin-top:8px"></div></div>
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-27-3";
+const APP_VERSION = "2026-12-27-4";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -118,7 +119,10 @@ const AREA = {
 22:[["中部",["藤枝店","静岡曲金店","静岡インター店","静岡長沼店","静岡流通通り店","エスポット清水天王店"]],["西部",["袋井店","磐田店","浜松天王店","浜松原島店","浜松さんじの店","浜松幸店","浜松初生店","浜松志都呂店"]],["東部",["富士店","富士厚原店","富士宮店","沼津学園通り店","御殿場萩原店","ルピア函南店"]]],
 23:[["名古屋市",["名古屋栄店","大須赤門店","大須万松寺通店","大須万松寺通ブランド専門店","中川店","千音寺アズタウン店","上飯田店","名古屋黒川店","千種駅南店","一社店","田代本通店","名古屋大江店","高針原店","野並店","守山吉根店","八事店","桜山店","ナゴヤドーム前店","名古屋南陽店","名古屋みなと店","名古屋徳重店","滝の水店","小田井店"]],["尾張",["一宮名岐バイパス店","一宮音羽店","アクロスプラザ扶桑店","西春店","江南店","犬山小牧店","稲沢店","小牧常普請店","セカストアウトドア小牧常普請店","春日井インター店","春日井19号店","春日井店","シーナシーナ尾張旭店","尾張旭店","長久手店","日進竹の山店","豊明店","イオンタウン弥富店"]],["知多",["東海荒尾店","リソラ大府店","阿久比店","半田成岩店","常滑インター店"]],["三河",["安城百石店","岡崎店","岡崎コムタウン店","岡崎インター店","ルビットパーク岡崎店","豊田店","豊田上原店","セカストアウトドア豊田店","三河一宮店","豊川正岡店"]]],
 14:[["横浜市",["横浜西口店","ホームズ新山下店","横浜片倉町店","日吉店","横浜港北店","横浜都筑店","コーナン港北インター店","あざみ野店","青葉台店","横浜中山店","横浜今宿店","横浜希望ヶ丘店","瀬谷店","横浜緑園都市店","横浜戸塚店","横浜港南台店","横浜六浦店"]],["川崎市",["川崎ダイス店","マーケットスクエア川崎イースト店","川崎千年店","マルイファミリー溝口店","川崎野川店"]],["相模原・県央",["相模原橋本店","相模原光が丘店","相模原淵野辺店","淵野辺南店","大和南店","大和鶴間店","ハーモス座間店","綾瀬深谷店","厚木林店"]],["湘南・横須賀・県西",["LIVINよこすか店","西友大船店","藤沢六会店","藤沢川名店","茅ヶ崎店","寒川倉見店","平塚四之宮店","COMBOX秦野店","小田原扇町店"]]]};
-const NONE = {22:"裾野店・焼津石津店", 23:"牛川店・二川店・東脇店・田原店"};
+/* ヤフオク店に1件も出していない店（2026-12-27、店名で探して0件） */
+const NONE = {22:["裾野店","焼津石津店"], 23:["牛川店","二川店","東脇店","田原店"], 14:[]};
+/* 県の全店舗まとめて：店名の代わりに "*"。愛知にはセカストアウトドアの店もあるので両方の言葉で探す */
+const ALL = "*", ALLQ = "(セカンドストリート セカストアウトドア)", sName = (l, s) => s===ALL ? PREF[l]+" 全店舗" : s;
 /* 名前でうまく探せない店（藤沢六会店は店名では0件になる） */
 const QUERY = {"藤沢六会店":'"藤沢" -"藤沢川名店"'};
 
@@ -132,7 +136,7 @@ const CAT = {
 const SORT = {new:"s1=new&o1=d", low:"s1=cbids&o1=a", high:"s1=cbids&o1=d"};
 let S = Object.assign({l:22, s:"藤枝店", g:"m", c:0, o:"new"}, ls.get("sekast-sel", {}));
 let items = [], total = 0, page = 1, reqN = 0, up = 22;
-const shopQ = s => QUERY[s] || `"${/^セカストアウトドア/.test(s) ? s : "セカンドストリート"+s}"`;
+const shopQ = s => s===ALL ? ALLQ : QUERY[s] || `"${/^セカストアウトドア/.test(s) ? s : "セカンドストリート"+s}"`;
 const params = (l, s, g, c, o, b) => { const k = CAT[g][c] || CAT[g][0]; return `p=${encodeURIComponent(shopQ(s) + (k[2] ? " "+k[2] : ""))}&f=0x4&auccat=${k[1]}&loc_cd=${l}&${SORT[o]||SORT.new}&n=50&b=${b||1}`; };
 const link = (l, s, g, c, o) => SELLER + "?" + params(l, s, g, c||0, o||"new", 1);
 const shopsOf = l => AREA[l].flatMap(a=>a[1]);
@@ -140,15 +144,15 @@ const shopsOf = l => AREA[l].flatMap(a=>a[1]);
 function head(){
   const pf = Object.keys(PREF).map(l=>`<button type="button" data-l="${l}" class="${+l===+S.l?"on":""}">${PREF[l]}</button>`).join("");
   $("#pref").innerHTML = pf;
-  $("#pick").innerHTML = `<span>${esc(S.s||"店舗を選ぶ")}</span><small>${$("#shops").hidden?"店舗を変える ▼":"閉じる ▲"}</small>`;
-  $("#shops").innerHTML = AREA[S.l].map(([a,ss])=>`<h3>${esc(a)}</h3>`+ss.map(s=>`<button type="button" data-s="${esc(s)}" class="${s===S.s?"on":""}">${esc(s)}</button>`).join("")).join("");
+  $("#pick").innerHTML = `<span>${esc(S.s ? sName(S.l,S.s) : "店舗を選ぶ")}</span><small>${$("#shops").hidden?"店舗を変える ▼":"閉じる ▲"}</small>`;
+  $("#shops").innerHTML = `<button type="button" data-s="${ALL}" class="all${S.s===ALL?" on":""}">${PREF[S.l]}の全店舗をまとめて見る</button>` + AREA[S.l].map(([a,ss])=>`<h3>${esc(a)}</h3>`+ss.map(s=>`<button type="button" data-s="${esc(s)}" class="${s===S.s?"on":""}">${esc(s)}</button>`).join("")).join("") + `<h3>EC未掲載店舗</h3>` + (NONE[S.l].map(s=>`<span class="non">${esc(s)}</span>`).join("") || `<span class="non">なし</span>`);
   $("#sex").innerHTML = [["m","メンズ"],["w","レディース"]].map(([k,n])=>`<button type="button" data-g="${k}" class="${S.g===k?"on":""}">${n}</button>`).join("");
   $("#cat").innerHTML = CAT[S.g].map((c,i)=>`<button type="button" data-c="${i}" class="${i===S.c?"on":""}">${esc(c[0])}</button>`).join("");
   $("#cpick").innerHTML = `<span>${esc(CAT[S.g][S.c][0])}</span><small>${$("#cat").hidden?"カテゴリを変える ▼":"閉じる ▲"}</small>`;
   $("#sort").value = S.o; $("#open").href = link(S.l, S.s, S.g, S.c, S.o); $("#open").hidden = !S.s;
 }
 const IMG = i => /^https:/.test(i) ? i : "https://auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/" + i;
-const card = (x, fav) => `<div class="it${x.x?" end":""}" data-id="${esc(x.id)}"><a href="https://auctions.yahoo.co.jp/jp/auction/${esc(x.id)}" target="_blank" rel="noopener"><img src="${esc(IMG(x.i))}" loading="lazy" decoding="async" alt="">${fav?`<div class="s">${x.x?`<span class="e">${esc(x.x)}</span>　`:""}${esc(x.s)}・${x.g==="w"?"レディース":"メンズ"}</div>`:""}<div class="n">${esc(x.t)}</div><div class="p">${yen(x.p)}</div></a><button type="button" class="h${isFav(x.id)?" on":""}" data-h="${esc(x.id)}" aria-pressed="${isFav(x.id)}" aria-label="お気に入り">${isFav(x.id)?"♥":"♡"}</button></div>`;
+const card = (x, fav) => `<div class="it${x.x?" end":""}" data-id="${esc(x.id)}"><a href="https://auctions.yahoo.co.jp/jp/auction/${esc(x.id)}" target="_blank" rel="noopener"><img src="${esc(IMG(x.i))}" loading="lazy" decoding="async" alt="">${fav?`<div class="s">${x.x?`<span class="e">${esc(x.x)}</span>　`:""}${favBy==="l"?esc(x.s||"店舗を確認中")+"・":""}${x.g==="w"?"レディース":"メンズ"}</div>`:""}<div class="n">${esc(x.t)}</div><div class="p">${yen(x.p)}</div></a><button type="button" class="h${isFav(x.id)?" on":""}" data-h="${esc(x.id)}" aria-pressed="${isFav(x.id)}" aria-label="お気に入り">${isFav(x.id)?"♥":"♡"}</button></div>`;
 function msg(t){ $("#msg").hidden = !t; $("#msg").textContent = t||""; }
 async function feed(q){ const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 25000);
   try{ const j = await (await fetch(FEED+"?"+q, {signal:ac.signal})).json(); if(!j.ok) throw new Error(j.error||"error"); return j; } finally{ clearTimeout(tm); } }
@@ -183,21 +187,30 @@ const saver = RekilFastSave({key:"sekast-pending", send: async()=>{ const row = 
 function favSave(){ ls.set("sekast-fav", F); favDraw(); if(pass()) saver.save({id:ROW_ID}); }
 async function pull(){ if(!pass()){ $("#sync").textContent = "この端末だけに保存中"; return; } if(saver.busy && saver.busy()) return;
   try{ const row = rowOf(await api({action:"get"})), sv = row ? row.favs||[] : [], more = F.some(t=>{ const o = sv.find(x=>x.id===t.id); return !o || t.upd>o.upd; }); F = merge(sv, F); ls.set("sekast-fav", F); favDraw(); if(more && F.length) saver.save({id:ROW_ID}); }catch(_){} }
-function favDraw(){ const l = favs(); $("#fn").textContent = l.length ? ` ${l.length}` : ""; $("#fc").textContent = `${l.length}件`; $("#favs").innerHTML = l.map(x=>card(x,true)).join(""); $("#fm").hidden = !!l.length; $("#chk").hidden = !l.length || !FEED;
+/* 店舗ごと（または県ごと）にまとめ、閉じておく。1店舗を開くと前の店舗は閉じる。並びは「さがす」の店舗と同じ順 */
+let favOpen = "", favBy = ls.get("sekast-favby","s");
+const prefOf = x => x.l || Object.keys(PREF).find(k=>shopsOf(k).includes(x.s)) || "";
+function favGroups(l){ const by = new Map(); l.forEach(x=>{ const s = favBy==="l" ? PREF[prefOf(x)]||"その他" : x.s||"店舗を確認中"; by.has(s) ? by.get(s).push(x) : by.set(s,[x]); });
+  document.querySelectorAll("[data-fb]").forEach(b=>b.classList.toggle("on",b.dataset.fb===favBy));
+  const known = favBy==="l" ? Object.values(PREF).map(n=>[n,""]) : Object.keys(PREF).flatMap(k=>shopsOf(k).map(s=>[s,PREF[k]])), pf = new Map(known), order = [...known.map(k=>k[0]), ...[...by.keys()].filter(s=>!pf.has(s))].filter(s=>by.has(s));
+  $("#favs").innerHTML = order.map(s=>{ const v = by.get(s), on = s===favOpen, e = v.filter(x=>x.x).length;
+    return `<button type="button" class="pick" data-fs="${esc(s)}" aria-expanded="${on}"><span>${esc(s)}<small style="margin-left:8px">${esc(pf.get(s)||"")}</small></span><small>${e?`売り切れ${e}・`:""}${v.length}件 ${on?"▲":"▼"}</small></button>` + (on ? `<div class="g">${v.map(x=>card(x,true)).join("")}</div>` : ""); }).join(""); }
+function favDraw(){ const l = favs(); $("#fn").textContent = l.length ? ` ${l.length}` : ""; $("#fc").textContent = `${l.length}件`; favGroups(l); $("#fm").hidden = !!l.length; $("#chk").hidden = !l.length || !FEED;
   document.querySelectorAll("#list [data-h]").forEach(b=>{ const on = isFav(b.dataset.h); b.classList.toggle("on",on); b.textContent = on?"♥":"♡"; b.setAttribute("aria-pressed",on); }); }
 function heart(id){ const o = F.find(x=>x.id===id), now = Date.now();
   if(o && !o.del){ o.del = true; o.upd = now; toast("お気に入りから外しました"); }
-  else{ const x = items.find(i=>i.id===id) || o; if(!x) return; const nw = {id, t:x.t, p:x.p, i:x.i, s:o ? o.s : S.s, g:o ? o.g : S.g, at:now, upd:now};
+  else{ const x = items.find(i=>i.id===id) || o; if(!x) return; const nw = {id, t:x.t, p:x.p, i:x.i, s:o ? o.s : S.s===ALL ? "" : S.s, l:o ? o.l : +S.l, g:o ? o.g : S.g, at:now, upd:now};
     if(JSON.stringify(F.concat(nw)).length>FULL){ toast("お気に入りがいっぱいです。古いものを外してください"); return; }
     F = F.filter(i=>i.id!==id).concat(nw); toast("お気に入りに入れました"); }
-  favSave(); }
+  favSave(); const f = F.find(x=>x.id===id); if(f && !f.del && !f.s && FEED) feed("id="+id).then(j=>{ if(!j.s) return; const y = F.find(x=>x.id===id); if(!y || y.del) return; y.s = j.s; y.upd = Date.now(); favSave(); }).catch(()=>{}); }
 /* 押したときだけ、1件ずつ間をあけて確かめる */
 async function check(){ if(chkBusy) return; chkBusy = true; const l = favs().filter(x=>!x.x); let n = 0, ng = 0;
-  for(const x of l){ $("#chk").textContent = `確認中 ${++n}/${l.length}`; try{ const j = await feed("id="+x.id); if(j.end){ x.x = j.end; x.upd = Date.now(); } else if(j.p && j.p!==x.p){ x.p = j.p; x.upd = Date.now(); } }catch(_){ ng++; } await new Promise(r=>setTimeout(r,900)); }
+  for(const x of l){ $("#chk").textContent = `確認中 ${++n}/${l.length}`; try{ const j = await feed("id="+x.id); if(j.end){ x.x = j.end; x.upd = Date.now(); } else if(j.p && j.p!==x.p){ x.p = j.p; x.upd = Date.now(); } if(!x.s && j.s){ x.s = j.s; x.upd = Date.now(); } }catch(_){ ng++; } await new Promise(r=>setTimeout(r,900)); }
   chkBusy = false; $("#chk").textContent = "売り切れを確認"; favSave(); toast(ng ? `${ng}件は確認できませんでした` : "確認しました"); }
 /* ---------- URL一覧 ---------- */
 function urls(){ $("#pref2").innerHTML = Object.keys(PREF).map(l=>`<button type="button" data-l2="${l}" class="${+l===up?"on":""}">${PREF[l]}</button>`).join("");
-  $("#urls").innerHTML = AREA[up].map(([a,ss])=>`<div class="card"><b>${esc(a)}</b>`+ss.map(s=>`<div class="lk"><span>${esc(s)}</span><a href="${esc(link(up,s,"m"))}" target="_blank" rel="noopener">メンズ</a><a href="${esc(link(up,s,"w"))}" target="_blank" rel="noopener">レディース</a></div>`).join("")+`</div>`).join("") + (NONE[up] ? `<p class="msg">${esc(NONE[up])}は、ヤフオクへの出品がありません（2026/12/27時点）</p>` : "") + `<button type="button" class="btn more" id="copy">${PREF[up]}のURLを全部コピー</button>`; }
+  const lk = (s,n) => `<div class="lk"><span>${esc(n||s)}</span><a href="${esc(link(up,s,"m"))}" target="_blank" rel="noopener">メンズ</a><a href="${esc(link(up,s,"w"))}" target="_blank" rel="noopener">レディース</a></div>`;
+  $("#urls").innerHTML = `<div class="card"><b>県まとめ</b>${lk(ALL,PREF[up]+" 全店舗")}</div>` + AREA[up].map(([a,ss])=>`<div class="card"><b>${esc(a)}</b>`+ss.map(s=>lk(s)).join("")+`</div>`).join("") + `<div class="card"><b>EC未掲載店舗</b><div style="padding-top:6px">${esc(NONE[up].join("・")||"なし")}</div><div class="muted">ヤフオク店に商品が1点も出ていない店（2026/12/27時点）</div></div>` + `<button type="button" class="btn more" id="copy">${PREF[up]}のURLを全部コピー</button>`; }
 document.addEventListener("click", async e=>{ const q = s => e.target.closest(s); let b;
   if(b = q("[data-l]")){ if(+b.dataset.l!==+S.l){ S.l = +b.dataset.l; S.s = ""; } $("#shops").hidden = false; $("#cat").hidden = true; load(); }
   else if(q("#pick")){ $("#shops").hidden = !$("#shops").hidden; $("#cat").hidden = true; head(); }
@@ -207,12 +220,14 @@ document.addEventListener("click", async e=>{ const q = s => e.target.closest(s)
   else if(b = q("[data-c]")){ S.c = +b.dataset.c; $("#cat").hidden = true; load(); }
   else if(b = q("[data-h]")) heart(b.dataset.h);
   else if(q("#more")){ if($("#more").textContent==="もっと見る") page++; load(true); }
+  else if(b = q("[data-fb]")){ favBy = b.dataset.fb; favOpen = ""; ls.set("sekast-favby", favBy); favDraw(); }
+  else if(b = q("[data-fs]")){ favOpen = favOpen===b.dataset.fs ? "" : b.dataset.fs; favDraw(); }
   else if(q("#chk")) check();
   else if(b = q("[data-l2]")){ up = +b.dataset.l2; urls(); }
-  else if(q("#copy")){ const t = shopsOf(up).map(s=>`${s}\nメンズ ${link(up,s,"m")}\nレディース ${link(up,s,"w")}`).join("\n\n"); try{ await navigator.clipboard.writeText(t); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } }
+  else if(q("#copy")){ const t = [ALL,...shopsOf(up)].map(s=>`${sName(up,s)}\nメンズ ${link(up,s,"m")}\nレディース ${link(up,s,"w")}`).join("\n\n"); try{ await navigator.clipboard.writeText(t); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } }
 });
 $("#sort").onchange = e => { S.o = e.target.value; load(); };
-if(!AREA[S.l] || !shopsOf(S.l).includes(S.s)) S.s = ""; if(!CAT[S.g][S.c]) S.c = 0; up = +S.l;
+if(!AREA[S.l] || S.s!==ALL && !shopsOf(S.l).includes(S.s)) S.s = ""; if(!CAT[S.g][S.c]) S.c = 0; up = +S.l;
 tabs("sekast-tab","find"); urls(); favDraw(); load(); pull(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pull(); });
 
 </script>

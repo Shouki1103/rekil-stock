@@ -16,7 +16,7 @@ function main_(q){
   if(!ok) throw new Error("bad_query");
   const qs = `p=${encodeURIComponent(p)}&f=0x4&auccat=${q.auccat}&loc_cd=${q.loc_cd}&s1=${q.s1 || "new"}&o1=${q.o1 || "d"}&n=50&b=${q.b || 1}`;
   const k = "l" + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, qs)), h = c.get(k); if(h) return JSON.parse(h);
-  const l = page_(SITE + SELLER + "?" + qs).search.items.listing;
+  const pg = page_(SITE + SELLER + "?" + qs), l = pg ? pg.search.items.listing : {};
   const r = {ok:true, n:l.totalResultsAvailable || 0, items:(l.items || []).map(a => ({id:a.auctionId, t:a.title, p:a.buyNowPrice || a.price, i:((a.imageUrl || "").match(/image\/(dr\d+\/.*?\.(?:jpg|jpeg|png))/i) || [])[1] || a.imageUrl}))};
   c.put(k, JSON.stringify(r), 600); return r;
 }
@@ -24,11 +24,13 @@ function item_(id){
   const r = get_(SITE + "/jp/auction/" + id), code = r.getResponseCode();
   if(code === 404) return {ok:true, end:"ページなし"}; if(code !== 200) throw new Error("http_" + code);
   const a = data_(r.getContentText()).item.detail.item, end = a.status && a.status !== "open" || new Date(a.endTime) < new Date();
-  return {ok:true, p:a.taxinBidorbuy || a.taxinPrice || a.price, end: end ? "終了・売り切れ" : ""};
+  const s = String(a.descriptionHtml || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;|\s+/g, " ").match(/商品は\s*(\S+店)\s*の店頭/);
+  return {ok:true, p:a.taxinBidorbuy || a.taxinPrice || a.price, end: end ? "終了・売り切れ" : "", s: s ? s[1].replace(/^セカンドストリート/, "") : ""};
 }
 /* ヤフオク側の一時的な不調（500番台）だけ、少し待って1回だけ読み直す */
 function get_(url){ const o = {muteHttpExceptions:true}; let r = UrlFetchApp.fetch(url, o); if(r.getResponseCode() >= 500){ Utilities.sleep(1500); r = UrlFetchApp.fetch(url, o); } return r; }
-function page_(url){ const r = get_(url); if(r.getResponseCode() !== 200) throw new Error("http_" + r.getResponseCode()); return data_(r.getContentText()); }
+/* 0件のとき、ヤフオクは 404 を返す */
+function page_(url){ const r = get_(url); if(r.getResponseCode() === 404) return null; if(r.getResponseCode() !== 200) throw new Error("http_" + r.getResponseCode()); return data_(r.getContentText()); }
 function data_(html){ const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/); if(!m) throw new Error("no_data"); return JSON.parse(m[1]).props.pageProps.initialState; }
 /* 見るだけの確認 */
 function test(){ const r = main_({p:'"セカンドストリート藤枝店"', auccat:"23176", loc_cd:"22"}); Logger.log(r.n + "件 " + JSON.stringify(r.items[0])); Logger.log(JSON.stringify(main_({id:r.items[0].id}))); }
