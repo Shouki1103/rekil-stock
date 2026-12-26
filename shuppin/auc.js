@@ -31,6 +31,11 @@ function posOf(items){ const used = new Set(), out = [];
   items.forEach((it, j) => { const r = Number(it.row); if(Number.isInteger(r) && r >= 0 && !used.has(r)){ out[j] = r; used.add(r); } });
   let p = 0; items.forEach((it, j) => { if(out[j] !== undefined) return; while(used.has(p)) p++; out[j] = p; used.add(p); });
   return out; }
+/* 商品の番号（No.）。箱番のないオークションは表・Excelの行の番号そのまま。途中の商品を外しても繰り上げない（下げ札に No. を書いているため。2026-12-26 代表） */
+const isRow = L => { const a = AUC.find(x => x.id === (L || {}).auction); return !!a && !canFix(a) && !a.aucnet && !a.yahoo; };
+const noOf = (L, i) => (isRow(L) ? posOf(L.items || [])[i] : i) + 1;
+/* 今の番号を商品に固定する（エコリング。商品を外す・足す直前に呼ぶ）。戻り値＝次に足す商品の行 */
+function pinRows(L){ if(!isRow(L) || !String(L.auction).startsWith("eco")) return null; const its = L.items || [], ps = posOf(its); its.forEach((it, i) => { it.row = ps[i]; }); return its.length ? Math.max(...ps) + 1 : 0; }
 function assign(L, items, per = PER){
   const bv = bvOf(L), list = boxList(L.boxes).map(bv), used = new Set(), out = [];
   items.forEach((it, i) => { const b = bv(it.box), e = +S(it.eda).normalize("NFKC");
@@ -288,6 +293,6 @@ function moveRound(L, from, to, dry){
   L.relist = relist; lost.forEach(it => { it.res = "back"; });
   if(has){ its.forEach(it => { if(S(it.rd) === from) it.rd = to; }); if(L.relistDone) L.relistDone = L.relistDone.map(d => d === from ? to : d); L.relistOld = [...new Set([...(L.relistOld || []), from])]; }
   return {toBack: lost.length}; }
-const API = {moveRound, rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+const API = {noOf, pinRows, isRow, moveRound, rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);

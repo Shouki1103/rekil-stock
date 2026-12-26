@@ -11,7 +11,7 @@ const AC = {jds:"JDS【新宿】", jds_osaka:"JDS【大阪】", jwa:"JWA", apre:
 function lotOf(L, i){ const it = L.items[i]; if(L.auction === "auknet") return S(it.uke) ? "受付番号 " + S(it.uke) : "No." + (i + 1);
   const A = root.AUCS, a = A && A.AUC.find(x => x.id === L.auction);
   if(a && A.canFix(a)){ const s = A.assign(L, L.items)[i]; if(s && s.box !== "") return "箱番 " + (a.seqBox ? "B" + String(s.box).replace(/^[A-Za-z]+/, "") : s.box) + "-" + s.eda; }
-  return "No." + (i + 1); }
+  return "No." + (A && A.noOf ? A.noOf(L, i) : i + 1); }
 /* 出品データのリスト → リンクのある商品だけの小さい控え */
 function pick(lists){ const out = [], bad = [];
   (lists || []).forEach(L => { if(String(L.id).startsWith("__") || L.status === "deleted" || L.status === "cfg") return;

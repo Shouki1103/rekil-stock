@@ -383,14 +383,14 @@ a.mbadge{text-decoration:none;cursor:pointer;position:relative}a.mbadge::after{c
 
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
-<script src="auc.js?v=2026-12-25-redate"></script>
+<script src="auc.js?v=2026-12-26-no"></script>
 <script src="merge.js?v=2026-12-25-stale"></script>
 <script src="seisan.js?v=2026-12-25-round"></script>
 <script src="fees.js?v=2026-12-09-38"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-26-back";
+const APP_VERSION = "2026-12-26-no";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -969,7 +969,7 @@ const hasData = it => String(it.brand || "").trim() || String(it.name || "").tri
 function closeTable(){ const box = $("tb"); try{ localStorage.removeItem("shuppin-tb"); }catch(_){} if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
   /* 何も入っていない行（ブランド・品名・指値が空）は商品から外す */
   const keep = (cur.items || []).filter(hasData);
-  if(keep.length !== (cur.items || []).length){ cur.items = keep; markDirty(cur); }
+  if(keep.length !== (cur.items || []).length){ AUCS.pinRows(cur); cur.items = keep; markDirty(cur); }
   box.hidden = true; box.innerHTML = ""; clearTimeout(flushT); flush(); render(); }
 $("tb").addEventListener("input", e => { const f = e.target.closest("[data-tk]"), tr = e.target.closest("[data-tr]"); if(!f || !tr || !cur) return;
   const r = tbRows[+tr.dataset.tr]; if(!r) return; const k = f.dataset.tk;
@@ -1132,10 +1132,10 @@ ${a.aucnet && (stOf(L) === "draft" || stOf(L) === "sashine") && L.status !== "to
   if(a.aucnet){ h += aucGrid(L).replace('margin:10px 0 90px', 'margin:10px 0 8px') + backBar; $("main").innerHTML = h; return; }
   const usesBox = canFix(a), slots = assign(L, its), yg = a.yahoo ? AUCS.yahooGroups(its) : null, first = {};
   if(yg) yg.forEach((g, i) => { if(!(g.key in first)) first[g.key] = i; });
-  const idx = usesBox ? order(L, its, slots) : yg ? its.map((_, i) => i).sort((x, y) => first[yg[x].key] - first[yg[y].key] || x - y) : its.map((_, i) => i);
+  const idx = usesBox ? order(L, its, slots) : yg ? its.map((_, i) => i).sort((x, y) => first[yg[x].key] - first[yg[y].key] || x - y) : (ps => its.map((_, i) => i).sort((x, y) => ps[x] - ps[y]))(AUCS.posOf(its));
   let lastBox = null;
   idx.forEach((i, n) => { const it = its[i];
-    let no = `<b>${n+1}</b>`;
+    let no = `<b>${AUCS.isRow(L) ? AUCS.noOf(L, i) : n + 1}</b>`;
     if(usesBox){ const b = slots[i]; if(b.box !== "") no = `<b>${esc(bxLabel(a, b.box))}</b>${b.eda}${b.fixed ? "📌" : ""}`;
       if(boxList(L).length && b.box !== lastBox){ const c = slots.filter(x => x.box === b.box).length; h += `<div class="boxsep">${b.box === "" ? "箱番なし" : `箱 ${esc(bxLabel(a, b.box))}`}（${c}点）</div>`; lastBox = b.box; } }
     if(yg && yg[i].key !== lastBox){ const g = yg[i], c = yg.filter(x => x.key === g.key).length; lastBox = g.key;
@@ -1236,7 +1236,7 @@ const roundName = (L, d) => { const k = AUCS.rounds(L).indexOf(d); return k > 0 
 function roundLine(L, d){ const s = roundStat(L, d), nx = AUCS.nextRound(L, d); return `出品${s.n}点 → 落札${s.sold}点 ${yen(s.sum)}円${s.flow ? `・流れ${s.flow}点（${dayLabel(nx)}の再出品へ）` : ""}${s.back ? `・戻り${s.back}点` : ""}${s.none ? `・結果待ち${s.none}点` : ""}`; }
 /* 業者出品の一覧（売上入力のもと）の再出品日の行にも、流れた点数を入れる */
 const hpAgain = L => { if(multi(L) && (L.hpIds || []).length) syncHP(L, true); };
-function itLabel(L, i){ const a = aOf(L.auction); if(a.aucnet) return `No.${i + 1}`; if(canFix(a)){ const sl = assign(L, L.items || [])[i]; if(sl && sl.box !== "") return `${bxLabel(a, sl.box)}-${sl.eda}`; } return `No.${i + 1}`; }
+function itLabel(L, i){ const a = aOf(L.auction); if(a.aucnet) return `No.${i + 1}`; if(canFix(a)){ const sl = assign(L, L.items || [])[i]; if(sl && sl.box !== "") return `${bxLabel(a, sl.box)}-${sl.eda}`; } return `No.${AUCS.noOf(L, i)}`; }
 function rsOrder(L){ const a = aOf(L.auction), its = L.items || []; return canFix(a) && !a.aucnet ? order(L, its, assign(L, its)) : its.map((_, i) => i); }
 function mlBtns(it){ const u = mlUrl(it.mlink), id = mlId(it.mlink); if(!it.mlink) return "";
   return `<span class="mlb">${u ? `<a class="btn sm ml" href="${esc(u)}" target="_blank" rel="noopener">🛍 メルカリを開く</a>` : ""}<button class="btn sm" data-mlcp="${esc(id)}">番号コピー ${esc(id)}</button></span>`; }
@@ -1496,7 +1496,7 @@ function openItem(i){
     $("iBox").placeholder = sl.box !== "" ? `自動：${sl.box}` : "自動";
     $("iBoxHint").textContent = (sl.box !== "" ? `今は ${sl.box}-${sl.eda}${sl.fixed ? "（指定）" : "（自動）"}。` : "") + "箱番を入れると、その箱に固定します。空にすると自動に戻ります。同じ箱番・枝番は使えません。"; }
   iPhFile = null; iPhDraw(i >= 0 ? cur.items[i] : null); mlGo();
-  $("iTitle").textContent = i >= 0 ? `商品 ${i+1}点目` : `商品を追加（${(cur.items||[]).length + 1}点目）`;
+  $("iTitle").textContent = i >= 0 ? (AUCS.isRow(cur) ? `商品 No.${AUCS.noOf(cur, i)}` : `商品 ${i+1}点目`) : `商品を追加（${(cur.items||[]).length + 1}点目）`;
   $("iLineL").textContent = a.aucnet ? "ライン/タイプ（モデル。なければ「その他ライン バッグ」）" : "ライン";
   $("iAccL").textContent = a.aucnet ? "付属品の内容（有のとき。例：保存袋/箱）" : "付属品（「箱/保存袋」のように）";
   $("iHint").textContent = a.aucnet ? "メーカー＝ブランド。商品名はオークネットの自動の名前ではなく、ここに入れた名前で登録します。型番があれば型番に。" : a.id === "prime" ? "ブランドは英語で入れればプライムの一覧に自動で合わせます" : a.id.startsWith("eco") ? "商品名には「ブランド 商品名 型番 付属品」の順でまとめて入ります" : "";
@@ -1537,7 +1537,7 @@ function saveItem(next){
   const o = readItem(); if(!o.brand && !o.name){ toast("ブランドか商品名を入れてください"); return; }
   const bad = fixSlot(o, editIdx); if(bad){ toast(bad, 4000); $("iEda").focus(); return; }
   cur.items = cur.items || [];
-  let obj; if(editIdx >= 0) obj = cur.items[editIdx] = Object.assign(cur.items[editIdx], o); else { cur.items.push(o); obj = o; }
+  let obj; if(editIdx >= 0) obj = cur.items[editIdx] = Object.assign(cur.items[editIdx], o); else { const nr = AUCS.pinRows(cur); if(nr !== null) o.row = nr; cur.items.push(o); obj = o; }
   markDirty(cur); render();
   if(iPhFile){ const f = iPhFile; iPhFile = null; setPhoto(cur, obj, f); }
   if(next){ openItem(-1); toast(`${cur.items.length}点目を保存しました`, 1400); } else close("ish");
@@ -1545,10 +1545,13 @@ function saveItem(next){
 $("iSave").onclick = () => saveItem(false);
 $("iNext").onclick = () => saveItem(true);
 $("ish").addEventListener("keydown", e => { if(e.key === "Enter" && e.target.tagName === "INPUT"){ e.preventDefault(); saveItem(editIdx < 0); } });
-$("iDel").onclick = () => { if(!confirm("この商品を削除しますか？")) return; cur.items.splice(editIdx, 1); markDirty(cur); close("ish"); render(); };
-function move(d){ const j = editIdx + d; if(j < 0 || j >= cur.items.length) return; const t = cur.items[editIdx]; cur.items[editIdx] = cur.items[j]; cur.items[j] = t; editIdx = j; $("iTitle").textContent = `商品 ${j+1}点目`; markDirty(cur); render(); }
+$("iDel").onclick = () => { if(!confirm("この商品を削除しますか？")) return; AUCS.pinRows(cur); cur.items.splice(editIdx, 1); markDirty(cur); close("ish"); render(); };
+function move(d){
+  if(AUCS.isRow(cur)){ /* 番号が行で決まるリストは、前後の商品と番号を入れ替える */ const its = cur.items, ps = AUCS.posOf(its), o = its.map((_, i) => i).sort((x, y) => ps[x] - ps[y]), j = o[o.indexOf(editIdx) + d]; if(j === undefined) return;
+    its.forEach((it, i) => { it.row = ps[i]; }); its[editIdx].row = ps[j]; its[j].row = ps[editIdx]; $("iTitle").textContent = `商品 No.${AUCS.noOf(cur, editIdx)}`; markDirty(cur); render(); return; }
+  const j = editIdx + d; if(j < 0 || j >= cur.items.length) return; const t = cur.items[editIdx]; cur.items[editIdx] = cur.items[j]; cur.items[j] = t; editIdx = j; $("iTitle").textContent = `商品 ${j+1}点目`; markDirty(cur); render(); }
 $("iUp").onclick = () => move(-1); $("iDown").onclick = () => move(1);
-$("iDup").onclick = () => { const c = JSON.parse(JSON.stringify(cur.items[editIdx])); c.box = ""; c.eda = ""; cur.items.splice(editIdx + 1, 0, c); markDirty(cur); render(); close("ish"); toast("複製しました"); };
+$("iDup").onclick = () => { const c = JSON.parse(JSON.stringify(cur.items[editIdx])); c.box = ""; c.eda = ""; delete c.row; const nr = AUCS.pinRows(cur); if(nr !== null) c.row = nr; cur.items.splice(editIdx + 1, 0, c); markDirty(cur); render(); close("ish"); toast("複製しました"); };
 
 /* ---- まとめて追加 ---- */
 function parseBulk(t){
@@ -1564,7 +1567,7 @@ function parseBulk(t){
 }
 $("bTx").oninput = () => { const r = parseBulk($("bTx").value); $("bPrev").innerHTML = r.length ? `${r.length}件：` + r.slice(0, 5).map(x => `${esc(x.brand)}｜${esc(x.name)}｜${x.price ? yen(x.price) : "指値なし"}`).join("<br>") + (r.length > 5 ? "<br>…" : "") : ""; };
 $("bAdd").onclick = () => { const r = parseBulk($("bTx").value); if(!r.length){ toast("1行以上入れてください"); return; }
-  cur.items = (cur.items || []).concat(r.map(x => ({...x, rank: "", hold: "可"})));
+  const nr = AUCS.pinRows(cur); cur.items = (cur.items || []).concat(r.map((x, k) => ({...x, rank: "", hold: "可", ...(nr !== null ? {row: nr + k} : {})})));
   markDirty(cur); close("bsh"); render(); toast(`${r.length}点を追加しました`); };
 
 /* ---- 別のオークションにコピー ---- */
@@ -1628,7 +1631,7 @@ function openPrint(ls, day){
     const hd = new Set(a.pdfHide || []), sb = !hd.has("box"), sr = !hd.has("rank"), sbr = !hd.has("brand"), nc = 6 + (sb ? 1 : 0) + (sr ? 1 : 0) + (sbr ? 1 : 0);
     let last = null, rows = "";
     idx.forEach((i, n) => { const it = its[i], b = sl[i];
-      let no = String(n + 1);
+      let no = String(fx ? n + 1 : ps[i] + 1);
       if(fx && b.box !== ""){ no = `${bxLabel(a, b.box)}-${b.eda}`; if(b.box !== last){ rows += `<tr class="bx"><td colspan="${nc}">箱 ${esc(bxLabel(a, b.box))}</td></tr>`; last = b.box; } }
       rows += `<tr><td class="c">${fx ? n + 1 : ps[i] + 1}</td><td class="c pht">${phSrc(it) ? `<a href="${it.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(it.photoId)}/view` : esc(phSrc(it))}" target="_blank" rel="noopener"><img src="${esc(it.photoId ? thumbUrl(it.photoId).replace("sz=w400", "sz=w800") : phLocal.get(it) || mlPh(it))}" alt="写真"></a>` : ""}</td>${sb ? `<td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td>` : ""}${sbr ? `<td>${esc(it.brand)}</td>` : ""}<td>${esc([sbr ? "" : it.brand, it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}${it.yname ? `<br><small>ヤフオク：${esc(it.yname)}</small>` : ""}</td>
         ${sr ? `<td class="c">${esc(it.rank || "")}</td>` : ""}<td>${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</td><td class="r">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : ""}${day && it.res ? (r => r === "sold" ? `<br><b>落札 ${it.sold ? yen(pnum(it.sold)) + "円" : ""}</b>` : r ? `<br><small>${r === "flow" ? "流れ" : "戻り"}</small>` : "")(AUCS.roundRes(L, it, day)) : ""}</td><td>${esc(it.kanri || "")}</td></tr>`; });
