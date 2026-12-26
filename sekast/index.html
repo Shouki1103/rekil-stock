@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="セカスト">
+<meta name="theme-color" content="#0d1014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>セカスト店舗別</title>
+<style>:root{--bg:#14181d;--surface:#1d232a;--line:#2f3740;--fg:#e8ebee;--muted:#9aa4af;--accent:#f2a541;--steel:#0d1014;--danger:#ff5d4d;--ok:#5fcf7a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{flex:0 0 auto;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;white-space:nowrap}
+.brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
+.hb{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 640px)/2)) 0;overflow-x:auto}
+.tabs button{flex:1 0 auto;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}
+.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 640px)/2)) calc(90px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card h2{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:700}
+h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14px;font-weight:600}.row .t small{display:block;color:var(--muted);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto;white-space:nowrap}
+.tag.a{color:#14181d;background:var(--accent);border-color:var(--accent)}.tag.r{color:#fff;background:var(--danger);border-color:var(--danger)}.tag.g{color:#14181d;background:var(--ok);border-color:var(--ok)}
+.btn{font:inherit;font-size:14px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 14px;cursor:pointer}
+.btn.p{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
+textarea{min-height:90px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
+a{color:var(--accent)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+
+.seg{display:flex;gap:6px}.seg button{flex:1;min-height:46px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:15px;font-weight:700}
+.seg button.on,.cat button.on{background:var(--accent);border-color:var(--accent);color:#1a1206}
+.stk{display:grid;gap:8px;margin-bottom:12px}
+.pick{width:100%;min-height:52px;border-radius:10px;border:1px solid var(--accent);background:var(--surface);color:var(--fg);font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:space-between;padding:0 14px;text-align:left}
+.pick small{color:var(--muted);font-size:13px;font-weight:500}
+.shops{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px}
+.shops h3{grid-column:1/-1;margin:6px 2px 0;font-size:13px;color:var(--muted)}
+.shops button{min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:14px;padding:4px 8px;line-height:1.3}.shops button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
+.cat{display:flex;gap:6px;flex-wrap:wrap}.cat button{min-height:40px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--fg);font-size:14px;padding:0 13px}
+.bar{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}.bar select{width:auto;min-height:42px;font-size:16px}
+.open{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-weight:700;text-decoration:none}
+.g{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(min-width:700px){.g{grid-template-columns:repeat(4,1fr)}.shops{grid-template-columns:repeat(4,1fr)}}
+.it{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.it a{color:inherit;text-decoration:none;display:block}.it img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#0d1014}
+.it .n{font-size:13px;line-height:1.4;padding:7px 9px 0;height:4.6em;overflow:hidden;overflow-wrap:anywhere}.it .p{font-size:17px;font-weight:800;padding:2px 9px 9px}.it .s{font-size:12px;color:var(--muted);padding:4px 9px 0}
+.it .h{position:absolute;right:6px;top:6px;width:46px;height:46px;border-radius:50%;border:0;background:#0d1014cc;color:#fff;font-size:24px;line-height:1;padding:0}.it .h.on{color:#ff6b81}
+.it.end img{opacity:.35}.it .e{color:var(--danger);font-weight:700}
+.more{width:100%;min-height:50px;margin-top:12px}.msg{padding:18px 6px;text-align:center;color:var(--muted)}
+.lk{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.lk a{min-height:44px;display:flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:8px;color:var(--accent);text-decoration:none;font-weight:700;font-size:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<script>/* rekil-common */</script>
+<header><div class="brand"><i></i>セカスト店舗別</div><div id="sync" style="font-size:12px;color:var(--muted);text-align:right"></div></header>
+<main>
+<div class="seg" style="margin-bottom:12px"><button type="button" data-tab="find">さがす</button><button type="button" data-tab="fav">お気に入り<span id="fn"></span></button><button type="button" data-tab="url">URL一覧</button></div>
+<div data-view="find">
+ <div class="stk">
+  <div class="seg" id="pref"></div>
+  <button type="button" class="pick" id="pick"></button>
+  <div class="shops" id="shops" hidden></div>
+  <div class="seg" id="sex"></div>
+  <div class="cat" id="cat"></div>
+  <div class="bar"><span id="cnt"></span><select id="sort" aria-label="並べ替え"><option value="new">新着順</option><option value="low">安い順</option><option value="high">高い順</option></select></div>
+  <a class="open" id="open" target="_blank" rel="noopener">この一覧をヤフオクで開く</a>
+ </div>
+ <div class="g" id="list"></div><div class="msg" id="msg" hidden></div>
+ <button type="button" class="btn more" id="more" hidden>もっと見る</button>
+</div>
+<div data-view="fav"><div class="bar" style="margin-bottom:10px"><span id="fc"></span><button type="button" class="btn" id="chk" style="min-height:44px">売り切れを確認</button></div><div class="g" id="favs"></div><div class="msg" id="fm" hidden>まだありません。商品の ♡ を押すと、ここに残ります。</div></div>
+<div data-view="url"><div class="seg" id="pref2"></div><div id="urls" style="margin-top:8px"></div></div>
+</main>
+<script src="../lib/fastsave.js"></script>
+<script>
+const APP_VERSION = "2026-12-27-1";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(_){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} } };
+const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const W = "日月火水木金土";
+const md = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCMonth()+1}/${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
+const yen = n => (Math.round(+n||0)).toLocaleString("ja-JP") + "円";
+function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; document.body.appendChild(el); } el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
+const getPass = (...keys) => { try{ for(const k of [...keys,"rekil-pass"]){ const v = localStorage.getItem(k); if(v) return v; } }catch(_){} return ""; };
+async function gas(url, body){ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
+function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
+  document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
+
+
+
+/* 店舗（2026-12-27 にヤフオク店の商品説明「商品は セカンドストリート○○店 の店頭にて販売」で確認。県ごとの合計と全店の合計が一致）。
+   説明文の中を "店名" で探すと1店舗だけに絞れる（"" で囲まないと富士店に富士厚原店が混ざる） */
+const PREF = {22:"静岡", 23:"愛知", 14:"神奈川"};
+const AREA = {
+22:[["中部",["藤枝店","静岡曲金店","静岡インター店","静岡長沼店","静岡流通通り店","エスポット清水天王店"]],["西部",["袋井店","磐田店","浜松天王店","浜松原島店","浜松さんじの店","浜松幸店","浜松初生店","浜松志都呂店"]],["東部",["富士店","富士厚原店","富士宮店","沼津学園通り店","御殿場萩原店","ルピア函南店"]]],
+23:[["名古屋市",["名古屋栄店","大須赤門店","大須万松寺通店","大須万松寺通ブランド専門店","中川店","千音寺アズタウン店","上飯田店","名古屋黒川店","千種駅南店","一社店","田代本通店","名古屋大江店","高針原店","野並店","守山吉根店","八事店","桜山店","ナゴヤドーム前店","名古屋南陽店","名古屋みなと店","名古屋徳重店","滝の水店","小田井店"]],["尾張",["一宮名岐バイパス店","一宮音羽店","アクロスプラザ扶桑店","西春店","江南店","犬山小牧店","稲沢店","小牧常普請店","セカストアウトドア小牧常普請店","春日井インター店","春日井19号店","春日井店","シーナシーナ尾張旭店","尾張旭店","長久手店","日進竹の山店","豊明店","イオンタウン弥富店"]],["知多",["東海荒尾店","リソラ大府店","阿久比店","半田成岩店","常滑インター店"]],["三河",["安城百石店","岡崎店","岡崎コムタウン店","岡崎インター店","ルビットパーク岡崎店","豊田店","豊田上原店","セカストアウトドア豊田店","三河一宮店","豊川正岡店"]]],
+14:[["横浜市",["横浜西口店","ホームズ新山下店","横浜片倉町店","日吉店","横浜港北店","横浜都筑店","コーナン港北インター店","あざみ野店","青葉台店","横浜中山店","横浜今宿店","横浜希望ヶ丘店","瀬谷店","横浜緑園都市店","横浜戸塚店","横浜港南台店","横浜六浦店"]],["川崎市",["川崎ダイス店","マーケットスクエア川崎イースト店","川崎千年店","マルイファミリー溝口店","川崎野川店"]],["相模原・県央",["相模原橋本店","相模原光が丘店","相模原淵野辺店","淵野辺南店","大和南店","大和鶴間店","ハーモス座間店","綾瀬深谷店","厚木林店"]],["湘南・横須賀・県西",["LIVINよこすか店","西友大船店","藤沢六会店","藤沢川名店","茅ヶ崎店","寒川倉見店","平塚四之宮店","COMBOX秦野店","小田原扇町店"]]]};
+const NONE = {22:"裾野店・焼津石津店", 23:"牛川店・二川店・東脇店・田原店"};
+/* 名前でうまく探せない店（藤沢六会店は店名では0件になる） */
+const QUERY = {"藤沢六会店":'"藤沢" -"藤沢川名店"'};
+
+/* 中継（sekast/apps-script.gs）のURL。空のときは一覧を出さず、ヤフオクを開くボタンだけにする */
+const FEED = "";
+const SELLER = "https://auctions.yahoo.co.jp/seller/D4E9yv6YsXTS9oCTzTgUa8hc8Dosu";
+/* カテゴリ：[表示名, ヤフオクのカテゴリ番号, 追加の言葉]。「ダウン」はメンズに専用の番号が無い（その他に混ざる）ので言葉で絞る */
+const CAT = {
+ m:[["全部",23176],["アウター全部",23196],["ダウン",23196,"ダウン"],["コート",2084007042],["マウンテンパーカ",2084243908],["ブルゾン",2084007106],["フライトジャケット",2084052333],["ライダース",2084243902],["M-65",2084245290],["カバーオール",2084227368],["アウターのパーカ",2084007108],["トレーナー",2084007051],["ニット",2084005282],["カーディガン",2084007052],["シャツ",42189],["Tシャツ",2084005451],["ポロシャツ",2084007048],["ベスト",2084007053],["パンツ",2084007077],["オーバーオール",2084047538],["スーツ",2084007041],["その他",2084207680]],
+ w:[["全部",23288],["アウター全部",23308],["ダウン",23308,"ダウン"],["コート",2084005207],["ブルゾン",2084005210],["ブレザー",2084005209],["ライダース",2084243900],["アウターのパーカ",2084007180],["ワンピース",2084007151],["ニット",2084005283],["カーディガン",2084005211],["トレーナー",2084007140],["シャツ・ブラウス",42184],["カットソー",2084007127],["ベスト",2084007141],["スカート",42183],["パンツ",2084007160],["ショートパンツ",2084007159],["オーバーオール",2084047537],["その他",23316]]};
+const SORT = {new:"s1=new&o1=d", low:"s1=cbids&o1=a", high:"s1=cbids&o1=d"};
+let S = Object.assign({l:22, s:"藤枝店", g:"m", c:0, o:"new"}, ls.get("sekast-sel", {}));
+let items = [], total = 0, page = 1, reqN = 0, up = 22;
+const shopQ = s => QUERY[s] || `"${/^セカストアウトドア/.test(s) ? s : "セカンドストリート"+s}"`;
+const params = (l, s, g, c, o, b) => { const k = CAT[g][c] || CAT[g][0]; return `p=${encodeURIComponent(shopQ(s) + (k[2] ? " "+k[2] : ""))}&f=0x4&auccat=${k[1]}&loc_cd=${l}&${SORT[o]||SORT.new}&n=50&b=${b||1}`; };
+const link = (l, s, g, c, o) => SELLER + "?" + params(l, s, g, c||0, o||"new", 1);
+const shopsOf = l => AREA[l].flatMap(a=>a[1]);
+
+function head(){
+  const pf = Object.keys(PREF).map(l=>`<button type="button" data-l="${l}" class="${+l===+S.l?"on":""}">${PREF[l]}</button>`).join("");
+  $("#pref").innerHTML = pf;
+  $("#pick").innerHTML = `<span>${esc(S.s||"店舗を選ぶ")}</span><small>${$("#shops").hidden?"店舗を変える ▼":"閉じる ▲"}</small>`;
+  $("#shops").innerHTML = AREA[S.l].map(([a,ss])=>`<h3>${esc(a)}</h3>`+ss.map(s=>`<button type="button" data-s="${esc(s)}" class="${s===S.s?"on":""}">${esc(s)}</button>`).join("")).join("");
+  $("#sex").innerHTML = [["m","メンズ"],["w","レディース"]].map(([k,n])=>`<button type="button" data-g="${k}" class="${S.g===k?"on":""}">${n}</button>`).join("");
+  $("#cat").innerHTML = CAT[S.g].map((c,i)=>`<button type="button" data-c="${i}" class="${i===S.c?"on":""}">${esc(c[0])}</button>`).join("");
+  $("#sort").value = S.o; $("#open").href = link(S.l, S.s, S.g, S.c, S.o); $("#open").hidden = !S.s;
+}
+const IMG = i => /^https:/.test(i) ? i : "https://auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/" + i;
+const card = (x, fav) => `<div class="it${x.x?" end":""}" data-id="${esc(x.id)}"><a href="https://auctions.yahoo.co.jp/jp/auction/${esc(x.id)}" target="_blank" rel="noopener"><img src="${esc(IMG(x.i))}" loading="lazy" decoding="async" alt="">${fav?`<div class="s">${x.x?`<span class="e">${esc(x.x)}</span>　`:""}${esc(x.s)}・${x.g==="w"?"レディース":"メンズ"}</div>`:""}<div class="n">${esc(x.t)}</div><div class="p">${yen(x.p)}</div></a><button type="button" class="h${isFav(x.id)?" on":""}" data-h="${esc(x.id)}" aria-pressed="${isFav(x.id)}" aria-label="お気に入り">${isFav(x.id)?"♥":"♡"}</button></div>`;
+function msg(t){ $("#msg").hidden = !t; $("#msg").textContent = t||""; }
+async function feed(q){ const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 25000);
+  try{ const j = await (await fetch(FEED+"?"+q, {signal:ac.signal})).json(); if(!j.ok) throw new Error(j.error||"error"); return j; } finally{ clearTimeout(tm); } }
+async function load(add){
+  ls.set("sekast-sel", S); head(); const n = ++reqN;
+  if(!add){ items = []; page = 1; total = 0; $("#list").innerHTML = ""; $("#cnt").textContent = ""; }
+  $("#more").hidden = true; if(!S.s){ msg("店舗を選んでください"); return; }
+  if(!FEED){ msg("上のボタンで、この店舗・カテゴリの一覧がヤフオクで開きます。"); return; }
+  const q = params(S.l, S.s, S.g, S.c, S.o, (page-1)*50+1), key = "sekast-c:"+q; let c = null; try{ c = JSON.parse(sessionStorage.getItem(key)||"null"); }catch(_){}
+  if(!c || Date.now()-c.at>6e5){ msg("読み込み中…");
+    try{ const j = await feed(q); c = {at:Date.now(), n:j.n, items:j.items}; try{ sessionStorage.setItem(key, JSON.stringify(c)); }catch(_){} }
+    catch(e){ if(n!==reqN) return; msg("一覧を読めませんでした。少し待ってもう一度押すか、上のボタンでヤフオクを開いてください。"); $("#more").hidden = false; $("#more").textContent = "もう一度読む"; return; } }
+  if(n!==reqN) return;
+  const seen = new Set(items.map(x=>x.id)), nw = c.items.filter(x=>!seen.has(x.id)); items.push(...nw); total = c.n;
+  $("#list").insertAdjacentHTML("beforeend", nw.map(x=>card(x)).join("")); $("#cnt").textContent = `${total.toLocaleString("ja-JP")}件`;
+  msg(items.length ? "" : "この条件の商品は今ありません"); $("#more").textContent = "もっと見る"; $("#more").hidden = page*50>=total;
+}
+/* ---------- お気に入り：「ReKiL 出品データ」シートの id「__sekafav」の行で全端末共有（nittou と同じ形。id ごとに upd の新しい方を残す） ---------- */
+const API = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", ROW_ID = "__sekafav", FULL = 44000;
+let F = ls.get("sekast-fav", []), chkBusy = false;
+const favs = () => F.filter(x=>!x.del).sort((a,b)=>(b.at||0)-(a.at||0)), isFav = id => F.some(x=>x.id===id && !x.del);
+const pass = () => getPass("rekil-shuppin-pass");
+async function api(body){ const p = pass(); if(!p){ const e = new Error("nopass"); e.code = "nopass"; throw e; }
+  const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 25000);
+  try{ const r = await fetch(API, {method:"POST", signal:ac.signal, headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({...body, pass:p})}); const j = await r.json(); if(!j.ok){ const e = new Error(j.error||"error"); e.code = j.error; throw e; } return j; }
+  catch(e){ if(e instanceof TypeError || e.name==="AbortError"){ const n = new Error("network"); n.code = "network"; throw n; } throw e; } finally{ clearTimeout(tm); } }
+const rowOf = j => ((j.data||{}).lists||[]).find(l=>l.id===ROW_ID);
+function merge(a, b){ const m = new Map(); [...a, ...b].forEach(t=>{ const o = m.get(t.id); if(!o || (+t.upd||0)>(+o.upd||0)) m.set(t.id, t); }); return [...m.values()].filter(t=>!(t.del && Date.now()-t.upd>30*864e5)); }
+const saver = RekilFastSave({key:"sekast-pending", send: async()=>{ const row = rowOf(await api({action:"get"})); F = merge(row ? row.favs||[] : [], F); ls.set("sekast-fav", F);
+    await api({action:"save", list:{id:ROW_ID, auction:"cfg", status:"cfg", favs:F, items:[]}}); favDraw(); },
+  onChange:n=>{ $("#sync").textContent = n ? "送信待ち" : ""; }, toast});
+function favSave(){ ls.set("sekast-fav", F); favDraw(); if(pass()) saver.save({id:ROW_ID}); }
+async function pull(){ if(!pass()){ $("#sync").textContent = "この端末だけに保存中"; return; } if(saver.busy && saver.busy()) return;
+  try{ const row = rowOf(await api({action:"get"})), sv = row ? row.favs||[] : [], more = F.some(t=>{ const o = sv.find(x=>x.id===t.id); return !o || t.upd>o.upd; }); F = merge(sv, F); ls.set("sekast-fav", F); favDraw(); if(more && F.length) saver.save({id:ROW_ID}); }catch(_){} }
+function favDraw(){ const l = favs(); $("#fn").textContent = l.length ? ` ${l.length}` : ""; $("#fc").textContent = `${l.length}件`; $("#favs").innerHTML = l.map(x=>card(x,true)).join(""); $("#fm").hidden = !!l.length; $("#chk").hidden = !l.length || !FEED;
+  document.querySelectorAll("#list [data-h]").forEach(b=>{ const on = isFav(b.dataset.h); b.classList.toggle("on",on); b.textContent = on?"♥":"♡"; b.setAttribute("aria-pressed",on); }); }
+function heart(id){ const o = F.find(x=>x.id===id), now = Date.now();
+  if(o && !o.del){ o.del = true; o.upd = now; toast("お気に入りから外しました"); }
+  else{ const x = items.find(i=>i.id===id) || o; if(!x) return; const nw = {id, t:x.t, p:x.p, i:x.i, s:o ? o.s : S.s, g:o ? o.g : S.g, at:now, upd:now};
+    if(JSON.stringify(F.concat(nw)).length>FULL){ toast("お気に入りがいっぱいです。古いものを外してください"); return; }
+    F = F.filter(i=>i.id!==id).concat(nw); toast("お気に入りに入れました"); }
+  favSave(); }
+/* 押したときだけ、1件ずつ間をあけて確かめる */
+async function check(){ if(chkBusy) return; chkBusy = true; const l = favs().filter(x=>!x.x); let n = 0, ng = 0;
+  for(const x of l){ $("#chk").textContent = `確認中 ${++n}/${l.length}`; try{ const j = await feed("id="+x.id); if(j.end){ x.x = j.end; x.upd = Date.now(); } else if(j.p && j.p!==x.p){ x.p = j.p; x.upd = Date.now(); } }catch(_){ ng++; } await new Promise(r=>setTimeout(r,900)); }
+  chkBusy = false; $("#chk").textContent = "売り切れを確認"; favSave(); toast(ng ? `${ng}件は確認できませんでした` : "確認しました"); }
+/* ---------- URL一覧 ---------- */
+function urls(){ $("#pref2").innerHTML = Object.keys(PREF).map(l=>`<button type="button" data-l2="${l}" class="${+l===up?"on":""}">${PREF[l]}</button>`).join("");
+  $("#urls").innerHTML = AREA[up].map(([a,ss])=>`<div class="card"><b>${esc(a)}</b>`+ss.map(s=>`<div class="lk"><span>${esc(s)}</span><a href="${esc(link(up,s,"m"))}" target="_blank" rel="noopener">メンズ</a><a href="${esc(link(up,s,"w"))}" target="_blank" rel="noopener">レディース</a></div>`).join("")+`</div>`).join("") + (NONE[up] ? `<p class="msg">${esc(NONE[up])}は、ヤフオクへの出品がありません（2026/12/27時点）</p>` : "") + `<button type="button" class="btn more" id="copy">${PREF[up]}のURLを全部コピー</button>`; }
+document.addEventListener("click", async e=>{ const q = s => e.target.closest(s); let b;
+  if(b = q("[data-l]")){ if(+b.dataset.l!==+S.l){ S.l = +b.dataset.l; S.s = ""; } $("#shops").hidden = false; load(); }
+  else if(q("#pick")){ $("#shops").hidden = !$("#shops").hidden; head(); }
+  else if(b = q("[data-s]")){ S.s = b.dataset.s; $("#shops").hidden = true; load(); }
+  else if(b = q("[data-g]")){ if(S.g!==b.dataset.g){ const nm = CAT[S.g][S.c][0]; S.g = b.dataset.g; S.c = Math.max(0, CAT[S.g].findIndex(c=>c[0]===nm)); load(); } }
+  else if(b = q("[data-c]")){ S.c = +b.dataset.c; load(); }
+  else if(b = q("[data-h]")) heart(b.dataset.h);
+  else if(q("#more")){ if($("#more").textContent==="もっと見る") page++; load(true); }
+  else if(q("#chk")) check();
+  else if(b = q("[data-l2]")){ up = +b.dataset.l2; urls(); }
+  else if(q("#copy")){ const t = shopsOf(up).map(s=>`${s}\nメンズ ${link(up,s,"m")}\nレディース ${link(up,s,"w")}`).join("\n\n"); try{ await navigator.clipboard.writeText(t); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } }
+});
+$("#sort").onchange = e => { S.o = e.target.value; load(); };
+if(!AREA[S.l] || !shopsOf(S.l).includes(S.s)) S.s = ""; if(!CAT[S.g][S.c]) S.c = 0; up = +S.l;
+tabs("sekast-tab","find"); urls(); favDraw(); load(); pull(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pull(); });
+
+</script>
+<script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
+<script src="../lib/voice.js"></script>
+<script src="../lib/live.js?v=1" defer></script>
+</body>
+</html>

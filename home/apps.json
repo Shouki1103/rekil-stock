@@ -16,6 +16,12 @@
      "icon": "../route/icon-180.png"
     },
     {
+     "id": "sekast",
+     "name": "セカスト店舗別",
+     "url": "../sekast/",
+     "icon": "../sekast/icon-180.png"
+    },
+    {
      "id": "shitami",
      "name": "下見・指値",
      "url": "../shitami/",
