@@ -108,6 +108,8 @@ textarea{min-height:70px;resize:vertical}
 .chk{flex:0 0 60px;min-height:60px;border:0;background:none;padding:0;border-radius:0;align-self:stretch}
 .chk i{width:30px;height:30px;border:2px solid var(--muted);border-radius:8px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px;line-height:1;color:transparent}
 .chk[aria-checked="true"] i{background:var(--ok);border-color:var(--ok);color:#06201d}
+.ckB{flex:1;min-width:0}.ckB .card{width:100%}.rd{display:flex;align-items:center;gap:10px;padding:0 14px 12px 4px}.rd span{font-size:13px;color:var(--muted);flex:none}
+.rd input{flex:0 1 190px;width:auto;min-width:150px;min-height:44px;font-size:16px;padding:4px 10px}
 .hako{display:block;padding:10px 14px 12px;border-top:1px solid var(--line)}.hako span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
 .hako textarea{width:100%;min-height:48px;height:48px;font-size:16px;line-height:1.4;resize:vertical;field-sizing:content}
 .accF{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line)}.accF button{min-height:44px;font-size:13px;padding:4px 12px}.accF p{flex:1 1 100%;margin:0;font-size:13px;color:var(--ok);font-weight:700}
@@ -175,7 +177,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
-const APP_VERSION = "2026-12-27-hako";
+const APP_VERSION = "2026-12-27-hi";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -418,7 +420,20 @@ function shiireHtml(all, rows){
 }
 function ckHtml(r){
   const dn = isDone(r), ok = r.status==="返金済み";
-  return `<div class="ck${dn?" done":""}"><button type="button" class="chk" role="checkbox" aria-checked="${ok}" data-ck="${esc(r.id)}" aria-label="${esc(r.item)}を返品済みにする"><i>✓</i></button>${cardHtml(r)}</div>`;
+  return `<div class="ck${dn?" done":""}"><button type="button" class="chk" role="checkbox" aria-checked="${ok}" data-ck="${esc(r.id)}" aria-label="${esc(r.item)}を返品済みにする"><i>✓</i></button><div class="ckB">${cardHtml(r)}<label class="rd"><span>返金日</span><input type="date" data-rd="${esc(r.id)}" value="${esc(/^\d{4}-\d\d-\d\d$/.test(r.refundDate||"")?r.refundDate:"")}" aria-label="${esc(r.item)}の返金日"></label></div></div>`;
+}
+/* 返金日：カレンダーで選ぶと保存。今日までの日付なら「返金済み」にする（先の日付は日付だけ入れる） */
+let rdDraft = null, rdT = 0;
+function rdSave(){
+  clearTimeout(rdT); const d = rdDraft; rdDraft = null; if(!d) return;
+  const r = (data.shiire||[]).find(x=>x.id===d.id); if(!r || d.val===(r.refundDate||"")) return;
+  if(d.val && !(d.val>="2015-01-01" && d.val<="2099-12-31")) return;   // 年を打っている途中
+  const it = {id:r.id, refundDate:d.val}, fin = d.val && d.val<=today() && !isDone(r);
+  if(fin){ was[r.id] = {id:r.id, status:r.status, refundDate:r.refundDate||""}; it.status = "返金済み"; }
+  putShiire([it]);
+  // カレンダーを開いている間は一覧を描き直さないので、チェックだけその場で付ける
+  if(fin) document.querySelectorAll("[data-ck]").forEach(b=>{ if(b.dataset.ck===r.id){ b.setAttribute("aria-checked","true"); b.closest(".ck").classList.add("done"); } });
+  toast(!d.val ? "返金日を消しました" : `返金日を${md(d.val)}にしました${fin?"（済み）":""}`);
 }
 /* チェック1つで済み（返金済み）。送信は控えから1件ずつ裏で行う */
 function putShiire(items){
@@ -484,7 +499,7 @@ function render(){
     }).join("");
   }else if(tab==="shiire"){
     // 箱の調整を入力している間は描き直さない（文字とカーソルが飛ばないように）
-    if(!document.activeElement?.matches?.("#list [data-hako]")){ $("#list").innerHTML = shiireHtml(all, rows); $("#empty").hidden = !!$("#list").firstChild; }
+    if(!document.activeElement?.matches?.("#list [data-hako], #list [data-rd]")){ $("#list").innerHTML = shiireHtml(all, rows); $("#empty").hidden = !!$("#list").firstChild; }
   }else{
     rows.sort((a,b)=>{ const da = due(tab,a)?.date || "9999", db = due(tab,b)?.date || "9999"; return da.localeCompare(db) || String(b.refundDate||b.applyDate||"").localeCompare(String(a.refundDate||a.applyDate||"")) || String(b.created||"").localeCompare(String(a.created||"")); });
     const by = {}; rows.forEach(r=>{ if(r.grp) (by[r.grp] = by[r.grp]||[]).push(r); });
@@ -510,7 +525,7 @@ function cardHtml(r){
   const title = tab==="shuppin" ? r.auction : r.item;
   const meta = {
     shuppin:[["出品",r.count&&r.count+"点"],["保留",r.horyuCount&&r.horyuCount+"点"]],
-    shiire:[["仕入先",r.vendor],["箱番・注文番号",r.orderNo],["仕入額",yen(r.shiireAmt)],["申請日",md(r.applyDate)],["返送日",md(r.sentDate)],["返金予定",r.refundDate?"":md(r.refundDue)],["返金日",md(r.refundDate)],["返金額",yen(r.refund)],["方法",r.refundHow]],
+    shiire:[["仕入先",r.vendor],["箱番・注文番号",r.orderNo],["仕入額",yen(r.shiireAmt)],["申請日",md(r.applyDate)],["返送日",md(r.sentDate)],["返金予定",r.refundDate?"":md(r.refundDue)],["返金額",yen(r.refund)],["方法",r.refundHow]],
     frima:[["販路",r.site],["取引ID",r.orderId],["販売額",yen(r.price)],["依頼日",md(r.applyDate)],["返金額",isEb(r) ? usd(refundOf(r).usd) : ""],["返金日",md(refundOf(r).date)],["補填",r.hoten && [r.hoten,usd(r.hotenUsd)].filter(Boolean).join(" ")],["補填の入金日",md(r.hotenDate)],["在庫シート",r.kicho && "記帳"+r.kicho],["購入者",r.buyer]],
     repair:[["外注先",r.gaichu],["料金",yen(r.price)],["依頼日",md(r.sent)],["支払",r.paid],["仕入先",r.supplier],["受取日",md(r.recv)]]
   }[tab].filter(m=>m[1]);
@@ -550,11 +565,15 @@ $("#findX").addEventListener("click", ()=>{ clearTimeout(findT); setWord(""); re
 $("#chips").addEventListener("click", e=>{ const b = e.target.closest("[data-f]"); if(!b) return; filter = b.dataset.f; openKey = ""; setWord(""); render(); });
 /* 箱の調整：欄から離れると自動で保存する（iPhoneはボタンを押しても欄から離れないので、ほかを押したら離す） */
 $("#list").addEventListener("input", e=>{ const h = e.target.closest("[data-hako]"); if(h) hakoDraft = {key:h.dataset.hako, val:h.value}; });
-$("#list").addEventListener("focusout", e=>{ if(e.target.closest("[data-hako]")) setTimeout(()=>{ hakoDraft ? hakoSave() : render(); }, 250); });
-document.addEventListener("click", e=>{ const a = document.activeElement; if(a?.matches?.("[data-hako]") && !e.target.closest(".hako")) a.blur(); }, true);
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden") hakoSave(); });
+$("#list").addEventListener("change", e=>{ const d = e.target.closest("[data-rd]"); if(d){ rdDraft = {id:d.dataset.rd, val:d.value}; clearTimeout(rdT); rdT = setTimeout(rdSave, 700); } });
+$("#list").addEventListener("focusout", e=>{
+  if(e.target.closest("[data-rd]")) setTimeout(()=>{ if(document.activeElement===e.target) return; rdSave(); render(); }, 250);
+   if(e.target.closest("[data-hako]")) setTimeout(()=>{ hakoDraft ? hakoSave() : render(); }, 250);
+});
+document.addEventListener("click", e=>{ const a = document.activeElement; if(a?.matches?.("[data-hako]") && !e.target.closest(".hako") || a?.matches?.("[data-rd]") && !a.closest(".rd").contains(e.target)) a.blur(); }, true);
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden"){ hakoSave(); rdSave(); } });
 $("#list").addEventListener("click", async e=>{
-  if(e.target.closest(".hako")) return;
+  if(e.target.closest(".hako, .rd")) return;
   if(e.target.closest("a")) return;
   const ac = e.target.closest("[data-acc]");
   if(ac){   // 1つ開いたら、前に開いていた回は閉じる。押した見出しの位置は動かさない
@@ -562,6 +581,7 @@ $("#list").addEventListener("click", async e=>{
     if(word.trim()){ shut.has(k) ? shut.delete(k) : shut.add(k); } else openKey = openKey===k ? "" : k;
     render(); const n = [...document.querySelectorAll("[data-acc]")].find(b=>b.dataset.acc===k); if(n){ window.scrollBy(0, n.getBoundingClientRect().top - y); n.focus({preventScroll:true}); } return;
   }
+  rdSave();
   const ck = e.target.closest("[data-ck]");
   if(ck){ const r = (data.shiire||[]).find(x=>x.id===ck.dataset.ck); if(r) r.status==="返金済み" ? checkOff(r) : checkOn([r]); return; }
   const ca = e.target.closest("[data-ckall]"), at = e.target.closest("[data-addto]");
