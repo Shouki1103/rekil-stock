@@ -146,9 +146,9 @@ function warnMail_(t, min){ const s = t.sold || (/eBayで売れた/.test(t.chk |
     "\n\n商品：" + name_(t) + (t.code ? "（管理番号 " + t.code + "）" : "") + "\n\n■ 止める" + to + "の商品" + (t.sold ? "" : "（売れたのがこの商品のとき）") + "\n" + url_(t, s) + "\n\n■ PCの電源・Chrome・メルカリとeBayのログインも確かめてください\n■ アプリ\n" + APP); }
 function stopMail_(t, head){
   const from = t.sold === "e" ? "eBay" : "メルカリ", to = t.sold === "e" ? "メルカリ" : "eBay", auto = t.stopBy === "自動停止";
-  MailApp.sendEmail(MAIL_TO, head + "【併売・停止済み】" + to + "を" + (auto ? "自動で" : "") + "止めました：" + name_(t),
+  MailApp.sendEmail(MAIL_TO, head + "【併売・停止済み】" + from + "で売れた → " + to + "を" + (auto ? "自動で" : "") + "止めました：" + name_(t),
     from + "で売れたので、" + to + "の出品を止めました" + (auto ? "（自動）" : "（アプリで「止めた」が押されました）") + "。\n\n商品：" + name_(t) + (t.code ? "（管理番号 " + t.code + "）" : "") +
-    "\n売れた：" + (t.soldAt || "") + "（" + from + "）\n止めた：" + t.stopAt + "（" + to + "）\n\n■ 止めた" + to + "の商品\n" + url_(t, t.sold) + "\n\n■ アプリ\n" + APP);
+    "\n売れた：" + from + "　" + (t.soldAt || "") + "\n止めた：" + to + "　" + t.stopAt + "\n\n■ 止めた" + to + "の商品\n" + url_(t, t.sold) + "\n\n■ アプリ\n" + APP);
 }
 /* メールの見本を送る（登録や出品には何もしない） */
 function testMail(){ const at = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy-MM-dd HH:mm");

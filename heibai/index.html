@@ -90,7 +90,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script src="../lib/fastsave.js"></script>
 <script src="../lib/live.js?v=1" defer></script>
 <script>
-const APP_VERSION = "2026-12-25-3";
+const APP_VERSION = "2026-12-27-1";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -178,12 +178,14 @@ const photo = t => { const x = IT.e.get(t.e); return x && x.img ? imgE(x.img) : 
 const hit = (t, q) => !q || q.normalize("NFKC").toLowerCase().split(/\s+/).every(w=>[t.name,t.code,t.m,t.e,t.et,t.mt,t.t].join(" ").normalize("NFKC").toLowerCase().includes(w));
 const title = t => t.name||t.mt||t.et||t.m||t.e;
 const link = (t, k) => t[k] ? `<a href="${k==="m"?mUrl(t):eUrl(t)}" target="_blank" rel="noopener">${SITE[k]}</a>` : SITE[k];
+/* 商品ページへワンタッチで飛ぶボタン（2026-12-27 代表）。番号が無い側は「未出品」と出す */
+const opens = t => `<div style="display:flex;gap:6px;margin-top:8px">${["m","e"].map(k=>t[k] ? `<a class="btn" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;text-decoration:none;font-size:14px;padding:8px 6px" href="${k==="m"?mUrl(t):eUrl(t)}" target="_blank" rel="noopener">${SITE[k]}を開く ↗</a>` : `<span class="btn" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:center;opacity:.45;font-size:14px;padding:8px 6px">${SITE[k]} 未出品</span>`).join("")}</div>`;
 /* 出品中の一覧（番号を入れたあとに更新されたもの）に番号が無い＝再出品で番号が変わった・売れた。保存はせず、表示のたびに判定する */
 const gone = (t, k) => t[k] && IT[k].size && String(UPD[k]()) > (t.na||t.at||"") && !IT[k].has(t[k]);
 const warn = t => t.sold || t.stopAt ? "" : t.chk || ["e","m"].filter(k=>gone(t,k)).map(k=>`${SITE[k]}の出品中一覧にこの番号がありません（再出品で番号が変わった・もう売れた、のどちらかです）`).join(" ");
 const APPS = {m:["../mshashin/","メルカリ写真依頼"], e:["../irai/","eBay出品依頼"]};
 function card(t){ const w = isWait(t), o = OTHER[t.sold], n = need(t), id = `data-id="${t.id}" type="button"`;
-  const tag = t.stopAt ? '<span class="tag g">停止済み</span>' : w ? '<span class="tag r">停止待ち</span>' : warn(t) ? '<span class="tag a">要確認</span>' : isPrep(t) ? `<span class="tag a">${n?"出品待ち":"価格の変更待ち"}</span>` : '<span class="tag">販売中</span>';
+  const tag = t.stopAt ? `<span class="tag a">${SITE[t.sold]||""}で売れた</span> <span class="tag g">${SITE[o]||""} 停止済み</span>` : w ? `<span class="tag a">${SITE[t.sold]}で売れた</span> <span class="tag r">${SITE[o]} 停止待ち</span>` : warn(t) ? '<span class="tag a">要確認</span>' : isPrep(t) ? `<span class="tag a">${n?"出品待ち":"価格の変更待ち"}</span>` : '<span class="tag">販売中</span>';
   let btn = "", todo = [];
   if(w){ btn = (t[o] ? `<a class="btn p" style="display:flex;align-items:center;justify-content:center;text-decoration:none;flex:1" href="${o==="m"?mUrl(t):eUrl(t)}" target="_blank" rel="noopener">${SITE[o]}を止める</a>` : "")+`<button class="btn" data-a="stop" ${id}>止めた</button><button class="btn" data-a="undo" ${id}>まちがい</button>`;
     if(!t[o]) todo.push(`${SITE[o]}にはまだ出していません。下書きがあれば消して「止めた」を押してください`); }
@@ -196,7 +198,7 @@ function card(t){ const w = isWait(t), o = OTHER[t.sold], n = need(t), id = `dat
       + ["m","e"].filter(k=>t[k]).map(k=>`<button class="btn" data-a="${k}" ${id}>${SITE[k]}で売れた</button>`).join("")
       + (t.chk ? `<button class="btn" data-a="ok" ${id}>この商品ではない</button>` : "") + (n ? "" : `<button class="btn" data-a="edit" ${id}>直す</button>`) + `<button class="btn" data-a="del" ${id}>${n?"取りやめ":"削除"}</button>`; }
   return `<div class="card"${w?' style="border-color:var(--danger)"':""}><div style="display:flex;gap:10px">${photo(t)}<div style="flex:1"><b>${esc(title(t))}</b> ${tag}
-   <small class="muted" style="display:block">${t.code?"管理番号 "+esc(t.code)+"<br>":""}${link(t,"m")} ${money("m",t.pm)} ・ ${link(t,"e")} ${money("e",t.pe)}${t.sold?`<br>${SITE[t.sold]}で売れた ${esc(t.soldAt||"")}（${esc(t.soldBy||"")}）`:""}${t.stopAt?`<br>${SITE[o]}を停止 ${esc(t.stopAt)}`:""}${warn(t)?`<br>${esc(warn(t))}`:""}</small>${todo.map(x=>`<div style="font-size:14px;margin-top:4px">・${x}</div>`).join("")}</div></div>
+   <small class="muted" style="display:block">${t.code?"管理番号 "+esc(t.code)+"<br>":""}メルカリ ${money("m",t.pm)} ・ eBay ${money("e",t.pe)}${t.sold?`<br>売れた：<b>${SITE[t.sold]}</b> ${esc(t.soldAt||"")}（${esc(t.soldBy||"")}）`:""}${t.stopAt?`<br>止めた：<b>${SITE[o]||""}</b> ${esc(t.stopAt)}${t.stopBy?`（${esc(t.stopBy)}）`:""}`:""}${warn(t)?`<br>${esc(warn(t))}`:""}</small>${todo.map(x=>`<div style="font-size:14px;margin-top:4px">・${x}</div>`).join("")}</div></div>${opens(t)}
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${btn}</div></div>`; }
 
 /* 出品中の一覧の1行。チェックを入れると、その場で両方の金額を入れられる */
@@ -204,7 +206,7 @@ const curLabel = k => k==="m" ? "メルカリの価格（円）" : "eBayの価�
 const conv = x => !FXR || !x.p ? "" : x.k==="e" ? `今の${usd(x.p)}は 約${(Math.round(x.p*FXR/100)*100).toLocaleString("ja-JP")}円（為替だけの目安。送料・手数料は入っていません）` : `今の${yen(x.p)}は 約${usd(Math.round(x.p/FXR))}（為替だけの目安。送料・手数料は入っていません）`;
 function rowHtml(x, used){ const key = x.k+":"+x.no, s = SEL[key], o = OTHER[x.k];
   const inp = k => `<div><label class="f">${curLabel(k)}${k===x.k?"・今":"・新規"}</label><input data-f="p${k}" data-cur="${k}" inputmode="${k==="m"?"numeric":"decimal"}" value="${esc(s["p"+k])}" placeholder="${k==="m"?"例：78,000":"例：520"}"></div>`;
-  return `<div class="card${s?" on":""}" data-row="${key}"><div style="display:flex;gap:10px">${x.k==="e"?imgE(x.img):imgM(x.m)}<div style="flex:1"><b style="font-size:13px;font-weight:600">${esc(x.t)}</b> ${used?'<span class="tag g">併売に登録済み</span>':isNew(x)?'<span class="tag a">新しい出品</span>':""}<small class="muted" style="display:block">${money(x.k,x.p)} ・ <a href="${x.k==="m"?mUrl(x):eUrl(x)}" target="_blank" rel="noopener">${x.no}</a></small></div></div>
+  return `<div class="card${s?" on":""}" data-row="${key}"><div style="display:flex;gap:10px">${x.k==="e"?imgE(x.img):imgM(x.m)}<div style="flex:1"><b style="font-size:13px;font-weight:600">${esc(x.t)}</b> ${used?'<span class="tag g">併売に登録済み</span>':isNew(x)?'<span class="tag a">新しい出品</span>':""}<small class="muted" style="display:block">${money(x.k,x.p)} ・ ${x.no}</small></div><a class="btn" style="align-self:center;flex:0 0 auto;text-decoration:none;font-size:13px;padding:8px 10px" href="${x.k==="m"?mUrl(x):eUrl(x)}" target="_blank" rel="noopener" aria-label="${SITE[x.k]}の商品ページを開く">開く ↗</a></div>
   ${used?"":`<label class="ck"><input type="checkbox" data-ck${s?" checked":""}>${SITE[o]}でも売る</label>`}
   ${s?`<div class="px">${inp(x.k)}${inp(o)}<div class="w muted">${conv(x)}</div><div class="w"><label class="f">もう${SITE[o]}に出しているとき：商品名で探すか、番号・URLを入れる（まだなら空のまま）</label><input data-f="ot" value="${esc(s.ot||"")}" placeholder="${o==="m"?"例：スピーディ30":"例：Speedy 30"}"><div class="muted" data-li>${esc(linkInfo(o,s.ot))}</div><div data-lp></div></div><div class="w"><label class="f">管理番号（あれば。写真依頼とつなぐために使います）</label><input data-f="code" value="${esc(s.code)}"></div></div>`:""}</div>`; }
 /* 出品日が7日以内（eBayの一覧だけに日付がある） */
@@ -230,7 +232,7 @@ function render(){
     $("#wait").innerHTML = W.length ? `<h3 style="color:var(--danger)">すぐ止めてください（${W.length}件）</h3>`+W.map(card).join("") : "";
     $("#stat").innerHTML = [["live","販売中"],["prep","出品待ち"],["done","停止済み"]].map(([k,n])=>`<button type="button" data-st="${k}" class="${stat===k?"on":""}">${n}（${G[k].length}）</button>`).join("");
     const v = G[stat].filter(t=>hit(t, $("#qB").value.trim())).sort((a,b)=>(warn(b)?1:0)-(warn(a)?1:0) || (+b.upd||0)-(+a.upd||0));
-    $("#sumB").textContent = stat==="live" ? "メルカリとeBayの両方で売っている商品" : stat==="prep" ? "登録したけれど、もう片方にまだ出していない商品・価格の変更がまだの商品" : "売れて、もう片方も止めた商品";
+    $("#sumB").textContent = stat==="live" ? "メルカリとeBayの両方で売っている商品" : stat==="prep" ? "登録したけれど、もう片方にまだ出していない商品・価格の変更がまだの商品" : (n=>`売れて、もう片方も止めた商品（メルカリで売れた ${n("m")}件・eBayで売れた ${n("e")}件）`)(k=>G.done.filter(t=>t.sold===k).length);
     $("#rowsB").innerHTML = v.map(card).join("") || `<div class="empty">${stat==="live"?"まだありません。「eBay」「メルカリ」の一覧で商品にチェックを入れてください":stat==="prep"?"出品待ちはありません":"停止済みの商品はありません"}</div>`; }
   const l = JSON.stringify([view, L.map(t=>[t.m,t.e,t.stopAt]), $("#qE").value, $("#qM").value, nE, nM, UPD.e(), UPD.m(), !!MC, FXR]);
   if(l!==sigL && lists()) sigL = l;
