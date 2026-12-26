@@ -179,7 +179,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
-const APP_VERSION = "2026-12-27-size";
+const APP_VERSION = "2026-12-27-hi2";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -449,18 +449,13 @@ function ckHtml(r){
   const dn = isDone(r), ok = r.status==="返金済み";
   return `<div class="ck${dn?" done":""}"><button type="button" class="chk" role="checkbox" aria-checked="${ok}" data-ck="${esc(r.id)}" aria-label="${esc(r.item)}を返品済みにする"><i>✓</i></button><div class="ckB">${cardHtml(r)}<label class="rd"><span>返金日</span><input type="date" data-rd="${esc(r.id)}" value="${esc(/^\d{4}-\d\d-\d\d$/.test(r.refundDate||"")?r.refundDate:"")}" aria-label="${esc(r.item)}の返金日"></label></div></div>`;
 }
-/* 返金日：カレンダーで選ぶと保存。今日までの日付なら「返金済み」にする（先の日付は日付だけ入れる） */
-let rdDraft = null, rdT = 0;
+/* 返金日：カレンダーを閉じた（欄から離れた）ときに日付だけ保存する。状況は変えない＝済みにするのは左の四角だけ（2026-12-27 代表） */
+let rdDraft = null;
 function rdSave(){
-  clearTimeout(rdT); const d = rdDraft; rdDraft = null; if(!d) return;
+  const d = rdDraft; rdDraft = null; if(!d) return;
   const r = (data.shiire||[]).find(x=>x.id===d.id); if(!r || d.val===(r.refundDate||"")) return;
   if(d.val && !(d.val>="2015-01-01" && d.val<="2099-12-31")) return;   // 年を打っている途中
-  const it = {id:r.id, refundDate:d.val}, fin = d.val && d.val<=today() && !isDone(r);
-  if(fin){ was[r.id] = {id:r.id, status:r.status, refundDate:r.refundDate||""}; it.status = "返金済み"; }
-  putShiire([it]);
-  // カレンダーを開いている間は一覧を描き直さないので、チェックだけその場で付ける
-  if(fin) document.querySelectorAll("[data-ck]").forEach(b=>{ if(b.dataset.ck===r.id){ b.setAttribute("aria-checked","true"); b.closest(".ck").classList.add("done"); } });
-  toast(!d.val ? "返金日を消しました" : `返金日を${md(d.val)}にしました${fin?"（済み）":""}`);
+  putShiire([{id:r.id, refundDate:d.val}]); toast(d.val ? `返金日を${md(d.val)}にしました` : "返金日を消しました");
 }
 /* チェック1つで済み（返金済み）。送信は控えから1件ずつ裏で行う */
 function putShiire(items){
@@ -592,7 +587,7 @@ $("#findX").addEventListener("click", ()=>{ clearTimeout(findT); setWord(""); re
 $("#chips").addEventListener("click", e=>{ const b = e.target.closest("[data-f]"); if(!b) return; filter = b.dataset.f; openKey = ""; setWord(""); render(); });
 /* 箱の調整：欄から離れると自動で保存する（iPhoneはボタンを押しても欄から離れないので、ほかを押したら離す） */
 $("#list").addEventListener("input", e=>{ const h = e.target.closest("[data-hako]"); if(h) hakoDraft = {key:h.dataset.hako, val:h.value}; });
-$("#list").addEventListener("change", e=>{ const d = e.target.closest("[data-rd]"); if(d){ rdDraft = {id:d.dataset.rd, val:d.value}; clearTimeout(rdT); rdT = setTimeout(rdSave, 700); } });
+$("#list").addEventListener("change", e=>{ const d = e.target.closest("[data-rd]"); if(d){ rdDraft = {id:d.dataset.rd, val:d.value}; } });
 $("#list").addEventListener("focusout", e=>{
   if(e.target.closest("[data-rd]")) setTimeout(()=>{ if(document.activeElement===e.target) return; rdSave(); render(); }, 250);
    if(e.target.closest("[data-hako]")) setTimeout(()=>{ hakoDraft ? hakoSave() : render(); }, 250);
