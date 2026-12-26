@@ -92,7 +92,10 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-27-5";
+const APP_VERSION = "2026-12-27-6";
+window.__rekilDirect = true; /* あとから古いお気に入りを送り直さないよう、共通の送信待ちにはためない（この中で最新と合わせて送る） */
+/* 売り切れ確認中・「もっと見る」で読み進めている間は、新しい版への読み直しを待つ */
+window.rekilCanReload = () => { try{ return !chkBusy && page<2; }catch(_){ return true; } };
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -107,7 +110,7 @@ async function gas(url, body){ const r = await fetch(url, {method:"POST", header
 async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
 function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
   document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
-async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION && window.rekilCanReload()) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 
 
@@ -158,19 +161,26 @@ function msg(t){ $("#msg").hidden = !t; $("#msg").textContent = t||""; }
 async function feed(q){ for(let i=0;;i++){ try{ return await feed1(q); }catch(e){ if(i>=2 || /^bad_/.test(e.message)) throw e; await new Promise(r=>setTimeout(r, 1200*(i+1))); } } }
 async function feed1(q){ const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 25000);
   try{ const j = await (await fetch(FEED+"?"+q, {signal:ac.signal})).json(); if(!j.ok) throw new Error(j.error||"error"); return j; } finally{ clearTimeout(tm); } }
+/* 前に見た一覧（1ページ目・最近の12条件）を端末に残し、開いた瞬間に出す。10分より古ければ裏で最新に入れ替える */
+const CK = "sekast-lists"; let C = ls.get(CK, {}), listAt = 0;
+function keep(q, c){ C[q] = c; const ks = Object.keys(C).sort((x,y)=>C[y].at-C[x].at); const hot = ks.slice(0,40), o = {}; hot.forEach(k=>o[k]=C[k]); C = o;
+  const d = {}; hot.filter(k=>/&b=1$/.test(k)).slice(0,12).forEach(k=>d[k]=C[k]); ls.set(CK, d); }
+function show(c, add){ if(!add) items = []; const seen = new Set(items.map(x=>x.id)), nw = c.items.filter(x=>!seen.has(x.id)); items.push(...nw); total = c.n; listAt = c.at;
+  const h = nw.map(x=>card(x)).join(""); if(add) $("#list").insertAdjacentHTML("beforeend", h); else $("#list").innerHTML = h; $("#cnt").textContent = `${total.toLocaleString("ja-JP")}件`; }
 async function load(add){
-  ls.set("sekast-sel", S); head(); const n = ++reqN;
-  if(!add){ items = []; page = 1; total = 0; $("#list").innerHTML = ""; $("#cnt").textContent = ""; }
-  $("#more").hidden = true; if(!S.s){ msg("店舗を選んでください"); return; }
-  if(!FEED){ msg("上のボタンで、この店舗・カテゴリの一覧がヤフオクで開きます。"); return; }
-  const q = params(S.l, S.s, S.g, S.c, S.o, (page-1)*50+1), key = "sekast-c:"+q; let c = null; try{ c = JSON.parse(sessionStorage.getItem(key)||"null"); }catch(_){}
-  if(!c || Date.now()-c.at>6e5){ msg("読み込み中…");
-    try{ const j = await feed(q); c = {at:Date.now(), n:j.n, items:j.items}; try{ sessionStorage.setItem(key, JSON.stringify(c)); }catch(_){} }
-    catch(e){ if(n!==reqN) return; msg("一覧を読めませんでした。少し待ってもう一度押すか、上のボタンでヤフオクを開いてください。"); $("#more").hidden = false; $("#more").textContent = "もう一度読む"; return; } }
-  if(n!==reqN) return;
-  const seen = new Set(items.map(x=>x.id)), nw = c.items.filter(x=>!seen.has(x.id)); items.push(...nw); total = c.n;
-  $("#list").insertAdjacentHTML("beforeend", nw.map(x=>card(x)).join("")); $("#cnt").textContent = `${total.toLocaleString("ja-JP")}件`;
-  msg(items.length ? "" : "この条件の商品は今ありません"); $("#more").textContent = "もっと見る"; $("#more").hidden = page*50>=total;
+  ls.set("sekast-sel", S); head(); const n = ++reqN; if(!add) page = 1; const more = $("#more"); more.hidden = true;
+  const blank = () => { items = []; total = 0; $("#list").innerHTML = ""; $("#cnt").textContent = ""; };
+  if(!S.s){ blank(); msg("店舗を選んでください"); return; }
+  if(!FEED){ blank(); msg("上のボタンで、この店舗・カテゴリの一覧がヤフオクで開きます。"); return; }
+  const q = params(S.l, S.s, S.g, S.c, S.o, (page-1)*50+1), old = C[q], fresh = old && Date.now()-old.at<6e5;
+  if(!add){ if(old) show(old); else blank(); }
+  if(fresh){ if(add) show(old, true); }
+  else{ if(old && !add) $("#cnt").textContent += "・最新を確認中"; else msg("読み込み中…"); if(old && !add) msg("");
+    let c; try{ const j = await feed(q); c = {at:Date.now(), n:j.n, items:j.items}; keep(q, c); }
+    catch(e){ if(n!==reqN) return; if(old && !add) $("#cnt").textContent = `${total.toLocaleString("ja-JP")}件（前回の一覧）`; msg("最新の一覧を読めませんでした。「もう一度読む」を押すか、上のボタンでヤフオクを開いてください。"); more.hidden = false; more.textContent = "もう一度読む"; return; }
+    if(n!==reqN) return;
+    if(add || !old || JSON.stringify(old.items)!==JSON.stringify(c.items)) show(c, add); else{ total = c.n; listAt = c.at; $("#cnt").textContent = `${total.toLocaleString("ja-JP")}件`; } }
+  msg(items.length ? "" : "この条件の商品は今ありません"); more.textContent = "もっと見る"; more.hidden = page*50>=total;
 }
 /* ---------- お気に入り：「ReKiL 出品データ」シートの id「__sekafav」の行で全端末共有（nittou と同じ形。id ごとに upd の新しい方を残す） ---------- */
 const API = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", ROW_ID = "__sekafav", FULL = 44000;
@@ -183,12 +193,20 @@ async function api(body){ const p = pass(); if(!p){ const e = new Error("nopass"
   catch(e){ if(e instanceof TypeError || e.name==="AbortError"){ const n = new Error("network"); n.code = "network"; throw n; } throw e; } finally{ clearTimeout(tm); } }
 const rowOf = j => ((j.data||{}).lists||[]).find(l=>l.id===ROW_ID);
 function merge(a, b){ const m = new Map(); [...a, ...b].forEach(t=>{ const o = m.get(t.id); if(!o || (+t.upd||0)>(+o.upd||0)) m.set(t.id, t); }); return [...m.values()].filter(t=>!(t.del && Date.now()-t.upd>30*864e5)); }
-const saver = RekilFastSave({key:"sekast-pending", send: async()=>{ const row = rowOf(await api({action:"get"})); F = merge(row ? row.favs||[] : [], F); ls.set("sekast-fav", F);
-    await api({action:"save", list:{id:ROW_ID, auction:"cfg", status:"cfg", favs:F, items:[]}}); favDraw(); },
-  onChange:n=>{ $("#sync").textContent = n ? "送信待ち" : ""; }, toast});
+/* 変えた時刻。端末の時計がずれていても、必ず前より新しくする */
+const stamp = x => { x.upd = Math.max(Date.now(), (+x.upd||0)+1); return x; };
+let lastErr = "", drawn = "";
+const setF = nf => { F = nf; ls.set("sekast-fav", F); const k = JSON.stringify(F); if(k!==drawn) favDraw(); };
+/* 送信は必ず1つずつ（同時に送ると、古い方があとから着いて新しい♡を消すため）。毎回、最新を読んで合わせてから送る */
+let chain = Promise.resolve();
+const sync = () => { const p = chain.then(async()=>{ try{ const row = rowOf(await api({action:"get"})); setF(merge(row ? row.favs||[] : [], F)); await api({action:"save", list:{id:ROW_ID, auction:"cfg", status:"cfg", favs:F, items:[]}}); lastErr = ""; }catch(e){ lastErr = e.code||"error"; throw e; } }); chain = p.catch(()=>{}); return p; };
+const saver = RekilFastSave({key:"sekast-pending", send:sync, onChange:n=>{ $("#sync").textContent = n ? "送信待ち" : ""; }, toast});
 function favSave(){ ls.set("sekast-fav", F); favDraw(); if(pass()) saver.save({id:ROW_ID}); }
-async function pull(){ if(!pass()){ $("#sync").textContent = "この端末だけに保存中"; return; } if(saver.busy && saver.busy()) return;
-  try{ const row = rowOf(await api({action:"get"})), sv = row ? row.favs||[] : [], more = F.some(t=>{ const o = sv.find(x=>x.id===t.id); return !o || t.upd>o.upd; }); F = merge(sv, F); ls.set("sekast-fav", F); favDraw(); if(more && F.length) saver.save({id:ROW_ID}); }catch(_){} }
+let pulling = false;
+async function pull(){ if(!pass()){ $("#sync").textContent = "この端末だけに保存中"; return; } if(pulling) return;
+  if(saver.busy()){ if(lastErr && !/pass/.test(lastErr) && navigator.onLine) saver.retry(); return; }
+  pulling = true;
+  try{ const row = rowOf(await api({action:"get"})), sv = row ? row.favs||[] : [], more = F.some(t=>{ const o = sv.find(x=>x.id===t.id); return !o || (+t.upd||0)>(+o.upd||0); }); setF(merge(sv, F)); if(more && !saver.busy()) saver.save({id:ROW_ID}); }catch(_){} finally{ pulling = false; } }
 /* 店舗ごと（または県ごと）にまとめ、閉じておく。1店舗を開くと前の店舗は閉じる。並びは「さがす」の店舗と同じ順 */
 let favOpen = "", favBy = ls.get("sekast-favby","s");
 const prefOf = x => x.l || Object.keys(PREF).find(k=>shopsOf(k).includes(x.s)) || "";
@@ -197,18 +215,21 @@ function favGroups(l){ const by = new Map(); l.forEach(x=>{ const s = favBy==="l
   const known = favBy==="l" ? Object.values(PREF).map(n=>[n,""]) : Object.keys(PREF).flatMap(k=>shopsOf(k).map(s=>[s,PREF[k]])), pf = new Map(known), order = [...known.map(k=>k[0]), ...[...by.keys()].filter(s=>!pf.has(s))].filter(s=>by.has(s));
   $("#favs").innerHTML = order.map(s=>{ const v = by.get(s), on = s===favOpen, e = v.filter(x=>x.x).length;
     return `<button type="button" class="pick" data-fs="${esc(s)}" aria-expanded="${on}"><span>${esc(s)}<small style="margin-left:8px">${esc(pf.get(s)||"")}</small></span><small>${e?`売り切れ${e}・`:""}${v.length}件 ${on?"▲":"▼"}</small></button>` + (on ? `<div class="g">${v.map(x=>card(x,true)).join("")}</div>` : ""); }).join(""); }
-function favDraw(){ const l = favs(); $("#fn").textContent = l.length ? ` ${l.length}` : ""; $("#fc").textContent = `${l.length}件`; favGroups(l); $("#fm").hidden = !!l.length; $("#chk").hidden = !l.length || !FEED;
+function favDraw(){ drawn = JSON.stringify(F); const l = favs(); $("#fn").textContent = l.length ? ` ${l.length}` : ""; $("#fc").textContent = `${l.length}件`; favGroups(l); $("#fm").hidden = !!l.length; $("#chk").hidden = !l.length || !FEED;
   document.querySelectorAll("#list [data-h]").forEach(b=>{ const on = isFav(b.dataset.h); b.classList.toggle("on",on); b.textContent = on?"♥":"♡"; b.setAttribute("aria-pressed",on); }); }
 function heart(id){ const o = F.find(x=>x.id===id), now = Date.now();
-  if(o && !o.del){ o.del = true; o.upd = now; toast("お気に入りから外しました"); }
-  else{ const x = items.find(i=>i.id===id) || o; if(!x) return; const nw = {id, t:x.t, p:x.p, i:x.i, s:o ? o.s : S.s===ALL ? "" : S.s, l:o ? o.l : +S.l, g:o ? o.g : S.g, at:now, upd:now};
+  if(o && !o.del){ F = F.map(x=>x.id===id ? stamp({id, s:o.s, l:o.l, g:o.g, del:true, upd:o.upd}) : x); toast("お気に入りから外しました"); }
+  else{ const x = items.find(i=>i.id===id); if(!x) return; const nw = {id, t:x.t, p:x.p, i:x.i, s:S.s===ALL ? o&&o.s||"" : S.s, l:+S.l, g:S.g, at:now, upd:o ? o.upd : 0}; stamp(nw);
     if(JSON.stringify(F.concat(nw)).length>FULL){ toast("お気に入りがいっぱいです。古いものを外してください"); return; }
     F = F.filter(i=>i.id!==id).concat(nw); toast("お気に入りに入れました"); }
-  favSave(); const f = F.find(x=>x.id===id); if(f && !f.del && !f.s && FEED) feed("id="+id).then(j=>{ if(!j.s) return; const y = F.find(x=>x.id===id); if(!y || y.del) return; y.s = j.s; y.upd = Date.now(); favSave(); }).catch(()=>{}); }
+  favSave(); const f = F.find(x=>x.id===id); if(f && !f.del && !f.s && FEED) feed("id="+id).then(j=>{ if(!j.s) return; const y = F.find(x=>x.id===id); if(!y || y.del) return; y.s = j.s; stamp(y); favSave(); }).catch(()=>{}); }
 /* 押したときだけ、1件ずつ間をあけて確かめる */
-async function check(){ if(chkBusy) return; chkBusy = true; const l = favs().filter(x=>!x.x); let n = 0, ng = 0;
-  for(const x of l){ $("#chk").textContent = `確認中 ${++n}/${l.length}`; try{ const j = await feed("id="+x.id); if(j.end){ x.x = j.end; x.upd = Date.now(); } else if(j.p && j.p!==x.p){ x.p = j.p; x.upd = Date.now(); } if(!x.s && j.s){ x.s = j.s; x.upd = Date.now(); } }catch(_){ ng++; } await new Promise(r=>setTimeout(r,900)); }
-  chkBusy = false; $("#chk").textContent = "売り切れを確認"; favSave(); toast(ng ? `${ng}件は確認できませんでした` : "確認しました"); }
+async function check(){ if(chkBusy) return; chkBusy = true; const l = favs().filter(x=>!x.x).map(x=>x.id); let n = 0, ng = 0;
+  try{ for(const id of l){ $("#chk").textContent = `確認中 ${++n}/${l.length}`; let j = null; try{ j = await feed("id="+id); }catch(_){ ng++; }
+      const x = j && F.find(i=>i.id===id); /* 待つ間に同期で入れ替わるので、書く直前に探し直す */
+      if(x && !x.del){ const b = JSON.stringify([x.x,x.p,x.s]); if(j.end) x.x = j.end; else if(j.p) x.p = j.p; if(!x.s && j.s) x.s = j.s; if(b!==JSON.stringify([x.x,x.p,x.s])){ stamp(x); favSave(); } }
+      await new Promise(r=>setTimeout(r,900)); } }
+  finally{ chkBusy = false; $("#chk").textContent = "売り切れを確認"; } toast(ng ? `${ng}件は確認できませんでした` : "確認しました"); }
 /* ---------- URL一覧 ---------- */
 function urls(){ $("#pref2").innerHTML = Object.keys(PREF).map(l=>`<button type="button" data-l2="${l}" class="${+l===up?"on":""}">${PREF[l]}</button>`).join("");
   const lk = (s,n) => `<div class="lk"><span>${esc(n||s)}</span><a href="${esc(link(up,s,"m"))}" target="_blank" rel="noopener">メンズ</a><a href="${esc(link(up,s,"w"))}" target="_blank" rel="noopener">レディース</a></div>`;
@@ -221,7 +242,7 @@ document.addEventListener("click", async e=>{ const q = s => e.target.closest(s)
   else if(b = q("[data-g]")){ if(S.g!==b.dataset.g){ const nm = CAT[S.g][S.c][0]; S.g = b.dataset.g; S.c = Math.max(0, CAT[S.g].findIndex(c=>c[0]===nm)); load(); } }
   else if(b = q("[data-c]")){ S.c = +b.dataset.c; $("#cat").hidden = true; load(); }
   else if(b = q("[data-h]")) heart(b.dataset.h);
-  else if(q("#more")){ if($("#more").textContent==="もっと見る") page++; load(true); }
+  else if(q("#more")){ if($("#more").hidden) return; if($("#more").textContent==="もっと見る") page++; load(page>1); }
   else if(b = q("[data-fb]")){ favBy = b.dataset.fb; favOpen = ""; ls.set("sekast-favby", favBy); favDraw(); }
   else if(b = q("[data-fs]")){ favOpen = favOpen===b.dataset.fs ? "" : b.dataset.fs; favDraw(); }
   else if(q("#chk")) check();
@@ -230,7 +251,12 @@ document.addEventListener("click", async e=>{ const q = s => e.target.closest(s)
 });
 $("#sort").onchange = e => { S.o = e.target.value; load(); };
 if(!AREA[S.l] || S.s!==ALL && !shopsOf(S.l).includes(S.s)) S.s = ""; if(!CAT[S.g][S.c]) S.c = 0; up = +S.l;
-tabs("sekast-tab","find"); urls(); favDraw(); load(); pull(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") pull(); });
+tabs("sekast-tab","find"); urls(); favDraw(); load(); pull(); 
+/* ほかの端末の♡：開いた・戻った・お気に入りを押したときはすぐ、開いている間は20秒ごとに取り込む。一覧は、戻ったとき10分より古ければ最新に（読み進めている途中はそのまま） */
+function back(){ if(document.visibilityState!=="visible") return; pull(); if(S.s && page<2 && listAt && Date.now()-listAt>6e5 && document.querySelector("main").scrollTop<300) load(); }
+document.addEventListener("visibilitychange", back); addEventListener("pageshow", e=>{ if(e.persisted) back(); }); addEventListener("online", back);
+document.addEventListener("click", e=>{ if(e.target.closest("[data-tab=fav]")) pull(); });
+setInterval(()=>{ if(document.visibilityState==="visible") pull(); }, 20000);
 
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
