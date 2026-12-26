@@ -13,10 +13,11 @@
     const o = {}; new Set([...Object.keys(t || {}), ...Object.keys(m || {})]).forEach(k => {
       if(skip && skip.has(k)) return; const mv = (m || {})[k], v = same(mv, (b || {})[k]) ? (t || {})[k] : mv; if(v !== undefined) o[k] = v; }); return o; }
   const boxed = i => !empty(i.box) && !empty(i.eda);
-  /* 商品の見分け方：箱番-枝番。箱番が無いリストは、商品が減っていなければ並び順、減っていれば中身 */
+  /* 商品の見分け方：①商品ごとの固有の番号 iid（2026-12-26 から、商品を足したときに必ず付く）②箱番-枝番 ③iid の無い前からの商品は、減っていなければ並び順、減っていれば中身。
+     ブランドや商品名では「別の商品」と決めない。入力途中の「FENDI」と「FENDI トート」が別の商品になって増えたため（2026-12-26 オークネットで発生） */
   function keyer(b, m, t){
-    const pos = m.length >= b.length && t.length >= b.length;
-    return items => { const n = {}; return items.map((i, x) => { let k = boxed(i) ? "b:" + i.box + "-" + i.eda : pos ? "p:" + x : "c:" + (i.uke || i.kanri || i.mlink || [i.brand, i.name, i.model].join("|"));
+    const old = l => l.filter(i => !i.iid).length, pos = old(m) >= old(b) && old(t) >= old(b);
+    return items => { const n = {}; let q = 0; return items.map(i => { const x = i.iid ? -1 : q++; let k = i.iid ? "i:" + i.iid : boxed(i) ? "b:" + i.box + "-" + i.eda : pos ? "p:" + x : "c:" + (i.uke || i.kanri || i.mlink || [i.brand, i.name, i.model].join("|"));
       n[k] = (n[k] || 0) + 1; return n[k] > 1 ? k + "#" + n[k] : k; }); }; }
   const other = (a, b) => !same([a.brand, a.name], [b.brand, b.name]);
   function items(b, m, t){
@@ -25,7 +26,7 @@
     const order = same(kb, kt) ? [...km, ...kt.filter(k => !M.has(k))] : [...kt, ...km.filter(k => !T.has(k))]; const out = [];
     order.forEach(k => { const x = B.get(k), y = M.get(k), z = T.get(k);
       if(x){ if(!y || !z) return; out.push(fields(x, y, z)); }           // どちらかで外した商品は外れたまま
-      else if(y && z){ if(same(y, z)) out.push({...z}); else if(other(y, z)) out.push({...z}, {...y}); else out.push(fields({}, y, z)); }   // 別の商品が同じ番号に入ったら両方残す
+      else if(y && z){ if(same(y, z)) out.push({...z}); else if(!y.iid && other(y, z)) out.push({...z}, {...y}); else out.push(fields({}, y, z)); }   // 別の商品が同じ番号に入ったら両方残す
       else out.push({...(y || z)}); });
     return out; }
   function merge(base, mine, theirs){ if(!base || !theirs) return mine; const o = fields(base, mine, theirs, SKIP); o.items = items(base.items, mine.items, theirs.items); o.updated = Math.max(mine.updated || 0, theirs.updated || 0); return o; }

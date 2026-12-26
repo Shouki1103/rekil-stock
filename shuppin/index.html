@@ -385,13 +385,13 @@ a.mbadge{text-decoration:none;cursor:pointer;position:relative}a.mbadge::after{c
 <script src="xl.js?v=2026-12-09-24"></script>
 <script src="auc.js?v=2026-12-26-no"></script>
 <script src="brand.js?v=2026-12-26-brand"></script>
-<script src="merge.js?v=2026-12-25-stale"></script>
+<script src="merge.js?v=2026-12-26-iid"></script>
 <script src="seisan.js?v=2026-12-25-round"></script>
 <script src="fees.js?v=2026-12-09-38"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-26-brand";
+const APP_VERSION = "2026-12-26-iid";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -564,6 +564,8 @@ async function api(action, params = {}, raw){
   }finally{ busy--; setSync(); }
 }
 let flushT = null;
+/* 商品を足すときは必ず通す。商品ごとの固有の番号（iid）を付け、保存がぶつかっても同じ商品だと分かるようにする（2026-12-26 1つ入れたら何個も増えた） */
+const newIt = it => { it.iid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8); return it; };
 function markDirty(L){ if(isTest(L)){ setSync(); return; } L.updated = Date.now(); if(L.auction && L.auction !== "cfg") L.aucName = aOf(L.auction).name; dirty.add(L.id); cache(); setSync(); clearTimeout(flushT); flushT = setTimeout(flush, 700); }
 async function flush(){
   if(!API_URL || !dirty.size) return;
@@ -572,8 +574,10 @@ async function flush(){
   try{ const now = await api("list", {}, true), T = new Map(((now.data || {}).lists || []).map(l => [l.id, l]));
     const ids = [...dirty], t0 = Date.now(), send = lists.filter(l => ids.includes(l.id)).map(l => { const b = bases.get(l.id), t = T.get(l.id); return b && t ? {...SMERGE.merge(JSON.parse(b), l, t), updated: t0} : l; });
     if(!send.length){ ids.forEach(id => dirty.delete(id)); return; }
-    const snap = new Map(lists.filter(l => ids.includes(l.id)).map(l => [l.id, l.updated || 0]));
+    const snap = new Map(lists.filter(l => ids.includes(l.id)).map(l => [l.id, l.updated || 0])), sentJ = new Map(lists.filter(l => ids.includes(l.id)).map(l => [l.id, JSON.stringify(l)]));
     const j = await api("save", {lists: send}, true);
+    /* 送れた時点の内容を必ず「最後に合わせた内容」にする。入力中は取り込み（adopt）を待つので、ここで進めないと、送ったばかりの商品が次の保存で「別の新しい商品」に見えて増える（2026-12-26） */
+    sentJ.forEach((s, id) => { if(!isTest({id})) bases.set(id, s); });
     ids.forEach(id => { const l = lists.find(x => x.id === id); if(!l || (l.updated || 0) === snap.get(id)) dirty.delete(id); });
     if(j.data && j.data.lists) adopt(j.data.lists); if(j.tick) tickToast(j.tick); }
   catch(e){ if(e.code === "network"){ clearTimeout(flushT); flushT = setTimeout(flush, 5000); return; }   // 電波が戻ったら送る（端末には保存済み）
@@ -752,7 +756,7 @@ function aucGrid(L){
 }
 let agOpen = new Set(), agOpenFor = null;
 function agRe(){ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); agPending = false; render(); }
-function agAdd(){ cur.items = cur.items || []; cur.items.push({accyn: "無"}); agOpenFor = cur.id; agOpen = new Set([cur.items.length - 1]); markDirty(cur); agRe();
+function agAdd(){ cur.items = cur.items || []; cur.items.push(newIt({accyn: "無"})); agOpenFor = cur.id; agOpen = new Set([cur.items.length - 1]); markDirty(cur); agRe();
   const r = document.querySelector(`.ag[data-ai="${cur.items.length - 1}"]`); if(r){ r.scrollIntoView({block: "center"}); const f = r.querySelector('[data-k="brand"]'); if(f) f.focus(); } }
 const agEditing = () => !!(cur && document.activeElement && document.activeElement.closest && document.activeElement.closest("#main .ag"));
 let agPending = false;
@@ -975,7 +979,7 @@ function closeTable(){ const box = $("tb"); try{ localStorage.removeItem("shuppi
 $("tb").addEventListener("input", e => { const f = e.target.closest("[data-tk]"), tr = e.target.closest("[data-tr]"); if(!f || !tr || !cur) return;
   const r = tbRows[+tr.dataset.tr]; if(!r) return; const k = f.dataset.tk;
   let it = r.i >= 0 ? cur.items[r.i] : null;
-  if(!it){ it = {hold: "可"}; if(r.slot){ it.box = String(r.slot.box); it.eda = String(r.slot.eda); } else it.row = +tr.dataset.tr; cur.items = cur.items || []; cur.items.push(it); r.i = cur.items.length - 1; tr.classList.remove("empty"); }
+  if(!it){ it = newIt({hold: "可"}); if(r.slot){ it.box = String(r.slot.box); it.eda = String(r.slot.eda); } else it.row = +tr.dataset.tr; cur.items = cur.items || []; cur.items.push(it); r.i = cur.items.length - 1; tr.classList.remove("empty"); }
   it[k] = k === "betten" ? f.checked : k === "price" ? (f.value.trim() ? String(pnum(f.value)) : "") : f.value; if(k === "price") tnPut(it, f);
   tr.querySelector(".sum").innerHTML = tSum(aOf(cur.auction), r, +tr.dataset.tr);
   markDirty(cur); tCount(); });
@@ -1545,7 +1549,7 @@ function saveItem(next){
   const o = readItem(); if(!o.brand && !o.name){ toast("ブランドか商品名を入れてください"); return; }
   const bad = fixSlot(o, editIdx); if(bad){ toast(bad, 4000); $("iEda").focus(); return; }
   cur.items = cur.items || [];
-  let obj; if(editIdx >= 0) obj = cur.items[editIdx] = Object.assign(cur.items[editIdx], o); else { const nr = AUCS.pinRows(cur); if(nr !== null) o.row = nr; cur.items.push(o); obj = o; }
+  let obj; if(editIdx >= 0) obj = cur.items[editIdx] = Object.assign(cur.items[editIdx], o); else { const nr = AUCS.pinRows(cur); if(nr !== null) o.row = nr; newIt(o); cur.items.push(o); obj = o; }
   markDirty(cur); render();
   if(iPhFile){ const f = iPhFile; iPhFile = null; setPhoto(cur, obj, f); }
   if(next){ openItem(-1); toast(`${cur.items.length}点目を保存しました`, 1400); } else close("ish");
@@ -1559,7 +1563,7 @@ function move(d){
     its.forEach((it, i) => { it.row = ps[i]; }); its[editIdx].row = ps[j]; its[j].row = ps[editIdx]; $("iTitle").textContent = `商品 No.${AUCS.noOf(cur, editIdx)}`; markDirty(cur); render(); return; }
   const j = editIdx + d; if(j < 0 || j >= cur.items.length) return; const t = cur.items[editIdx]; cur.items[editIdx] = cur.items[j]; cur.items[j] = t; editIdx = j; $("iTitle").textContent = `商品 ${j+1}点目`; markDirty(cur); render(); }
 $("iUp").onclick = () => move(-1); $("iDown").onclick = () => move(1);
-$("iDup").onclick = () => { const c = JSON.parse(JSON.stringify(cur.items[editIdx])); c.box = ""; c.eda = ""; delete c.row; const nr = AUCS.pinRows(cur); if(nr !== null) c.row = nr; cur.items.splice(editIdx + 1, 0, c); markDirty(cur); render(); close("ish"); toast("複製しました"); };
+$("iDup").onclick = () => { const c = JSON.parse(JSON.stringify(cur.items[editIdx])); c.box = ""; c.eda = ""; delete c.row; newIt(c); const nr = AUCS.pinRows(cur); if(nr !== null) c.row = nr; cur.items.splice(editIdx + 1, 0, c); markDirty(cur); render(); close("ish"); toast("複製しました"); };
 
 /* ---- まとめて追加 ---- */
 function parseBulk(t){
@@ -1575,7 +1579,7 @@ function parseBulk(t){
 }
 $("bTx").oninput = () => { const r = parseBulk($("bTx").value); $("bPrev").innerHTML = r.length ? `${r.length}件：` + r.slice(0, 5).map(x => `${esc(x.brand)}｜${esc(x.name)}｜${x.price ? yen(x.price) : "指値なし"}`).join("<br>") + (r.length > 5 ? "<br>…" : "") : ""; };
 $("bAdd").onclick = () => { const r = parseBulk($("bTx").value); if(!r.length){ toast("1行以上入れてください"); return; }
-  const nr = AUCS.pinRows(cur); cur.items = (cur.items || []).concat(r.map((x, k) => ({...x, rank: "", hold: "可", ...(nr !== null ? {row: nr + k} : {})})));
+  const nr = AUCS.pinRows(cur); cur.items = (cur.items || []).concat(r.map((x, k) => newIt({...x, rank: "", hold: "可", ...(nr !== null ? {row: nr + k} : {})})));
   markDirty(cur); close("bsh"); render(); toast(`${r.length}点を追加しました`); };
 
 /* ---- 別のオークションにコピー ---- */
