@@ -21,12 +21,14 @@ function main_(q){
   c.put(k, JSON.stringify(r), 600); return r;
 }
 function item_(id){
-  const r = UrlFetchApp.fetch(SITE + "/jp/auction/" + id, {muteHttpExceptions:true}), code = r.getResponseCode();
+  const r = get_(SITE + "/jp/auction/" + id), code = r.getResponseCode();
   if(code === 404) return {ok:true, end:"ページなし"}; if(code !== 200) throw new Error("http_" + code);
   const a = data_(r.getContentText()).item.detail.item, end = a.status && a.status !== "open" || new Date(a.endTime) < new Date();
-  return {ok:true, p:a.price, end: end ? "終了・売り切れ" : ""};
+  return {ok:true, p:a.taxinBidorbuy || a.taxinPrice || a.price, end: end ? "終了・売り切れ" : ""};
 }
-function page_(url){ const r = UrlFetchApp.fetch(url, {muteHttpExceptions:true}); if(r.getResponseCode() !== 200) throw new Error("http_" + r.getResponseCode()); return data_(r.getContentText()); }
+/* ヤフオク側の一時的な不調（500番台）だけ、少し待って1回だけ読み直す */
+function get_(url){ const o = {muteHttpExceptions:true}; let r = UrlFetchApp.fetch(url, o); if(r.getResponseCode() >= 500){ Utilities.sleep(1500); r = UrlFetchApp.fetch(url, o); } return r; }
+function page_(url){ const r = get_(url); if(r.getResponseCode() !== 200) throw new Error("http_" + r.getResponseCode()); return data_(r.getContentText()); }
 function data_(html){ const m = html.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/); if(!m) throw new Error("no_data"); return JSON.parse(m[1]).props.pageProps.initialState; }
 /* 見るだけの確認 */
 function test(){ const r = main_({p:'"セカンドストリート藤枝店"', auccat:"23176", loc_cd:"22"}); Logger.log(r.n + "件 " + JSON.stringify(r.items[0])); Logger.log(JSON.stringify(main_({id:r.items[0].id}))); }

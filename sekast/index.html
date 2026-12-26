@@ -91,7 +91,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-27-2";
+const APP_VERSION = "2026-12-27-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -123,7 +123,7 @@ const NONE = {22:"裾野店・焼津石津店", 23:"牛川店・二川店・東�
 const QUERY = {"藤沢六会店":'"藤沢" -"藤沢川名店"'};
 
 /* 中継（sekast/apps-script.gs）のURL。空のときは一覧を出さず、ヤフオクを開くボタンだけにする */
-const FEED = "";
+const FEED = "https://script.google.com/macros/s/AKfycbybOpdb9sunWzA2tpoGTX92Yz_enhdNJTG2iwbRfmr15keF8MY2PXeEnohMCoVvkRn-ZA/exec";
 const SELLER = "https://auctions.yahoo.co.jp/seller/D4E9yv6YsXTS9oCTzTgUa8hc8Dosu";
 /* カテゴリ：[表示名, ヤフオクのカテゴリ番号, 追加の言葉]。「ダウン」はメンズに専用の番号が無い（その他に混ざる）ので言葉で絞る */
 const CAT = {
