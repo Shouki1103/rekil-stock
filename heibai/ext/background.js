@@ -50,7 +50,9 @@ async function endEbay(id, live){
   const row = await wait(() => [...document.querySelectorAll("tbody tr")].find(r => r.querySelector('a[href*="/itm/' + id + '"]'))); if(!row) return {gone: true};
   const ids = new Set([...document.querySelectorAll('tbody tr a[href*="/itm/"]')].map(a => (a.getAttribute("href").match(/\d{12}/) || [])[0])); if(ids.size !== 1 || !ids.has(id)) return {err: "一覧がこの商品だけになりませんでした"};
   const more = [...row.querySelectorAll("button")].find(b => /Show other actions|その他/.test(tx(b) + (b.getAttribute("aria-label") || ""))); if(!more) return {err: "メニューのボタンが見つかりません"}; more.click();
-  const item = await wait(() => [...row.querySelectorAll("button,a")].find(b => vis(b) && /^(出品を終了|End listing)$/.test(tx(b)))); if(!item) return {err: "「出品を終了」が見つかりません"}; item.click();
+  /* メニューは行の外に出る（2026-12-26 実画面で確認）。一覧はこの商品だけと確かめてあるので画面全体から探し、見えているものが1つのときだけ押す */
+  const ends = () => [...document.querySelectorAll("button,a")].filter(b => vis(b) && !b.closest("[role=dialog]") && /^(出品を終了|End listing)$/.test(tx(b)));
+  await wait(() => ends().length); const e1 = ends(); if(e1.length !== 1) return {err: e1.length ? "「出品を終了」が" + e1.length + "つあり、決められません" : "「出品を終了」が見つかりません"}; e1[0].click();
   const dlg = await wait(() => [...document.querySelectorAll("[role=dialog]")].find(d => vis(d) && /出品を終了してよろしいですか|end this listing/i.test(tx(d)))); if(!dlg) return {err: "確認画面が出ませんでした"};
   const btn = t => [...dlg.querySelectorAll("button")].find(b => vis(b) && t.test(tx(b)));
   if(!live){ const c = btn(/^(キャンセル|Cancel)$/); if(c) c.click(); return {dry: true}; }
