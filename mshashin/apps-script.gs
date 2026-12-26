@@ -79,3 +79,16 @@ function mcDelete_(ids){
 }
 // このアプリで保存した写真だけを消す（ほかのファイルは名前が違うので触らない）
 function mcTrash_(fid){ try{ const f = DriveApp.getFileById(fid); if(f.getName().indexOf(MC_PREFIX) === 0) f.setTrashed(true); }catch(_){} }
+// 下書き保存（doneAt）から3日を過ぎた「完了」の写真だけを、毎日1回ゴミ箱へ（2026-12-26 代表「依頼せずに自動で削除」）。
+// トリガー（時計のマーク）から毎日 午前3時〜4時に動く。1商品ずつ順番待ちを取り、利用者の保存を長く待たせない
+function mcAutoClean(){
+  const lim = Date.now() - 3 * 24 * 3600 * 1000;
+  const old = r => { const t = new Date(r.doneAt || "").getTime(); return r.status === "done" && mcIds_(r.photos).length > 0 && t > 0 && t <= lim; };
+  const ids = rows_(MC_SHEET, MC_COLS).filter(old).map(r => r.id);
+  let n = 0;
+  ids.forEach(id => { const lock = LockService.getScriptLock();
+    try{ lock.waitLock(20000); const r = mcRow_(id); if(r && old(r)){ mcClean_([id]); n++; } }
+    catch(e){ Logger.log(id + " は次の日にやり直します：" + e); }
+    finally{ try{ lock.releaseLock(); }catch(_){} } });
+  Logger.log("自動削除：対象" + ids.length + "商品 / 片付けた" + n + "商品");
+}
