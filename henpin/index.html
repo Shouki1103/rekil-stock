@@ -111,6 +111,8 @@ textarea{min-height:70px;resize:vertical}
 .ckB{flex:1;min-width:0}.ckB .card{width:100%}.rd{display:flex;align-items:center;gap:10px;padding:0 14px 12px 4px}.rd span{font-size:13px;color:var(--muted);flex:none}
 .rd input{flex:0 1 190px;width:auto;min-width:150px;min-height:44px;font-size:16px;padding:4px 10px}
 .hako{display:block;padding:10px 14px 12px;border-top:1px solid var(--line)}.hako span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.hkR{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:10px}.hkR button{min-height:44px;padding:2px 0;font-size:15px;font-weight:700}.hkR .all{grid-column:1/-1}
+.hkR button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#06201d}
 .hako textarea{width:100%;min-height:48px;height:48px;font-size:16px;line-height:1.4;resize:vertical;field-sizing:content}
 .accF{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line)}.accF button{min-height:44px;font-size:13px;padding:4px 12px}.accF p{flex:1 1 100%;margin:0;font-size:13px;color:var(--ok);font-weight:700}
 .toast:has(button){display:flex;align-items:center;white-space:nowrap;width:max-content;max-width:94vw}
@@ -177,7 +179,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
-const APP_VERSION = "2026-12-27-hi";
+const APP_VERSION = "2026-12-27-size";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -392,13 +394,38 @@ function shiireGroups(all){
 /* 箱の調整：回（同じ依頼）ごとに1つ。そのまとまりの1行だけの hako 列に入れる */
 const hakoRow = g => g.list.find(r=>String(r.hako||"").trim());
 const hakoOf = g => String(hakoRow(g)?.hako||"");
+/* 中身は1つの文のまま（例：160で届き、100サイズに変更／補足）。ボタンの状態はこの文から読み取る。読み取れない文は補足として残す */
+const HK = ["160","140","120","100","80","60"], HKS = HK.join("|");
+const HK_ALL = new RegExp(`^(?:(${HKS})(?:サイズ)?で届き、?)?(?:全部|全て)返品(?:で調整)?$`), HK_IN = new RegExp(`^(${HKS})(?:サイズ)?で届き$`),
+  HK_OUT = new RegExp(`^(?:(${HKS})(?:サイズ)?(?:で届き|で|を|から|-)、?)?(${HKS})(?:サイズ)?(?:に|で)?(?:変更|調整|発送|サイズ依頼)?(?:依頼)?$`);
+function hakoParse(s){
+  const l = String(s||"").trim().split("／"), h = l[0]; let m;
+  if(m = h.match(HK_ALL)) return {a:m[1]||"", b:"all", t:l.slice(1).join("／")};
+  if(m = h.match(HK_IN)) return {a:m[1], b:"", t:l.slice(1).join("／")};
+  if(m = h.match(HK_OUT)) return {a:m[1]||"", b:m[2], t:l.slice(1).join("／")};
+  return {a:"", b:"", t:l.join("／")};
+}
+const hakoText = o => [[o.a && o.a+"で届き", o.b==="all" ? "全部返品" : o.b && o.b+"サイズに変更"].filter(Boolean).join("、"), o.t.trim()].filter(Boolean).join("／");
+function hakoHtml(g){
+  const o = hakoParse(hakoOf(g)), k = esc(g.key), bt = (w,v,n) => `<button type="button" data-hk="${w}" data-v="${v}" data-k="${k}" aria-pressed="${o[w]===v}"${v==="all"?' class="all"':""}>${n}</button>`;
+  return `<div class="hako"><span>届いた箱のサイズ</span><div class="hkR" role="group" aria-label="届いた箱のサイズ">${HK.map(v=>bt("a",v,v)).join("")}</div><span>調整するサイズ</span><div class="hkR" role="group" aria-label="調整するサイズ">${HK.map(v=>bt("b",v,v)).join("")}${bt("b","all","全部返品")}</div><label><span>補足（箱が2つ以上のときなど）</span><textarea data-hako="${k}" rows="1" placeholder="例：160が3箱届き、1箱返送">${esc(o.t)}</textarea></label></div>`;
+}
+function hakoPut(g, v){
+  const k = hakoRow(g)||g.list[0];
+  putShiire([{id:k.id, hako:v}, ...g.list.filter(r=>r!==k && r.hako).map(r=>({id:r.id, hako:""}))]); toast(v ? "箱の調整を保存しました" : "箱の調整を消しました");
+}
+/* ワンタッチ：押すと選ぶ・もう一度押すと外す */
+function hakoTap(b){
+  hakoSave();
+  const g = shiireGroups(data.shiire||[]).find(x=>x.key===b.dataset.k); if(!g) return;
+  const o = hakoParse(hakoOf(g)), w = b.dataset.hk; o[w] = o[w]===b.dataset.v ? "" : b.dataset.v; hakoPut(g, hakoText(o));
+}
 let hakoDraft = null;   // 入力中の {key, val}
 function hakoSave(){
   const d = hakoDraft; hakoDraft = null; if(!d) return;
-  const g = shiireGroups(data.shiire||[]).find(x=>x.key===d.key), v = d.val.trim();
-  if(!g || v===hakoOf(g).trim()){ render(); return; }
-  const k = hakoRow(g)||g.list[0];
-  putShiire([{id:k.id, hako:v}, ...g.list.filter(r=>r!==k && r.hako).map(r=>({id:r.id, hako:""}))]); toast(v ? "箱の調整を保存しました" : "箱の調整を消しました");
+  const g = shiireGroups(data.shiire||[]).find(x=>x.key===d.key), o = g && hakoParse(hakoOf(g));
+  if(!g || d.val.trim()===o.t.trim()){ render(); return; }
+  o.t = d.val; hakoPut(g, hakoText(o));
 }
 const isDone = r => T.shiire.closed.includes(r.status);
 const numOf = v => +String(v||"").replace(/[^\d.]/g,"")||0;
@@ -414,7 +441,7 @@ function shiireHtml(all, rows){
     const d0 = g.list.find(r=>r.shiireDate)?.shiireDate, ap = g.list.find(r=>r.applyDate)?.applyDate, amt = g.left.reduce((x,r)=>x+numOf(r.shiireAmt),0) || g.list.reduce((x,r)=>x+numOf(r.shiireAmt),0);
     const sub = [g.type==="k" ? (d0 ? md(d0)+"開催" : "") : g.type==="g" ? (ap ? md(ap)+"依頼" : "まとめて依頼") : "回の記入なし", g.left.length && g.left.length<g.list.length ? `${g.list.length}点中 残り${g.left.length}点` : `${g.list.length}点`, amt ? (g.left.length ? "残り " : "")+yen(amt) : ""].filter(Boolean).join("・");
     const hk = hakoOf(g);
-    const body = !open ? "" : (g.type==="v" ? "" : `<label class="hako"><span>箱の調整（ダンボール）</span><textarea data-hako="${esc(g.key)}" rows="1" placeholder="例：160で届き、100サイズに変更">${esc(hk)}</textarea></label>`) + list.map(ckHtml).join("") + (g.type==="v" ? "" : `<div class="accF">${g.left.length ? "" : `<p>この回の返品は全部済みです。</p>`}${!find && g.left.length>1 ? `<button type="button" data-ckall="${esc(g.key)}">残り${g.left.length}点を全部済みにする</button>` : ""}<button type="button" data-addto="${esc(g.key)}">＋ ${g.type==="k"?"この回":"この依頼"}に追加</button></div>`);
+    const body = !open ? "" : (g.type==="v" ? "" : hakoHtml(g)) + list.map(ckHtml).join("") + (g.type==="v" ? "" : `<div class="accF">${g.left.length ? "" : `<p>この回の返品は全部済みです。</p>`}${!find && g.left.length>1 ? `<button type="button" data-ckall="${esc(g.key)}">残り${g.left.length}点を全部済みにする</button>` : ""}<button type="button" data-addto="${esc(g.key)}">＋ ${g.type==="k"?"この回":"この依頼"}に追加</button></div>`);
     return `<section class="day acc${open?" open":""}" data-g="${esc(g.key)}"><button type="button" data-acc="${esc(g.key)}" aria-expanded="${open}"><span class="g1"><b>${g.type==="k" ? `${g.kai}回　${esc(g.v)}` : esc(g.v)}</b><small>${esc(sub)}</small>${hk && !open ? `<small style="display:block">箱：${esc(hk)}</small>` : ""}</span><span class="tag ${g.left.length?"go":"ok"}">${g.left.length?`残り${g.left.length}`:"済み"}</span><span class="ar">${open?"▲":"▼"}</span></button>${body}</section>`;
   }).join("");
 }
@@ -570,9 +597,10 @@ $("#list").addEventListener("focusout", e=>{
   if(e.target.closest("[data-rd]")) setTimeout(()=>{ if(document.activeElement===e.target) return; rdSave(); render(); }, 250);
    if(e.target.closest("[data-hako]")) setTimeout(()=>{ hakoDraft ? hakoSave() : render(); }, 250);
 });
-document.addEventListener("click", e=>{ const a = document.activeElement; if(a?.matches?.("[data-hako]") && !e.target.closest(".hako") || a?.matches?.("[data-rd]") && !a.closest(".rd").contains(e.target)) a.blur(); }, true);
+document.addEventListener("click", e=>{ const a = document.activeElement; if(a?.matches?.("[data-hako]") && !e.target.closest("[data-hako]") || a?.matches?.("[data-rd]") && !a.closest(".rd").contains(e.target)) a.blur(); }, true);
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden"){ hakoSave(); rdSave(); } });
 $("#list").addEventListener("click", async e=>{
+  const hb = e.target.closest("[data-hk]"); if(hb){ hakoTap(hb); return; }
   if(e.target.closest(".hako, .rd")) return;
   if(e.target.closest("a")) return;
   const ac = e.target.closest("[data-acc]");
