@@ -88,23 +88,24 @@ function matchMercari_(items, subject, body){
   return items.filter(t => t.m && ids.indexOf(t.m) >= 0);
 }
 function handle_(msg, site){
-  const all = items_(api_({action:"get"})), live = all.filter(t => t.kind === "both" && !t.del && !t.sold && !t.stopAt);
+  const all = items_(api_({action:"get"})), 
+    /* 併売ガード（PC）が先に「売れた」を付けた商品も、まだメールしていなければ対象に入れる（2026-12-26 代表「メールでも、止める商品のURLが届くように」） */
+    byGuard = t => t.sold === site && t.soldBy === "自動停止" && Date.now() - (+t.upd || 0) < 6 * 36e5 && !seen_("mail:" + t.id),
+    live = all.filter(t => t.kind === "both" && !t.del && ((!t.sold && !t.stopAt) || byGuard(t)));
   const others = site === "e" ? titles_(live) : [];
   const body = msg.getPlainBody() + "\n" + msg.getBody().replace(/<[^>]+>/g, " "), subject = msg.getSubject();
   if(site === "m" && !mSold_(subject, body)) return;
   const mm = site === "m" ? matchMercari_(live, subject, msg.getPlainBody() + "\n" + msg.getBody()) : null;
-  const res = mm ? {hit:mm, sure:mm.length === 1} : matchEbay_(live, others, subject, body), hit = res.hit;
+  const res = mm ? {hit:mm, sure:mm.length === 1} : matchEbay_(live, others, subject, body), g = res.hit.filter(byGuard);
+  if(g.length === 1){ res.hit = g; res.sure = true; }                             // 併売ガードが注文の商品番号で確かめた物があれば、それに決める
+  const hit = res.hit;
   if(!hit.length) return;                                                        // 併売していない商品
   const from = site === "e" ? "eBay" : "メルカリ", to = site === "e" ? "メルカリ" : "eBay";
-  const ot = t => site === "e" ? t.m : t.e;                                       // もう片方の番号（無い＝まだ出していない）
-  const url = t => !ot(t) ? to + "にはまだ出していません。下書きがあれば消してください。" : site === "e" ? "https://jp.mercari.com/item/" + t.m : "https://www.ebay.com/itm/" + t.e;
-  const nm = t => t.name || t.et || t.mt || "";
-  const at = Utilities.formatDate(msg.getDate(), "Asia/Tokyo", "yyyy-MM-dd HH:mm");
+  const at = Utilities.formatDate(msg.getDate(), "Asia/Tokyo", "yyyy-MM-dd HH:mm"), ot = t => other_(t, site), url = t => url_(t, site), nm = name_;
   if(res.sure){
-    save_(hit[0].id, {sold:site, soldAt:at, soldBy:"見張り", chk:""});
-    MailApp.sendEmail(MAIL_TO, "【併売】" + from + "で売れました。" + to + (ot(hit[0]) ? "をすぐ止めてください：" : "には出さないでください：") + nm(hit[0]),
-      from + "で売れました（" + at + "）。\n\n商品：" + nm(hit[0]) + (hit[0].code ? "（管理番号 " + hit[0].code + "）" : "") +
-      "\n\n■ " + to + (ot(hit[0]) ? "を開いて止める\n" : "\n") + url(hit[0]) + "\n\n■ 止めたらアプリで「止めた」を押す（併売ガードを本番で動かしているPCがあれば、数分で自動で止まります。アプリの「停止済み」を確かめてください）\n" + APP);
+    if(!hit[0].sold) save_(hit[0].id, {sold:site, soldAt:at, soldBy:"見張り", chk:""});
+    mail_(hit[0], site, at, "");
+    seen_("mail:" + hit[0].id, true);
   }else{
     hit.forEach(t => save_(t.id, {chk: at + " " + from + "で売れた商品の候補です"}));
     MailApp.sendEmail(MAIL_TO, "【併売・要確認】" + from + "で売れた商品が1つに決められません（候補" + hit.length + "件）",
@@ -113,6 +114,18 @@ function handle_(msg, site){
       "\n\nアプリで、売れた商品の「" + from + "で売れた」を押してください。併売していない商品が売れただけのときは、そのままで大丈夫です。\n" + APP);
   }
 }
+const name_ = t => t.name || t.et || t.mt || "", other_ = (t, site) => site === "e" ? t.m : t.e;      // もう片方の番号（無い＝まだ出していない）
+const url_ = (t, site) => !other_(t, site) ? (site === "e" ? "メルカリ" : "eBay") + "にはまだ出していません。下書きがあれば消してください。" : site === "e" ? "https://jp.mercari.com/item/" + t.m : "https://www.ebay.com/itm/" + t.e;
+/* 「売れたので止めて」のメール。止める商品のURLを必ず入れる */
+function mail_(t, site, at, head){
+  const from = site === "e" ? "eBay" : "メルカリ", to = site === "e" ? "メルカリ" : "eBay", has = other_(t, site);
+  MailApp.sendEmail(MAIL_TO, head + "【併売】" + from + "で売れました。" + to + (t.stopAt ? "は自動で止めました：" : has ? "をすぐ止めてください：" : "には出さないでください：") + name_(t),
+    from + "で売れました（" + at + "）。\n\n商品：" + name_(t) + (t.code ? "（管理番号 " + t.code + "）" : "") +
+    "\n\n■ " + (!has ? to : t.stopAt ? "止めた" + to + "の商品（念のため確かめてください）" : "止める" + to + "の商品") + "\n" + url_(t, site) +
+    (t.stopAt ? "\n\n■ アプリ\n" : "\n\n■ 止めたらアプリで「止めた」を押す（併売ガードを本番で動かしているPCがあれば、数分で自動で止まります。アプリの「停止済み」を確かめてください）\n") + APP);
+}
+/* メールの見本を1通送る（登録や出品には何もしない） */
+function testMail(){ mail_({name:"見本の商品（実際には売れていません）", code:"0000", m:"m67520245897", e:"000000000000"}, "e", Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy-MM-dd HH:mm"), "【テスト】"); }
 /* 最新を読み直してから1件だけ変えて保存し、保存できたか確かめる */
 function save_(id, o){
   for(let i = 0; i < 3; i++){
