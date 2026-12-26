@@ -37,9 +37,9 @@ function watch(){
     const p = PropertiesService.getScriptProperties();
     const news = mails_(EBAY_QUERY).filter(m => !seen_(m.getId())).map(m => ({m, site:"e"}))
       .concat(mails_(MERCARI_QUERY).filter(m => !seen_(m.getId())).map(m => ({m, site:"m"})));
-    if(!news.length) return;                                                    // 新しいメールが無ければ通信もしない（軽く保つ）
     news.sort((a, b) => a.m.getDate() - b.m.getDate());
     news.forEach(n => { handle_(n.m, n.site); seen_(n.m.getId(), true); });     // 保存と連絡ができてから「見た」にする（失敗したら次の回でやり直す）
+    stops_();                                                                   // 新しいメールも停止待ちも無ければ通信しない（軽く保つ）
   }finally{ lock.releaseLock(); }
 }
 /* 直近3時間に届いたものだけ開く（毎分全部を開くと、Gmailの1日の読み取り上限に届くため）。失敗したメールは3時間のあいだ毎分やり直す */
@@ -105,9 +105,11 @@ function handle_(msg, site){
   if(res.sure){
     if(!hit[0].sold) save_(hit[0].id, {sold:site, soldAt:at, soldBy:"見張り", chk:""});
     mail_(hit[0], site, at, "");
+    if(!hit[0].stopAt) pend_(p => { p[hit[0].id] = Date.now(); });               // 止まったら「止めました」を送る（もう止まっていれば上のメールで知らせ済み）
     seen_("mail:" + hit[0].id, true);
   }else{
     hit.forEach(t => save_(t.id, {chk: at + " " + from + "で売れた商品の候補です"}));
+    pend_(p => hit.forEach(t => { p[t.id] = Date.now(); }));                      // アプリで「売れた」を押したあと止まったら知らせる
     MailApp.sendEmail(MAIL_TO, "【併売・要確認】" + from + "で売れた商品が1つに決められません（候補" + hit.length + "件）",
       from + "で売れました（" + at + "）。似た名前の商品があり、どれか決められませんでした。\n\n元のメール：" + subject + "\n\n" +
       hit.map(t => "・" + nm(t) + (t.code ? "（管理番号 " + t.code + "）" : "") + "\n  " + to + "：" + url(t)).join("\n") +
@@ -124,8 +126,33 @@ function mail_(t, site, at, head){
     "\n\n■ " + (!has ? to : t.stopAt ? "止めた" + to + "の商品（念のため確かめてください）" : "止める" + to + "の商品") + "\n" + url_(t, site) +
     (t.stopAt ? "\n\n■ アプリ\n" : "\n\n■ 止めたらアプリで「止めた」を押す（併売ガードを本番で動かしているPCがあれば、数分で自動で止まります。アプリの「停止済み」を確かめてください）\n") + APP);
 }
-/* メールの見本を1通送る（登録や出品には何もしない） */
-function testMail(){ mail_({name:"見本の商品（実際には売れていません）", code:"0000", m:"m67520245897", e:"000000000000"}, "e", Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy-MM-dd HH:mm"), "【テスト】"); }
+/* 停止待ちの控え（スクリプト プロパティ PEND。{登録のid: 売れたと分かった時刻}） */
+function pend_(f){ const p = PropertiesService.getScriptProperties(); let o = {}; try{ o = JSON.parse(p.getProperty("PEND") || "{}"); }catch(_){}
+  if(f){ f(o); p.setProperty("PEND", JSON.stringify(o)); } return o; }
+/* 止め終わった商品を知らせる（2026-12-26 代表「止めた商品も都度メールで送って」）。
+   停止待ちがある間だけ共有データを読む。最初の30分は毎分、そのあとは10分ごと、1日たったらやめる */
+function stops_(){
+  const o = pend_(), ids = Object.keys(o), now = Date.now(); if(!ids.length) return;
+  if(!ids.some(id => now - o[id] < 30 * 6e4) && new Date().getMinutes() % 10) return;
+  const its = items_(api_({action:"get"}));
+  ids.forEach(id => { const t = its.find(x => x.id === id);
+    if(t && !t.del && t.sold && t.stopAt){ stopMail_(t, ""); pend_(p => { delete p[id]; }); }
+    else if(!t || t.del || now - o[id] > 864e5) pend_(p => { delete p[id]; });
+    else if(now - o[id] > 10 * 6e4 && (t.sold || t.chk) && !seen_("warn:" + id + o[id])){ warnMail_(t, Math.round((now - o[id]) / 6e4)); seen_("warn:" + id + o[id], true); } });
+}
+/* 10分たっても止まっていないとき、1回だけ知らせる（PCが切れている・ログインが切れたなど） */
+function warnMail_(t, min){ const s = t.sold || (/eBayで売れた/.test(t.chk || "") ? "e" : "m"), to = s === "e" ? "メルカリ" : "eBay";
+  MailApp.sendEmail(MAIL_TO, "【併売・まだ止まっていません】" + to + "を手で止めてください：" + name_(t), "売れてから約" + min + "分たちましたが、" + to + "が止まったことを確かめられていません" + (t.sold ? "。" : "（要確認のままです）。") +
+    "\n\n商品：" + name_(t) + (t.code ? "（管理番号 " + t.code + "）" : "") + "\n\n■ 止める" + to + "の商品" + (t.sold ? "" : "（売れたのがこの商品のとき）") + "\n" + url_(t, s) + "\n\n■ PCの電源・Chrome・メルカリとeBayのログインも確かめてください\n■ アプリ\n" + APP); }
+function stopMail_(t, head){
+  const from = t.sold === "e" ? "eBay" : "メルカリ", to = t.sold === "e" ? "メルカリ" : "eBay", auto = t.stopBy === "自動停止";
+  MailApp.sendEmail(MAIL_TO, head + "【併売・停止済み】" + to + "を" + (auto ? "自動で" : "") + "止めました：" + name_(t),
+    from + "で売れたので、" + to + "の出品を止めました" + (auto ? "（自動）" : "（アプリで「止めた」が押されました）") + "。\n\n商品：" + name_(t) + (t.code ? "（管理番号 " + t.code + "）" : "") +
+    "\n売れた：" + (t.soldAt || "") + "（" + from + "）\n止めた：" + t.stopAt + "（" + to + "）\n\n■ 止めた" + to + "の商品\n" + url_(t, t.sold) + "\n\n■ アプリ\n" + APP);
+}
+/* メールの見本を送る（登録や出品には何もしない） */
+function testMail(){ const at = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy-MM-dd HH:mm");
+  stopMail_({name:"見本の商品（実際には売れていません）", code:"0000", m:"m67520245897", e:"000000000000", sold:"e", soldAt:at, stopAt:at, stopBy:"自動停止"}, "【テスト】"); }
 /* 最新を読み直してから1件だけ変えて保存し、保存できたか確かめる */
 function save_(id, o){
   for(let i = 0; i < 3; i++){
