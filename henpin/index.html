@@ -108,6 +108,8 @@ textarea{min-height:70px;resize:vertical}
 .chk{flex:0 0 60px;min-height:60px;border:0;background:none;padding:0;border-radius:0;align-self:stretch}
 .chk i{width:30px;height:30px;border:2px solid var(--muted);border-radius:8px;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:20px;line-height:1;color:transparent}
 .chk[aria-checked="true"] i{background:var(--ok);border-color:var(--ok);color:#06201d}
+.hako{display:block;padding:10px 14px 12px;border-top:1px solid var(--line)}.hako span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.hako textarea{width:100%;min-height:48px;height:48px;font-size:16px;line-height:1.4;resize:vertical;field-sizing:content}
 .accF{display:flex;gap:8px;flex-wrap:wrap;padding:10px 14px;border-top:1px solid var(--line)}.accF button{min-height:44px;font-size:13px;padding:4px 12px}.accF p{flex:1 1 100%;margin:0;font-size:13px;color:var(--ok);font-weight:700}
 .toast:has(button){display:flex;align-items:center;white-space:nowrap;width:max-content;max-width:94vw}
 .toast button{min-height:36px;margin:-4px -6px -4px 10px;padding:2px 12px;background:#14181d;color:#fff;border:0;font-size:13px}
@@ -173,7 +175,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
-const APP_VERSION = "2026-12-26-kai2";
+const APP_VERSION = "2026-12-27-hako";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -368,7 +370,7 @@ function finder(q){
   const ws = nk(q).split(/\s+/).filter(Boolean).map(w=>{ const a = ALIAS.find(l=>l.includes(w)); return a || [w]; });
   if(!ws.length) return null;
   return r=>{
-    const s = nk([r.item,r.auction,r.vendor,r.site,r.gaichu,r.supplier,r.orderNo,r.orderId,r.kanri,r.buyer,r.reason,r.work,r.tracking,r.memo,r.status].join(" ")), no = nk([r.orderNo,r.orderId,r.kanri,r.tracking].join(" "));
+    const s = nk([r.item,r.auction,r.vendor,r.site,r.gaichu,r.supplier,r.orderNo,r.orderId,r.kanri,r.buyer,r.reason,r.work,r.tracking,r.memo,r.hako,r.status].join(" ")), no = nk([r.orderNo,r.orderId,r.kanri,r.tracking].join(" "));
     // 数字だけのときは、番号の一部か、金額・回数がぴったり同じものだけ（ほかの金額の途中の数字に当てない）
     return ws.every(a=>a.some(w=> /^\d+$/.test(w) ? no.includes(w) || (nk([r.shiireAmt,r.refund,r.price,r.memo].join(" ")).match(/\d+/g)||[]).includes(w) : w==="lv" ? /(^|[^a-z])lv([^a-z]|$)/.test(s) : s.includes(w)));
   };
@@ -385,6 +387,17 @@ function shiireGroups(all){
   });
   return [...m.values()];
 }
+/* 箱の調整：回（同じ依頼）ごとに1つ。そのまとまりの1行だけの hako 列に入れる */
+const hakoRow = g => g.list.find(r=>String(r.hako||"").trim());
+const hakoOf = g => String(hakoRow(g)?.hako||"");
+let hakoDraft = null;   // 入力中の {key, val}
+function hakoSave(){
+  const d = hakoDraft; hakoDraft = null; if(!d) return;
+  const g = shiireGroups(data.shiire||[]).find(x=>x.key===d.key), v = d.val.trim();
+  if(!g || v===hakoOf(g).trim()){ render(); return; }
+  const k = hakoRow(g)||g.list[0];
+  putShiire([{id:k.id, hako:v}, ...g.list.filter(r=>r!==k && r.hako).map(r=>({id:r.id, hako:""}))]); toast(v ? "箱の調整を保存しました" : "箱の調整を消しました");
+}
 const isDone = r => T.shiire.closed.includes(r.status);
 const numOf = v => +String(v||"").replace(/[^\d.]/g,"")||0;
 function shiireHtml(all, rows){
@@ -398,8 +411,9 @@ function shiireHtml(all, rows){
     const list = (find || g.type==="v" ? g.hit : g.list).slice().sort((a,b)=> isDone(a)-isDone(b) || String(g.type==="v" ? b.refundDate||b.created||"" : a.created||"").localeCompare(String(g.type==="v" ? a.refundDate||a.created||"" : b.created||"")));
     const d0 = g.list.find(r=>r.shiireDate)?.shiireDate, ap = g.list.find(r=>r.applyDate)?.applyDate, amt = g.left.reduce((x,r)=>x+numOf(r.shiireAmt),0) || g.list.reduce((x,r)=>x+numOf(r.shiireAmt),0);
     const sub = [g.type==="k" ? (d0 ? md(d0)+"開催" : "") : g.type==="g" ? (ap ? md(ap)+"依頼" : "まとめて依頼") : "回の記入なし", g.left.length && g.left.length<g.list.length ? `${g.list.length}点中 残り${g.left.length}点` : `${g.list.length}点`, amt ? (g.left.length ? "残り " : "")+yen(amt) : ""].filter(Boolean).join("・");
-    const body = !open ? "" : list.map(ckHtml).join("") + (g.type==="v" ? "" : `<div class="accF">${g.left.length ? "" : `<p>この回の返品は全部済みです。${g.type==="k" && !g.list.some(r=>/箱の調整：/.test(r.memo||"")) ? "必要なら、箱の調整をエコリングに依頼してください。" : ""}</p>`}${!find && g.left.length>1 ? `<button type="button" data-ckall="${esc(g.key)}">残り${g.left.length}点を全部済みにする</button>` : ""}<button type="button" data-addto="${esc(g.key)}">＋ ${g.type==="k"?"この回":"この依頼"}に追加</button></div>`);
-    return `<section class="day acc${open?" open":""}" data-g="${esc(g.key)}"><button type="button" data-acc="${esc(g.key)}" aria-expanded="${open}"><span class="g1"><b>${g.type==="k" ? `${g.kai}回　${esc(g.v)}` : esc(g.v)}</b><small>${esc(sub)}</small></span><span class="tag ${g.left.length?"go":"ok"}">${g.left.length?`残り${g.left.length}`:"済み"}</span><span class="ar">${open?"▲":"▼"}</span></button>${body}</section>`;
+    const hk = hakoOf(g);
+    const body = !open ? "" : (g.type==="v" ? "" : `<label class="hako"><span>箱の調整（ダンボール）</span><textarea data-hako="${esc(g.key)}" rows="1" placeholder="例：160で届き、100サイズに変更">${esc(hk)}</textarea></label>`) + list.map(ckHtml).join("") + (g.type==="v" ? "" : `<div class="accF">${g.left.length ? "" : `<p>この回の返品は全部済みです。</p>`}${!find && g.left.length>1 ? `<button type="button" data-ckall="${esc(g.key)}">残り${g.left.length}点を全部済みにする</button>` : ""}<button type="button" data-addto="${esc(g.key)}">＋ ${g.type==="k"?"この回":"この依頼"}に追加</button></div>`);
+    return `<section class="day acc${open?" open":""}" data-g="${esc(g.key)}"><button type="button" data-acc="${esc(g.key)}" aria-expanded="${open}"><span class="g1"><b>${g.type==="k" ? `${g.kai}回　${esc(g.v)}` : esc(g.v)}</b><small>${esc(sub)}</small>${hk && !open ? `<small style="display:block">箱：${esc(hk)}</small>` : ""}</span><span class="tag ${g.left.length?"go":"ok"}">${g.left.length?`残り${g.left.length}`:"済み"}</span><span class="ar">${open?"▲":"▼"}</span></button>${body}</section>`;
   }).join("");
 }
 function ckHtml(r){
@@ -469,7 +483,8 @@ function render(){
         by[d].sort((a,b)=>a.auction.localeCompare(b.auction,"ja")).map(r=>cardHtml(r)).join("") + `</section>`;
     }).join("");
   }else if(tab==="shiire"){
-    $("#list").innerHTML = shiireHtml(all, rows); $("#empty").hidden = !!$("#list").firstChild;
+    // 箱の調整を入力している間は描き直さない（文字とカーソルが飛ばないように）
+    if(!document.activeElement?.matches?.("#list [data-hako]")){ $("#list").innerHTML = shiireHtml(all, rows); $("#empty").hidden = !!$("#list").firstChild; }
   }else{
     rows.sort((a,b)=>{ const da = due(tab,a)?.date || "9999", db = due(tab,b)?.date || "9999"; return da.localeCompare(db) || String(b.refundDate||b.applyDate||"").localeCompare(String(a.refundDate||a.applyDate||"")) || String(b.created||"").localeCompare(String(a.created||"")); });
     const by = {}; rows.forEach(r=>{ if(r.grp) (by[r.grp] = by[r.grp]||[]).push(r); });
@@ -533,7 +548,13 @@ $("#find").addEventListener("input", e=>{ clearTimeout(findT); findT = setTimeou
 $("#find").addEventListener("keydown", e=>{ if(e.key==="Enter") e.target.blur(); });
 $("#findX").addEventListener("click", ()=>{ clearTimeout(findT); setWord(""); render(); });
 $("#chips").addEventListener("click", e=>{ const b = e.target.closest("[data-f]"); if(!b) return; filter = b.dataset.f; openKey = ""; setWord(""); render(); });
+/* 箱の調整：欄から離れると自動で保存する（iPhoneはボタンを押しても欄から離れないので、ほかを押したら離す） */
+$("#list").addEventListener("input", e=>{ const h = e.target.closest("[data-hako]"); if(h) hakoDraft = {key:h.dataset.hako, val:h.value}; });
+$("#list").addEventListener("focusout", e=>{ if(e.target.closest("[data-hako]")) setTimeout(()=>{ hakoDraft ? hakoSave() : render(); }, 250); });
+document.addEventListener("click", e=>{ const a = document.activeElement; if(a?.matches?.("[data-hako]") && !e.target.closest(".hako")) a.blur(); }, true);
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden") hakoSave(); });
 $("#list").addEventListener("click", async e=>{
+  if(e.target.closest(".hako")) return;
   if(e.target.closest("a")) return;
   const ac = e.target.closest("[data-acc]");
   if(ac){   // 1つ開いたら、前に開いていた回は閉じる。押した見出しの位置は動かさない
@@ -758,7 +779,11 @@ $("#del").addEventListener("click", async ()=>{
   if(!editing) return;
   const nm = tab==="shuppin" ? `${md(editing.kaisai)} ${editing.auction}` : editing.item;
   if(!confirm(`「${nm}」を削除します。よろしいですか？`)) return;
-  const id = editing.id; closeForm();
+  const id = editing.id;
+  if(tab==="shiire" && editing.hako){   // 箱の調整を持っている行を消すときは、同じ回の別の商品へ移す
+    const o = shiireGroups(data.shiire||[]).find(g=>g.list.some(r=>r.id===id))?.list.find(r=>r.id!==id); if(o) putShiire([{id:o.id, hako:editing.hako}]);
+  }
+  closeForm();
   saveFast(tab, {id}, "削除しました", true);
 });
 
