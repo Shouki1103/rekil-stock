@@ -53,7 +53,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .shops{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px}
 .shops h3{grid-column:1/-1;margin:6px 2px 0;font-size:13px;color:var(--muted)}
 .shops button{min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:14px;padding:4px 8px;line-height:1.3}.shops button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
-.cat{display:flex;gap:6px;flex-wrap:wrap}.cat button{min-height:40px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--fg);font-size:14px;padding:0 13px}
+.cat{display:flex;gap:6px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px}.cat button{min-height:40px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--fg);font-size:14px;padding:0 13px}
 .bar{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}.bar select{width:auto;min-height:42px;font-size:16px}
 .open{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-weight:700;text-decoration:none}
 .g{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(min-width:700px){.g{grid-template-columns:repeat(4,1fr)}.shops{grid-template-columns:repeat(4,1fr)}}
@@ -78,7 +78,8 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <button type="button" class="pick" id="pick"></button>
   <div class="shops" id="shops" hidden></div>
   <div class="seg" id="sex"></div>
-  <div class="cat" id="cat"></div>
+  <button type="button" class="pick" id="cpick"></button>
+  <div class="cat" id="cat" hidden></div>
   <div class="bar"><span id="cnt"></span><select id="sort" aria-label="並べ替え"><option value="new">新着順</option><option value="low">安い順</option><option value="high">高い順</option></select></div>
   <a class="open" id="open" target="_blank" rel="noopener">この一覧をヤフオクで開く</a>
  </div>
@@ -90,7 +91,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-27-1";
+const APP_VERSION = "2026-12-27-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -143,6 +144,7 @@ function head(){
   $("#shops").innerHTML = AREA[S.l].map(([a,ss])=>`<h3>${esc(a)}</h3>`+ss.map(s=>`<button type="button" data-s="${esc(s)}" class="${s===S.s?"on":""}">${esc(s)}</button>`).join("")).join("");
   $("#sex").innerHTML = [["m","メンズ"],["w","レディース"]].map(([k,n])=>`<button type="button" data-g="${k}" class="${S.g===k?"on":""}">${n}</button>`).join("");
   $("#cat").innerHTML = CAT[S.g].map((c,i)=>`<button type="button" data-c="${i}" class="${i===S.c?"on":""}">${esc(c[0])}</button>`).join("");
+  $("#cpick").innerHTML = `<span>${esc(CAT[S.g][S.c][0])}</span><small>${$("#cat").hidden?"カテゴリを変える ▼":"閉じる ▲"}</small>`;
   $("#sort").value = S.o; $("#open").href = link(S.l, S.s, S.g, S.c, S.o); $("#open").hidden = !S.s;
 }
 const IMG = i => /^https:/.test(i) ? i : "https://auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/" + i;
@@ -197,11 +199,12 @@ async function check(){ if(chkBusy) return; chkBusy = true; const l = favs().fil
 function urls(){ $("#pref2").innerHTML = Object.keys(PREF).map(l=>`<button type="button" data-l2="${l}" class="${+l===up?"on":""}">${PREF[l]}</button>`).join("");
   $("#urls").innerHTML = AREA[up].map(([a,ss])=>`<div class="card"><b>${esc(a)}</b>`+ss.map(s=>`<div class="lk"><span>${esc(s)}</span><a href="${esc(link(up,s,"m"))}" target="_blank" rel="noopener">メンズ</a><a href="${esc(link(up,s,"w"))}" target="_blank" rel="noopener">レディース</a></div>`).join("")+`</div>`).join("") + (NONE[up] ? `<p class="msg">${esc(NONE[up])}は、ヤフオクへの出品がありません（2026/12/27時点）</p>` : "") + `<button type="button" class="btn more" id="copy">${PREF[up]}のURLを全部コピー</button>`; }
 document.addEventListener("click", async e=>{ const q = s => e.target.closest(s); let b;
-  if(b = q("[data-l]")){ if(+b.dataset.l!==+S.l){ S.l = +b.dataset.l; S.s = ""; } $("#shops").hidden = false; load(); }
-  else if(q("#pick")){ $("#shops").hidden = !$("#shops").hidden; head(); }
+  if(b = q("[data-l]")){ if(+b.dataset.l!==+S.l){ S.l = +b.dataset.l; S.s = ""; } $("#shops").hidden = false; $("#cat").hidden = true; load(); }
+  else if(q("#pick")){ $("#shops").hidden = !$("#shops").hidden; $("#cat").hidden = true; head(); }
+  else if(q("#cpick")){ $("#cat").hidden = !$("#cat").hidden; $("#shops").hidden = true; head(); }
   else if(b = q("[data-s]")){ S.s = b.dataset.s; $("#shops").hidden = true; load(); }
   else if(b = q("[data-g]")){ if(S.g!==b.dataset.g){ const nm = CAT[S.g][S.c][0]; S.g = b.dataset.g; S.c = Math.max(0, CAT[S.g].findIndex(c=>c[0]===nm)); load(); } }
-  else if(b = q("[data-c]")){ S.c = +b.dataset.c; load(); }
+  else if(b = q("[data-c]")){ S.c = +b.dataset.c; $("#cat").hidden = true; load(); }
   else if(b = q("[data-h]")) heart(b.dataset.h);
   else if(q("#more")){ if($("#more").textContent==="もっと見る") page++; load(true); }
   else if(q("#chk")) check();
