@@ -111,6 +111,14 @@ textarea{min-height:70px;resize:vertical}
 .ckB{flex:1;min-width:0}.ckB .card{width:100%}.rd{display:flex;align-items:center;gap:10px;padding:0 14px 12px 4px}.rd span{font-size:13px;color:var(--muted);flex:none}
 .rd input{flex:0 1 190px;width:auto;min-width:150px;min-height:44px;font-size:16px;padding:4px 10px}
 .hako{display:block;padding:10px 14px 12px;border-top:1px solid var(--line)}.hako span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+/* 全部返品できた回：メールを送るまで光る */
+@keyframes mwG{0%,100%{box-shadow:0 0 0 1px #ffb84d,0 0 4px #ffb84d55}50%{box-shadow:0 0 0 2px #ffb84d,0 0 20px #ffb84dcc}}
+.acc.mw,.acc.mw.open{border-color:#ffb84d;animation:mwG 1.5s ease-in-out infinite}.tag.mw{background:#ffb84d;border-color:#ffb84d;color:#221500}
+.acc>button small.mwT{display:block;color:#ffc874;font-weight:700;font-size:13px}
+.mwB{padding:12px 14px;border-top:1px solid #ffb84d66;background:#ffb84d14;display:grid;gap:8px}.mwB p{margin:0;font-weight:700;color:#ffc874;font-size:15px}.mwB button{min-height:48px;width:100%}
+.mwB .send{background:#ffb84d;border-color:#ffb84d;color:#221500;font-weight:700;font-size:16px}
+.alert.mwA{border-color:#ffb84d;background:#ffb84d1f}.alert.mwA b{color:#ffc874}
+@media (prefers-reduced-motion:reduce){.acc.mw,.acc.mw.open{animation:none;box-shadow:0 0 0 2px #ffb84d}}
 .hkR{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:10px}.hkR button{min-height:44px;padding:2px 0;font-size:15px;font-weight:700}.hkR .all{grid-column:1/-1}
 .hkR button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#06201d}
 .hako textarea{width:100%;min-height:48px;height:48px;font-size:16px;line-height:1.4;resize:vertical;field-sizing:content}
@@ -179,7 +187,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
-const APP_VERSION = "2026-12-27-hi2";
+const APP_VERSION = "2026-12-27-mail";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -428,21 +436,34 @@ function hakoSave(){
   o.t = d.val; hakoPut(g, hakoText(o));
 }
 const isDone = r => T.shiire.closed.includes(r.status);
+/* 全部返品できた回は、メールを送る（または不要にする）まで「対応中」に残して光らせる。mail 列は商品ごと：送った日・「不要」・「過去分」 */
+const mailWait = g => g.type==="k" && g.list.every(isDone) && g.list.some(r=>!String(r.mail||"").trim());
+const mailWaits = () => shiireGroups(data.shiire||[]).filter(mailWait).sort((a,b)=>b.kai-a.kai);
+const mailTo = v => /^エコ(リング|トレ)/.test(v) ? "エコリング" : v;
+function mailDone(key, val){
+  hakoSave(); rdSave();
+  const g = shiireGroups(data.shiire||[]).find(x=>x.key===key); if(!g) return;
+  const back = g.list.filter(r=>!r.mail).map(r=>({id:r.id, mail:""})); if(!back.length) return;
+  if(openKey===key) openKey = "";
+  putShiire(back.map(b=>({id:b.id, mail:val})));
+  toast(`${g.kai}回を済みにしました`, ()=>{ openKey = key; putShiire(back); });
+}
 const numOf = v => +String(v||"").replace(/[^\d.]/g,"")||0;
 function shiireHtml(all, rows){
   const hit = new Set(rows.map(r=>r.id)), find = !!word.trim();
-  const gs = shiireGroups(all).map(g=>{ g.hit = g.list.filter(r=>hit.has(r.id)); return g; }).filter(g=>g.hit.length || (!find && g.key===openKey && (!vfil || g.v===vfil)));
+  const gs = shiireGroups(all).map(g=>{ g.hit = g.list.filter(r=>hit.has(r.id)); return g; }).filter(g=>{ g.mw = mailWait(g); return g.hit.length || (!find && filter==="対応中" && g.mw && (!vfil || g.v===vfil)) || (!find && g.key===openKey && (!vfil || g.v===vfil)); });
   gs.forEach(g=>{ g.left = g.list.filter(r=>!isDone(r)); g.due = g.left.map(r=>due("shiire",r)?.date).filter(Boolean).sort()[0] || "9999"; g.day = g.list.map(r=>r.shiireDate||r.applyDate||r.refundDate||"").sort().pop(); });
   const od = {k:0,g:1,v:2};
-  gs.sort((a,b)=> a.due.localeCompare(b.due) || od[a.type]-od[b.type] || (a.type==="k" ? (a.v===b.v ? b.kai-a.kai : a.v.localeCompare(b.v,"ja")) : String(b.day).localeCompare(String(a.day))));
+  gs.sort((a,b)=> b.mw-a.mw || a.due.localeCompare(b.due) || od[a.type]-od[b.type] || (a.type==="k" ? (a.v===b.v ? b.kai-a.kai : a.v.localeCompare(b.v,"ja")) : String(b.day).localeCompare(String(a.day))));
   return gs.map(g=>{
     const open = find ? !shut.has(g.key) : g.key===openKey;
     const list = (find || g.type==="v" ? g.hit : g.list).slice().sort((a,b)=> isDone(a)-isDone(b) || String(g.type==="v" ? b.refundDate||b.created||"" : a.created||"").localeCompare(String(g.type==="v" ? a.refundDate||a.created||"" : b.created||"")));
     const d0 = g.list.find(r=>r.shiireDate)?.shiireDate, ap = g.list.find(r=>r.applyDate)?.applyDate, amt = g.left.reduce((x,r)=>x+numOf(r.shiireAmt),0) || g.list.reduce((x,r)=>x+numOf(r.shiireAmt),0);
     const sub = [g.type==="k" ? (d0 ? md(d0)+"開催" : "") : g.type==="g" ? (ap ? md(ap)+"依頼" : "まとめて依頼") : "回の記入なし", g.left.length && g.left.length<g.list.length ? `${g.list.length}点中 残り${g.left.length}点` : `${g.list.length}点`, amt ? (g.left.length ? "残り " : "")+yen(amt) : ""].filter(Boolean).join("・");
     const hk = hakoOf(g);
-    const body = !open ? "" : (g.type==="v" ? "" : hakoHtml(g)) + list.map(ckHtml).join("") + (g.type==="v" ? "" : `<div class="accF">${g.left.length ? "" : `<p>この回の返品は全部済みです。</p>`}${!find && g.left.length>1 ? `<button type="button" data-ckall="${esc(g.key)}">残り${g.left.length}点を全部済みにする</button>` : ""}<button type="button" data-addto="${esc(g.key)}">＋ ${g.type==="k"?"この回":"この依頼"}に追加</button></div>`);
-    return `<section class="day acc${open?" open":""}" data-g="${esc(g.key)}"><button type="button" data-acc="${esc(g.key)}" aria-expanded="${open}"><span class="g1"><b>${g.type==="k" ? `${g.kai}回　${esc(g.v)}` : esc(g.v)}</b><small>${esc(sub)}</small>${hk && !open ? `<small style="display:block">箱：${esc(hk)}</small>` : ""}</span><span class="tag ${g.left.length?"go":"ok"}">${g.left.length?`残り${g.left.length}`:"済み"}</span><span class="ar">${open?"▲":"▼"}</span></button>${body}</section>`;
+    const ml = g.list.map(r=>r.mail).filter(m=>/^\d{4}-/.test(m||"")).sort().pop();
+    const body = !open ? "" : (g.mw ? `<div class="mwB"><p>全部返品できました。${esc(mailTo(g.v))}にメールを送ってください。</p><button type="button" class="send" data-mail="${esc(g.key)}">メールを送った → 済みにする</button><button type="button" data-nomail="${esc(g.key)}">メールは不要 → 済みにする</button></div>` : "") + (g.type==="v" ? "" : hakoHtml(g)) + list.map(ckHtml).join("") + (g.type==="v" ? "" : `<div class="accF">${g.left.length ? "" : g.mw ? "" : `<p>この回の返品は全部済みです。${ml ? `（メール ${md(ml)}）` : ""}</p>`}${!find && g.left.length>1 ? `<button type="button" data-ckall="${esc(g.key)}">残り${g.left.length}点を全部済みにする</button>` : ""}<button type="button" data-addto="${esc(g.key)}">＋ ${g.type==="k"?"この回":"この依頼"}に追加</button></div>`);
+    return `<section class="day acc${open?" open":""}${g.mw?" mw":""}" data-g="${esc(g.key)}"><button type="button" data-acc="${esc(g.key)}" aria-expanded="${open}"><span class="g1"><b>${g.type==="k" ? `${g.kai}回　${esc(g.v)}` : esc(g.v)}</b><small>${esc(sub)}</small>${hk && !open ? `<small style="display:block">箱：${esc(hk)}</small>` : ""}${g.mw && !open ? `<small class="mwT">メールを送ってください</small>` : ""}</span><span class="tag ${g.mw?"mw":g.left.length?"go":"ok"}">${g.mw?"メール待ち":g.left.length?`残り${g.left.length}`:"済み"}</span><span class="ar">${open?"▲":"▼"}</span></button>${body}</section>`;
   }).join("");
 }
 function ckHtml(r){
@@ -471,13 +492,14 @@ function checkOn(rs){
 function checkOff(r){
   const b = was[r.id];
   if(!b && !confirm(`「${r.item}」を「まだ」に戻します。よろしいですか？`)) return;
-  delete was[r.id]; putShiire([b && b.status!=="返金済み" ? {...b} : {id:r.id, status:"返品申請", refundDate:""}]); toast("「まだ」に戻しました");
+  delete was[r.id]; putShiire([{...(b && b.status!=="返金済み" ? b : {id:r.id, status:"返品申請", refundDate:""}), mail:""}]); toast("「まだ」に戻しました");
 }
 
 /* ---------- 表示 ---------- */
 function render(){
   document.querySelectorAll(".tabs [data-t]").forEach(b=>b.setAttribute("aria-selected", b.dataset.t===tab));
-  TABS.forEach(t=>{ const n = (data[t]||[]).filter(r=>!T[t].closed.includes(r.status)).length; $("#b-"+t).textContent = n || ""; });
+  const mw = mailWaits();
+  TABS.forEach(t=>{ const n = (data[t]||[]).filter(r=>!T[t].closed.includes(r.status)).length; $("#b-"+t).textContent = n + (t==="shiire" ? mw.length : 0) || ""; });
   $("#addBtn").textContent = T[tab].add;
 
   // 期限が近いもの（全タブ）
@@ -487,7 +509,7 @@ function render(){
   // 期限超過は1行にたたみ、押すと一覧が開く（2026-12-26 代表）。今日・明日の分はそのまま出す
   const alRow = a => `<button type="button" class="alert ${a.l==="bad"?"bad":""}" data-at="${a.t}" data-aid="${esc(a.r.id)}"><b>${dueTxt(a.d)}</b><span>${esc(T[a.t].name)}｜${esc(a.t==="shuppin"?a.r.auction:a.r.item)}：${esc(a.d.what)}</span></button>`;
   const over = al.filter(a=>a.l==="bad"), near = al.filter(a=>a.l!=="bad");
-  $("#alerts").innerHTML = (over.length ? `<button type="button" class="alert bad" id="overBtn" aria-expanded="${overOpen}"><b>期限超過 ${over.length}件</b><span class="ar">${overOpen?"閉じる ▲":"一覧を開く ▼"}</span></button>` + (overOpen ? over.map(alRow).join("") : "") : "") + near.slice(0,5).map(alRow).join("");
+  $("#alerts").innerHTML = (mw.length ? `<button type="button" class="alert mwA" data-mw="${esc(mw[0].key)}"><b>メールを送ってください</b><span>${esc(mw.slice(0,4).map(g=>g.kai+"回").join("・"))}${mw.length>4?`ほか 計${mw.length}回`:""}　全部返品できました</span></button>` : "") + (over.length ? `<button type="button" class="alert bad" id="overBtn" aria-expanded="${overOpen}"><b>期限超過 ${over.length}件</b><span class="ar">${overOpen?"閉じる ▲":"一覧を開く ▼"}</span></button>` + (overOpen ? over.map(alRow).join("") : "") : "") + near.slice(0,5).map(alRow).join("");
 
   const D = T[tab], all = (data[tab]||[]);
   const opts = ["対応中","すべて",...D.flow,...D.extra, ...(tab==="frima" ? ["補填待ち","記帳まだ"] : []), ...(tab==="shiire"||tab==="frima" ? ["明細書あり"] : tab==="repair" ? ["請求書あり","請求書なし"] : [])];
@@ -506,7 +528,7 @@ function render(){
   vs.hidden = vk.length<2; vs.innerHTML = `<option value="">${VL}：すべて</option>` + vk.map(v=>`<option value="${esc(v)}" ${v===vfil?"selected":""}>${esc(v)}（${vn[v]}）</option>`).join("");
   if(vfil) rows = rows.filter(r=>(r[VK]||"未入力")===vfil);
   const sumOf = l => l.reduce((a,r)=>a+(+String(r.refund||(filter==="対応中"&&!ff?r.shiireAmt:"")||0).replace(/[^\d.]/g,"")||0),0), sm = tab==="shiire" && !ff ? sumOf(rows) : 0;
-  $("#summary").textContent = (ff ? `検索結果：` : `${D.name}：`) + `${rows.length}件` + (sm ? `・${filter==="対応中"?"戻る予定":"返金の合計"} ${yen(sm)}` : "") + (tab==="frima" ? ebaySum(rows) : "") + (tab==="repair" && priceSum(rows) ? `・料金の合計 ${yen(priceSum(rows))}` : "");
+  $("#summary").textContent = (ff ? `検索結果：` : `${D.name}：`) + `${rows.length}件` + (sm ? `・${filter==="対応中"?"戻る予定":"返金の合計"} ${yen(sm)}` : "") + (tab==="shiire" && !ff && mw.length ? `・メール待ち${mw.length}回` : "") + (tab==="frima" ? ebaySum(rows) : "") + (tab==="repair" && priceSum(rows) ? `・料金の合計 ${yen(priceSum(rows))}` : "");
   $("#empty").hidden = rows.length>0;
   $("#empty").innerHTML = ff ? "見つかりませんでした。言葉を短くするか、業者の絞り込みを「すべて」にしてください。" : all.length ? "この条件のものはありません。" : `まだありません。<br>下の「${esc(D.add)}」から登録するか、チャットに送れば登録します。`;
 
@@ -573,6 +595,8 @@ function cardHtml(r){
 $(".tabs").addEventListener("click", e=>{ const b = e.target.closest("[data-t]"); if(!b) return; tab = b.dataset.t; filter = "対応中"; vfil = ""; openKey = ""; setWord(""); ls.set("henpin-tab", tab); if(location.search) history.replaceState(null, "", location.pathname); render(); window.scrollTo({top:0}); });
 $("#alerts").addEventListener("click", e=>{
   if(e.target.closest("#overBtn")){ overOpen = !overOpen; render(); return; }
+  const m = e.target.closest("[data-mw]");
+  if(m){ tab = "shiire"; filter = "対応中"; vfil = ""; setWord(""); ls.set("henpin-tab", tab); openKey = m.dataset.mw; render(); document.querySelector(".acc.open")?.scrollIntoView({block:"center"}); return; }
   const b = e.target.closest("[data-aid]"); if(!b) return;
   const r = (data[b.dataset.at]||[]).find(x=>x.id===b.dataset.aid); if(!r) return;
   if(tab!==b.dataset.at){ tab = b.dataset.at; filter = "対応中"; vfil = ""; openKey = ""; setWord(""); ls.set("henpin-tab", tab); render(); }
@@ -595,6 +619,7 @@ $("#list").addEventListener("focusout", e=>{
 document.addEventListener("click", e=>{ const a = document.activeElement; if(a?.matches?.("[data-hako]") && !e.target.closest("[data-hako]") || a?.matches?.("[data-rd]") && !a.closest(".rd").contains(e.target)) a.blur(); }, true);
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden"){ hakoSave(); rdSave(); } });
 $("#list").addEventListener("click", async e=>{
+  const sm = e.target.closest("[data-mail], [data-nomail]"); if(sm){ sm.dataset.mail ? mailDone(sm.dataset.mail, today()) : mailDone(sm.dataset.nomail, "不要"); return; }
   const hb = e.target.closest("[data-hk]"); if(hb){ hakoTap(hb); return; }
   if(e.target.closest(".hako, .rd")) return;
   if(e.target.closest("a")) return;
@@ -809,7 +834,7 @@ $("#form").addEventListener("submit", async e=>{
   items.forEach(item=>{
     item.status = status;
     if(tab==="repair" && status==="受取済み" && !item.recv) item.recv = today();
-    if(tab==="shiire"){ if(status==="返金済み" && !item.refundDate) item.refundDate = today(); if(status==="返送済み" && !item.sentDate) item.sentDate = today(); }
+    if(tab==="shiire"){ if(!T.shiire.closed.includes(status)) item.mail = ""; if(status==="返金済み" && !item.refundDate) item.refundDate = today(); if(status==="返送済み" && !item.sentDate) item.sentDate = today(); }
     if(tab==="frima"){ if(!editing || editing.site!==item.site) EB.forEach(k=>{ if(item.site!=="eBay") item[k] = ""; }); if(status==="返金完了" && editing && editing.status!=="返金完了" && !item.refundDate) item.refundDate = today(); }
     item.id = editing ? editing.id : newId(); if(g) item.grp = g;
   });
