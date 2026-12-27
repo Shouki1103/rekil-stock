@@ -85,7 +85,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <div class="sheet" id="ed" role="dialog" aria-modal="true" hidden><div class="box"><b id="edT"></b><label class="f" for="edH">ブランド名（必須）</label><input id="edH" autocomplete="off"><label class="f">カテゴリー（必須）</label><div class="chips cat" id="edC"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div><div class="need" id="edNeed" role="alert" hidden></div><div class="acts"><button class="btn p" type="button" id="edOk">保存</button><button class="btn" type="button" id="edNo">閉じる</button></div></div></div>
 <script>
-const APP_VERSION = "2026-12-25-narabi";
+const APP_VERSION = "2026-12-27-gashitsu";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -146,6 +146,8 @@ async function keep(j){ await putL(j);
 async function blobOf(j, p){ const m = mem.get(kOf(j, p)); if(m) return m.big; if(p.buf) return new Blob([p.buf], {type:"image/jpeg"});
   const x = await idb("readonly", s => s.get(kOf(j, p)), "photos"); if(!x) throw Object.assign(new Error("gone"), {code:"gone"}); const b = new Blob([x.v], {type:x.type || x.v.type || "image/jpeg"}); if(x.raw) await shrink(b, false); return asIs(b); }
 const b64 = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(b); });
+/* 一覧用にシート・端末へ残す絵（件数分たまるので200pxに縮める） */
+async function thin(t){ if(!t || t.length < 14000) return t; try{ const i = new Image(); i.src = t; await i.decode(); const c = document.createElement("canvas"); c.width = c.height = 200; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(i, 0, 0, 200, 200); return c.toDataURL("image/jpeg", .7); }catch(_){ return t.length < 40000 ? t : ""; } }
 let pumping = false;
 /* 写真を選んでいる途中・送信中・入力途中は、更新の読み直しを待つ */
 window.rekilCanReload = () => !(pics.length || blocks.length || pumping || acting || sel || edId || ["code","hint","memo"].some(k => $("#"+k).value));
@@ -161,7 +163,7 @@ async function pump(){
           const data = await b64(await blobOf(j, p));
           p.fid = (await retry(() => api("mcPhoto", {key:j.id, n:p.n, photoData:data}, 300000))).fileId; delete p.buf; mem.delete(kOf(j, p)); putL(j).catch(() => {}); prog(j); } }));
         if(!local.includes(j)) continue;
-        await retry(() => api("mcSave", {rec:{id:j.id, code:j.code, hint:j.hint, memo:j.memo, rank:j.rank || "", thumb:j.thumb, photos:j.photos.map(p => p.fid)}}));
+        await retry(async () => api("mcSave", {rec:{id:j.id, code:j.code, hint:j.hint, memo:j.memo, rank:j.rank || "", thumb:await thin(j.thumb), photos:j.photos.map(p => p.fid)}}));
         const sv = jobs.find(x => x.id === j.id);
         if(!sv || !j.photos.every(p => String(sv.photos).includes(p.fid))) throw Object.assign(new Error("保存の確認ができません"), {code:"保存の確認ができません"});
         local = local.filter(x => x !== j); delL(j).catch(() => {}); toast(j.code + " を送りました");
@@ -174,16 +176,16 @@ const resume = () => { local.forEach(j => { j.stop = ""; }); render(); pump(); }
 
 /* ---------- 写真を選ぶ ----------
    送る写真は、選んだ元のファイルのまま（縮小・圧縮しない。2026-12-23 代表「画質は絶対に落とさない」）。
-   選んだ瞬間に枠を出し、画面に並べる小さい絵（160px）だけを裏（Worker）で作る。待たずに操作・送信できる */
-function paint(im, w, h, big, mk){ const sq = Math.min(w, h), c = big ? mk(w, h) : mk(160, 160), x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
-  if(big) x.drawImage(im, 0, 0, c.width, c.height); else x.drawImage(im, (w-sq)/2, (h-sq)/2, sq, sq, 0, 0, 160, 160); return c; }
-const WSRC = paint.toString() + `;onmessage = async e => { try{ const im = await createImageBitmap(e.data.f), c = paint(im, im.width, im.height, e.data.big, (a, b) => new OffscreenCanvas(a, b)); im.close(); postMessage({b: await c.convertToBlob({type:"image/jpeg", quality: e.data.big ? .98 : .6})}); }catch(x){ postMessage({}); } };`;
+   選んだ瞬間に枠を出し、画面に並べる小さい絵（320px）だけを裏（Worker）で作る。待たずに操作・送信できる */
+function paint(im, w, h, big, mk){ const sq = Math.min(w, h), c = big ? mk(w, h) : mk(320, 320), x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  if(big) x.drawImage(im, 0, 0, c.width, c.height); else x.drawImage(im, (w-sq)/2, (h-sq)/2, sq, sq, 0, 0, 320, 320); return c; }
+const WSRC = paint.toString() + `;onmessage = async e => { try{ const im = await createImageBitmap(e.data.f), c = paint(im, im.width, im.height, e.data.big, (a, b) => new OffscreenCanvas(a, b)); im.close(); postMessage({b: await c.convertToBlob({type:"image/jpeg", quality: e.data.big ? .98 : .75})}); }catch(x){ postMessage({}); } };`;
 let wk = null, wkNg = !(window.Worker && window.OffscreenCanvas && window.createImageBitmap);
 function inWorker(f, big){ return new Promise(ok => { const end = (b, kill) => { clearTimeout(tm); if(kill){ try{ wk.terminate(); }catch(_){} wk = null; wkNg = true; } ok(b); }, tm = setTimeout(() => end(null, true), 25000);
   try{ wk = wk || new Worker(URL.createObjectURL(new Blob([WSRC], {type:"text/javascript"}))); wk.onmessage = e => end(e.data.b); wk.onerror = () => end(null, true); wk.postMessage({f, big}); }catch(_){ end(null, true); } }); }
 async function inPage(f, big){ const url = URL.createObjectURL(f);
   try{ const im = await new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ng; i.src = url; }); const c = paint(im, im.naturalWidth, im.naturalHeight, big, (a, b) => Object.assign(document.createElement("canvas"), {width:a, height:b}));
-    const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", big ? .98 : .6)); c.width = c.height = 0; return b; }catch(_){ return null; }finally{ URL.revokeObjectURL(url); } }
+    const b = await new Promise(ok => c.toBlob(ok, "image/jpeg", big ? .98 : .75)); c.width = c.height = 0; return b; }catch(_){ return null; }finally{ URL.revokeObjectURL(url); } }
 const qS = [], qB = []; let making = false;
 const shrink = (f, big) => new Promise((ok, ng) => { (big ? qB : qS).push({f, big, ok, ng}); make(); });
 async function make(){ if(making) return; making = true;

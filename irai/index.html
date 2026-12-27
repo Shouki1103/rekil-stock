@@ -160,7 +160,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 </style>
 </head>
 <body>
-<script src="../lib/offline.js?v=2026-12-24"></script>
+<script src="../lib/offline.js?v=2026-12-27-gashitsu"></script>
 <script src="../lib/jpdate.js?v=2"></script>
 <script>/* rekil-common */try{const K="rekil-irai-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
 
@@ -334,7 +334,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-25-narabi";
+const APP_VERSION = "2026-12-27-gashitsu";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -479,14 +479,14 @@ const modelId=s=>safeId(s).slice(0,60)+"-"+hash(s);
 
 /* ---------- 写真 ---------- */
 /* 一覧では小さい写真を読み込む（元は1600px。2026-12-23） */
-const small=u=>/^https:\/\/drive\.google\.com\/thumbnail/.test(u||"")?u.replace(/([?&]sz=)w\d+/,"$1w300"):u;
+const small=u=>/^https:\/\/drive\.google\.com\/thumbnail/.test(u||"")?u.replace(/([?&]sz=)w\d+/,"$1w400"):u;
 function thumb(url){const t=el("div","thumb");if(url){const i=new Image();i.alt="";i.loading="lazy";i.referrerPolicy="no-referrer";i.src=small(url);i.onerror=()=>{t.replaceChildren("写真なし");};t.append(i);}else t.textContent="写真なし";return t;}
 async function toDataUrl(file){
   const url=URL.createObjectURL(file);
   try{const img=await new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=url;});
-    const s=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement("canvas");
+    const s=Math.min(1,2400/Math.max(img.width,img.height)),c=document.createElement("canvas");
     c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-    return c.toDataURL("image/jpeg",0.85);}
+    return c.toDataURL("image/jpeg",0.9);}
   finally{URL.revokeObjectURL(url);}
 }
 $("photo").addEventListener("change",()=>{const f=$("photo").files[0];const p=$("photoPrev");p.replaceChildren();
@@ -826,7 +826,7 @@ async function checkUpdate(){
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"){checkUpdate();refresh();}});
 
 </script>
-<script src="photo.js?v=2026-12-25-narabi"></script>
+<script src="photo.js?v=2026-12-27-gashitsu"></script>
 <script>
 /* ---------- 起動 ---------- */
 checkUpdate();

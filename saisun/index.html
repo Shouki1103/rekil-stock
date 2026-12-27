@@ -112,7 +112,7 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 </style>
 </head>
 <body>
-<script src="../lib/offline.js"></script>
+<script src="../lib/offline.js"></script><script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>/* rekil-common */try{const K="rekil-saisun-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
 
 
@@ -167,7 +167,7 @@ function hanItem(d){ ["name","memo","kanri","gimmick","accessories","material","
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbymxFtpBAd8KiZMjoAyHEl8Tz8GQRjaVLlpAZfm3KGTeOa4Ifz4IHGjO_PZpiTJfx31/exec";
-const APP_VERSION = "2026-12-18-1";
+const APP_VERSION = "2026-12-27-gashitsu";
 const CACHE = "saisun-data";
 let items = [], tpls = [], query = "";
 let pass = ""; try{ pass = localStorage.getItem("rekil-saisun-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
@@ -444,16 +444,7 @@ async function copyText(text){
 }
 
 /* ---------- photo ---------- */
-function shrink(file, max, q){
-  return new Promise((res,rej)=>{
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = ()=>{ const k=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement("canvas");
-      c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-      URL.revokeObjectURL(url); c.toBlob(b=>b?res({blob:b, dataUrl:c.toDataURL("image/jpeg",q)}):rej(new Error("変換失敗")),"image/jpeg",q); };
-    img.onerror = ()=>{ URL.revokeObjectURL(url); rej(new Error("画像を読み込めません")); };
-    img.src = url;
-  });
-}
+/* 写真は lib/photo.js（きれいな大きさ・すぐ表示）。選んだ時点で裏で送り始めるので、保存を押したときに待たない */
 
 /* タイトル自動作成：商品名＋カラー＋素材＋管理番号（字数を超える分は後ろから省く） */
 function makeTitle(d, max){
@@ -499,7 +490,7 @@ function openItem(it){
       <button class="btn primary savebig" id="save">保存</button></div>
     <div id="confirm"></div>`);
 
-  const drawPhoto = ()=>{ const src = pendingPhoto?.dataUrl || photoSrc(d);
+  const drawPhoto = ()=>{ const src = pendingPhoto?.url || photoSrc(d);
     $("#ph").innerHTML = src?`<img class="thumb" src="${esc(src)}" alt="">`:`<div class="thumb">写真なし</div>`; };
   const drawRows = ()=>{
     $("#mrows").innerHTML = d.measures.length ? d.measures.map((r,i)=>`${/^上の/.test(r.label||"") ? `<div class="mgrp">【上】</div>` : /^下の/.test(r.label||"") ? `<div class="mgrp gap">【下】</div>` : ""}<div class="mrow">
@@ -545,7 +536,8 @@ function openItem(it){
   $("#mrows").addEventListener("click", e=>{ const i=e.target.dataset.rm; if(i==null) return; d.measures.splice(+i,1); drawRows(); drawOut(); });
   $("#addrow").onclick = ()=>{ d.measures.push({label:"",value:"",unit:"cm"}); drawRows(); $("#mrows").querySelector(".mrow:last-child input")?.focus(); };
   $("#file").onchange = async e=>{ const f=e.target.files[0]; if(!f) return;
-    try{ pendingPhoto = await shrink(f, 1400, .85); drawPhoto(); }catch(err){ toast(err.message); } };
+    try{ const p = pendingPhoto = await RekilPic.shrink(f); drawPhoto(); if(API_URL){ p.up = RekilPic.b64(p.blob).then(image => apiRetry("photo", {image})); p.up.catch(() => {}); } }catch(err){ toast(err.message); } };
+  $("#ph").onclick = e=>{ if(e.target.tagName==="IMG") RekilPic.zoom(e.target.src, pendingPhoto ? "" : d.photoId ? thumb(d.photoId).replace("sz=w400","sz=w2400") : d.photoUrl); };
   $("#ph-del").onclick = ()=>{ pendingPhoto=null; d.photoId=""; d.photoUrl=""; drawPhoto(); };
   $("#copy").onclick = ()=>copyText(render(tplById(d.templateId), hanItem(d)));
   $("#copym").onclick = ()=>copyText(measText(hanItem(d).measures));
@@ -575,7 +567,7 @@ function openItem(it){
     userSaving++;
     try{
       if(syncReq) await syncReq;
-      if(pendingPhoto){ btn.textContent="写真を送信中…"; const r = await apiRetry("photo", {image: pendingPhoto.dataUrl.split(",")[1]}); d.photoId = r.id; d.photoUrl = ""; pendingPhoto = null; }
+      if(pendingPhoto){ btn.textContent="写真を送信中…"; const p = pendingPhoto; let r; try{ r = p.up && await p.up; }catch(_){} if(!r || !r.id){ p.up = null; r = await apiRetry("photo", {image: await RekilPic.b64(p.blob)}); } if(!r || !r.id) throw Object.assign(new Error("photo"), {code:"写真のIDなし"}); d.photoId = r.id; d.photoUrl = ""; pendingPhoto = null; }
       const doneEl = $("#f-done");
       const done = doneEl ? doneEl.checked : false;
       const body = { name:d.name.trim(), memo:d.memo, kanri:(d.kanri||"").trim(), condition:d.condition, gimmick:d.gimmick||"", accessories:d.accessories||"", material:d.material||"", color:d.color||"", templateId:d.templateId||"", measures:d.measures.filter(r=>r.label||String(r.value).trim()!==""),

@@ -391,6 +391,7 @@ a.mbadge{text-decoration:none;cursor:pointer;position:relative}a.mbadge::after{c
   <button class="btn main" type="submit">開く</button>
 </form></div>
 
+<script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
 <script src="auc.js?v=2026-12-26-no"></script>
@@ -401,7 +402,7 @@ a.mbadge{text-decoration:none;cursor:pointer;position:relative}a.mbadge::after{c
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-27-hit";
+const APP_VERSION = "2026-12-27-gashitsu";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -687,18 +688,14 @@ const phLocal = new WeakMap();   /* 送信中の写真はこの端末だけで�
 const mlPh = it => { const m = /(?:^|\/)(m\d{8,})(?:\D|$)/i.exec(String(it.mlink || "").trim()); return m ? `https://static.mercdn.net/item/detail/orig/photos/${m[1].toLowerCase()}_1.jpg` : ""; };
 const phSrc = it => phLocal.get(it) || (it.photoId ? thumbUrl(it.photoId) : mlPh(it).replace("item/detail/orig/photos", "thumb/item/webp"));
 document.addEventListener("error", e => { const t = e.target; if(t.tagName === "IMG" && /static\.mercdn\.net/.test(t.src)){ const b = t.closest(".phbox"); if(b) b.classList.remove("has"); else t.style.display = "none"; } }, true);
-function shrink(file, max, q){ return new Promise((res, rej) => { const img = new Image(), url = URL.createObjectURL(file);
-  img.onload = () => { const k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg", q)); };
-  img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("画像を読み込めません")); }; img.src = url; }); }
 function phPaint(it){ document.querySelectorAll("[data-phimg]").forEach(im => { const L = cur, i = +im.dataset.phimg; if(L && L.items && L.items[i] === it){ const src = phSrc(it); im.closest(".phbox").classList.toggle("has", !!src); im.src = src || ""; } }); }
 /* 選んだらすぐ画面に出し、送信は裏で（失敗したら少し待って最大3回。電波なし・暗証番号はすぐ止める） */
 async function setPhoto(L, it, file){ if(isTest(L)){ phLocal.set(it, URL.createObjectURL(file)); phPaint(it); toast("テスト用なので写真は保存しません"); return; }
   if(!API_URL){ toast("データ側がまだ設定されていません"); return; }
-  let data; try{ data = await shrink(file, 900, 0.72); }catch(e){ toast("写真を読み込めませんでした"); return; }
+  let data, pic; try{ pic = await RekilPic.shrink(file); data = pic.url; }catch(e){ toast("写真を読み込めませんでした"); return; }
   phLocal.set(it, data); phPaint(it); if(!agEditing()) render();
   let id = "";
-  for(let t = 0; t < 3 && !id; t++){ try{ const j = await api("photo", {image: data.split(",")[1]}); id = j.result && j.result.id; }
+  for(let t = 0; t < 3 && !id; t++){ try{ const j = await api("photo", {image: await RekilPic.b64(pic.blob)}); id = j.result && j.result.id; }
     catch(e){ if(e.code === "network" || e.code === "passcode"){ toast(e.code === "network" ? "写真を送れませんでした（電波なし）。電波の良い所でもう一度選んでください" : "暗証番号を確認してください", 4000); break; } await new Promise(r => setTimeout(r, 1500 * (t + 1))); } }
   if(!id){ phLocal.delete(it); phPaint(it); if(!agEditing()) render(); toast("写真を保存できませんでした。もう一度選んでください", 4000); return; }
   const old = it.photoId; it.photoId = id; markDirty(L); toast("写真を保存しました", 1500);
@@ -1673,7 +1670,7 @@ function openPrint(ls, day){
     idx.forEach((i, n) => { const it = its[i], b = sl[i];
       let no = String(fx ? n + 1 : ps[i] + 1);
       if(fx && b.box !== ""){ no = `${bxLabel(a, b.box)}-${b.eda}`; if(b.box !== last){ rows += `<tr class="bx"><td colspan="${nc}">箱 ${esc(bxLabel(a, b.box))}</td></tr>`; last = b.box; } }
-      rows += `<tr><td class="c">${fx ? n + 1 : ps[i] + 1}</td><td class="c pht">${phSrc(it) ? `<a href="${it.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(it.photoId)}/view` : esc(phSrc(it))}" target="_blank" rel="noopener"><img src="${esc(it.photoId ? thumbUrl(it.photoId).replace("sz=w400", "sz=w800") : phLocal.get(it) || mlPh(it))}" alt="写真"></a>` : ""}</td>${sb ? `<td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td>` : ""}${sbr ? `<td>${esc(it.brand)}</td>` : ""}<td>${esc([sbr ? "" : it.brand, it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}${it.yname ? `<br><small>ヤフオク：${esc(it.yname)}</small>` : ""}</td>
+      rows += `<tr><td class="c">${fx ? n + 1 : ps[i] + 1}</td><td class="c pht">${phSrc(it) ? `<a href="${it.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(it.photoId)}/view` : esc(phSrc(it))}" target="_blank" rel="noopener"><img src="${esc(it.photoId ? thumbUrl(it.photoId).replace("sz=w400", "sz=w1200") : phLocal.get(it) || mlPh(it))}" alt="写真"></a>` : ""}</td>${sb ? `<td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td>` : ""}${sbr ? `<td>${esc(it.brand)}</td>` : ""}<td>${esc([sbr ? "" : it.brand, it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}${it.yname ? `<br><small>ヤフオク：${esc(it.yname)}</small>` : ""}</td>
         ${sr ? `<td class="c">${esc(it.rank || "")}</td>` : ""}<td>${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</td><td class="r">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : ""}${day && it.res ? (r => r === "sold" ? `<br><b>落札 ${it.sold ? yen(pnum(it.sold)) + "円" : ""}</b>` : r ? `<br><small>${r === "flow" ? "流れ" : "戻り"}</small>` : "")(AUCS.roundRes(L, it, day)) : ""}</td><td>${esc(it.kanri || "")}</td></tr>`; });
     return `<h2>${dayLabel(day || L.date)} ${esc(a.name)} ${re ? `再出品（${dayLabel(AUCS.rounds(L)[AUCS.rounds(L).indexOf(day) - 1])}に流れた商品）` : day && ls.length > 1 ? "新規（この日が1回目）" : "出品リスト"}</h2>${re && roundStat(L, AUCS.rounds(L)[AUCS.rounds(L).indexOf(day) - 1]).none ? `<div class="pvm">前の回の結果がまだ全部入っていないので、流れた商品が決まっていません</div>` : ""}<div class="pvm">${day ? `${roundLine(L, day)}・指値合計 ${yen(ds.price)}円` : `${its.length}点・指値合計 ${yen(sumOf(L))}円`}${L.boxes ? "・箱 " + esc(L.boxes) : ""}${L.tracking ? "・追跡番号 " + esc(L.tracking) : ""}${L.due ? "・着荷締切 " + dayLabel(L.due) : ""}${(L.relist || []).length ? "・再出品日 " + L.relist.map(dayLabel).join("・") : ""}${destOf(L) ? "・発送先 " + esc(dName(destOf(L))) : ""}${L.memo ? "・" + esc(L.memo) : ""}</div>
       <div class="tw"><table><thead><tr><th>No</th><th>写真</th>${sb ? "<th>箱-枝／受付</th>" : ""}${sbr ? "<th>ブランド</th>" : ""}<th>商品名</th>${sr ? "<th>ランク</th>" : ""}<th>付属・ダメージ</th><th>指値</th><th>管理番号</th></tr></thead><tbody>${rows || `<tr><td colspan="${nc}">商品がありません</td></tr>`}</tbody></table></div>`; }).join("");

@@ -86,11 +86,11 @@ const PJ = (() => {
      そのままでは開けない形式（HEIC など）だけ、大きさはそのままで JPEG に直す */
   async function shrink(file, small){
     let im, u = ""; const asIs = /^image\/(jpeg|png|webp)$/.test(file.type) && file.size < 3e7;
-    try{ im = await createImageBitmap(file, asIs ? {resizeWidth:240, resizeQuality:"medium"} : {}); }   /* 画面を止めずに読み込む */
+    try{ im = await createImageBitmap(file, asIs ? {resizeWidth:480, resizeQuality:"high"} : {}); }   /* 画面を止めずに読み込む */
     catch(_){ u = URL.createObjectURL(file); im = await new Promise((ok, ng) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ng(new Error("img")); i.src = u; }); }
     try{
       const draw = k => { const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.width * k)); c.height = Math.max(1, Math.round(im.height * k)); const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); return c; };
-      small(draw(Math.min(1, 200 / Math.max(im.width, im.height))).toDataURL("image/jpeg", .7));   /* 一覧用（大きい写真を並べるとスマホが重くなる） */
+      small(draw(Math.min(1, 400 / Math.max(im.width, im.height))).toDataURL("image/jpeg", .8));   /* 一覧用（大きい写真を並べるとスマホが重くなる） */
       if(asIs) return new Blob([await file.arrayBuffer()], {type:file.type});
       const c = draw(1), b = await new Promise(ok => c.toBlob(ok, "image/jpeg", .97)); c.width = c.height = 1; if(!b) throw new Error("img"); return b;
     }finally{ if(im && im.close) im.close(); if(u) URL.revokeObjectURL(u); }
@@ -186,7 +186,7 @@ const PJ = (() => {
   function thumbs(list){ const g = el("div", "pjg"); list.forEach(x => { const c = el("div", "pjt"); if(x.k) c.dataset.k = x.k; if(x.src){ const i = new Image(); i.alt = ""; i.loading = "lazy"; i.decoding = "async"; i.referrerPolicy = "no-referrer"; i.src = x.src; c.append(i); } else c.classList.add("wait");
     if(x.del){ const b = el("button", null, "×"); b.type = "button"; b.setAttribute("aria-label", "この写真を外す"); b.onclick = e => { e.stopPropagation(); x.del(); }; c.append(b); } if(x.ok) c.append(el("span", "ok", "✓")); if(x.no) c.append(el("span", "no", x.no)); if(x.tap) tappable(c, x.tap, x.no); g.append(c); }); return g; }
   const POS = {2:"1 左　2 右", 3:"1 左　2 右上　3 右下", 4:"1 左上　2 右上　3 左下　4 右下"};
-  const drv = f => "https://drive.google.com/thumbnail?id=" + encodeURIComponent(f) + "&sz=w200";
+  const drv = f => "https://drive.google.com/thumbnail?id=" + encodeURIComponent(f) + "&sz=w400";
   const send = (id, fn) => act(() => tries(fn, STOP.concat("network", "not_found"))).finally(() => render());
   /* 写真の枠：V＝{one:[{k,src,ok,del}], col:[{id, list, more}], ord, at, inn, edit, save} */
   function boxes(B, V){

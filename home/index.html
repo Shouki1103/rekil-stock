@@ -149,8 +149,9 @@ a.app:hover{background:#ffffff10}
 <div id="oldprint"></div>
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
+<script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-27-shibutsu2";
+const APP_VERSION = "2026-12-27-gashitsu";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -387,17 +388,17 @@ async function flushHaiki(){
   const post = async body => { const r = await fetch(HAIKI_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({pass, ...body})}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j.result; };
   try{
     for(const t of q.slice()){
-      lock(); let ok = false;
+      lock(); let ok = false, sent = [];
       for(let n = 0; n < 3 && !ok; n++){
         try{
-          for(const ph of (t.photosData||[])){ if(ph.id || !ph.data) continue; const r = await post({action:"photo", image: ph.data.split(",")[1]}); ph.id = r.id; delete ph.data; }
-          if(t.photosData){ let k = 0; t.rec.photos = (t.rec.photos||[]).map(x=> typeof x==="object" ? (t.photosData[k++]||{}).id : x).filter(Boolean); t.photosData = null; }
+          for(const ph of (t.photosData||[])){ if(ph.id || !(ph.data || ph.k)) continue; let image = ph.data ? ph.data.split(",")[1] : ""; if(!image){ const b = await RekilPic.get(ph.k); if(!b) continue; image = await RekilPic.b64(b); } lock(); const r = await post({action:"photo", image}); if(!r || !r.id) throw new Error("no_id"); ph.id = r.id; delete ph.data; }
+          if(t.photosData){ let k = 0; t.rec.photos = (t.rec.photos||[]).map(x=> typeof x==="object" ? (t.photosData[k++]||{}).id : x).filter(Boolean); sent = t.photosData.map(p=>p.k).filter(Boolean); t.photosData = null; }
           await post({action:"save", record: t.rec, removedPhotos: t.removed||[]}); ok = true;
         }catch(e){ if(e.message==="passcode" || e instanceof TypeError) break; await new Promise(r=>setTimeout(r, 700*(n+1))); }
       }
       /* 送れた分だけ端末の送信待ちから外す（アプリ側で増えた分は残す） */
       const cur = haikiQ(); const rest = ok ? cur.filter(x=>!(x.rec && x.rec.key===t.rec.key)) : cur.map(x=> x.rec && x.rec.key===t.rec.key ? t : x);
-      try{ localStorage.setItem("haiki-pending", JSON.stringify(rest)); }catch(_){}
+      try{ localStorage.setItem("haiki-pending", JSON.stringify(rest)); sent.forEach(RekilPic.del); }catch(_){}
       if(!ok) break;
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }

@@ -140,7 +140,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </style>
 </head>
 <body>
-<script src="../lib/offline.js"></script>
+<script src="../lib/offline.js"></script><script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>/* rekil-common */try{const K="rekil-henpin-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
 
 <header>
@@ -190,7 +190,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
-const APP_VERSION = "2026-12-27-ok";
+const APP_VERSION = "2026-12-27-gashitsu";
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -800,35 +800,19 @@ $("#fields").addEventListener("change", async e=>{
   const files = [...e.target.files]; e.target.value = ""; if(!files.length) return;
   const btn = $("#photoBtn"+sfx(bn)); upN++; btn.disabled = true; $("#save").disabled = true;
   try{
-    for(let i=0;i<files.length;i++){
-      const f = files[i], big = tab==="shuppin" ? 2200 : 1600;   /* 出品リストは文字が読めるよう大きめ */
-      let imgs;
-      if(tab==="shuppin" && window.isExcel && isExcel(f)){
-        btn.textContent = `ExcelをPDFに変換中…（${i+1}/${files.length}）`;
-        my.photos.push(await excelToPdf(f, pass)); if(blk[bn]===my) drawThumbs(bn); continue;
-      }
-      if(window.isPdf && isPdf(f)){
-        try{ imgs = await pdfToJpegs(f, big, (p,n)=>{ btn.textContent = `PDFを読み込み中…（${p}/${n}ページ）`; }); }
-        catch(_){ throw new ApiError("pdf"); }
-      }else imgs = [await shrink(f, big)];
-      for(let j=0;j<imgs.length;j++){
-        btn.textContent = `アップロード中…（${i+1}/${files.length}${imgs.length>1?`・${j+1}/${imgs.length}ページ`:""}）`;
-        const r = await api("photo", {image: imgs[j]}); my.photos.push(r.id); if(blk[bn]===my) drawThumbs(bn);
-      }
-    }
+    /* 3つずつ同時に送り、並びは選んだ順のまま（2026-12-27 代表「処理早く」） */
+    const doc = tab==="shuppin", big = doc ? RekilPic.DOC : RekilPic.MAX; let n = 0, first = null;
+    const send = async image => { const r = await api("photo", {image}); if(!r || !r.id) throw new ApiError("no_id"); return r.id; };
+    const prog = () => { btn.textContent = `アップロード中…（${n}/${files.length}）`; }; prog();
+    const jobs = RekilPic.ahead(files, 3, async f => {
+      if(doc && window.isExcel && isExcel(f)) return [await excelToPdf(f, pass)];
+      if(window.isPdf && isPdf(f)){ let im; try{ im = await pdfToJpegs(f, big); }catch(_){ throw new ApiError("pdf"); } return Promise.all(RekilPic.ahead(im, 3, send)); }
+      let p; try{ p = await RekilPic.shrink(f, big); }catch(_){ throw new ApiError("image"); } URL.revokeObjectURL(p.url); return [await send(await RekilPic.b64(p.blob))]; });
+    for(const j of jobs){ try{ my.photos.push(...await j); if(blk[bn]===my) drawThumbs(bn); }catch(e){ first = first || e; } n++; prog(); }
+    if(first) throw first;
   }catch(err){ toast(err.code==="network" ? "写真を送れませんでした。電波を確認してください" : err.code==="pdf" ? "PDFを読み込めませんでした。スクショや写真で追加してください" : err.code==="no_converter" ? "Excelの変換はPCでの準備がまだです。準備が終わると使えます" : err.code==="passcode" ? "暗証番号が違うため変換できませんでした" : `写真を保存できませんでした（${err.code}）`); }
   btn.disabled = false; btn.textContent = photoLabel(); if(--upN===0) $("#save").disabled = false;
 });
-function shrink(file, max){
-  return new Promise((ok, ng)=>{
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = ()=>{ const s = Math.min(1, max/Math.max(img.width, img.height));
-      const c = document.createElement("canvas"); c.width = Math.round(img.width*s); c.height = Math.round(img.height*s);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", .85).split(",")[1]); };
-    img.onerror = ()=>{ URL.revokeObjectURL(url); ng(new ApiError("image")); };
-    img.src = url;
-  });
-}
 $("#form").addEventListener("submit", async e=>{
   e.preventDefault();
   if(!addDoc()) return;

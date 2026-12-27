@@ -114,7 +114,7 @@ button.sect{appearance:none;border:0;background:none;width:100%;font-family:inhe
 </style>
 </head>
 <body>
-<script src="../lib/offline.js"></script>
+<script src="../lib/offline.js"></script><script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>/* rekil-common */try{const K="rekil-haiki-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
 
 <div class="wrap">
@@ -165,7 +165,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbxkxy7ZrqL9cnVaCq6ROX0OMRfYMeDVoYT7C_U-H1D2ENsS3nax-hfNFT7dDMOsItiHTQ/exec";
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-27-gashitsu";
 const CACHE = "haiki-data";
 const REASONS = ["破損", "汚れ・シミ", "劣化（ベタつき・剥がれ）", "カビ・臭い", "偽物の疑い", "修理不可", "売れ残り", "紛失"];
 const LOST = "紛失"; /* 紛失は写真が撮れないので、理由に「紛失」があれば写真なしでも登録済みにする */
@@ -206,8 +206,11 @@ function enqueue(rec, removed, photosData){
 }
 async function sendOne(t){
   if(t.photosData && t.photosData.length){ // 写真を先に送ってIDに置き換える
-    for(const ph of t.photosData){ if(ph.id) continue; const r = await api("photo", {image: ph.data.split(",")[1]}); ph.id = r.id; delete ph.data; }
-    let k = 0; t.rec.photos = t.rec.photos.map(x=> typeof x==="object" ? (t.photosData[k++]||{}).id : x).filter(Boolean); t.photosData = null; /* 端末に残した分から読み直しても順番で対応させる */
+    /* 写真の中身は端末の RekilPic（IndexedDB）にあり、photosData には置き場所の名前 k だけを持つ。3枚ずつ同時に送り、送れた分は送り直さない */
+    await Promise.all(RekilPic.ahead(t.photosData.filter(ph => !ph.id && !ph.gone), 3, async ph => {
+      let image = ph.data ? ph.data.split(",")[1] : ""; if(!image){ const b = await RekilPic.get(ph.k); if(!b){ ph.gone = 1; toast("この端末に残っていない写真が1枚ありました。もう一度付けてください"); return; } image = await RekilPic.b64(b); }
+      const r = await api("photo", {image}); if(!r || !r.id) throw new ApiError("no_id"); ph.id = r.id; delete ph.data; qKeep(); }));
+    let k = 0; t.rec.photos = t.rec.photos.map(x=> typeof x==="object" ? (t.photosData[k++]||{}).id : x).filter(Boolean); const ks = t.photosData.map(p => p.k).filter(Boolean); t.photosData = null; qKeep(); ks.forEach(RekilPic.del); /* 端末に残した分から読み直しても順番で対応させる */
   }
   await api("save", {record: t.rec, removedPhotos: t.removed});
 }
@@ -369,18 +372,6 @@ function setDoneOpen(open){ $("#done-toggle").setAttribute("aria-expanded", open
 $("#done-toggle").onclick = ()=>setDoneOpen($("#done").hidden);
 try{ if(localStorage.getItem("haiki-done-open")==="1") setDoneOpen(true); }catch(_){}
 
-/* ---------- 写真の縮小 ---------- */
-function shrink(file, max, q){
-  return new Promise((res,rej)=>{
-    const img = new Image(), url = URL.createObjectURL(file);
-    img.onload = ()=>{ const k=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement("canvas");
-      c.width=Math.round(img.width*k); c.height=Math.round(img.height*k); c.getContext("2d").drawImage(img,0,0,c.width,c.height);
-      URL.revokeObjectURL(url); res(c.toDataURL("image/jpeg",q)); };
-    img.onerror = ()=>{ URL.revokeObjectURL(url); rej(new Error("画像を読み込めません")); };
-    img.src = url;
-  });
-}
-
 /* ---------- 写真の拡大表示 ---------- */
 function openViewer(srcs, i){
   const r=$("#viewer-root");
@@ -419,7 +410,7 @@ function openEditor(it){
     </div>
     <div class="row"><span class="hint spacer">${it.updatedAt?`最終更新 ${new Date(it.updatedAt).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}`:""}</span><button class="btn primary" id="save">保存</button></div>
   </div></div>`;
-  const srcOf = p => p.data || thumb(p.id, 1600);
+  const srcOf = p => p.data || thumb(p.id, 2400);
   const drawPh = ()=>{
     $("#phs").innerHTML = photos.map((p,i)=>`<div class="ph"><img src="${p.data||thumb(p.id)}" alt="写真 ${i+1}" data-i="${i}">${p.data?`<span class="new">未保存</span>`:""}<button class="del" data-del="${i}" aria-label="写真 ${i+1} を削除">×</button></div>`).join("")
       + `<label class="add" for="file"><b>＋</b>写真を追加</label>`;
@@ -431,15 +422,16 @@ function openEditor(it){
   });
   $("#file").onchange = async e=>{
     const files=[...e.target.files]; e.target.value="";
-    for(const f of files){ try{ photos.push({data: await shrink(f, 1600, .85)}); }catch(err){ toast(err.message); } }
-    drawPh();
+    for(const f of files){ try{ const p = await RekilPic.shrink(f); photos.push({data:p.url, blob:p.blob}); drawPh(); }catch(err){ toast(err.message); } }
   };
   $("#chips").addEventListener("click", e=>{ const r=e.target.dataset.r; if(!r) return; const ta=$("#reason"); const v=ta.value.trim(); ta.value = v ? (v.split(/[、\n]/).includes(r)?v:v+"、"+r) : r; ta.focus(); });
   $("#close").onclick = closeSheet;
   $("#scrim").addEventListener("click", e=>{ if(e.target.id==="scrim") closeSheet(); });
-  $("#save").onclick = ()=>{
+  $("#save").onclick = async ()=>{
     if(!API_URL){ toast("データ側がまだ設定されていません"); return; }
-    const pend = photos.filter(p=>p.data).map(p=>({data:p.data}));
+    $("#save").disabled = true;
+    /* 先に写真を端末に残してから登録する。残せない端末では、今までどおり送信待ちの中に直接持つ */
+    const pend = await Promise.all(photos.filter(p=>p.data).map(async p=>{ const k = "haiki-"+Date.now().toString(36)+Math.random().toString(36).slice(2,8); try{ await RekilPic.put(k, p.blob); return {k}; }catch(_){ return {data: await RekilPic.dataUrl(p.blob)}; } }));
     let pi = 0; const ph = photos.map(p=> p.data ? pend[pi++] : p.id);   // 新しい写真は送信後にIDへ置き換わる
     const rec = {key:it.key, no:it.no, name:it.name, cost:it.cost, supplier:it.supplier, buyDate:it.buyDate, haikiDate:it.haikiDate, memo:it.memo,
       reason: $("#reason").value.trim(), photos: ph};
@@ -453,7 +445,7 @@ function openEditor(it){
 function loadScript(src){ return new Promise((res,rej)=>{ const s=document.createElement("script"); s.src=src; s.onload=res; s.onerror=()=>rej(new Error("load")); document.head.appendChild(s); }); }
 function loadImg(src){ return new Promise((res,rej)=>{ const im=new Image(); im.crossOrigin="anonymous"; im.onload=()=>res(im); im.onerror=rej; im.src=src; }); }
 async function photoImg(id){
-  for(const u of [`https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w1000`, thumb(id,1000)]){
+  for(const u of [`https://lh3.googleusercontent.com/d/${encodeURIComponent(id)}=w1600`, thumb(id,1600)]){
     try{ const im = await loadImg(u); const c=document.createElement("canvas"); c.width=c.height=1; c.getContext("2d").drawImage(im,0,0,1,1); c.getContext("2d").getImageData(0,0,1,1); return im; }catch(_){}
   }
   return null;
@@ -476,7 +468,7 @@ $("#pdf").onclick = async ()=>{
     let pageNo=0, cv, cx, y;
     const newPage = ()=>{ if(cv) flush(); cv=document.createElement("canvas"); cv.width=W; cv.height=H; cx=cv.getContext("2d"); cx.fillStyle="#fff"; cx.fillRect(0,0,W,H); cx.textBaseline="top"; y=M; pageNo++; };
     const flush = ()=>{ cx.fillStyle="#777"; cx.font=`18px ${FONT}`; cx.textAlign="left"; cx.fillText(`合同会社ReKiL　廃棄記録　${label}`, M, H-50); cx.textAlign="right"; cx.fillText(`${pageNo}`, W-M, H-50); cx.textAlign="left";
-      if(pageNo>1) pdf.addPage("a4","portrait"); pdf.addImage(cv.toDataURL("image/jpeg",.82),"JPEG",0,0,210,297,undefined,"FAST"); };
+      if(pageNo>1) pdf.addPage("a4","portrait"); pdf.addImage(cv.toDataURL("image/jpeg",.9),"JPEG",0,0,210,297,undefined,"FAST"); };
     const bottom = H-M-30;
     const font = (px,b)=>{ cx.font=`${b?700:400} ${px}px ${FONT}`; };
     const wrap = (text,maxW)=>{ const lines=[]; for(const para of String(text||"").split(/\n/)){ let cur=""; for(const ch of para){ if(cx.measureText(cur+ch).width>maxW && cur){ lines.push(cur); cur=ch; } else cur+=ch; } lines.push(cur); } return lines; };

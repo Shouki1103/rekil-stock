@@ -226,7 +226,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzc7ND5p6X7nAyZ5AImSXScpj59BJQUo9Ht1SlBvO5Km6wNUIW7eG3iQfpghGJJq3Mk/exec";
-const APP_VERSION = "2026-12-26-no";
+const APP_VERSION = "2026-12-27-gashitsu";
 const DEF_AUC=["オークネット","エコオク","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const ST={hikae:"業者未登録",shuppin:"出品中",sold:"落札",return:"戻り・再出品待ち",relisted:"再出品済",closed:"完了"};
 const ACTIVE=["hikae","shuppin","return"];
@@ -549,8 +549,9 @@ function pickPhoto(cb){const f=document.createElement("input");f.type="file";f.a
         g.beginPath();g.moveTo(118*k,362*k);g.lineTo(440*k,362*k);g.lineTo(118*k,684*k);g.closePath();g.fill();
         g.beginPath();g.ellipse(209*k,1232*k,60*k,58*k,0,0,7);g.fill();g.fillRect(860*k,1210*k,175*k,68*k);
         src=t;sx=125*k;sy=370*k;sw=940*k;sh=930*k}
-      const m=320,r=Math.min(1,m/Math.max(sw,sh));const c=document.createElement("canvas");c.width=Math.round(sw*r);c.height=Math.round(sh*r);
-      c.getContext("2d").drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);cb(c.toDataURL("image/jpeg",.7))};
+      let d="";for(const [m,q] of [[560,.82],[520,.75],[480,.7],[420,.7],[360,.7],[320,.7]]){ /* 1枚32,000文字まで（シートの1マスと端末の置き場所の上限のため） */
+        const r=Math.min(1,m/Math.max(sw,sh)),c=document.createElement("canvas");c.width=Math.round(sw*r);c.height=Math.round(sh*r);const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);g.imageSmoothingQuality="high";g.drawImage(src,sx,sy,sw,sh,0,0,c.width,c.height);d=c.toDataURL("image/jpeg",q);if(d.length<32000)break}
+      cb(d)};
     img.onerror=()=>toast("写真を読み込めませんでした");img.src=url};f.click()}
 $("zoom").onclick=()=>$("zoom").classList.remove("open");
 // ---- 一覧の操作 ----
