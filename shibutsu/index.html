@@ -49,11 +49,11 @@ details{border:1px solid var(--line);border-radius:10px;padding:0 12px}details[o
 .sum{display:flex;justify-content:space-between;align-items:center;min-height:34px;margin:8px 2px 0;font-weight:700}.mh{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:14px 2px 6px;font-weight:700}
 .it{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}.hd{all:unset;box-sizing:border-box;width:100%;display:flex;gap:10px;align-items:center;padding:10px;cursor:pointer}.hd:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .th{width:56px;height:56px;border-radius:8px;background:var(--bg);flex:0 0 auto;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)}.hd .t{flex:1}.hd .t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.4;word-break:break-all}.hd small{display:block;color:var(--muted);font-size:12px}.hd .r{text-align:right;flex:0 0 auto}.hd .r b{font-variant-numeric:tabular-nums;display:block}
-.bd{padding:0 10px 10px;border-top:1px solid var(--line)}.bd p{margin:8px 0 0;font-size:14px;white-space:pre-wrap;word-break:break-all}.acts{display:flex;gap:6px;margin-top:10px}.acts .btn{flex:1;padding:0 6px;font-size:13px}.btn.d{color:var(--danger)}
+.bd{padding:0 10px 10px;border-top:1px solid var(--line)}.bd .pg{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.bd p{margin:8px 0 0;font-size:14px;white-space:pre-wrap;word-break:break-all}.acts{display:flex;gap:6px;margin-top:10px}.acts .btn{flex:1;padding:0 6px;font-size:13px}.btn.d{color:var(--danger)}
 .pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin:8px 0 0}.pg div{position:relative;aspect-ratio:1;background:var(--bg);border-radius:8px}.pg img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block;cursor:pointer}.pg button{position:absolute;right:0;top:0;width:30px;height:30px;border:0;border-radius:0 8px 0 8px;background:#000b;color:#fff;font-size:16px}
 .pay{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pay button{font:inherit;font-size:14px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0}.pay .on{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
 .wide{width:100%;margin-top:8px}.big{min-height:48px;font-size:16px;margin-top:14px}.need{color:var(--danger);font-size:14px;margin-top:10px}.note{background:#f2a54122;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px}.note .btn{margin-top:8px;min-height:36px}
-.lb{position:fixed;inset:0;z-index:80;background:#000e;display:flex;align-items:center;justify-content:center}.lb img{max-width:100%;max-height:100%;min-width:60%;object-fit:contain}.lb button{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:22px;border:0;background:#fff3;color:#fff;font-size:22px}
+.lb{position:fixed;inset:0;z-index:80;background:#000e;display:flex;align-items:center;justify-content:center}.lb img{max-width:100%;max-height:100%;min-width:60%;object-fit:contain}.lb span{position:absolute;bottom:calc(24px + env(safe-area-inset-bottom,0px));background:#000c;color:#fff;border-radius:16px;padding:6px 14px;font-size:13px}.lb button{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:22px;border:0;background:#fff3;color:#fff;font-size:22px}
 .card h2{font-size:15px;color:var(--fg)}
 .seg{grid-template-columns:1fr 1fr!important;margin-bottom:8px}#rows .card{margin:8px 0 0}#rows .ng{border-color:var(--danger)}.rh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);font-weight:700}.rh button{font:inherit;min-height:34px;border:0;background:none;color:var(--danger);padding:0 4px}.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.r2 .btn{min-height:42px;padding:0}#pst{margin-bottom:0}
 
@@ -98,11 +98,11 @@ details{border:1px solid var(--line);border-radius:10px;padding:0 12px}details[o
  <button class="btn p wide big" id="bsave" type="button">まとめて記帳する</button></div>
 </section>
 </main>
-<div class="lb" id="lb" hidden><img alt="写真"><button type="button" aria-label="閉じる">×</button></div>
+<div class="lb" id="lb" hidden><img alt="写真"><span hidden></span><button type="button" aria-label="閉じる">×</button></div>
 <script>window.__rekilDirect = true;/* 送信待ちはこのアプリが自分で持つ */</script>
 
 <script>
-const APP_VERSION = "2026-12-27-3";
+const APP_VERSION = "2026-12-27-4";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -128,7 +128,7 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
 const API_URL = "https://script.google.com/macros/s/AKfycbyAACkur2y6PHWVb6J0mRaYLkTxLhOmGGm_Fy5MUAVO_xS22SfEZpm-m9ddByMDEHYxgQ/exec";   /* home/index.html の SHIBUTSU_API と同じURL */
 const PK = "rekil-shibutsu-pass", MAXP = 10;
 let srv = ls.get("shibutsu-items", []), ops = [], open = null, edit = null, pics = [], delp = [], pay = "", err = "", epoch = 0, pumping = false, loading = false, picking = 0, limit = 60;
-const thumbs = new Map(), fulls = new Map();
+const thumbs = new Map(), fulls = new Map(), fwait = new Map();
 const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
 const fail = c => Object.assign(new Error(c), {code:c});
 const num = v => Math.round(Number(String(v).normalize("NFKC").replace(/[^\d.]/g, "")) || 0);
@@ -140,6 +140,19 @@ const idb = async (st, mode, f) => { const d = await db; return new Promise((ok,
 let opk = Date.now();
 async function push(op){ op.k = ++opk; ops.push(op);
   try{ await idb("ops", "readwrite", s => s.put(op)); }catch(_){ toast("この端末に控えを残せません。送り終わるまで閉じないでください"); } }
+
+/* 大きい写真も、一度送った・読んだものは端末に残す（新しい順に60枚）。2回目からはすぐきれいに出る */
+const fdb = new Promise((ok, ng) => { try{ const q = indexedDB.open("shibutsu-full", 1); q.onupgradeneeded = () => q.result.createObjectStore("f"); q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); }catch(e){ ng(e); } });
+fdb.catch(() => {});
+const fidb = async (mode, f) => { const d = await fdb; return new Promise((ok, ng) => { const t = d.transaction("f", mode), r = f(t.objectStore("f")); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ng(t.error); }); };
+async function keepFull(f, buf){ try{ await fidb("readwrite", s => s.put({buf, at:Date.now()}, f)); const ord = ls.get("shibutsu-full", []).filter(x => x !== f).concat(f); const old = ord.splice(0, Math.max(0, ord.length - 60)); ls.set("shibutsu-full", ord); if(old.length) await fidb("readwrite", s => { old.forEach(x => s.delete(x)); }); }catch(_){} }
+const setFull = (k, blob) => { const u = URL.createObjectURL(blob); fulls.set(k, u); if(fulls.size > 40){ const o = fulls.keys().next().value; URL.revokeObjectURL(fulls.get(o)); fulls.delete(o); } return u; };
+/* 写真1枚の大きい方のURL。端末にあればそれ、なければデータ側から。同じ写真を二重に読まない */
+function fullOf(p){ const k = p.n; if(fulls.has(k)) return Promise.resolve(fulls.get(k)); if(fwait.has(k)) return fwait.get(k);
+  const w = (async () => { if(p.blob) return setFull(k, p.blob); if(p.op) return setFull(k, new Blob([p.op.buf], {type:"image/jpeg"}));
+    let b = null; try{ b = await fidb("readonly", s => s.get(p.f)); }catch(_){} if(b) return setFull(k, new Blob([b.buf], {type:"image/jpeg"}));
+    const d = (await api("full", {fid:p.f}, 90000)).data, bin = Uint8Array.from(atob(d.slice(d.indexOf(",") + 1)), c => c.charCodeAt(0)); keepFull(p.f, bin.buffer); return setFull(k, new Blob([bin], {type:"image/jpeg"})); })();
+  fwait.set(k, w); w.catch(() => {}).then(() => fwait.delete(k)); return w; }
 
 /* ---- 通信 ---- */
 async function api(action, p = {}, ms = 60000){
@@ -154,29 +167,39 @@ const EM = {no_api:"データ側の準備待ちです。記帳した内容と写
 function setSrv(a){ srv = a; ls.set("shibutsu-items", a); }
 async function load(){
   if(loading) return; loading = true; const e = epoch; sync();
-  try{ const j = await api("list"); if(e === epoch && !pumping){ setSrv(j.items); err = ops.some(o => o.bad) ? err : ""; render(); } }
+  try{ const j = await api("list"); if(e === epoch && !pumping){ Object.keys(donePh).forEach(k => delete donePh[k]); setSrv(j.items); err = ops.some(o => o.bad) ? err : ""; render(); } }
   catch(x){ err = x.code; }finally{ loading = false; sync(); }
 }
+/* 送れた写真のうち、まだ一覧（srv）に載っていないもの。写真は記帳と同時に送るので、先に着くことがある */
+const donePh = {};
+const withPh = x => { (donePh[x.id] || []).forEach(p => { if(!x.photos.some(q => q.n === p.n)) x.photos.push({...p}); }); return x; };
 const run = async o => {
   if(o.t === "photo"){ const j = await api("photo", {id:o.id, n:o.n, thumb:o.th, data:await dataUrl(new Blob([o.buf], {type:"image/jpeg"}))}, 180000);
-    if(!j.fid) throw fail("bad_response"); const it = srv.find(x => x.id === o.id); if(it) (it.photos = it.photos || []).push({f:j.fid, n:o.n}); setSrv(srv); keepTh(j.fid, o.th); }
-  else if(o.t === "photoDel"){ await api("photoDel", {fid:o.fid}); srv.forEach(x => { x.photos = (x.photos || []).filter(p => p.f !== o.fid); }); setSrv(srv); }
+    if(!j.fid) throw fail("bad_response"); (donePh[o.id] = donePh[o.id] || []).push({f:j.fid, n:o.n}); keepTh(j.fid, o.th); keepFull(j.fid, o.buf); }
+  else if(o.t === "photoDel"){ await api("photoDel", {fid:o.fid}); srv.forEach(x => { x.photos = (x.photos || []).filter(p => p.f !== o.fid); }); setSrv(srv); if(donePh[o.id]) donePh[o.id] = donePh[o.id].filter(p => p.f !== o.fid); }
   else{ const j = await api(o.t, o.t === "save" ? {rec:o.rec, base:o.base} : {id:o.id, base:o.base}); if(!Array.isArray(j.items)) throw fail("bad_response");
-    if(o.t === "save"){ const s = j.items.find(x => x.id === o.id); if(!s || Object.keys(o.rec).some(k => k !== "isNew" && s[k] !== o.rec[k])) throw fail("保存した内容がシートと合いません"); }
-    setSrv(j.items); }
+    /* 同時に送るので、返ってきた一覧はまるごと使わず、この商品の分だけ入れ替える（全部送り終わったら最新を読み直す） */
+    const L = srv.filter(x => x.id !== o.id && !(o.base && !x.id && x.row === o.base.row && x.sig === o.base.sig));
+    if(o.t === "save"){ const s = j.items.find(x => x.id === o.id); if(!s || Object.keys(o.rec).some(k => k !== "isNew" && s[k] !== o.rec[k])) throw fail("保存した内容がシートと合いません"); L.push(s); }
+    setSrv(L); }
 };
+/* 同時に4つまで。同じ商品の中では、写真は記帳を待たずに送り、直す・削除だけ順番を守る */
+const canRun = o => { const e = ops.slice(0, ops.indexOf(o)).filter(x => x.id === o.id); return o.t === "photo" ? !e.some(x => x.t === "delete") : o.t === "save" ? !e.some(x => x.t === "save" || x.t === "delete") : !e.length; };
 async function pump(){
-  if(pumping || !ops.length) return; pumping = true; sync();
-  try{ for(;;){
-    const bad = new Set(ops.filter(o => o.bad).map(o => o.id)), o = ops.find(o => !bad.has(o.id)); if(!o) break;
-    let e = null;
-    for(let i = 0; i < 3; i++){ try{ await run(o); e = null; break; }catch(x){ e = x.code || x.message; if(STOP.includes(e)) break; await new Promise(r => setTimeout(r, 900 * (i + 1))); } }
-    if(e){ err = e; if(STOP.includes(e)) break; o.bad = e; }
-    else{ epoch++; ops = ops.filter(x => x !== o); idb("ops", "readwrite", s => s.delete(o.k)).catch(() => {}); if(!ops.some(x => x.bad)) err = ""; }
-    render(); sync();
-  } }finally{ pumping = false; render(); sync(); }
+  if(pumping || !ops.length) return; pumping = true; let halt = false, any = false; sync();
+  const busy = new Set(), next = () => { if(halt) return null; const bad = new Set(ops.filter(o => o.bad).map(o => o.id)); return ops.find(o => !busy.has(o) && !bad.has(o.id) && canRun(o)); };
+  const one = async o => { let e = null;
+    for(let i = 0; i < 3; i++){ try{ await run(o); e = null; break; }catch(x){ e = x.code || x.message; if(STOP.includes(e) || halt) break; await new Promise(r => setTimeout(r, 700 * (i + 1))); } }
+    busy.delete(o);
+    if(e){ err = e; if(STOP.includes(e)) halt = true; else if(!halt) o.bad = e; }
+    else{ any = true; epoch++; ops = ops.filter(x => x !== o); idb("ops", "readwrite", s => s.delete(o.k)).catch(() => {}); if(!ops.some(x => x.bad) && !halt) err = ""; }
+    render(); sync(); };
+  try{ await new Promise(done => { const fill = () => { for(let o; busy.size < 4 && (o = next());){ busy.add(o); one(o).then(fill, fill); } if(!busy.size) done(); }; pump.fill = fill; fill(); }); }
+  finally{ pumping = false; pump.fill = null; render(); sync(); }
+  if(any && !ops.length) load();
 }
-const again = () => { ops.forEach(o => { delete o.bad; }); if(ops.length) pump().then(() => { if(!ops.length) load(); }); else load(); };
+const again = () => { if(pumping) return; ops.forEach(o => { delete o.bad; }); if(ops.length) pump(); else load(); };
+const send = () => pumping ? pump.fill && pump.fill() : pump();   /* 送っている途中に足した分も、待たずにすぐ送り始める */
 function sync(){
   const n = ops.length; $("#sync").textContent = pumping ? `送信中 ${n}` : n ? `送信待ち ${n}` : loading ? "更新中…" : "↻ 最新";
   const el = $("#note"); el.hidden = !err; if(!err){ el.innerHTML = ""; return; }
@@ -187,16 +210,16 @@ function sync(){
 $("#note").onclick = e => {
   if(e.target.closest("[data-pass]")){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(v && v.trim()){ try{ localStorage.setItem(PK, v.trim()); }catch(_){} err = ""; again(); } }
   else if(e.target.closest("[data-again]")){ err = ""; again(); }
-  else if(e.target.closest("[data-drop]") && confirm("保存できていない変更（写真も含む）を取り消します。よいですか？")){ const b = new Set(ops.filter(o => o.bad).map(o => o.id)); ops.filter(o => b.has(o.id)).forEach(o => idb("ops", "readwrite", s => s.delete(o.k)).catch(() => {})); ops = ops.filter(o => !b.has(o.id)); err = ""; render(); again(); }
+  else if(e.target.closest("[data-drop]") && confirm("保存できていない変更（写真も含む）を取り消します。よいですか？")){ const b = new Set(ops.filter(o => o.bad).map(o => o.id)); ops.filter(o => b.has(o.id)).forEach(o => idb("ops", "readwrite", s => s.delete(o.k)).catch(() => {})); const nw = ops.filter(o => b.has(o.id) && o.rec && o.rec.isNew && donePh[o.id]).map(o => o.id); ops = ops.filter(o => !b.has(o.id)); err = ""; Promise.all(nw.map(id => push({t:"delete", id}))).then(() => { render(); again(); }); }
 };
 $("#sync").onclick = again;
 
 /* ---- 一覧（表示のたびに作る） ---- */
 function view(){
-  const L = srv.map(x => ({...x, key:x.id || "r" + x.row, photos:(x.photos || []).map(p => ({...p}))}));
+  const L = srv.map(x => withPh({...x, key:x.id || "r" + x.row, photos:(x.photos || []).map(p => ({...p}))}));
   for(const o of ops){
     let it = L.find(x => x.id === o.id) || (o.base && L.find(x => !x.id && x.row === o.base.row && x.sig === o.base.sig));
-    if(o.t === "save"){ if(!it){ if(!o.rec.isNew) continue; it = {photos:[], done:false, memo:"", shop:"", pay:""}; L.push(it); } Object.assign(it, o.rec, {key:o.id}); it.wait = 1; }
+    if(o.t === "save"){ if(!it){ if(!o.rec.isNew) continue; it = withPh({id:o.id, photos:[], done:false, memo:"", shop:"", pay:""}); L.push(it); } Object.assign(it, o.rec, {key:o.id}); it.wait = 1; }
     else if(!it) continue;
     else if(o.t === "delete") L.splice(L.indexOf(it), 1);
     else if(o.t === "photo"){ if(!it.photos.some(p => p.n === o.n)) it.photos.push({n:o.n, th:o.th, op:o}); it.wait = 1; }
@@ -214,7 +237,7 @@ function filt(L){
     if(!w.length) return true; const h = norm([x.name, x.shop, x.memo, x.pay, x.price, t.replace(/-/g, "/")].join(" ")), g = h.replace(/\s+/g, ""); return w.every(k => h.includes(k) || g.includes(k)); });
 }
 const imgOf = p => p.th || thumbs.get(p.f) || "";
-const pic = (p, c = "") => { const s = imgOf(p); return s ? `<img class="${c}" src="${s}" alt="" data-f="${esc(p.f || "")}" data-n="${esc(p.n)}">` : `<span class="${c}" data-f="${esc(p.f || "")}">…</span>`; };
+const pic = (p, c = "") => { const s = (c !== "th" && fulls.get(p.n)) || imgOf(p); return s ? `<img class="${c}" src="${s}" alt="" data-f="${esc(p.f || "")}" data-n="${esc(p.n)}">` : `<span class="${c}" data-f="${esc(p.f || "")}">…</span>`; };
 function years(L){ const cur = V("fy"), ys = [...new Set([today().slice(0,4), ...L.map(x => String(x.date).slice(0,4))].filter(y => /^\d{4}$/.test(y)))].sort().reverse(), h = '<option value="">すべての年</option>' + ys.map(y => `<option value="${y}">${y}年</option>`).join(""); if($("#fy").dataset.h !== h){ $("#fy").innerHTML = h; $("#fy").dataset.h = h; $("#fy").value = cur; } }
 function render(){
   const all = view(); years(all); const L = filt(all), sum = L.reduce((n, x) => n + (+x.price || 0), 0);
@@ -230,6 +253,7 @@ function render(){
   if(L.length > limit) h += `<button class="btn wide" id="nx" type="button">続きを出す（残り${L.length - limit}件）</button>`;
   $("#L").innerHTML = h || `<div class="empty">${all.length ? "当てはまる私物がありません" : "まだありません。「＋ 記帳する」から入れてください"}</div>`;
   $("#shops").innerHTML = [...new Set(["トレファクオンライン","セカストオンライン","RAGTAGオンライン","買取王国オンライン", ...all.map(x => x.shop)].filter(Boolean))].map(s => `<option value="${esc(s)}">`).join("");
+  { const o = L.find(x => x.key === open); if(o) o.photos.forEach(p => { if(!fulls.has(p.n) && !fwait.has(p.n)) fullOf(p).then(u => $$(`.pg [data-n="${p.n}"]`).forEach(i => { i.src = u; })).catch(() => {}); }); }   /* 開いた商品は、大きい写真に差し替える */
   needTh(L.slice(0, limit).flatMap(x => open === x.key ? x.photos : x.photos.slice(0,1)));
 }
 /* 小さい写真は一度読んだら端末に残す */
@@ -251,12 +275,12 @@ $("#L").onclick = async e => {
   const id = x.id || newId(), base = x.id ? undefined : {row:x.row, sig:x.sig};
   if(a.dataset.a === "done"){ open = null; await push({t:"save", id, base, rec:{id, done:!x.done}}); toast(x.done ? "未処理に戻しました" : "処理済みにしました"); }
   else{ if(!confirm(`「${x.name}」を削除します。\nシートの私物購入からも、写真も消えます。よいですか？`)) return; open = null; await push({t:"delete", id, base}); toast("削除しました"); }
-  render(); pump();
+  render(); send();
 };
 ["q","fy","fm","fd","d1","d2","fp","fs"].forEach(i => $("#" + i).addEventListener("input", () => { limit = 60; render(); }));
 $("#clr").onclick = () => { ["q","fy","fm","fd","d1","d2","fp","fs"].forEach(i => { $("#" + i).value = ""; }); render(); };
-async function big(p){ const lb = $("#lb"), im = lb.querySelector("img"); im.src = imgOf(p); lb.hidden = false; const me = big.n = (big.n || 0) + 1;
-  try{ let s = p.op ? await dataUrl(new Blob([p.op.buf], {type:"image/jpeg"})) : p.blob ? await dataUrl(p.blob) : fulls.get(p.f); if(!s){ s = (await api("full", {fid:p.f})).data; if(fulls.size > 12) fulls.clear(); fulls.set(p.f, s); } if(me === big.n && !lb.hidden) im.src = s; }catch(_){ toast("大きい写真を読めませんでした"); } }
+async function big(p){ const lb = $("#lb"), im = lb.querySelector("img"), sp = lb.querySelector("span"), me = big.n = (big.n || 0) + 1; im.src = fulls.get(p.n) || imgOf(p); sp.hidden = fulls.has(p.n); sp.textContent = "きれいな写真を読み込み中…"; lb.hidden = false;
+  try{ const u = await fullOf(p); if(me === big.n && !lb.hidden){ im.src = u; sp.hidden = true; } }catch(_){ if(me === big.n) sp.textContent = "大きい写真を読めませんでした"; } }
 $("#lb").onclick = () => { $("#lb").hidden = true; big.n = (big.n || 0) + 1; };
 
 /* ---- 記帳・直す ---- */
@@ -270,12 +294,12 @@ $("#price").onblur = () => { const n = num(V("price")); $("#price").value = n ? 
 $("#pick").onclick = () => { target = null; $("#file").click(); };
 $("#pg").onclick = e => { const b = e.target.closest("[data-x]"); if(b){ const p = pics.splice(+b.dataset.x, 1)[0]; if(p.old) delp.push(p); drawP(); return; } const im = e.target.closest("img"); if(im) big(pics.find(p => p.n === im.dataset.n)); };
 const dataUrl = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(b); });
-/* 記録用なので長い辺2000pxに整えて送る（元の写真は端末に残る） */
+/* 保存は長い辺3000px・高画質（2026-12-27 代表「画質が悪すぎ」）。小さい絵は400px（データ側の上限45,000文字に収まる画質にする） */
 async function prep(f){ const u = URL.createObjectURL(f);
   try{ const i = new Image(); i.src = u; await i.decode(); const w = i.naturalWidth, h = i.naturalHeight, cv = document.createElement("canvas"), cx = cv.getContext("2d");
     const dr = (W, H, sx, sy, sw, sh) => { cv.width = W; cv.height = H; cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H); cx.imageSmoothingQuality = "high"; cx.drawImage(i, sx, sy, sw, sh, 0, 0, W, H); };
-    const q = Math.min(w, h); dr(240, 240, (w-q)/2, (h-q)/2, q, q); const th = cv.toDataURL("image/jpeg", .7);
-    const k = Math.min(1, 2000 / Math.max(w, h)); dr(Math.round(w*k), Math.round(h*k), 0, 0, w, h); const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .88)); cv.width = cv.height = 0; if(!blob) throw 0; return {n:"p" + Date.now().toString(36).padStart(9, "0") + newId().slice(0,4), th, blob}; }finally{ URL.revokeObjectURL(u); } }
+    const q = Math.min(w, h); let th = ""; for(const [z, y] of [[400,.82],[400,.7],[360,.65],[300,.6],[240,.6]]){ dr(z, z, (w-q)/2, (h-q)/2, q, q); th = cv.toDataURL("image/jpeg", y); if(th.length < 44000) break; }
+    const k = Math.min(1, 3000 / Math.max(w, h)); dr(Math.round(w*k), Math.round(h*k), 0, 0, w, h); const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .93)); cv.width = cv.height = 0; if(!blob) throw 0; return {n:"p" + Date.now().toString(36).padStart(9, "0") + newId().slice(0,4), th, blob}; }finally{ URL.revokeObjectURL(u); } }
 let target = null;   /* 写真の入れ先。null＝1点ずつ、それ以外＝まとめての商品 */
 $("#file").onchange = async e => { const fs = [...e.target.files], to = target, me = edit, arr = to ? to.pics : pics, draw = () => to ? drawRP(to) : drawP(); e.target.value = ""; let ng = 0; const room = MAXP - arr.length; picking++; if(to) to.busy = (to.busy || 0) + 1; draw();
   for(const f of fs.slice(0, room)){ try{ const p = await prep(f); if(to ? !rows.includes(to) : me !== edit || arr !== pics) break; arr.push(p); draw(); }catch(_){ ng++; } }
@@ -290,11 +314,11 @@ $("#save").onclick = async () => {
   let rec = {id, ...r}; if(!x) rec = {...rec, done:false, isNew:true}; else{ Object.keys(r).forEach(k => { if(r[k] === (k === "price" ? +x[k] || 0 : x[k] || "")) delete rec[k]; }); }
   const list = []; if(!x || base || Object.keys(rec).length > 1) list.push({t:"save", id, base, rec});
   for(const p of D){ if(p.f) list.push({t:"photoDel", id, fid:p.f}); else if(p.op){
-      if(pumping && ops.filter(o => !o.bad)[0] === p.op){ toast("送信中の写真があります。送り終わってから外してください"); return; }
+      if(pumping && ops.includes(p.op) && !p.op.bad){ toast("送信中の写真があります。送り終わってから外してください"); return; }
       ops = ops.filter(o => o !== p.op); idb("ops", "readwrite", s => s.delete(p.op.k)).catch(() => {}); } }
   $("#save").disabled = true;
   try{ for(const p of P) list.push({t:"photo", id, n:p.n, th:p.th, buf:await p.blob.arrayBuffer()}); for(const o of list) await push(o); }finally{ $("#save").disabled = false; }
-  reset(); open = null; if(!x) $("#clr").click(); render(); go("list"); $("main").scrollTop = 0; toast(x ? "直しました" : "記帳しました"); pump();
+  reset(); open = null; if(!x) $("#clr").click(); render(); go("list"); $("main").scrollTop = 0; toast(x ? "直しました" : "記帳しました"); send();
 };
 
 /* ---- まとめて記帳（1商品＝1件ずつ、いつもの送信待ちに並べる。途中で切れても残りが続きから送られる） ---- */
@@ -338,7 +362,7 @@ $("#bsave").onclick = async () => {
   $("#bsave").disabled = true; const list = [];
   try{ for(const x of u){ const id = newId(); list.push({t:"save", id, rec:{id, name:x.name.trim(), price:x.price, date, shop, memo:x.memo.trim(), pay:bpay, done:false, isNew:true}}); for(const p of x.pics) list.push({t:"photo", id, n:p.n, th:p.th, buf:await p.blob.arrayBuffer()}); }
     for(const o of list) await push(o); }finally{ $("#bsave").disabled = false; }
-  resetB(); open = null; $("#clr").click(); render(); go("list"); $("main").scrollTop = 0; toast(`${u.length}点を記帳しました`); pump();
+  resetB(); open = null; $("#clr").click(); render(); go("list"); $("main").scrollTop = 0; toast(`${u.length}点を記帳しました`); send();
 };
 
 /* ---- 起動 ---- */
@@ -350,6 +374,7 @@ reset(); resetB(); setMode(ls.get("shibutsu-mode", "1") === "2" ? "2" : "1"); ta
 addEventListener("online", again);
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") again(); });
 setInterval(() => { if(document.visibilityState === "visible" && !pumping && (ops.length ? !ops.some(o => o.bad) : true)) again(); }, 60000);
+setInterval(() => { if(document.visibilityState === "visible" && !pumping && ops.length && !ops.some(o => o.bad) && err === "network") again(); }, 10000);
 
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
