@@ -106,12 +106,12 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <datalist id="brs"></datalist>
 <script>window.__rekilDirect = true;/* 番号の発行は送信待ちにためない（重複を防ぐため） */</script>
 <script src="../lib/qrcode.js"></script>
-<script src="../shuppin/brand.js?v=2026-12-28-1"></script>
-<script src="../lib/label.js?v=2026-12-28-1"></script>
+<script src="../shuppin/brand.js?v=2026-12-28-3"></script>
+<script src="../lib/label.js?v=2026-12-28-3"></script>
 <script src="../lib/photo.js?v=1"></script>
 <script src="../lib/qrscan.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-28-2";
+const APP_VERSION = "2026-12-28-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -142,7 +142,7 @@ const num = v => Math.round(Number(String(v ?? "").normalize("NFKC").replace(/[^
 const hit = (q, ...f) => { const h = norm(f.join(" ")); return String(q).normalize("NFKC").split(/\s+/).filter(Boolean).every(w => h.includes(norm(w))); };
 const fail = c => Object.assign(new Error(c), {code:c}), who = () => { try{ return localStorage.getItem("rekil-who") || ""; }catch(_){ return ""; } };
 const dt = s => s ? s.slice(2, 16).replace(/-/g, "/") : "";
-const EM = {no_api:"データ側の準備待ちです。つながると使えるようになります。", nopass:"社内の暗証番号を入れると使えます。", passcode:"暗証番号が違います。入れ直してください。", network:"電波がないか、返事がありません。番号のだぶりを防ぐため、つながってからもう一度押してください（同じ操作なら番号は増えません）。", lock:"ほかの人の発行と重なりました。もう一度押してください。", changed_elsewhere:"ほかの人がこの行を直しました。最新を読み直したので、もう一度確認してください。", already_received:"この商品はもう受け取り済みです。", no_such_number:"この番号は見つかりません。", columns_moved:"商品リストか私物シートの列の並びが変わっています。Claudeに知らせてください。", bad_cost:"仕入値を入れてください。", bad_date:"仕入日を入れてください。", no_name:"商品名を入れてください。", not_found:"商品が見つかりません。最新にしてから選び直してください。", in_use:"シートの商品に付いている番号は、使わないことにできません。", not_in_stock:"出品中の商品だけ、私物に変えられます。"};
+const EM = {practice_no_write:"練習中なので、スプレッドシートには書き込みません。", no_api:"データ側の準備待ちです。つながると使えるようになります。", nopass:"社内の暗証番号を入れると使えます。", passcode:"暗証番号が違います。入れ直してください。", network:"電波がないか、返事がありません。番号のだぶりを防ぐため、つながってからもう一度押してください（同じ操作なら番号は増えません）。", lock:"ほかの人の発行と重なりました。もう一度押してください。", changed_elsewhere:"ほかの人がこの行を直しました。最新を読み直したので、もう一度確認してください。", already_received:"この商品はもう受け取り済みです。", no_such_number:"この番号は見つかりません。", columns_moved:"商品リストか私物シートの列の並びが変わっています。Claudeに知らせてください。", bad_cost:"仕入値を入れてください。", bad_date:"仕入日を入れてください。", no_name:"商品名を入れてください。", not_found:"商品が見つかりません。最新にしてから選び直してください。", in_use:"シートの商品に付いている番号は、使わないことにできません。", not_in_stock:"出品中の商品だけ、私物に変えられます。"};
 const msg = c => EM[c] || (/^void_number/.test(c) ? "使わないことにした番号は印刷できません。" : /lock|timed out/i.test(c) ? EM.lock : "エラー：" + c);
 window.rekilCanReload = () => !busy && $("#sh").hidden && $("#page").hidden && !scanOn && !sel.size;
 
@@ -173,7 +173,7 @@ async function load(full){
   try{ const j = await api(full ? "refresh" : "list"); S = j; delete S.ok; err = ""; keep(); draw(); }catch(e){ err = e.code; }finally{ loading = 0; $("#sync").textContent = "↻ 最新"; note(); }
 }
 function keep(){ if(DEMO) return; ls.set("kanri-list", {...S, nos:S.nos.slice(-300)}); const m = {}; S.nos.forEach(x => { if(x.it) m[x.no] = [x.it.name, x.it.st]; else m[x.no] = ["", x.st]; }); ls.set("kanri-names", m); }
-function note(){ const n = $("#note"); n.hidden = !DEMO && !err && S.started !== false; if(n.hidden) return; if(DEMO && !err){ n.innerHTML = '<b>お試し版</b>：商品は見本です。番号はTで始まり、この端末の中だけで動きます。スプレッドシートには入りません。<br><button class="btn" data-a="reset" type="button">最初からやり直す</button>'; return; } n.innerHTML = err ? esc(msg(err)) + (/pass/.test(err) ? '<br><button class="btn p" data-a="pass" type="button">暗証番号を入れる</button>' : "") : "試し中です。スプレッドシートへ記帳しても、まだ番号は自動で付きません。"; }
+function note(){ const n = $("#note"); n.hidden = !DEMO && !err && S.started !== false; if(n.hidden) return; if(DEMO && !err){ n.innerHTML = '<b>お試し版</b>：商品は見本です。番号はTで始まり、この端末の中だけで動きます。スプレッドシートには入りません。<br><button class="btn" data-a="reset" type="button">最初からやり直す</button>'; return; } n.innerHTML = err ? esc(msg(err)) + (/pass/.test(err) ? '<br><button class="btn p" data-a="pass" type="button">暗証番号を入れる</button>' : "") : "<b>練習中</b>：本物の記帳と発送メールを読んでいます。番号はTで始まり、スプレッドシートには何も書き込みません。練習のシールは、終わったら捨ててください。"; }
 
 /* ---- 発行タブ ---- */
 const LI = (a, b, s, o = "", c = "") => `<button class="li" type="button" ${a}>${c}<span class="t"><b>${b}</b><small>${s}</small></span>${o}</button>`;
@@ -182,7 +182,7 @@ const key = r => r.no || "w" + r.row + r.sig, todo = () => [...S.nos.filter(x =>
 const diff = x => { if(!x.it || !x.snap || x.snap.blank && x.over) return []; const a = LB.content(x.no, x.snap.blank ? null : x.snap, x.over), b = LB.content(x.no, x.it, x.over); if(LB.key(a) === LB.key(b)) return []; if(x.ok && LB.key(LB.content(x.no, x.ok, x.over)) === LB.key(b)) return []; return [["ブランド","brand"],["アイテム","item"],["仕入先","shop"],["仕入日","date"],["仕入値","cost"]].filter(k => a[k[1]] !== b[k[1]]).map(k => `${k[0]}：${a[k[1]] || "（空）"} → ${b[k[1]] || "（空）"}`); };
 function draw(){
   const T = todo(), on = T.filter(x => !off.has(key(x))), c = $("#cPrint"); c.hidden = !T.length;
-  c.innerHTML = T.length ? `<h2>シールをまだ出していない商品　${T.length}点</h2><div>${T.slice(0, 100).map(x => { const i = x.it || x; return LI(`data-a="pick" data-k="${esc(key(x))}" aria-pressed="${!off.has(key(x))}"`, `${x.no ? `<em>${esc(x.no)}</em>　` : ""}${esc(i.name)}`, sub(i) + (i.note ? "　" + esc(i.note) : "") + (x.no ? "" : "　番号はこれから"), "", '<span class="ck">✓</span>'); }).join("")}</div><button class="btn p wide big" data-a="printAll" type="button" ${on.length ? "" : "disabled"}>まとめて印刷（${Math.min(on.length, 100)}枚）</button>` : "";
+  c.innerHTML = T.length ? `<h2>シールをまだ出していない商品　${T.length}点</h2>${T.length > 1 ? `<button class="btn" data-a="allOff" type="button">${on.length ? "全部外す" : "全部選ぶ"}</button>` : ""}<div>${T.slice(0, 100).map(x => { const i = x.it || x; return LI(`data-a="pick" data-k="${esc(key(x))}" aria-pressed="${!off.has(key(x))}"`, `${x.no ? `<em>${esc(x.no)}</em>　` : ""}${esc(i.name)}`, sub(i) + (i.note ? "　" + esc(i.note) : "") + (x.no ? "" : "　番号はこれから"), "", '<span class="ck">✓</span>'); }).join("")}</div><button class="btn p wide big" data-a="printAll" type="button" ${on.length ? "" : "disabled"}>まとめて印刷（${Math.min(on.length, 100)}枚）</button>` : "";
   $("#nArr").textContent = S.arr.length || ""; $("#nxN").textContent = S.next || "…"; nx();
   const un = S.nos.filter(x => x.st === "未登録"), ch = S.nos.filter(x => x.st === "使用中" && x.pAt && diff(x).length);
   fold("#dUn", un.length, un.slice().reverse().map(x => LI(`data-a="open" data-no="${esc(x.no)}"`, esc(x.no), `${dt(x.at)}　${esc(x.by)}　押して商品と結び付ける`)).join(""));
@@ -241,7 +241,7 @@ function form(kind, L, no){
   $("#fg").onclick = () => { const items = $$("#sb .ed").map((d, i) => { const g = k => { const e = d.querySelector(`[data-f=${k}]`); return e ? e.value.trim() : ""; }, b = BRANDEN.conv(g("brand")); let n = BRANDEN.conv(g("name")); if(b && !norm(n).startsWith(norm(b))) n = b + n; return {id:L[i].id, name:n, cost:num(g("cost")), date:g("date"), noBrand:kind === "仕入" && !!d.querySelector("[data-f=brand]") && !b}; });
     const bad = items.find(x => !x.name || !x.cost || !x.date); if(bad){ $("#fn").hidden = false; $("#fn").textContent = "商品名・仕入値・仕入日を入れてください。"; return; }
     if(items.some(x => x.noBrand) && !form.ok){ form.ok = 1; $("#fn").hidden = false; $("#fn").textContent = "ブランドが空の商品があります。このままでよければ、もう一度押してください。"; return; } items.forEach(x => delete x.noBrand);
-    run($("#fg"), async () => { if(no){ await api("link", {no, arr:items[0]}); close(); toast(`${no} と結び付けました`); await load(); show(no); return; } const j = await once("receive", {kind, items}); sel.clear(); close(); if(kind === "仕入") await out(j.nos); else{ toast("私物シートに入れました"); load(); } }); };
+    run($("#fg"), async () => { if(no){ await api("link", {no, arr:items[0]}); close(); toast(`${no} と結び付けました`); await load(); show(no); return; } const j = await once("receive", {kind, items}); sel.clear(); close(); if(kind === "仕入") await out(j.nos); else{ toast(S.ren ? "私物にしました（練習なのでシートには入れていません）" : "私物シートに入れました"); load(); } }); };
   form.ok = 0;
 }
 $("#aU").onclick = () => run($("#aU"), async () => { const j = await once("issue", {n:1, why:"unknown"}); await out(j.nos); await load(); show(j.nos[0]); });
@@ -304,6 +304,7 @@ const ask = (t, b, ok, f) => { sheet(`<h2>${t}</h2><p>${b}</p><button class="btn
 const askWho = () => new Promise((ok, ng) => { sheet(`<h2>使う人の名前</h2><p class="muted">誰が発行したかの記録に使います。この端末では次から聞きません。</p><div class="who">${NAMES.map(n => `<button class="btn" data-w="${n}" type="button">${n}</button>`).join("")}</div><button class="btn wide" data-w="" type="button">やめる</button>`); $("#sb").onclick = e => { const b = e.target.closest("[data-w]"); if(!b) return; close(); if(!b.dataset.w) return ng(fail("stop")); try{ localStorage.setItem("rekil-who", b.dataset.w); }catch(_){} ok(); }; });
 $("#sh").onclick = e => { if(e.target.id === "sh" && !busy && !$("#sb input") && !$("#sb [data-w]")) close(); };
 const AC = {
+  allOff(){ const T = todo(), on = T.some(x => !off.has(key(x))); off.clear(); if(on) T.forEach(x => off.add(key(x))); draw(); },
   reset(){ localStorage.removeItem("kanri-demo"); location.reload(); },
   pass(){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(v && v.trim()){ try{ localStorage.setItem(PK, v.trim()); }catch(_){} err = ""; load(); if(curNo) show(curNo); } },
   pick(b){ const k = b.dataset.k; off.has(k) ? off.delete(k) : off.add(k); draw(); },
