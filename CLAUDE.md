@@ -413,4 +413,4 @@
 - Q列「ID」（隠し列）はアプリが商品を見分ける番号。**Claude がシートに直接記帳するときは空のままでよい**（アプリで初めて直したときに付く）。行を動かす・消すときは J〜Q をまとめて動かす。J〜P の列の位置と2行目の見出しは変えない（変わるとアプリが止まる）。
 - 写真は隠しシート「私物写真」とドライブの「ReKiL 私物 写真」。リンク共有しない（小さい写真も大きい写真も Apps Script 経由で読む）。
 - 送信待ちは端末の IndexedDB に1操作＝1件で置き、順番に送る。画面は srv に ops を重ねて作る。この形を崩さない。
-- データ側は shibutsu/apps-script.gs。つなぐときは shibutsu/index.html の API_URL と home/index.html の SHIBUTSU_API の2か所に同じURLを入れ、check/index.html の API にも1行足す。
+- データ側は shibutsu/apps-script.gs。2026-12-27 接続済み（Apps Script「ReKiL 私物管理」、shouki110329）。直したら「デプロイを管理」→ 新バージョン（URLは変えない）。URLは shibutsu/index.html の API_URL・home/index.html の SHIBUTSU_API・check/index.html の3か所。

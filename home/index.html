@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-27-shibutsu";
+const APP_VERSION = "2026-12-27-shibutsu2";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -404,7 +404,7 @@ async function flushHaiki(){
 }
 const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理"};
 const failed = [];
-const SHIBUTSU_API = "";   /* 私物管理のApps Script（shibutsu/apps-script.gs）のURL。shibutsu/index.html の API_URL と同じもの */
+const SHIBUTSU_API = "https://script.google.com/macros/s/AKfycbyAACkur2y6PHWVb6J0mRaYLkTxLhOmGGm_Fy5MUAVO_xS22SfEZpm-m9ddByMDEHYxgQ/exec";   /* 私物管理のApps Script（shibutsu/apps-script.gs）のURL。shibutsu/index.html の API_URL と同じもの */
 const SRC = {
   shibutsu: async () => {   /* 私物管理：処理済みになっていない私物の購入（代表のみ。2026-12-27） */
     if(!SHIBUTSU_API || !isOwner()) return {n:0, items:[]};

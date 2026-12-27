@@ -92,7 +92,7 @@ details{border:1px solid var(--line);border-radius:10px;padding:0 12px}details[o
 <script>window.__rekilDirect = true;/* 送信待ちはこのアプリが自分で持つ */</script>
 
 <script>
-const APP_VERSION = "2026-12-27-1";
+const APP_VERSION = "2026-12-27-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -115,7 +115,7 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
 /* データ：在庫/売上管理シート「私物」の私物購入（shibutsu/apps-script.gs）。
    保存は「押した瞬間に画面へ → 送信は裏で順番に」。送信待ち（ops）は写真も含めてこの端末の IndexedDB に1件ずつ残し、送れるまで消さない。
    画面に出す一覧 = データ側の一覧（srv）に ops を順番に重ねたもの（view）。保存済みのデータを裏で書き直す処理は入れない */
-const API_URL = "";   /* デプロイ後のウェブアプリURLを入れる（home/index.html の SHIBUTSU_API も一緒に） */
+const API_URL = "https://script.google.com/macros/s/AKfycbyAACkur2y6PHWVb6J0mRaYLkTxLhOmGGm_Fy5MUAVO_xS22SfEZpm-m9ddByMDEHYxgQ/exec";   /* home/index.html の SHIBUTSU_API と同じURL */
 const PK = "rekil-shibutsu-pass", MAXP = 10;
 let srv = ls.get("shibutsu-items", []), ops = [], open = null, edit = null, pics = [], delp = [], pay = "", err = "", epoch = 0, pumping = false, loading = false, picking = 0, limit = 60;
 const thumbs = new Map(), fulls = new Map();
