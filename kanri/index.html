@@ -61,6 +61,8 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 .sheet .box h2{font-size:17px;margin:0 0 8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ed{border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px;margin-bottom:10px}.need{color:var(--danger);font-size:14px;margin-top:8px}.was{font-size:14px;margin:4px 0}.who{display:flex;gap:8px;flex-wrap:wrap}
 .scan{position:fixed;inset:0;z-index:80;background:#000}.scan video{width:100%;height:100%;object-fit:cover}.scan i{position:absolute;left:50%;top:44%;width:min(66vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid var(--accent);border-radius:18px;box-shadow:0 0 0 100vmax #0007}.scan p{position:absolute;left:0;right:0;bottom:130px;text-align:center;color:#fff;font-size:16px;padding:0 20px}.scan .btn{position:absolute;left:50%;bottom:calc(50px + env(safe-area-inset-bottom,0px));transform:translateX(-50%)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(max-width:420px){header{padding:12px 12px}.brand{font-size:16px;gap:7px}.hb{padding:4px 8px}}
+
+#qm,#qp{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -109,7 +111,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <script src="../lib/photo.js?v=1"></script>
 <script src="../lib/qrscan.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-28-1";
+const APP_VERSION = "2026-12-28-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -192,7 +194,14 @@ function fold(q, n, h){ const d = $(q); d.hidden = !n; d.querySelector("summary 
 document.addEventListener("toggle", e => { if(e.target.matches && e.target.matches("section details") && e.target.open) $$("section details[open]").forEach(d => { if(d !== e.target) d.open = false; }); }, true);
 const qv = () => Math.min(100, Math.max(1, num($("#qty").value) || 1));
 function nx(){ const n = qv(), a = +String(S.next).slice(1); $("#nxT").textContent = n > 1 && a ? `〜 ${S.next[0]}${a + n - 1}` : ""; if(S.next && nx.k !== S.next){ nx.k = S.next; const c = LB.draw(LB.content(S.next, null)); $("#cv").getContext("2d").drawImage(c, 0, 0); } }
-$("#qm").onclick = () => { $("#qty").value = Math.max(1, qv() - 1); nx(); }; $("#qp").onclick = () => { $("#qty").value = Math.min(100, qv() + 1); nx(); }; $("#qty").oninput = nx;
+/* 押すと1枚ずつ、長押しで増え続ける（続けるほど速く。1と100で止まる） */
+[["#qm", -1], ["#qp", 1]].forEach(([id, d]) => { const b = $(id); let t = 0, held = 0;
+  const step = () => { const n = qv(), m = Math.min(100, Math.max(1, n + d)); $("#qty").value = m; nx(); return m !== n; }, stop = () => { clearTimeout(t); t = 0; };
+  const rep = () => { held++; if(step()) t = setTimeout(rep, held < 8 ? 130 : held < 20 ? 80 : 45); };
+  b.onpointerdown = e => { if(e.button) return; stop(); held = 0; try{ b.setPointerCapture(e.pointerId); }catch(x){} t = setTimeout(rep, 400); };
+  b.onpointerup = b.onpointercancel = b.onlostpointercapture = stop; b.oncontextmenu = e => e.preventDefault(); addEventListener("blur", stop); document.addEventListener("visibilitychange", stop);
+  b.onclick = () => { stop(); if(held){ held = 0; return; } step(); }; });
+$("#qty").oninput = nx;
 $("#go").onclick = e => { const n = qv(), f = () => run($("#go"), async () => { const j = await once("issue", {n}); $("#qty").value = 1; await out(j.nos); }); if(n > 20) ask(`${n}枚を発行します`, "番号は一度出すと、使わなくても欠番になります。", "発行する", f); else f(); };
 let ot; $("#oq").oninput = () => { clearTimeout(ot); ot = setTimeout(async () => { const q = $("#oq").value.trim(); if(!q){ oRows = []; $("#oL").innerHTML = ""; return; } try{ oRows = (await api("find", {q})).rows; $("#oL").innerHTML = oRows.map((r, i) => LI(`data-a="old" data-i="${i}"`, esc(r.name), sub(r) + (r.note ? "　" + esc(r.note) : ""), '<span class="tag">番号を付ける</span>')).join("") || '<div class="empty">番号のない在庫には見つかりません</div>'; }catch(e){ toast(msg(e.code)); } }, 400); };
 
