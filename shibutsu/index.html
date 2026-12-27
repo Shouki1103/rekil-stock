@@ -55,6 +55,7 @@ details{border:1px solid var(--line);border-radius:10px;padding:0 12px}details[o
 .wide{width:100%;margin-top:8px}.big{min-height:48px;font-size:16px;margin-top:14px}.need{color:var(--danger);font-size:14px;margin-top:10px}.note{background:#f2a54122;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px}.note .btn{margin-top:8px;min-height:36px}
 .lb{position:fixed;inset:0;z-index:80;background:#000e;display:flex;align-items:center;justify-content:center}.lb img{max-width:100%;max-height:100%;min-width:60%;object-fit:contain}.lb button{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:22px;border:0;background:#fff3;color:#fff;font-size:22px}
 .card h2{font-size:15px;color:var(--fg)}
+.seg{grid-template-columns:1fr 1fr!important;margin-bottom:8px}#rows .card{margin:8px 0 0}#rows .ng{border-color:var(--danger)}.rh{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted);font-weight:700}.rh button{font:inherit;min-height:34px;border:0;background:none;color:var(--danger);padding:0 4px}.r2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.r2 .btn{min-height:42px;padding:0}#pst{margin-bottom:0}
 
 </style>
 </head>
@@ -75,7 +76,7 @@ details{border:1px solid var(--line);border-radius:10px;padding:0 12px}details[o
  <div class="sum"><span id="sum"></span><button class="hb" id="clr" type="button" hidden>絞り込みを消す</button></div>
  <div id="L"></div>
 </section>
-<section data-view="form"><div class="card">
+<section data-view="form"><div class="pay seg" id="seg"><button type="button" data-m="1">1点ずつ</button><button type="button" data-m="2">まとめて</button></div><div class="card" id="one">
  <h2 id="fT">私物の購入を記帳</h2>
  <label class="f" for="name">商品名（必須）</label><input id="name" autocomplete="off">
  <label class="f" for="price">購入金額（必須）</label><input id="price" inputmode="numeric" autocomplete="off" placeholder="例：11,000">
@@ -86,13 +87,22 @@ details{border:1px solid var(--line);border-radius:10px;padding:0 12px}details[o
  <label class="f" for="memo">備考</label><textarea id="memo"></textarea>
  <div class="need" id="need" role="alert" hidden></div>
  <button class="btn p wide big" id="save" type="button">記帳する</button><button class="btn wide" id="cancel" type="button" hidden>やめる</button>
-</div></section>
+</div>
+<div id="many" hidden><div class="card"><h2>全部に共通</h2>
+ <div class="two"><div><label class="f" for="bdate">購入日（必須）</label><input id="bdate" type="date"></div><div><label class="f" for="bshop">購入先</label><input id="bshop" list="shops" autocomplete="off"></div></div>
+ <label class="f">支払方法（必須）</label><div class="pay" id="bpay"><button type="button" data-p="法人クレカ">法人クレカ</button><button type="button" data-p="私用クレカ">私用クレカ</button><button type="button" data-p="法人振込">法人振込</button></div></div>
+ <details id="pst"><summary>文字を貼り付けて一気に入れる</summary><label class="f" for="ptx">1行に1点「商品名 金額」</label><textarea id="ptx" placeholder="PRADA財布 12,000&#10;GUCCIベルト 8,500円"></textarea><button class="btn wide" id="pgo" type="button">下の欄に入れる</button></details>
+ <div id="rows"></div>
+ <button class="btn wide" id="addR" type="button">＋ 商品を追加</button>
+ <div class="need" id="bneed" role="alert" hidden></div>
+ <button class="btn p wide big" id="bsave" type="button">まとめて記帳する</button></div>
+</section>
 </main>
 <div class="lb" id="lb" hidden><img alt="写真"><button type="button" aria-label="閉じる">×</button></div>
 <script>window.__rekilDirect = true;/* 送信待ちはこのアプリが自分で持つ */</script>
 
 <script>
-const APP_VERSION = "2026-12-27-2";
+const APP_VERSION = "2026-12-27-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -252,12 +262,12 @@ $("#lb").onclick = () => { $("#lb").hidden = true; big.n = (big.n || 0) + 1; };
 /* ---- 記帳・直す ---- */
 const go = t => $(`[data-tab="${t}"]`).click();
 const setPay = p => { pay = p; $$("#pay button").forEach(b => { b.classList.toggle("on", b.dataset.p === p); b.setAttribute("aria-pressed", b.dataset.p === p); }); };
-function reset(){ edit = null; pics = []; delp = []; ["name","price","shop","memo"].forEach(i => { $("#" + i).value = ""; }); $("#date").value = today(); setPay(""); $("#need").hidden = true; $("#fT").textContent = "私物の購入を記帳"; $("#save").textContent = "記帳する"; $("#cancel").hidden = true; drawP(); }
-function startEdit(x){ reset(); edit = x; $("#name").value = x.name || ""; $("#price").value = (+x.price || 0).toLocaleString("ja-JP"); $("#date").value = x.date || ""; $("#shop").value = x.shop || ""; $("#memo").value = x.memo || ""; setPay(x.pay || ""); pics = x.photos.map(p => ({...p, old:1})); $("#fT").textContent = "内容を直す"; $("#save").textContent = "保存する"; $("#cancel").hidden = false; drawP(); go("form"); $("main").scrollTop = 0; }
+function reset(){ edit = null; pics = []; delp = []; ["name","price","shop","memo"].forEach(i => { $("#" + i).value = ""; }); $("#date").value = today(); setPay(""); $("#need").hidden = true; $("#fT").textContent = "私物の購入を記帳"; $("#save").textContent = "記帳する"; $("#cancel").hidden = true; $("#seg").hidden = false; drawP(); }
+function startEdit(x){ reset(); edit = x; $("#name").value = x.name || ""; $("#price").value = (+x.price || 0).toLocaleString("ja-JP"); $("#date").value = x.date || ""; $("#shop").value = x.shop || ""; $("#memo").value = x.memo || ""; setMode("1"); $("#seg").hidden = true; setPay(x.pay || ""); pics = x.photos.map(p => ({...p, old:1})); $("#fT").textContent = "内容を直す"; $("#save").textContent = "保存する"; $("#cancel").hidden = false; drawP(); go("form"); $("main").scrollTop = 0; }
 function drawP(){ $("#pg").innerHTML = pics.map((p, i) => `<div>${pic(p)}<button type="button" data-x="${i}" aria-label="この写真を外す">×</button></div>`).join(""); $("#pick").disabled = !!picking; $("#pick").textContent = picking ? "写真を準備中…" : "＋ 写真を撮る・選ぶ"; }
 $("#pay").onclick = e => { const b = e.target.closest("[data-p]"); if(b) setPay(b.dataset.p); };
 $("#price").onblur = () => { const n = num(V("price")); $("#price").value = n ? n.toLocaleString("ja-JP") : ""; };
-$("#pick").onclick = () => $("#file").click();
+$("#pick").onclick = () => { target = null; $("#file").click(); };
 $("#pg").onclick = e => { const b = e.target.closest("[data-x]"); if(b){ const p = pics.splice(+b.dataset.x, 1)[0]; if(p.old) delp.push(p); drawP(); return; } const im = e.target.closest("img"); if(im) big(pics.find(p => p.n === im.dataset.n)); };
 const dataUrl = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(b); });
 /* 記録用なので長い辺2000pxに整えて送る（元の写真は端末に残る） */
@@ -266,9 +276,10 @@ async function prep(f){ const u = URL.createObjectURL(f);
     const dr = (W, H, sx, sy, sw, sh) => { cv.width = W; cv.height = H; cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H); cx.imageSmoothingQuality = "high"; cx.drawImage(i, sx, sy, sw, sh, 0, 0, W, H); };
     const q = Math.min(w, h); dr(240, 240, (w-q)/2, (h-q)/2, q, q); const th = cv.toDataURL("image/jpeg", .7);
     const k = Math.min(1, 2000 / Math.max(w, h)); dr(Math.round(w*k), Math.round(h*k), 0, 0, w, h); const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .88)); cv.width = cv.height = 0; if(!blob) throw 0; return {n:"p" + Date.now().toString(36).padStart(9, "0") + newId().slice(0,4), th, blob}; }finally{ URL.revokeObjectURL(u); } }
-$("#file").onchange = async e => { const fs = [...e.target.files]; e.target.value = ""; let ng = 0; const room = MAXP - pics.length, me = edit; picking++; drawP();
-  for(const f of fs.slice(0, room)){ try{ const p = await prep(f); if(me !== edit) break; pics.push(p); drawP(); }catch(_){ ng++; } }
-  picking--; drawP(); if(ng) toast(`${ng}枚は読み込めませんでした`); else if(fs.length > room) toast(`写真は${MAXP}枚までです`); };
+let target = null;   /* 写真の入れ先。null＝1点ずつ、それ以外＝まとめての商品 */
+$("#file").onchange = async e => { const fs = [...e.target.files], to = target, me = edit, arr = to ? to.pics : pics, draw = () => to ? drawRP(to) : drawP(); e.target.value = ""; let ng = 0; const room = MAXP - arr.length; picking++; if(to) to.busy = (to.busy || 0) + 1; draw();
+  for(const f of fs.slice(0, room)){ try{ const p = await prep(f); if(to ? !rows.includes(to) : me !== edit || arr !== pics) break; arr.push(p); draw(); }catch(_){ ng++; } }
+  picking--; if(to) to.busy--; draw(); if(ng) toast(`${ng}枚は読み込めませんでした`); else if(fs.length > room) toast(`写真は1商品${MAXP}枚までです`); };
 $("#cancel").onclick = () => { reset(); go("list"); };
 $("#save").onclick = async () => {
   if(picking){ toast("写真を準備中です。少し待ってください"); return; }
@@ -286,11 +297,55 @@ $("#save").onclick = async () => {
   reset(); open = null; if(!x) $("#clr").click(); render(); go("list"); $("main").scrollTop = 0; toast(x ? "直しました" : "記帳しました"); pump();
 };
 
+/* ---- まとめて記帳（1商品＝1件ずつ、いつもの送信待ちに並べる。途中で切れても残りが続きから送られる） ---- */
+let rows = [], bpay = "", rk = 0;
+const setMode = m => { ls.set("shibutsu-mode", m); $("#one").hidden = m !== "1"; $("#many").hidden = m !== "2"; $$("#seg button").forEach(b => { b.classList.toggle("on", b.dataset.m === m); b.setAttribute("aria-pressed", b.dataset.m === m); }); };
+$("#seg").onclick = e => { const b = e.target.closest("[data-m]"); if(b) setMode(b.dataset.m); };
+const setBpay = p => { bpay = p; $$("#bpay button").forEach(b => { b.classList.toggle("on", b.dataset.p === p); b.setAttribute("aria-pressed", b.dataset.p === p); }); };
+$("#bpay").onclick = e => { const b = e.target.closest("[data-p]"); if(b) setBpay(b.dataset.p); };
+const newRow = (name = "", price = 0) => ({k:++rk, name, price, memo:"", pics:[]});
+const used = x => x.name.trim() || x.price || x.memo.trim() || x.pics.length || x.busy;
+const rowEl = x => $(`#rows [data-r="${x.k}"]`);
+/* 商品を足す・消すときは、その商品の枠だけを動かす（入力中のほかの欄は描き直さない） */
+function putRow(x){ const d = document.createElement("div"); d.className = "card"; d.dataset.r = x.k;
+  d.innerHTML = `<div class="rh"><span></span><button type="button" data-rx>外す</button></div><input data-i="name" placeholder="商品名" aria-label="商品名" autocomplete="off" value="${esc(x.name)}"><div class="r2"><input data-i="price" inputmode="numeric" placeholder="金額" aria-label="金額" autocomplete="off" value="${x.price ? x.price.toLocaleString("ja-JP") : ""}"><button class="btn" type="button" data-rp></button></div><div class="pg"></div><input data-i="memo" placeholder="備考（なくてもOK）" aria-label="備考" autocomplete="off" style="margin-top:8px">`;
+  $("#rows").append(d); drawRP(x); }
+function drawRP(x){ const d = rowEl(x); if(!d) return; d.querySelector(".pg").innerHTML = x.pics.map((p, i) => `<div>${pic(p)}<button type="button" data-x="${i}" aria-label="この写真を外す">×</button></div>`).join(""); d.querySelector("[data-rp]").textContent = x.busy ? "写真を準備中…" : "＋ 写真"; count(); }
+function count(){ $$("#rows .rh span").forEach((s, i) => { s.textContent = `${i + 1}点目`; }); const u = rows.filter(used), t = u.reduce((n, x) => n + x.price, 0); $("#bsave").textContent = u.length ? `${u.length}点をまとめて記帳する（${yen(t)}）` : "まとめて記帳する"; }
+function addRows(a){ a.forEach(x => { rows.push(x); putRow(x); }); count(); }
+function resetB(){ rows = []; $("#rows").innerHTML = ""; $("#bdate").value = today(); $("#bshop").value = ""; $("#ptx").value = ""; $("#pst").open = false; $("#bneed").hidden = true; setBpay(""); addRows([newRow(), newRow(), newRow()]); }
+$("#addR").onclick = () => { const x = newRow(); addRows([x]); rowEl(x).querySelector("input").focus(); };
+const rowOf = e => { const d = e.target.closest("[data-r]"); return d && rows.find(x => x.k === +d.dataset.r); };
+$("#rows").oninput = e => { const x = rowOf(e), i = e.target.dataset.i; if(!x || !i) return; x[i] = i === "price" ? num(e.target.value) : e.target.value; rowEl(x).classList.remove("ng"); count(); };
+$("#rows").addEventListener("focusout", e => { const x = rowOf(e); if(x && e.target.dataset.i === "price") e.target.value = x.price ? x.price.toLocaleString("ja-JP") : ""; });
+$("#rows").onclick = e => { const x = rowOf(e); if(!x) return; const c = q => e.target.closest(q);
+  if(c("[data-rx]")){ if(used(x) && !confirm(`${x.name.trim() || "この商品"}を外します。よいですか？`)) return; rowEl(x).remove(); rows = rows.filter(y => y !== x); if(!rows.length) addRows([newRow()]); count(); }
+  else if(c("[data-rp]")){ target = x; $("#file").click(); }
+  else if(c("[data-x]")){ x.pics.splice(+c("[data-x]").dataset.x, 1); drawRP(x); }
+  else if(c(".pg img")) big(x.pics.find(p => p.n === c(".pg img").dataset.n)); };
+/* 「商品名 金額」を1行ずつ読む。金額は行の最後の数字（円・¥・カンマは無視）。区切りがない数字は商品名の型番とみなす */
+$("#pgo").onclick = () => {
+  const L = V("ptx").split(/\n/).map(t => t.trim()).filter(Boolean).map(t => { const m = t.normalize("NFKC").match(/^(.*?)[\s:、,]+[¥\\]?\s*(\d[\d,]*)\s*円?$/) || t.normalize("NFKC").match(/^(.*?)[¥\\]\s*(\d[\d,]*)\s*円?$/) || t.normalize("NFKC").match(/^(.*?\D)(\d[\d,]*)円$/); return m && m[1].trim() ? newRow(m[1].trim().replace(/^[・\-*]\s*/, ""), num(m[2])) : newRow(t.replace(/^[・\-*]\s*/, "")); });
+  if(!L.length){ toast("貼り付ける文字がありません"); return; }
+  rows.filter(x => !used(x)).forEach(x => rowEl(x).remove()); rows = rows.filter(used); addRows(L); $("#ptx").value = ""; $("#pst").open = false;
+  const n = L.filter(x => !x.price).length; toast(n ? `${L.length}点入れました（${n}点は金額を入れてください）` : `${L.length}点入れました`); };
+$("#bsave").onclick = async () => {
+  if(picking){ toast("写真を準備中です。少し待ってください"); return; }
+  const u = rows.filter(used), date = V("bdate"), shop = V("bshop").trim(), bad = u.filter(x => !x.name.trim() || !x.price);
+  $$("#rows .ng").forEach(d => d.classList.remove("ng")); bad.forEach(x => rowEl(x).classList.add("ng"));
+  const miss = [!date && "購入日", !bpay && "支払方法", !u.length && "商品", bad.length && `赤い枠の商品名・金額（${bad.map(x => rows.indexOf(x) + 1 + "点目").join("・")}）`].filter(Boolean);
+  $("#bneed").hidden = !miss.length; if(miss.length){ $("#bneed").textContent = "入っていません：" + miss.join("、"); if(bad.length) rowEl(bad[0]).scrollIntoView({block:"center"}); return; }
+  $("#bsave").disabled = true; const list = [];
+  try{ for(const x of u){ const id = newId(); list.push({t:"save", id, rec:{id, name:x.name.trim(), price:x.price, date, shop, memo:x.memo.trim(), pay:bpay, done:false, isNew:true}}); for(const p of x.pics) list.push({t:"photo", id, n:p.n, th:p.th, buf:await p.blob.arrayBuffer()}); }
+    for(const o of list) await push(o); }finally{ $("#bsave").disabled = false; }
+  resetB(); open = null; $("#clr").click(); render(); go("list"); $("main").scrollTop = 0; toast(`${u.length}点を記帳しました`); pump();
+};
+
 /* ---- 起動 ---- */
 $("#fm").innerHTML = '<option value="">月</option>' + Array.from({length:12}, (_, i) => `<option value="${String(i+1).padStart(2,"0")}">${i+1}月</option>`).join("");
 $("#fd").innerHTML = '<option value="">日</option>' + Array.from({length:31}, (_, i) => `<option value="${String(i+1).padStart(2,"0")}">${i+1}日</option>`).join("");
-window.rekilCanReload = () => !(edit || pics.length || picking || pumping || ["name","price","shop","memo"].some(V));
-reset(); tabs("shibutsu-tab", "list"); go("list"); render();
+window.rekilCanReload = () => !(rows.some(used) || V("ptx") || edit || pics.length || picking || pumping || ["name","price","shop","memo"].some(V));
+reset(); resetB(); setMode(ls.get("shibutsu-mode", "1") === "2" ? "2" : "1"); tabs("shibutsu-tab", "list"); go("list"); render();
 (async () => { try{ ops = (await idb("ops", "readonly", s => s.getAll())).concat(ops); opk = Math.max(opk, ...ops.map(o => o.k)); }catch(_){} render(); again(); })();
 addEventListener("online", again);
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") again(); });
