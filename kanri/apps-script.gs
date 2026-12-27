@@ -52,21 +52,40 @@ function start(){
 /* 今ある番号なしの行を覚え（from 以降の仕入日の行は除く）、5分ごとの見張りを入れる */
 function begin_(from){
   const L = rows_().filter(r => !r.no && !(from && r.date >= from)).map(r => [hash_(r.sig)]), s = tab_("base"); s.getRange(2, 1, Math.max(1, s.getMaxRows() - 1), 1).clearContent(); if(L.length) s.getRange(2, 1, L.length, 1).setValues(L);
-  props_().setProperty("START", ymd_(new Date())); stop();
-  ScriptApp.newTrigger("tick").timeBased().everyMinutes(5).create();
+  props_().setProperty("START", ymd_(new Date())); resume();
 }
 /* 見張りを止める（番号の記録は消さない。もう一度動かすときは resume） */
-function stop(){ ScriptApp.getProjectTriggers().forEach(t => { if(t.getHandlerFunction() === "tick") ScriptApp.deleteTrigger(t); }); }
-function resume(){ stop(); ScriptApp.newTrigger("tick").timeBased().everyMinutes(5).create(); }
+function stop(){ ScriptApp.getProjectTriggers().forEach(t => { if(["tick","edited"].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); }); }
+function resume(){ stop(); ScriptApp.newTrigger("edited").forSpreadsheet(SS_ID).onEdit().create(); ScriptApp.newTrigger("tick").timeBased().everyMinutes(5).create(); Logger.log("見張りを入れました（記帳した瞬間＋5分ごと）"); }
+/* 記帳した瞬間に番号を付ける。商品名・仕入値・仕入先・仕入日がそろった行だけ。
+   すでに書いてあった文字の訂正（1マスで前の値がある）では付けない＝前からある在庫を直しても番号は付かない */
+function edited(e){
+  const g = e && e.range; if(!g || g.getSheet().getName() !== LIST) return; const c1 = g.getColumn(), c2 = c1 + g.getNumColumns() - 1, r1 = Math.max(4, g.getRow()), n = Math.min(300, g.getRow() + g.getNumRows() - r1);
+  if(n < 1 || c1 > 8 || c2 < 2) return; bump_(); if(!props_().getProperty("START")) return;
+  if(c2 < 2 || c1 > 5 && c1 !== 8 || (g.getNumRows() === 1 && c1 === c2 && e.oldValue !== undefined && e.oldValue !== "")) return;
+  const read = () => g.getSheet().getRange(r1, 1, n, 8).getValues().map((v, i) => row_(v, r1 + i)).filter(r => !r.no && full_row_(r) && !ONLINE.test(r.shop)); if(!read().length) return;
+  const lock = LockService.getScriptLock(); if(!lock.tryLock(20000)) return;                  // 取れなくても5分ごとの見張りが付ける
+  try{
+    const old = {}; tabRows_("base").forEach(v => old[v[0]] = 1); const R = live_() ? null : rows_();
+    let L = read().filter(r => !old[hash_(r.sig)]); if(R) L = L.map(r => R.filter(x => x.row === r.row)[0]).filter(r => r && !r.no);       // 練習：もう練習の番号が付いた行は除く
+    if(L.length) L = L.filter(r => !(R || rows_()).some(x => x.cost === -r.cost && x.name === r.name));                                     // 返品で戻した行かもしれない
+    for(let i = 0; i < L.length; i += MAXN) give_(L.slice(i, i + MAXN), "edit-" + Utilities.getUuid(), "自動", "記帳から自動"); if(L.length) bump_();
+  }finally{ lock.releaseLock(); }
+}
+/* 「何か変わった」の印。アプリはこれだけを数秒ごとに見て、変わった時だけ一覧を読む */
+function bump_(){ props_().setProperty("REV", String(Date.now())); }
+function rev_(){ return props_().getProperty("REV") || ""; }
 function tick(){
   const lock = LockService.getScriptLock(); if(!lock.tryLock(5000)) return;
-  const t = Date.now(); let n = 0, m = 0;
-  try{ n = auto_(false); m = Date.now(); if(new Date().getMinutes() % 15 < 5) mail_(); }finally{ lock.releaseLock(); }
+  const t = Date.now(); let n = 0, m = 0, k = 0;
+  try{ n = auto_(false); m = Date.now(); if(new Date().getMinutes() % 15 < 5) k = mail_(); }finally{ lock.releaseLock(); }
+  if(n || k) bump_();
   Logger.log("番号 " + n + "件 " + (m - t) + "ms／メール " + (Date.now() - m) + "ms");
 }
 
 /* ---- 入口 ---- */
 const READ = {
+  rev: () => ({rev:rev_()}),
   list: () => list_(),
   count: () => count_(),
   get: p => get_(p.no),
@@ -75,13 +94,13 @@ const READ = {
   full: p => ({data:full_(p.fid)})
 };
 const WRITE = {
-  refresh: p => { auto_(false, p.by); mail_(); return list_(); },
-  issue: p => ({nos:blank_(p)}),
-  assign: p => ({nos:assign_(p)}),
+  refresh: p => { auto_(true, p.by); mail_(); return list_(); },
+  issue: p => with_(p, blank_(p)),
+  assign: p => with_(p, assign_(p)),
   print: p => print_(p),
   unprint: p => unprint_(p),
   same: p => same_(p),
-  receive: p => receive_(p),
+  receive: p => with_(p, receive_(p).nos),
   link: p => link_(p),
   edit: p => edit_(p),
   voidNo: p => void_(p),
@@ -99,10 +118,12 @@ function doPost(e){
     if(own_(READ, p.action)) return out_(Object.assign({ok:true}, READ[p.action](p)));
     if(!own_(WRITE, p.action)) return out_({ok:false, error:"unknown_action"});
     const lock = LockService.getScriptLock(); lock.waitLock(25000);
-    try{ const r = WRITE[p.action](p); SpreadsheetApp.flush(); return out_(Object.assign({ok:true}, r)); }
+    try{ const r = WRITE[p.action](p); SpreadsheetApp.flush(); bump_(); return out_(Object.assign({ok:true}, r)); }
     finally{ lock.releaseLock(); }
   }catch(err){ return out_({ok:false, error:String(err && err.message || err)}); }
 }
+/* 番号を出したら、その場で印刷用の内容も返す（通信を1回で済ませる） */
+function with_(p, nos){ const r = {nos:nos}; if(p.print){ const L = (p.also || []).concat(nos).filter(Boolean); if(L.length) r.items = print_({nos:L, by:p.by}).items; } return r; }
 function own_(o, k){ return Object.prototype.hasOwnProperty.call(o, String(k)); }
 function out_(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 function props_(){ return PropertiesService.getScriptProperties(); }
@@ -149,7 +170,7 @@ function sig_(r){ r.sig = [r.name, r.cost, r.shop, r.date, r.note].join("|"); re
 let RC = null;                                            // 1回の実行の中では読み直さない。書いたら必ず RC = null
 function rows_(){ if(RC) return RC; const s = sh_(), n = s.getLastRow() - 3, R = n > 0 ? s.getRange(4, 1, n, 8).getValues().map((v, i) => row_(v, i + 4)).filter(r => r.name || r.cost || r.shop) : []; return RC = live_() ? R : overlay_(R); }
 /* 【練習】書くはずだった内容を、読んだ行に重ねる。本物の行が後から直されても同じ商品と分かるように、5項目のうち4つ以上同じ行も同じ商品とみなす */
-function ren_(kind, no, o){ add_("ren", [[kind, no, JSON.stringify(o || {}), now_()]]); RC = null; }
+function ren_(kind, no, o){ add_("ren", [[kind, no, JSON.stringify(o || {}), now_()]]); if(kind === "記帳" && RC) RC.push(sig_(Object.assign({row:900000 + RC.length, note:"", st:"出品中"}, o, {no:no}))); else RC = null; }
 function overlay_(R){
   const O = tabRows_("ren").map(v => ({k:String(v[0]), no:String(v[1]), o:js_(v[2]) || {}})), F = O.filter(x => x.k === "番号" || x.k === "記帳");
   const free = f => R.filter(r => !r.no && f(r)), near = (L, n) => L.sort((a, b) => Math.abs(a.row - n) - Math.abs(b.row - n))[0], put = (x, r) => { r.no = x.no; x.r = r; };
@@ -163,12 +184,15 @@ function overlay_(R){
 /* F列に番号を書く。書く直前に読み直して、まだ同じ商品で空のマスだけに書き、書いたあとにも確かめる。書けたかどうかを返す */
 function setFs_(L, nos){
   const key = (r, no) => ["番号", no, JSON.stringify({row:r.row, sig:r.sig, name:r.name, cost:r.cost, shop:r.shop, date:r.date, note:r.note}), now_()];
-  if(!live_()){ add_("ren", L.map((r, i) => key(r, nos[i]))); RC = null; return L.map(() => true); }
+  if(!live_()){ add_("ren", L.map((r, i) => key(r, nos[i]))); note_(L, nos); return L.map(() => true); }
   const s = sh_(), a = Math.min(...L.map(r => r.row)), n = Math.max(...L.map(r => r.row)) - a + 1, look = () => s.getRange(a, 1, n, 8).getValues(), same = (V, r) => row_(V[r.row - a], r.row);
   real_(); const V = look(), ok = L.map((r, i) => { const c = same(V, r); if(c.sig !== r.sig || c.no) return false; s.getRange(r.row, 6).setValue(nos[i]); return true; });
-  SpreadsheetApp.flush(); const W = look(); RC = null;
-  return L.map((r, i) => { if(!ok[i]) return false; const c = same(W, r); if(c.no === nos[i] && c.sig.split("|")[0] !== r.name && c.sig !== r.sig){ s.getRange(r.row, 6).clearContent(); return false; } return c.no === nos[i]; });
+  SpreadsheetApp.flush(); const W = look();
+  const done = L.map((r, i) => { if(!ok[i]) return false; const c = same(W, r); if(c.no === nos[i] && c.sig.split("|")[0] !== r.name && c.sig !== r.sig){ s.getRange(r.row, 6).clearContent(); return false; } return c.no === nos[i]; });
+  note_(L.filter((r, i) => done[i]), nos.filter((x, i) => done[i])); return done;
 }
+/* 読んである内容にも番号を入れて、読み直しを省く（同じ物が見つからなければ、次に読み直す） */
+function note_(L, nos){ if(!RC) return; const m = {}; RC.forEach(r => m[r.row] = r); L.forEach((r, i) => { const x = RC && m[r.row]; if(x && x.sig === r.sig && !x.no) x.no = nos[i]; else RC = null; }); }
 function setF_(r, no){ return setFs_([r], [no])[0]; }
 
 /* ---- 番号の台帳 ---- */
@@ -180,7 +204,7 @@ function issue_(L, op, by, N){
   N = N || nos_(); op = String(op || ""); if(!op) throw new Error("no_op");
   const had = N.filter(x => x.op === op); if(had.length) return had.map(x => x.no);
   if(!L.length) return []; if(L.length > MAXN) throw new Error("too_many");
-  const HEAD = head_(), used = {}; rows_().forEach(r => { if(r.no) used[r.no] = 1; });
+  const HEAD = head_(), used = {}; if(RC) RC.forEach(r => { if(r.no) used[r.no] = 1; }); else{ const z = sh_(), c = z.getLastRow() - 3; if(c > 0) z.getRange(4, 6, c, 1).getValues().forEach(v => { if(v[0]) used[String(v[0]).trim()] = 1; }); }
   let k = last_(N); const nos = [];
   while(nos.length < L.length){ k++; if(!used[HEAD + k]) nos.push(HEAD + k); }     // 手で先に打たれていた番号は飛ばす
   props_().setProperty("LAST", String(k));
@@ -210,6 +234,7 @@ function assign_(p){
   if(!L.length) throw new Error("not_found"); return give_(L, String(p.op), p.by, "番号を付けた");
 }
 
+function full_row_(r){ return !!(r.name && r.shop && r.date && r.cost > 0 && r.st === "出品中"); }
 /* 自動で付ける相手を決める。付けないものは理由つきで「確認」に出す */
 function plan_(R){
   const start = props_().getProperty("START"); if(!start) return {go:[], ask:[]};
@@ -218,15 +243,15 @@ function plan_(R){
   const go = [], ask = [];
   R.forEach(r => {
     if(r.no) return; const h = hash_(r.sig); if(old[h] > 0){ old[h]--; return; }
-    if(!r.name || !r.shop || !r.date || r.cost <= 0 || r.st !== "出品中" || r.date < from) return;
+    if(!full_row_(r) || r.date < from) return;
     if(neg[r.name + "|" + r.cost]) ask.push(Object.assign({why:"返品"}, r)); else if(ONLINE.test(r.shop)) ask.push(Object.assign({why:"オンライン"}, r)); else go.push(r);
   });
   return {go:go, ask:ask};
 }
-/* 2分以上変わっていない行だけに付ける（書いている途中の行に付けない） */
+/* 取りこぼし用（Claudeなどプログラムが書いた行は edited が動かないため）。続けて2回見て同じ内容の行だけに付ける。now＝すぐ付ける */
 function auto_(now, by){
   const L = plan_(rows_()).go, C = CacheService.getScriptCache(), seen = js_(C.get("seen")) || {}, t = Date.now(), nx = {}, ok = [];
-  L.forEach(r => { const h = hash_(r.sig); if(now || (seen[h] && t - seen[h] >= 120000)) ok.push(r); else nx[h] = seen[h] || t; });
+  L.forEach(r => { const h = hash_(r.sig); if(now || (seen[h] && t - seen[h] >= 60000)) ok.push(r); else nx[h] = seen[h] || t; });
   C.put("seen", JSON.stringify(nx), 21600);
   for(let i = 0; i < ok.length; i += MAXN) give_(ok.slice(i, i + MAXN), "auto-" + Utilities.getUuid(), "自動", "記帳から自動");
   return ok.length;
@@ -249,10 +274,11 @@ function issues_(R, N){
   return E;
 }
 function list_(){
+  const rv = rev_();                                        // 読み始める前の印（読んでいる間の変更を取りこぼさない）
   const R = rows_(), N = nos_(), m = by_(R), ph = photos_(), P = plan_(R);
   return {next:head_() + (last_(N) + 1), started:live_(), ren:!live_(),
     nos:N.slice(-1500).map(x => item_(x, m[x.no], ph[x.no])), wait:P.go.map(base2_), ask:P.ask.map(r => Object.assign(base2_(r), {why:r.why})), bad:issues_(R, N),
-    arr:arr_().filter(a => a.st === "待ち"), at:now_()};
+    arr:arr_().filter(a => a.st === "待ち"), at:now_(), rev:rv};
 }
 function base2_(r){ return Object.assign(base_(r), {sig:r.sig}); }
 function count_(){
@@ -317,7 +343,7 @@ function append_(i){
   const end = R.length ? R[R.length - 1].row : 3; if(at < end) s.insertRowAfter(at); else if(at + 1 > s.getMaxRows()) s.insertRowsAfter(s.getMaxRows(), 50);
   const w = at + 1; if(String(s.getRange(w, 2).getValue())) throw new Error("row_not_empty");
   s.getRange(w, 2, 1, 4).setValues([[text_(i.name), i.cost, text_(i.shop), day_(i.date)]]); s.getRange(w, 8).setValue("出品中"); if(i.no) s.getRange(w, 6).setValue(i.no);
-  SpreadsheetApp.flush(); RC = null; return w;
+  SpreadsheetApp.flush(); RC.forEach(r => { if(r.row >= w) r.row++; }); RC.push(sig_({row:w, name:i.name, cost:i.cost, shop:i.shop, date:i.date, no:i.no || "", note:"", st:"出品中"})); RC.sort((a, b) => a.row - b.row); return w;
 }
 function clean_(i){
   const o = {name:String(i.name || "").trim().slice(0, 200), cost:Math.round(Number(i.cost) || 0), shop:String(i.shop || "").trim().slice(0, 60), date:String(i.date || "")};

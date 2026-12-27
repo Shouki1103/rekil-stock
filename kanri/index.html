@@ -63,6 +63,12 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(max-width:420px){header{padding:12px 12px}.brand{font-size:16px;gap:7px}.hb{padding:4px 8px}}
 
 #qm,#qp{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+
+.hd{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;color:inherit;font:inherit;padding:4px 0;text-align:left;min-height:44px;cursor:pointer}.hd span{font-weight:700}.hd i{font-style:normal;font-size:13px;opacity:.75;white-space:nowrap}
+.tr{display:flex;align-items:center;border-top:1px solid var(--line)}.cb,.tt{background:none;border:0;color:inherit;font:inherit;cursor:pointer}.cb{padding:12px 10px 12px 2px}.tt{flex:1;min-width:0;text-align:left;padding:10px 0;min-height:48px}.tt b,.tt small{display:block}.tt small{opacity:.7;margin-top:2px}.tt em{font-style:normal;color:var(--accent)}
+.one{padding:0 0 12px}.btn.sm{margin:2px 0 6px}
+
+.rp{flex:0 0 auto;margin-left:10px;min-width:76px;min-height:44px}
 </style>
 </head>
 <body>
@@ -87,7 +93,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
  <details id="dOld"><summary>今ある在庫に番号を付ける</summary><div><input id="oq" type="search" placeholder="商品名・仕入先・箱番で探す" autocomplete="off"><div id="oL"></div></div></details>
 </section>
 <section data-view="arr">
- <p class="muted" style="margin:2px 2px 8px">届いた商品と同じ物を選んでください。記帳・番号・シールが一度に済みます。</p>
+ <p class="muted" style="margin:2px 2px 8px">届いた商品にチェックを入れると、下に「仕入・私物・対象外」のボタンが出ます。「仕入」で記帳・番号・シールまで一度に済みます。</p>
  <div class="chips" id="aS"></div>
  <input id="aq" type="search" placeholder="色・素材・型番・金額で探す" autocomplete="off">
  <div id="aL"></div>
@@ -111,7 +117,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <script src="../lib/photo.js?v=1"></script>
 <script src="../lib/qrscan.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-28-4";
+const APP_VERSION = "2026-12-28-5";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -136,6 +142,7 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
 const API_URL = "https://script.google.com/macros/s/AKfycbzFOlFNG6GzhCh6r3Q7SHSGjC40sjmlzISUAzzqDYIkajPfYLlCwwHne_UGqcta04wBpw/exec";   /* kanri/apps-script.gs のURL。home/index.html の KANRI_API・check/index.html・../index.html の KANRI_API と同じもの */
 const STOCK_API = "https://script.google.com/macros/s/AKfycbzwTUZUpd0aYiLI5TuDZIOhoCMeDIqYnCm-82wXHCvs23T10T_d3noiPD1T9Bl_63X64w/exec";
 const PK = "rekil-kanri-pass", LB = RekilLabel, NAMES = ["祥貴","俊輔","真由美"];
+let tOpen = false, tKey = "";
 let S = (API_URL || window.KANRI_TEST ? ls.get("kanri-list", null) : null) || {next:"", nos:[], wait:[], ask:[], bad:[], arr:[]}, err = "", loading = 0, busy = 0, off = new Set(), sel = new Set(), aShop = "", cur = null, curNo = "", oRows = [], lastPrint = null, scanOn = false, stream = null;
 const rnd = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
 const num = v => Math.round(Number(String(v ?? "").normalize("NFKC").replace(/[^\d.]/g, "")) || 0), norm = s => String(s ?? "").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/\s+/g, "");
@@ -182,7 +189,9 @@ const key = r => r.no || "w" + r.row + r.sig, todo = () => [...S.nos.filter(x =>
 const diff = x => { if(!x.it || !x.snap || x.snap.blank && x.over) return []; const a = LB.content(x.no, x.snap.blank ? null : x.snap, x.over), b = LB.content(x.no, x.it, x.over); if(LB.key(a) === LB.key(b)) return []; if(x.ok && LB.key(LB.content(x.no, x.ok, x.over)) === LB.key(b)) return []; return [["ブランド","brand"],["アイテム","item"],["仕入先","shop"],["仕入日","date"],["仕入値","cost"]].filter(k => a[k[1]] !== b[k[1]]).map(k => `${k[0]}：${a[k[1]] || "（空）"} → ${b[k[1]] || "（空）"}`); };
 function draw(){
   const T = todo(), on = T.filter(x => !off.has(key(x))), c = $("#cPrint"); c.hidden = !T.length;
-  c.innerHTML = T.length ? `<h2>シールをまだ出していない商品　${T.length}点</h2>${T.length > 1 ? `<button class="btn" data-a="allOff" type="button">${on.length ? "全部外す" : "全部選ぶ"}</button>` : ""}<div>${T.slice(0, 100).map(x => { const i = x.it || x; return LI(`data-a="pick" data-k="${esc(key(x))}" aria-pressed="${!off.has(key(x))}"`, `${x.no ? `<em>${esc(x.no)}</em>　` : ""}${esc(i.name)}`, sub(i) + (i.note ? "　" + esc(i.note) : "") + (x.no ? "" : "　番号はこれから"), "", '<span class="ck">✓</span>'); }).join("")}</div><button class="btn p wide big" data-a="printAll" type="button" ${on.length ? "" : "disabled"}>まとめて印刷（${Math.min(on.length, 100)}枚）</button>` : "";
+  /* 最初は閉じておき、押すと開く。1点を押すとその商品だけ開く（前に開いていた物は閉じる） */
+  c.innerHTML = T.length ? `<button class="hd" data-a="tOpen" type="button" aria-expanded="${tOpen}"><span>シールをまだ出していない商品　<b>${T.length}点</b></span><i>${tOpen ? "▲ 閉じる" : "▼ 開く"}</i></button>${tOpen ? `${T.length > 1 ? `<button class="btn sm" data-a="allOff" type="button">${on.length ? "全部外す" : "全部選ぶ"}</button>` : ""}<div>${T.slice(0, 100).map(x => { const i = x.it || x, k = esc(key(x)), o = tKey === key(x); return `<div class="tr${o ? " on" : ""}"><button class="cb" data-a="pick" data-k="${k}" aria-pressed="${!off.has(key(x))}" aria-label="印刷する・しない" type="button"><span class="ck">✓</span></button><button class="tt" data-a="tOne" data-k="${k}" aria-expanded="${o}" type="button"><b>${x.no ? `<em>${esc(x.no)}</em>　` : ""}${esc(i.name)}</b><small>${sub(i)}${i.note ? "　" + esc(i.note) : ""}</small></button></div>${o ? `<div class="one">${x.no ? '<div class="nx" id="t1"></div>' : '<p class="muted">番号は、印刷を押した時に付きます。</p>'}<dl class="kv"><dt>仕入先</dt><dd>${esc(i.shop)}</dd><dt>仕入日</dt><dd>${esc((i.date || "").replace(/-/g, "/"))}</dd><dt>仕入値</dt><dd>${yen(i.cost)}</dd></dl><div class="two"><button class="btn p" data-a="tPrint" data-k="${k}" type="button">この1枚だけ印刷</button>${x.no ? `<button class="btn" data-a="open" data-no="${esc(x.no)}" type="button">くわしく見る・直す</button>` : ""}</div></div>` : ""}`; }).join("")}</div>` : ""}<button class="btn p wide big" data-a="printAll" type="button" ${on.length ? "" : "disabled"}>まとめて印刷（${Math.min(on.length, 100)}枚）</button>` : "";
+  const one = tOpen && T.find(x => key(x) === tKey); if(one && $("#t1")) $("#t1").append(LB.draw(LB.content(one.no, one.it, one.over)));
   $("#nArr").textContent = S.arr.length || ""; $("#nxN").textContent = S.next || "…"; nx();
   const un = S.nos.filter(x => x.st === "未登録"), ch = S.nos.filter(x => x.st === "使用中" && x.pAt && diff(x).length);
   fold("#dUn", un.length, un.slice().reverse().map(x => LI(`data-a="open" data-no="${esc(x.no)}"`, esc(x.no), `${dt(x.at)}　${esc(x.by)}　押して商品と結び付ける`)).join(""));
@@ -202,19 +211,20 @@ function nx(){ const n = qv(), a = +String(S.next).slice(1); $("#nxT").textConte
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = stop; b.oncontextmenu = e => e.preventDefault(); addEventListener("blur", stop); document.addEventListener("visibilitychange", stop);
   b.onclick = () => { stop(); if(held){ held = 0; return; } step(); }; });
 $("#qty").oninput = nx;
-$("#go").onclick = e => { const n = qv(), f = () => run($("#go"), async () => { const j = await once("issue", {n}); $("#qty").value = 1; await out(j.nos); }); if(n > 20) ask(`${n}枚を発行します`, "番号は一度出すと、使わなくても欠番になります。", "発行する", f); else f(); };
+$("#go").onclick = e => { const n = qv(), f = () => run($("#go"), async () => { const j = await once("issue", {n, print:1}); $("#qty").value = 1; await out(j.nos, "", j.items); }); if(n > 20) ask(`${n}枚を発行します`, "番号は一度出すと、使わなくても欠番になります。", "発行する", f); else f(); };
 let ot; $("#oq").oninput = () => { clearTimeout(ot); ot = setTimeout(async () => { const q = $("#oq").value.trim(); if(!q){ oRows = []; $("#oL").innerHTML = ""; return; } try{ oRows = (await api("find", {q})).rows; $("#oL").innerHTML = oRows.map((r, i) => LI(`data-a="old" data-i="${i}"`, esc(r.name), sub(r) + (r.note ? "　" + esc(r.note) : ""), '<span class="tag">番号を付ける</span>')).join("") || '<div class="empty">番号のない在庫には見つかりません</div>'; }catch(e){ toast(msg(e.code)); } }, 400); };
 
 /* ---- 印刷 ---- 必ずデータ側の最新を読んでから作る */
-async function out(nos, why){
-  if(!nos.length) return; const items = []; for(let i = 0; i < nos.length; i += 100) items.push(...(await api("print", {nos:nos.slice(i, i + 100)})).items);
+async function out(nos, why, got){
+  if(!nos.length && !got) return; const items = got || []; if(!got) for(let i = 0; i < nos.length; i += 100) items.push(...(await api("print", {nos:nos.slice(i, i + 100)})).items);
   const vg = items.filter(x => x.it && LB.vague(x.it.shop) && !(x.over && x.over.shop));
+  items.forEach(x => { const i = S.nos.findIndex(y => y.no === x.no); if(i < 0) S.nos.push(x); else S.nos[i] = {...S.nos[i], ...x, ph:S.nos[i].ph}; if(x.it) S.wait = S.wait.filter(w => w.row !== x.it.row); }); draw();
   lastPrint = {items, cs:items.map(x => LB.draw(LB.content(x.no, x.it, x.over)))}; load();
   const t = items.length > 1 ? `${items[0].no} ほか　計${items.length}枚` : items[0].no;
   sheet(`<h2>${esc(t)} ${why || "のシール"}</h2><p class="muted">印刷画面で「62×29mm」「倍率100%」を選び、「プリント」を押してください。</p>${vg.length ? `<p class="need">${esc(vg.map(x => x.no).join("、"))}：仕入先が頭文字だけです。「さがす」から直して出し直せます。</p>` : ""}<div class="nx" id="pv"></div><button class="btn p wide big" data-a="again" type="button">印刷画面を出す</button><button class="btn wide" data-a="share" type="button">ブラザーのアプリで印刷（共有）</button><div class="two"><button class="btn wide d" data-a="ng" type="button">印刷できなかった</button><button class="btn wide" data-a="close" type="button">できた・閉じる</button></div>`);
   $("#pv").append(lastPrint.cs[0]); if(!/iPhone|iPad|Android/i.test(navigator.userAgent)) LB.print(lastPrint.cs);
 }
-async function reprint(no, x){ x = x || S.nos.find(y => y.no === no); if(!x || !x.pAt) return run(null, () => out([no]));
+async function reprint(no, x, b){ x = x || S.nos.find(y => y.no === no); if(!x || !x.pAt) return run(b, () => out([no]));
   ask(`⚠ ${esc(no)} は発行済みです`, `${x.it ? `<b>${esc(x.it.name)}</b><br>` : ""}${dt(x.pAt)} に ${esc(x.pBy || "")} が印刷しました。<br>同じ番号のシールがもう1枚出ます。古いシールは、はがして捨ててください。`, "同じ番号で出し直す", () => run(null, () => out([no], "を出し直しました"))); }
 
 /* ---- 届く予定 ---- */
@@ -241,20 +251,20 @@ function form(kind, L, no){
   $("#fg").onclick = () => { const items = $$("#sb .ed").map((d, i) => { const g = k => { const e = d.querySelector(`[data-f=${k}]`); return e ? e.value.trim() : ""; }, b = BRANDEN.conv(g("brand")); let n = BRANDEN.conv(g("name")); if(b && !norm(n).startsWith(norm(b))) n = b + n; return {id:L[i].id, name:n, cost:num(g("cost")), date:g("date"), noBrand:kind === "仕入" && !!d.querySelector("[data-f=brand]") && !b}; });
     const bad = items.find(x => !x.name || !x.cost || !x.date); if(bad){ $("#fn").hidden = false; $("#fn").textContent = "商品名・仕入値・仕入日を入れてください。"; return; }
     if(items.some(x => x.noBrand) && !form.ok){ form.ok = 1; $("#fn").hidden = false; $("#fn").textContent = "ブランドが空の商品があります。このままでよければ、もう一度押してください。"; return; } items.forEach(x => delete x.noBrand);
-    run($("#fg"), async () => { if(no){ await api("link", {no, arr:items[0]}); close(); toast(`${no} と結び付けました`); await load(); show(no); return; } const j = await once("receive", {kind, items}); sel.clear(); close(); if(kind === "仕入") await out(j.nos); else{ toast(S.ren ? "私物にしました（練習なのでシートには入れていません）" : "私物シートに入れました"); load(); } }); };
+    run($("#fg"), async () => { if(no){ await api("link", {no, arr:items[0]}); close(); toast(`${no} と結び付けました`); await load(); show(no); return; } const j = await once("receive", {kind, items, print:kind === "仕入" ? 1 : 0}); S.arr = S.arr.filter(a => !items.some(i => i.id === a.id)); sel.clear(); close(); draw(); if(kind === "仕入") await out(j.nos, "", j.items); else{ toast(S.ren ? "私物にしました（練習なのでシートには入れていません）" : "私物シートに入れました"); load(); } }); };
   form.ok = 0;
 }
-$("#aU").onclick = () => run($("#aU"), async () => { const j = await once("issue", {n:1, why:"unknown"}); await out(j.nos); await load(); show(j.nos[0]); });
+$("#aU").onclick = () => run($("#aU"), async () => { const j = await once("issue", {n:1, why:"unknown", print:1}); await out(j.nos, "", j.items); show(j.nos[0]); });
 
 /* ---- さがす ---- */
 function drawFind(){ const q = $("#fq").value.trim(), L = S.nos.filter(x => !q || hit(q, x.no, x.it ? x.it.name : "", x.it ? LB.shop(x.it.shop) + x.it.shop : "", x.it ? x.it.note : "")).slice().reverse().slice(0, 80);
-  $("#fL").innerHTML = (q && /^[A-Za-z0-9\-_.]+$/.test(q.normalize("NFKC")) && !S.nos.some(x => x.no === q.normalize("NFKC").toUpperCase()) ? LI(`data-a="open" data-no="${esc(q.normalize("NFKC"))}"`, `「${esc(q)}」を番号で開く`, "昔の数字だけの番号も開けます") : "") + L.map(x => LI(`data-a="open" data-no="${esc(x.no)}"`, `<em>${esc(x.no)}</em>　${esc(x.it ? x.it.name : x.st === "欠番" ? "使わない番号" : x.st === "未登録" ? "商品未登録" : "シートにありません")}`, x.it ? sub(x.it) + (x.it.st !== "出品中" ? "　" + esc(x.it.st) : "") : dt(x.at), x.pAt ? "" : x.st === "欠番" ? "" : '<span class="tag a">未印刷</span>')).join("") || '<div class="empty">見つかりません</div>'; }
+  $("#fL").innerHTML = (q && /^[A-Za-z0-9\-_.]+$/.test(q.normalize("NFKC")) && !S.nos.some(x => x.no === q.normalize("NFKC").toUpperCase()) ? LI(`data-a="open" data-no="${esc(q.normalize("NFKC"))}"`, `「${esc(q)}」を番号で開く`, "昔の数字だけの番号も開けます") : "") + L.map(x => `<div class="tr"><button class="tt" data-a="open" data-no="${esc(x.no)}" type="button"><b><em>${esc(x.no)}</em>　${esc(x.it ? x.it.name : x.st === "欠番" ? "使わない番号" : x.st === "未登録" ? "商品未登録" : "シートにありません")}</b><small>${x.it ? sub(x.it) + (x.it.st !== "出品中" ? "　" + esc(x.it.st) : "") : dt(x.at)}</small></button>${x.st === "欠番" ? "" : `<button class="btn rp${x.pAt ? "" : " p"}" data-a="re" data-no="${esc(x.no)}" type="button">${x.pAt ? "再発行" : "発行"}</button>`}</div>`).join("") || '<div class="empty">見つかりません</div>'; }
 $("#fq").oninput = drawFind;
 
 /* ---- 商品のページ（QRを読むとここが開く） ---- */
 const go = no => { const h = "#n=" + encodeURIComponent(no); if(location.hash === h) show(no); else location.hash = h; };
 async function show(no){
-  curNo = no; const p = $("#page"); p.hidden = false; $("#pT").textContent = no; const c = S.nos.find(x => x.no === no); if(!cur || cur.no !== no){ cur = null; $("#pB").innerHTML = c && c.it ? `<h1>${esc(c.it.name)}</h1><p class="muted">読み込み中…</p>` : '<div class="empty">読み込み中…</div>'; }
+  curNo = no; const p = $("#page"); p.hidden = false; $("#pT").textContent = no; const c = S.nos.find(x => x.no === no); if(!cur || cur.no !== no){ cur = null; if(c){ cur = {...c, ph:[], rows:c.it ? [{...c.it}] : [], hist:[], order:null, half:1}; page(); } else $("#pB").innerHTML = '<div class="empty">読み込み中…</div>'; }
   try{ const j = await api("get", {no}); if(curNo !== no) return; cur = j.item; page(); extra(no); }catch(e){ if(curNo !== no) return; $("#pB").innerHTML = `<div class="note">${esc(msg(e.code))}${/pass/.test(e.code) ? '<br><button class="btn p" data-a="pass" type="button">暗証番号を入れる</button>' : '<br><button class="btn" data-a="open" data-no="' + esc(no) + '" type="button">もう一度読む</button>'}</div>`; }
 }
 function page(){
@@ -262,7 +272,7 @@ function page(){
   $("#pB").innerHTML = `${x.st === "欠番" ? '<div class="note">使わないことにした番号です。</div>' : ""}${x.rows.length > 1 && !led ? '<div class="note">この番号の商品が複数あります。下の一覧も見てください。</div>' : ""}<h1>${esc(i ? i.name : x.st === "未登録" ? "商品とまだ結び付いていません" : "シートに商品がありません")}</h1><div class="pg" id="phs"></div>
   ${x.st === "未登録" ? '<button class="btn p wide big" data-a="link" type="button">商品と結び付ける</button>' : ""}${i ? `<div class="card" style="margin-top:10px"><dl class="kv" style="margin:0">${kv("状態", `<span class="tag ${sold ? "" : "g"}">${esc(r.st || i.st)}</span>`)}<dt>棚</dt><dd id="rk">確認中…</dd>${kv("仕入先", esc(i.shop))}${kv("仕入日", esc((i.date || "").replace(/-/g, "/")))}${kv("仕入値", yen(i.cost))}${kv("備考", esc(i.note))}${x.order ? kv("注文番号", esc(x.order.no)) : ""}${sold ? kv("売却日", esc((r.sold || "").replace(/-/g, "/"))) + kv("販売先", esc(r.to)) + kv("売値", yen(r.sale)) + kv("利益", yen(r.profit)) : ""}<dt id="lkT" hidden>出品ページ</dt><dd id="lk" hidden></dd></dl></div>` : ""}
   <div class="nx" id="pc"></div><p class="muted" style="text-align:center">${x.pAt ? `${dt(x.pAt)}　${esc(x.pBy)}が印刷` : led ? "まだ印刷していません" : "昔の番号"}</p>
-  ${x.st === "欠番" ? "" : `<div class="acts"><button class="btn p" data-a="rep" type="button">${x.pAt || !led ? "再発行" : "印刷"}</button><button class="btn" data-a="edit" type="button" ${i && led ? "" : "disabled"}>直して再発行</button>${led ? '<button class="btn" data-a="photo" type="button">写真を追加</button>' : ""}${i && led && i.st === "出品中" ? '<button class="btn" data-a="toP" type="button">私物に変える</button>' : ""}${!i && led ? '<button class="btn d" data-a="void" type="button">この番号は使わない</button>' : ""}</div>`}
+  ${x.st === "欠番" ? "" : `<div class="acts"><button class="btn p" data-a="rep" type="button">${x.pAt || !led ? "再発行" : "印刷"}</button><button class="btn" data-a="edit" type="button" ${i && led && !x.half ? "" : "disabled"}>直して再発行</button>${led ? '<button class="btn" data-a="photo" type="button">写真を追加</button>' : ""}${i && led && i.st === "出品中" ? '<button class="btn" data-a="toP" type="button" ${x.half ? "disabled" : ""}>私物に変える</button>' : ""}${!i && led ? '<button class="btn d" data-a="void" type="button" ${x.half ? "disabled" : ""}>この番号は使わない</button>' : ""}</div>`}
   ${x.rows.length > 1 ? `<details open><summary>この番号の行　${x.rows.length}行</summary><div>${x.rows.map(y => `<p class="was">${esc(y.st)}　${esc(y.name)}　${yen(y.cost).replace(/^-/, "−")}</p>`).join("")}</div></details>` : ""}
   <details><summary>この番号の記録　${x.hist.length}件</summary><div>${x.hist.map(h => `<p class="was">${dt(h.at)}　${esc(h.by)}　${esc(h.act)}<br><span class="muted">${esc(h.t)}</span></p>`).join("") || '<p class="muted">まだありません</p>'}</div></details>`;
   $("#pc").append(LB.draw(LB.content(x.no, i, x.over))); photos();
@@ -303,15 +313,17 @@ function close(){ $("#sh").hidden = true; $("#sb").innerHTML = ""; }
 const ask = (t, b, ok, f) => { sheet(`<h2>${t}</h2><p>${b}</p><button class="btn p wide big" id="aok" type="button">${ok}</button><button class="btn wide" data-a="close" type="button">やめる</button>`); $("#aok").onclick = () => { close(); f(); }; };
 const askWho = () => new Promise((ok, ng) => { sheet(`<h2>使う人の名前</h2><p class="muted">誰が発行したかの記録に使います。この端末では次から聞きません。</p><div class="who">${NAMES.map(n => `<button class="btn" data-w="${n}" type="button">${n}</button>`).join("")}</div><button class="btn wide" data-w="" type="button">やめる</button>`); $("#sb").onclick = e => { const b = e.target.closest("[data-w]"); if(!b) return; close(); if(!b.dataset.w) return ng(fail("stop")); try{ localStorage.setItem("rekil-who", b.dataset.w); }catch(_){} ok(); }; });
 $("#sh").onclick = e => { if(e.target.id === "sh" && !busy && !$("#sb input") && !$("#sb [data-w]")) close(); };
+function prints(b, L){ const w = L.filter(x => !x.no), nos = L.filter(x => x.no).map(x => x.no); run(b, async () => { if(!w.length) return out(nos); const j = await once("assign", {rows:w.map(r => ({row:r.row, sig:r.sig})), also:nos, print:1}); await out(nos.concat(j.nos), "", j.items); }); }
 const AC = {
   allOff(){ const T = todo(), on = T.some(x => !off.has(key(x))); off.clear(); if(on) T.forEach(x => off.add(key(x))); draw(); },
   reset(){ localStorage.removeItem("kanri-demo"); location.reload(); },
   pass(){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(v && v.trim()){ try{ localStorage.setItem(PK, v.trim()); }catch(_){} err = ""; load(); if(curNo) show(curNo); } },
   pick(b){ const k = b.dataset.k; off.has(k) ? off.delete(k) : off.add(k); draw(); },
-  printAll(b){ const L = todo().filter(x => !off.has(key(x))).slice(0, 100), w = L.filter(x => !x.no); run(b, async () => { let nos = L.filter(x => x.no).map(x => x.no); if(w.length) nos = nos.concat((await once("assign", {rows:w.map(r => ({row:r.row, sig:r.sig}))})).nos); await out(nos); }); },
-  open(b){ go(b.dataset.no); }, re(b){ reprint(b.dataset.no); }, same(b){ run(b, async () => { await api("same", {no:b.dataset.no}); await load(); }); },
-  give(b){ const r = S.ask[+b.dataset.i]; run(b, async () => out((await once("assign", {rows:[{row:r.row, sig:r.sig}]})).nos)); },
-  old(b){ const r = oRows[+b.dataset.i]; ask("この在庫に番号を付けて印刷", `<b>${esc(r.name)}</b><br>${sub(r)}`, "番号を付けて印刷", () => run(null, async () => { await out((await once("assign", {rows:[{row:r.row, sig:r.sig}]})).nos); $("#oq").value = ""; $("#oL").innerHTML = ""; })); },
+  tOpen(){ tOpen = !tOpen; tKey = ""; draw(); }, tOne(b){ tKey = tKey === b.dataset.k ? "" : b.dataset.k; draw(); }, tPrint(b){ const x = todo().find(y => key(y) === b.dataset.k); if(x) prints(b, [x]); },
+  printAll(b){ prints(b, todo().filter(x => !off.has(key(x))).slice(0, 100)); },
+  open(b){ go(b.dataset.no); }, re(b){ reprint(b.dataset.no, null, b); }, same(b){ run(b, async () => { await api("same", {no:b.dataset.no}); await load(); }); },
+  give(b){ const r = S.ask[+b.dataset.i]; run(b, async () => { const j = await once("assign", {rows:[{row:r.row, sig:r.sig}], print:1}); await out(j.nos, "", j.items); }); },
+  old(b){ const r = oRows[+b.dataset.i]; ask("この在庫に番号を付けて印刷", `<b>${esc(r.name)}</b><br>${sub(r)}`, "番号を付けて印刷", () => run(null, async () => { const j = await once("assign", {rows:[{row:r.row, sig:r.sig}], print:1}); await out(j.nos, "", j.items); $("#oq").value = ""; $("#oL").innerHTML = ""; })); },
   ash(b){ aShop = b.dataset.s; drawArr(); }, sel(b){ const i = b.dataset.id; sel.has(i) ? sel.delete(i) : sel.size < 30 ? sel.add(i) : toast("一度に選べるのは30点までです"); drawArr(); },
   buy(){ form("仕入", chosen()); }, priv(){ form("私物", chosen()); }, skip(){ const L = chosen(); ask(`${L.length}点を対象外にします`, "返品・キャンセルした物などに使います。記帳も番号も付けず、この一覧から消します。", "一覧から消す", () => run(null, async () => { await once("receive", {kind:"対象外", items:L.map(a => ({id:a.id}))}); sel.clear(); await load(); })); },
   rep(){ if(cur.st === "旧番号") return ask(`⚠ ${esc(cur.no)} は昔の番号です`, `${cur.rows.map(r => esc(r.name)).join("<br>")}<br>同じ番号のシールがもう1枚出ます。`, "この番号で印刷する", () => legacy()); reprint(cur.no, cur); },
@@ -342,7 +354,9 @@ $("#brs").innerHTML = BRANDEN.MAP.map(m => `<option value="${esc(m[0])}">`).join
 var tabNow = () => ls.get("kanri-tab", "out"); tabs("kanri-tab", "out", () => { if(S) drawArr(); });
 draw(); note(); route(); load();
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible"){ if(!busy) load(); } else if(scanOn) stopScan(); });
-setInterval(() => { if(document.visibilityState === "visible" && !busy && $("#sh").hidden) load(); }, 60000);
+/* 開いている間は4秒ごとに「変わった印」だけを見て、変わった時だけ一覧を読む（記帳した商品がすぐ出る）。印が使えない時は1分ごと */
+let rvBusy = 0, rvAt = Date.now(); setInterval(async () => { if(document.visibilityState !== "visible" || busy || loading || rvBusy || !$("#sh").hidden || DEMO || /pass/.test(err)) return; rvBusy = 1;
+  try{ const j = S.rev !== undefined ? await api("rev", {}, 15000) : null; if((j && j.rev !== S.rev) || Date.now() - rvAt > (j ? 300000 : 60000)){ rvAt = Date.now(); await load(); } }catch(_){ if(Date.now() - rvAt > 60000){ rvAt = Date.now(); load(); } }finally{ rvBusy = 0; } }, 4000);
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
 <script src="../lib/live.js?v=1" defer></script>
