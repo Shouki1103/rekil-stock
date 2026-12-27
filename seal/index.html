@@ -164,6 +164,7 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
   <div id="rqList" style="margin-top:6px"></div>
   <div class="hint" id="rqHint"></div>
 </div>
+<a href="../kanri/#zero" style="display:block;max-width:1368px;margin:12px 16px 0;padding:13px 16px;border:1px solid var(--line);border-radius:10px;text-align:center;font-weight:700;color:inherit;text-decoration:none">0評価シールを発行する ›</a>
 <div class="tabs"><div class="tab on" data-t="one">🏷 1枚ずつ発行（ラベルプリンター）</div><div class="tab" data-t="sheet">📄 A4シール用紙にまとめて印刷</div></div>
 
 <div class="wrap" id="modeOne">
@@ -715,7 +716,7 @@ $("oShare").onclick=async()=>{
 };
 
 // 新しい版があれば自動で読み直す
-const SEAL_VERSION = "2026-12-16-2";
+const SEAL_VERSION = "2026-12-28-1";
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const SEAL_VERSION = "([^"]+)"/); if(m && m[1]!==SEAL_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 

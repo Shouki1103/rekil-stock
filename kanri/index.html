@@ -69,6 +69,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 .one{padding:0 0 12px}.btn.sm{margin:2px 0 6px}
 
 .rp{flex:0 0 auto;margin-left:10px;min-width:76px;min-height:44px}
+.zd{display:flex;align-items:center;gap:10px;margin:10px 0}.zd input{flex:1;margin:0}
 </style>
 </head>
 <body>
@@ -87,6 +88,13 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
   <button class="btn p wide big" id="go" type="button">発行して印刷</button>
   <p class="muted">オンラインで買った物など、記帳より先にシールが要る時に使います。</p>
  </div>
+ <details id="dZ"><summary>0評価シール</summary><div>
+  <div class="nx"><canvas id="zcv" width="732" height="342" aria-label="0評価シールの見本"></canvas></div>
+  <label class="muted zd">発行日<input id="zd" type="date"></label>
+  <div class="q"><button class="btn" id="zm" type="button" aria-label="減らす">−</button><input id="zq" inputmode="numeric" value="1" aria-label="0評価シールの枚数"><button class="btn" id="zp" type="button" aria-label="増やす">＋</button><span>枚</span></div>
+  <button class="btn p wide big" id="zgo" type="button">0評価シールを印刷</button>
+  <p class="muted">管理番号は使いません。1回100枚まで、何回でも出せます。</p>
+ </div></details>
  <details id="dUn"><summary>商品とまだ結び付いていない番号<b></b></summary><div></div></details>
  <details id="dCh"><summary>印刷したあとに内容が変わった<b></b></summary><div></div></details>
  <details id="dBad"><summary>確認してください<b></b></summary><div></div></details>
@@ -113,11 +121,11 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <script>window.__rekilDirect = true;/* 番号の発行は送信待ちにためない（重複を防ぐため） */</script>
 <script src="../lib/qrcode.js"></script>
 <script src="../shuppin/brand.js?v=2026-12-28-3"></script>
-<script src="../lib/label.js?v=2026-12-28-3"></script>
+<script src="../lib/label.js?v=2026-12-28-6"></script>
 <script src="../lib/photo.js?v=1"></script>
 <script src="../lib/qrscan.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-28-5";
+const APP_VERSION = "2026-12-28-6";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -201,11 +209,11 @@ function draw(){
 }
 function fold(q, n, h){ const d = $(q); d.hidden = !n; d.querySelector("summary b").textContent = n || ""; d.querySelector("div").innerHTML = h; }
 document.addEventListener("toggle", e => { if(e.target.matches && e.target.matches("section details") && e.target.open) $$("section details[open]").forEach(d => { if(d !== e.target) d.open = false; }); }, true);
-const qv = () => Math.min(100, Math.max(1, num($("#qty").value) || 1));
+const qv = (q = "#qty") => Math.min(100, Math.max(1, num($(q).value) || 1));
 function nx(){ const n = qv(), a = +String(S.next).slice(1); $("#nxT").textContent = n > 1 && a ? `〜 ${S.next[0]}${a + n - 1}` : ""; if(S.next && nx.k !== S.next){ nx.k = S.next; const c = LB.draw(LB.content(S.next, null)); $("#cv").getContext("2d").drawImage(c, 0, 0); } }
 /* 押すと1枚ずつ、長押しで増え続ける（続けるほど速く。1と100で止まる） */
-[["#qm", -1], ["#qp", 1]].forEach(([id, d]) => { const b = $(id); let t = 0, held = 0;
-  const step = () => { const n = qv(), m = Math.min(100, Math.max(1, n + d)); $("#qty").value = m; nx(); return m !== n; }, stop = () => { clearTimeout(t); t = 0; };
+[["#qm", -1, "#qty"], ["#qp", 1, "#qty"], ["#zm", -1, "#zq"], ["#zp", 1, "#zq"]].forEach(([id, d, q]) => { const b = $(id); let t = 0, held = 0;
+  const step = () => { const n = qv(q), m = Math.min(100, Math.max(1, n + d)); $(q).value = m; if(q === "#qty") nx(); return m !== n; }, stop = () => { clearTimeout(t); t = 0; };
   const rep = () => { held++; if(step()) t = setTimeout(rep, held < 8 ? 130 : held < 20 ? 80 : 45); };
   b.onpointerdown = e => { if(e.button) return; stop(); held = 0; try{ b.setPointerCapture(e.pointerId); }catch(x){} t = setTimeout(rep, 400); };
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = stop; b.oncontextmenu = e => e.preventDefault(); addEventListener("blur", stop); document.addEventListener("visibilitychange", stop);
@@ -213,6 +221,15 @@ function nx(){ const n = qv(), a = +String(S.next).slice(1); $("#nxT").textConte
 $("#qty").oninput = nx;
 $("#go").onclick = e => { const n = qv(), f = () => run($("#go"), async () => { const j = await once("issue", {n, print:1}); $("#qty").value = 1; await out(j.nos, "", j.items); }); if(n > 20) ask(`${n}枚を発行します`, "番号は一度出すと、使わなくても欠番になります。", "発行する", f); else f(); };
 let ot; $("#oq").oninput = () => { clearTimeout(ot); ot = setTimeout(async () => { const q = $("#oq").value.trim(); if(!q){ oRows = []; $("#oL").innerHTML = ""; return; } try{ oRows = (await api("find", {q})).rows; $("#oL").innerHTML = oRows.map((r, i) => LI(`data-a="old" data-i="${i}"`, esc(r.name), sub(r) + (r.note ? "　" + esc(r.note) : ""), '<span class="tag">番号を付ける</span>')).join("") || '<div class="empty">番号のない在庫には見つかりません</div>'; }catch(e){ toast(msg(e.code)); } }, 400); };
+
+/* ---- 0評価シール ---- 番号を使わないので、データ側へは何も送らない（電波がなくても出せる） */
+const zToday = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), zDate = () => ($("#zd").value || zToday()).replace(/-/g, "/");
+function zDraw(){ $("#zcv").getContext("2d").drawImage(LB.zero(zDate()), 0, 0); }
+$("#zd").value = zToday(); $("#zd").oninput = () => { $("#zd").dataset.u = 1; zDraw(); };
+$("#dZ").addEventListener("toggle", () => { if(!$("#dZ").open) return; if(!$("#zd").dataset.u) $("#zd").value = zToday(); zDraw(); });
+$("#zgo").onclick = () => { const n = qv("#zq"), c = LB.zero(zDate()); $("#zq").value = n; lastPrint = {items:[{no:"0評価シール"}], cs:Array(n).fill(c)};
+  sheet(`<h2>0評価シール　${n}枚</h2><p class="muted">印刷画面で「62×29mm」「倍率100%」を選び、「プリント」を押してください。</p><div class="nx" id="pv"></div><button class="btn p wide big" data-a="again" type="button">印刷画面を出す</button><button class="btn wide" data-a="share" type="button">ブラザーのアプリで印刷（共有）</button><button class="btn wide" data-a="close" type="button">閉じる</button>`);
+  $("#pv").append(c); if(!/iPhone|iPad|Android/i.test(navigator.userAgent)) LB.print(lastPrint.cs); };
 
 /* ---- 印刷 ---- 必ずデータ側の最新を読んでから作る */
 async function out(nos, why, got){
@@ -351,6 +368,7 @@ function stopScan(){ scanOn = false; $("#scan").hidden = true; if(stream) stream
 $("#cam").onclick = scan; $("#sx").onclick = stopScan; $("#sync").onclick = () => load(1);
 
 $("#brs").innerHTML = BRANDEN.MAP.map(m => `<option value="${esc(m[0])}">`).join("");
+if(location.hash === "#zero"){ ls.set("kanri-tab", "out"); history.replaceState(null, "", location.pathname + location.search); $("#dZ").open = true; setTimeout(() => $("#dZ").scrollIntoView({block:"start"}), 300); }   // 管理番号シール（seal）のボタンから
 var tabNow = () => ls.get("kanri-tab", "out"); tabs("kanri-tab", "out", () => { if(S) drawArr(); });
 draw(); note(); route(); load();
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible"){ if(!busy) load(); } else if(scanOn) stopScan(); });
