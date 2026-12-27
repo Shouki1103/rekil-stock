@@ -105,7 +105,8 @@
       "campaign",
       "teko",
       "ebaylist",
-      "ebaymanual", "ebayguard"
+      "ebaymanual",
+      "ebayguard"
      ]
     },
     {
@@ -296,6 +297,14 @@
      "url": "../furusato/",
      "icon": "../furusato/icon-180.png",
      "owner": true
+    },
+    {
+     "id": "shibutsu",
+     "name": "私物管理",
+     "url": "../shibutsu/",
+     "icon": "../shibutsu/icon-180.png",
+     "badge": "shibutsu",
+     "owner": true
     }
    ]
   },
@@ -348,7 +357,12 @@
   }
  ],
  "folderApps": [
-  {"id": "ebayguard", "name": "ブランドガード", "url": "../ebayguard/", "icon": "../ebayguard/icon-180.png"},
+  {
+   "id": "ebayguard",
+   "name": "ブランドガード",
+   "url": "../ebayguard/",
+   "icon": "../ebayguard/icon-180.png"
+  },
   {
    "id": "irai",
    "name": "eBay出品依頼",

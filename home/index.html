@@ -150,7 +150,7 @@ a.app:hover{background:#ffffff10}
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script>
-const APP_VERSION = "2026-12-27-ok";
+const APP_VERSION = "2026-12-27-shibutsu";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -402,9 +402,15 @@ async function flushHaiki(){
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
 }
-const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当", heibai:"併売管理"};
+const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理"};
 const failed = [];
+const SHIBUTSU_API = "";   /* 私物管理のApps Script（shibutsu/apps-script.gs）のURL。shibutsu/index.html の API_URL と同じもの */
 const SRC = {
+  shibutsu: async () => {   /* 私物管理：処理済みになっていない私物の購入（代表のみ。2026-12-27） */
+    if(!SHIBUTSU_API || !isOwner()) return {n:0, items:[]};
+    const n = ((await call(SHIBUTSU_API, needPass("rekil-shibutsu-pass"))).items||[]).filter(x=>!x.done).length;
+    return {n, items: n ? [{t:"私物購入の未処理", v:`${n}件`, u:"../shibutsu/"}] : []};
+  },
   nittou: async () => {   /* 出張日当：締め（毎月20日）を過ぎたのに未処理の出張（2026-12-20） */
     const j = await call("https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", needPass("rekil-shuppin-pass"), "get");
     const row = ((j.data||{}).lists||[]).find(l=>l.id==="__nittou"), t = today();

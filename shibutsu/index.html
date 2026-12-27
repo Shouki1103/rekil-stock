@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="私物">
+<meta name="theme-color" content="#0d1014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>私物管理</title>
+<style>:root{--bg:#14181d;--surface:#1d232a;--line:#2f3740;--fg:#e8ebee;--muted:#9aa4af;--accent:#f2a541;--steel:#0d1014;--danger:#ff5d4d;--ok:#5fcf7a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{flex:0 0 auto;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;white-space:nowrap}
+.brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
+.hb{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 640px)/2)) 0;overflow-x:auto}
+.tabs button{flex:1 0 auto;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}
+.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 640px)/2)) calc(90px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card h2{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:700}
+h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14px;font-weight:600}.row .t small{display:block;color:var(--muted);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto;white-space:nowrap}
+.tag.a{color:#14181d;background:var(--accent);border-color:var(--accent)}.tag.r{color:#fff;background:var(--danger);border-color:var(--danger)}.tag.g{color:#14181d;background:var(--ok);border-color:var(--ok)}
+.btn{font:inherit;font-size:14px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 14px;cursor:pointer}
+.btn.p{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
+textarea{min-height:90px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
+a{color:var(--accent)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+[hidden]{display:none!important}.ymd{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:6px;margin:8px 0}.ymd select{padding:8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+details{border:1px solid var(--line);border-radius:10px;padding:0 12px}details[open]{padding-bottom:12px}summary{padding:9px 0;font-size:13px;color:var(--muted);cursor:pointer}#moreN{color:var(--accent);margin-left:6px}
+.sum{display:flex;justify-content:space-between;align-items:center;min-height:34px;margin:8px 2px 0;font-weight:700}.mh{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin:14px 2px 6px;font-weight:700}
+.it{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}.hd{all:unset;box-sizing:border-box;width:100%;display:flex;gap:10px;align-items:center;padding:10px;cursor:pointer}.hd:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.th{width:56px;height:56px;border-radius:8px;background:var(--bg);flex:0 0 auto;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)}.hd .t{flex:1}.hd .t b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.4;word-break:break-all}.hd small{display:block;color:var(--muted);font-size:12px}.hd .r{text-align:right;flex:0 0 auto}.hd .r b{font-variant-numeric:tabular-nums;display:block}
+.bd{padding:0 10px 10px;border-top:1px solid var(--line)}.bd p{margin:8px 0 0;font-size:14px;white-space:pre-wrap;word-break:break-all}.acts{display:flex;gap:6px;margin-top:10px}.acts .btn{flex:1;padding:0 6px;font-size:13px}.btn.d{color:var(--danger)}
+.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:6px;margin:8px 0 0}.pg div{position:relative;aspect-ratio:1;background:var(--bg);border-radius:8px}.pg img{width:100%;height:100%;object-fit:cover;border-radius:8px;display:block;cursor:pointer}.pg button{position:absolute;right:0;top:0;width:30px;height:30px;border:0;border-radius:0 8px 0 8px;background:#000b;color:#fff;font-size:16px}
+.pay{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.pay button{font:inherit;font-size:14px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0}.pay .on{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+.wide{width:100%;margin-top:8px}.big{min-height:48px;font-size:16px;margin-top:14px}.need{color:var(--danger);font-size:14px;margin-top:10px}.note{background:#f2a54122;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:13px}.note .btn{margin-top:8px;min-height:36px}
+.lb{position:fixed;inset:0;z-index:80;background:#000e;display:flex;align-items:center;justify-content:center}.lb img{max-width:100%;max-height:100%;min-width:60%;object-fit:contain}.lb button{position:absolute;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:44px;height:44px;border-radius:22px;border:0;background:#fff3;color:#fff;font-size:22px}
+.card h2{font-size:15px;color:var(--fg)}
+
+</style>
+</head>
+<body>
+<script>/* rekil-common */</script>
+<header><div class="brand"><i></i>私物管理</div><button class="hb" id="sync" type="button">↻ 最新</button></header>
+<div class="tabs"><button data-tab="list" type="button">一覧</button><button data-tab="form" type="button">＋ 記帳する</button></div>
+<main>
+<div class="note" id="note" hidden></div>
+<section data-view="list">
+ <input id="q" type="search" placeholder="検索（商品名・購入先・備考）" autocomplete="off" aria-label="検索">
+ <div class="ymd"><select id="fy" aria-label="年"></select><select id="fm" aria-label="月"></select><select id="fd" aria-label="日"></select></div>
+ <details id="more"><summary>くわしく絞る<span id="moreN"></span></summary>
+  <div class="two"><div><label class="f" for="d1">この日から</label><input id="d1" type="date"></div><div><label class="f" for="d2">この日まで</label><input id="d2" type="date"></div></div>
+  <label class="f" for="fp">支払方法</label><select id="fp"><option value="">すべて</option><option>法人クレカ</option><option>私用クレカ</option><option>法人振込</option><option value="-">未入力</option></select>
+  <label class="f" for="fs">処理</label><select id="fs"><option value="">すべて</option><option value="0">未処理</option><option value="1">処理済み</option></select>
+ </details>
+ <div class="sum"><span id="sum"></span><button class="hb" id="clr" type="button" hidden>絞り込みを消す</button></div>
+ <div id="L"></div>
+</section>
+<section data-view="form"><div class="card">
+ <h2 id="fT">私物の購入を記帳</h2>
+ <label class="f" for="name">商品名（必須）</label><input id="name" autocomplete="off">
+ <label class="f" for="price">購入金額（必須）</label><input id="price" inputmode="numeric" autocomplete="off" placeholder="例：11,000">
+ <label class="f" for="date">購入日（必須）</label><input id="date" type="date">
+ <label class="f" for="shop">購入先</label><input id="shop" list="shops" autocomplete="off"><datalist id="shops"></datalist>
+ <label class="f">支払方法（必須）</label><div class="pay" id="pay"><button type="button" data-p="法人クレカ">法人クレカ</button><button type="button" data-p="私用クレカ">私用クレカ</button><button type="button" data-p="法人振込">法人振込</button></div>
+ <label class="f">写真（10枚まで）</label><input id="file" type="file" accept="image/*" multiple hidden><div class="pg" id="pg"></div><button class="btn wide" id="pick" type="button">＋ 写真を撮る・選ぶ</button>
+ <label class="f" for="memo">備考</label><textarea id="memo"></textarea>
+ <div class="need" id="need" role="alert" hidden></div>
+ <button class="btn p wide big" id="save" type="button">記帳する</button><button class="btn wide" id="cancel" type="button" hidden>やめる</button>
+</div></section>
+</main>
+<div class="lb" id="lb" hidden><img alt="写真"><button type="button" aria-label="閉じる">×</button></div>
+<script>window.__rekilDirect = true;/* 送信待ちはこのアプリが自分で持つ */</script>
+
+<script>
+const APP_VERSION = "2026-12-27-1";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(_){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} } };
+const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const W = "日月火水木金土";
+const md = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCMonth()+1}/${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
+const yen = n => (Math.round(+n||0)).toLocaleString("ja-JP") + "円";
+function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; document.body.appendChild(el); } el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
+const getPass = (...keys) => { try{ for(const k of [...keys,"rekil-pass"]){ const v = localStorage.getItem(k); if(v) return v; } }catch(_){} return ""; };
+async function gas(url, body){ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
+function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
+  document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
+
+
+
+/* データ：在庫/売上管理シート「私物」の私物購入（shibutsu/apps-script.gs）。
+   保存は「押した瞬間に画面へ → 送信は裏で順番に」。送信待ち（ops）は写真も含めてこの端末の IndexedDB に1件ずつ残し、送れるまで消さない。
+   画面に出す一覧 = データ側の一覧（srv）に ops を順番に重ねたもの（view）。保存済みのデータを裏で書き直す処理は入れない */
+const API_URL = "";   /* デプロイ後のウェブアプリURLを入れる（home/index.html の SHIBUTSU_API も一緒に） */
+const PK = "rekil-shibutsu-pass", MAXP = 10;
+let srv = ls.get("shibutsu-items", []), ops = [], open = null, edit = null, pics = [], delp = [], pay = "", err = "", epoch = 0, pumping = false, loading = false, picking = 0, limit = 60;
+const thumbs = new Map(), fulls = new Map();
+const newId = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
+const fail = c => Object.assign(new Error(c), {code:c});
+const num = v => Math.round(Number(String(v).normalize("NFKC").replace(/[^\d.]/g, "")) || 0);
+
+/* ---- 端末の置き場所 ---- */
+const db = new Promise((ok, ng) => { try{ const q = indexedDB.open("shibutsu", 1); q.onupgradeneeded = () => { q.result.createObjectStore("ops", {keyPath:"k"}); q.result.createObjectStore("thumbs"); }; q.onsuccess = () => ok(q.result); q.onerror = () => ng(q.error); }catch(e){ ng(e); } });
+db.catch(() => {});
+const idb = async (st, mode, f) => { const d = await db; return new Promise((ok, ng) => { const t = d.transaction(st, mode), r = f(t.objectStore(st)); t.oncomplete = () => ok(r && r.result); t.onerror = t.onabort = () => ng(t.error); }); };
+let opk = Date.now();
+async function push(op){ op.k = ++opk; ops.push(op);
+  try{ await idb("ops", "readwrite", s => s.put(op)); }catch(_){ toast("この端末に控えを残せません。送り終わるまで閉じないでください"); } }
+
+/* ---- 通信 ---- */
+async function api(action, p = {}, ms = 60000){
+  if(!API_URL) throw fail("no_api"); const pass = getPass(PK); if(!pass) throw fail("nopass");
+  const ac = new AbortController(), tm = setTimeout(() => ac.abort(), ms); let j;
+  try{ j = await (await fetch(API_URL, {method:"POST", signal:ac.signal, headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action, pass, ...p})})).text(); }catch(_){ throw fail("network"); }finally{ clearTimeout(tm); }
+  try{ j = JSON.parse(j); }catch(_){ throw fail("bad_response"); }
+  if(!j.ok) throw fail(j.error || "error"); return j;
+}
+const STOP = ["no_api","nopass","passcode","network"];
+const EM = {no_api:"データ側の準備待ちです。記帳した内容と写真はこの端末に残り、つながると自動でシートに入ります。", nopass:"暗証番号を入れると、一覧が出て記帳を送れます。", passcode:"暗証番号が違います。入れ直してください。", network:"電波が弱いため、つながりません。送れていない分はこの端末に残っています。", not_found:"シートの行が見つかりません（消された・書き換えられた可能性）。", columns_moved:"シートの列の位置が変わっているため、止めました。", passcode_not_set:"データ側に PASSCODE が入っていません。"};
+function setSrv(a){ srv = a; ls.set("shibutsu-items", a); }
+async function load(){
+  if(loading) return; loading = true; const e = epoch; sync();
+  try{ const j = await api("list"); if(e === epoch && !pumping){ setSrv(j.items); err = ops.some(o => o.bad) ? err : ""; render(); } }
+  catch(x){ err = x.code; }finally{ loading = false; sync(); }
+}
+const run = async o => {
+  if(o.t === "photo"){ const j = await api("photo", {id:o.id, n:o.n, thumb:o.th, data:await dataUrl(new Blob([o.buf], {type:"image/jpeg"}))}, 180000);
+    if(!j.fid) throw fail("bad_response"); const it = srv.find(x => x.id === o.id); if(it) (it.photos = it.photos || []).push({f:j.fid, n:o.n}); setSrv(srv); keepTh(j.fid, o.th); }
+  else if(o.t === "photoDel"){ await api("photoDel", {fid:o.fid}); srv.forEach(x => { x.photos = (x.photos || []).filter(p => p.f !== o.fid); }); setSrv(srv); }
+  else{ const j = await api(o.t, o.t === "save" ? {rec:o.rec, base:o.base} : {id:o.id, base:o.base}); if(!Array.isArray(j.items)) throw fail("bad_response");
+    if(o.t === "save"){ const s = j.items.find(x => x.id === o.id); if(!s || Object.keys(o.rec).some(k => k !== "isNew" && s[k] !== o.rec[k])) throw fail("保存した内容がシートと合いません"); }
+    setSrv(j.items); }
+};
+async function pump(){
+  if(pumping || !ops.length) return; pumping = true; sync();
+  try{ for(;;){
+    const bad = new Set(ops.filter(o => o.bad).map(o => o.id)), o = ops.find(o => !bad.has(o.id)); if(!o) break;
+    let e = null;
+    for(let i = 0; i < 3; i++){ try{ await run(o); e = null; break; }catch(x){ e = x.code || x.message; if(STOP.includes(e)) break; await new Promise(r => setTimeout(r, 900 * (i + 1))); } }
+    if(e){ err = e; if(STOP.includes(e)) break; o.bad = e; }
+    else{ epoch++; ops = ops.filter(x => x !== o); idb("ops", "readwrite", s => s.delete(o.k)).catch(() => {}); if(!ops.some(x => x.bad)) err = ""; }
+    render(); sync();
+  } }finally{ pumping = false; render(); sync(); }
+}
+const again = () => { ops.forEach(o => { delete o.bad; }); if(ops.length) pump().then(() => { if(!ops.length) load(); }); else load(); };
+function sync(){
+  const n = ops.length; $("#sync").textContent = pumping ? `送信中 ${n}` : n ? `送信待ち ${n}` : loading ? "更新中…" : "↻ 最新";
+  const el = $("#note"); el.hidden = !err; if(!err){ el.innerHTML = ""; return; }
+  const bad = ops.filter(o => o.bad);
+  el.innerHTML = (bad.length ? `<b>保存できていない商品があります：</b>${esc([...new Set(bad.map(o => (o.rec && o.rec.name) || (view().find(x => x.id === o.id) || {}).name || "商品"))].join("、"))}<br>` : "") + esc(EM[err] || "エラー：" + err)
+    + (["nopass","passcode"].includes(err) ? '<br><button class="btn p" data-pass type="button">暗証番号を入れる</button>' : bad.length ? '<br><button class="btn p" data-again type="button">もう一度送る</button> <button class="btn" data-drop type="button">この変更を取り消す</button>' : "");
+}
+$("#note").onclick = e => {
+  if(e.target.closest("[data-pass]")){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(v && v.trim()){ try{ localStorage.setItem(PK, v.trim()); }catch(_){} err = ""; again(); } }
+  else if(e.target.closest("[data-again]")){ err = ""; again(); }
+  else if(e.target.closest("[data-drop]") && confirm("保存できていない変更（写真も含む）を取り消します。よいですか？")){ const b = new Set(ops.filter(o => o.bad).map(o => o.id)); ops.filter(o => b.has(o.id)).forEach(o => idb("ops", "readwrite", s => s.delete(o.k)).catch(() => {})); ops = ops.filter(o => !b.has(o.id)); err = ""; render(); again(); }
+};
+$("#sync").onclick = again;
+
+/* ---- 一覧（表示のたびに作る） ---- */
+function view(){
+  const L = srv.map(x => ({...x, key:x.id || "r" + x.row, photos:(x.photos || []).map(p => ({...p}))}));
+  for(const o of ops){
+    let it = L.find(x => x.id === o.id) || (o.base && L.find(x => !x.id && x.row === o.base.row && x.sig === o.base.sig));
+    if(o.t === "save"){ if(!it){ if(!o.rec.isNew) continue; it = {photos:[], done:false, memo:"", shop:"", pay:""}; L.push(it); } Object.assign(it, o.rec, {key:o.id}); it.wait = 1; }
+    else if(!it) continue;
+    else if(o.t === "delete") L.splice(L.indexOf(it), 1);
+    else if(o.t === "photo"){ if(!it.photos.some(p => p.n === o.n)) it.photos.push({n:o.n, th:o.th, op:o}); it.wait = 1; }
+    else if(o.t === "photoDel") it.photos = it.photos.filter(p => p.f !== o.fid);
+  }
+  return L.sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.row || 1e9) - (a.row || 1e9));
+}
+const norm = s => String(s ?? "").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96));
+const V = id => $("#" + id).value;
+function filt(L){
+  const w = norm(V("q")).split(/\s+/).filter(Boolean), y = V("fy"), m = V("fm"), d = V("fd"), a = V("d1"), b = V("d2"), p = V("fp"), s = V("fs");
+  return L.filter(x => { const t = String(x.date || "");
+    if(y && t.slice(0,4) !== y || m && t.slice(5,7) !== m || d && t.slice(8,10) !== d || a && t < a || b && (!t || t > b)) return false;
+    if(p && (p === "-" ? x.pay : x.pay !== p) || s && !!x.done !== (s === "1")) return false;
+    if(!w.length) return true; const h = norm([x.name, x.shop, x.memo, x.pay, x.price, t.replace(/-/g, "/")].join(" ")), g = h.replace(/\s+/g, ""); return w.every(k => h.includes(k) || g.includes(k)); });
+}
+const imgOf = p => p.th || thumbs.get(p.f) || "";
+const pic = (p, c = "") => { const s = imgOf(p); return s ? `<img class="${c}" src="${s}" alt="" data-f="${esc(p.f || "")}" data-n="${esc(p.n)}">` : `<span class="${c}" data-f="${esc(p.f || "")}">…</span>`; };
+function years(L){ const cur = V("fy"), ys = [...new Set([today().slice(0,4), ...L.map(x => String(x.date).slice(0,4))].filter(y => /^\d{4}$/.test(y)))].sort().reverse(), h = '<option value="">すべての年</option>' + ys.map(y => `<option value="${y}">${y}年</option>`).join(""); if($("#fy").dataset.h !== h){ $("#fy").innerHTML = h; $("#fy").dataset.h = h; $("#fy").value = cur; } }
+function render(){
+  const all = view(); years(all); const L = filt(all), sum = L.reduce((n, x) => n + (+x.price || 0), 0);
+  $("#sum").textContent = `${L.length}件　${yen(sum)}`;
+  const mn = ["d1","d2","fp","fs"].filter(V).length; $("#moreN").textContent = mn ? `${mn}つ指定中` : ""; $("#clr").hidden = !(mn || ["q","fy","fm","fd"].some(V));
+  const by = {}; L.forEach(x => { const k = String(x.date).slice(0,7); (by[k] = by[k] || {n:0, s:0}); by[k].n++; by[k].s += +x.price || 0; });
+  let last = null, h = "";
+  L.slice(0, limit).forEach(x => { const k = String(x.date).slice(0,7);
+    if(k !== last){ last = k; h += `<div class="mh"><span>${/^\d{4}-\d\d$/.test(k) ? `${+k.slice(0,4)}年${+k.slice(5)}月` : "日付なし"}</span><span>${by[k].n}件　${yen(by[k].s)}</span></div>`; }
+    const o = open === x.key, p0 = x.photos[0];
+    h += `<div class="it" data-k="${esc(x.key)}"><button class="hd" type="button" aria-expanded="${o}">${p0 ? pic(p0, "th") : '<span class="th">写真なし</span>'}<span class="t"><b>${esc(x.name || "（商品名なし）")}</b><small>${/^\d{4}-\d\d-\d\d$/.test(x.date) ? md(x.date) : esc(x.date)}${x.shop ? "・" + esc(x.shop) : ""}</small></span><span class="r"><b>${yen(x.price)}</b><small>${esc(x.pay || "支払方法なし")}</small><span class="tag ${x.wait ? "a" : x.done ? "g" : "r"}">${x.wait ? "送信待ち" : x.done ? "処理済み" : "未処理"}</span></span></button>`
+      + (o ? `<div class="bd">${x.photos.length ? `<div class="pg">${x.photos.map(p => `<div>${pic(p)}</div>`).join("")}</div>` : ""}${x.memo ? `<p>${esc(x.memo)}</p>` : ""}<div class="acts"><button class="btn" data-a="done" type="button">${x.done ? "未処理に戻す" : "処理済みにする"}</button><button class="btn" data-a="edit" type="button">直す・写真</button><button class="btn d" data-a="del" type="button">削除</button></div></div>` : "") + "</div>"; });
+  if(L.length > limit) h += `<button class="btn wide" id="nx" type="button">続きを出す（残り${L.length - limit}件）</button>`;
+  $("#L").innerHTML = h || `<div class="empty">${all.length ? "当てはまる私物がありません" : "まだありません。「＋ 記帳する」から入れてください"}</div>`;
+  $("#shops").innerHTML = [...new Set(["トレファクオンライン","セカストオンライン","RAGTAGオンライン","買取王国オンライン", ...all.map(x => x.shop)].filter(Boolean))].map(s => `<option value="${esc(s)}">`).join("");
+  needTh(L.slice(0, limit).flatMap(x => open === x.key ? x.photos : x.photos.slice(0,1)));
+}
+/* 小さい写真は一度読んだら端末に残す */
+const keepTh = (f, t) => { if(!t) return; thumbs.set(f, t); idb("thumbs", "readwrite", s => s.put(t, f)).catch(() => {}); };
+const asked = new Set();
+async function needTh(ps){
+  let fs = ps.map(p => p.f).filter(f => f && !thumbs.has(f) && !asked.has(f)); if(!fs.length) return; fs.forEach(f => asked.add(f));
+  const miss = []; for(const f of fs){ let t = null; try{ t = await idb("thumbs", "readonly", s => s.get(f)); }catch(_){} if(t) thumbs.set(f, t); else miss.push(f); }
+  if(miss.length < fs.length) render();
+  try{ for(let i = 0; i < miss.length; i += 30){ const j = await api("thumbs", {fids:miss.slice(i, i + 30)}); Object.entries(j.thumbs || {}).forEach(([f, t]) => keepTh(f, t)); render(); } }catch(_){ setTimeout(() => miss.forEach(f => asked.delete(f)), 15000); }
+}
+$("#L").onclick = async e => {
+  if(e.target.id === "nx"){ limit += 60; render(); return; }
+  const c = e.target.closest(".it"); if(!c) return; const x = view().find(v => v.key === c.dataset.k); if(!x) return;
+  const im = e.target.closest(".pg img"); if(im){ big(x.photos.find(p => p.n === im.dataset.n)); return; }
+  if(e.target.closest(".hd")){ open = open === x.key ? null : x.key; render(); return; }
+  const a = e.target.closest("[data-a]"); if(!a) return;
+  if(a.dataset.a === "edit"){ startEdit(x); return; }
+  const id = x.id || newId(), base = x.id ? undefined : {row:x.row, sig:x.sig};
+  if(a.dataset.a === "done"){ open = null; await push({t:"save", id, base, rec:{id, done:!x.done}}); toast(x.done ? "未処理に戻しました" : "処理済みにしました"); }
+  else{ if(!confirm(`「${x.name}」を削除します。\nシートの私物購入からも、写真も消えます。よいですか？`)) return; open = null; await push({t:"delete", id, base}); toast("削除しました"); }
+  render(); pump();
+};
+["q","fy","fm","fd","d1","d2","fp","fs"].forEach(i => $("#" + i).addEventListener("input", () => { limit = 60; render(); }));
+$("#clr").onclick = () => { ["q","fy","fm","fd","d1","d2","fp","fs"].forEach(i => { $("#" + i).value = ""; }); render(); };
+async function big(p){ const lb = $("#lb"), im = lb.querySelector("img"); im.src = imgOf(p); lb.hidden = false; const me = big.n = (big.n || 0) + 1;
+  try{ let s = p.op ? await dataUrl(new Blob([p.op.buf], {type:"image/jpeg"})) : p.blob ? await dataUrl(p.blob) : fulls.get(p.f); if(!s){ s = (await api("full", {fid:p.f})).data; if(fulls.size > 12) fulls.clear(); fulls.set(p.f, s); } if(me === big.n && !lb.hidden) im.src = s; }catch(_){ toast("大きい写真を読めませんでした"); } }
+$("#lb").onclick = () => { $("#lb").hidden = true; big.n = (big.n || 0) + 1; };
+
+/* ---- 記帳・直す ---- */
+const go = t => $(`[data-tab="${t}"]`).click();
+const setPay = p => { pay = p; $$("#pay button").forEach(b => { b.classList.toggle("on", b.dataset.p === p); b.setAttribute("aria-pressed", b.dataset.p === p); }); };
+function reset(){ edit = null; pics = []; delp = []; ["name","price","shop","memo"].forEach(i => { $("#" + i).value = ""; }); $("#date").value = today(); setPay(""); $("#need").hidden = true; $("#fT").textContent = "私物の購入を記帳"; $("#save").textContent = "記帳する"; $("#cancel").hidden = true; drawP(); }
+function startEdit(x){ reset(); edit = x; $("#name").value = x.name || ""; $("#price").value = (+x.price || 0).toLocaleString("ja-JP"); $("#date").value = x.date || ""; $("#shop").value = x.shop || ""; $("#memo").value = x.memo || ""; setPay(x.pay || ""); pics = x.photos.map(p => ({...p, old:1})); $("#fT").textContent = "内容を直す"; $("#save").textContent = "保存する"; $("#cancel").hidden = false; drawP(); go("form"); $("main").scrollTop = 0; }
+function drawP(){ $("#pg").innerHTML = pics.map((p, i) => `<div>${pic(p)}<button type="button" data-x="${i}" aria-label="この写真を外す">×</button></div>`).join(""); $("#pick").disabled = !!picking; $("#pick").textContent = picking ? "写真を準備中…" : "＋ 写真を撮る・選ぶ"; }
+$("#pay").onclick = e => { const b = e.target.closest("[data-p]"); if(b) setPay(b.dataset.p); };
+$("#price").onblur = () => { const n = num(V("price")); $("#price").value = n ? n.toLocaleString("ja-JP") : ""; };
+$("#pick").onclick = () => $("#file").click();
+$("#pg").onclick = e => { const b = e.target.closest("[data-x]"); if(b){ const p = pics.splice(+b.dataset.x, 1)[0]; if(p.old) delp.push(p); drawP(); return; } const im = e.target.closest("img"); if(im) big(pics.find(p => p.n === im.dataset.n)); };
+const dataUrl = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = ng; r.readAsDataURL(b); });
+/* 記録用なので長い辺2000pxに整えて送る（元の写真は端末に残る） */
+async function prep(f){ const u = URL.createObjectURL(f);
+  try{ const i = new Image(); i.src = u; await i.decode(); const w = i.naturalWidth, h = i.naturalHeight, cv = document.createElement("canvas"), cx = cv.getContext("2d");
+    const dr = (W, H, sx, sy, sw, sh) => { cv.width = W; cv.height = H; cx.fillStyle = "#fff"; cx.fillRect(0, 0, W, H); cx.imageSmoothingQuality = "high"; cx.drawImage(i, sx, sy, sw, sh, 0, 0, W, H); };
+    const q = Math.min(w, h); dr(240, 240, (w-q)/2, (h-q)/2, q, q); const th = cv.toDataURL("image/jpeg", .7);
+    const k = Math.min(1, 2000 / Math.max(w, h)); dr(Math.round(w*k), Math.round(h*k), 0, 0, w, h); const blob = await new Promise(ok => cv.toBlob(ok, "image/jpeg", .88)); cv.width = cv.height = 0; if(!blob) throw 0; return {n:"p" + Date.now().toString(36).padStart(9, "0") + newId().slice(0,4), th, blob}; }finally{ URL.revokeObjectURL(u); } }
+$("#file").onchange = async e => { const fs = [...e.target.files]; e.target.value = ""; let ng = 0; const room = MAXP - pics.length, me = edit; picking++; drawP();
+  for(const f of fs.slice(0, room)){ try{ const p = await prep(f); if(me !== edit) break; pics.push(p); drawP(); }catch(_){ ng++; } }
+  picking--; drawP(); if(ng) toast(`${ng}枚は読み込めませんでした`); else if(fs.length > room) toast(`写真は${MAXP}枚までです`); };
+$("#cancel").onclick = () => { reset(); go("list"); };
+$("#save").onclick = async () => {
+  if(picking){ toast("写真を準備中です。少し待ってください"); return; }
+  const r = {name:V("name").trim(), price:num(V("price")), date:V("date"), shop:V("shop").trim(), memo:V("memo").trim(), pay};
+  const miss = [!r.name && "商品名", !r.price && "購入金額", !r.date && "購入日", !r.pay && "支払方法"].filter(Boolean);
+  $("#need").hidden = !miss.length; if(miss.length){ $("#need").textContent = "入っていません：" + miss.join("・"); return; }
+  const x = edit, id = x && x.id || newId(), base = x && !x.id ? {row:x.row, sig:x.sig} : undefined, P = pics.filter(p => !p.old), D = delp;
+  let rec = {id, ...r}; if(!x) rec = {...rec, done:false, isNew:true}; else{ Object.keys(r).forEach(k => { if(r[k] === (k === "price" ? +x[k] || 0 : x[k] || "")) delete rec[k]; }); }
+  const list = []; if(!x || base || Object.keys(rec).length > 1) list.push({t:"save", id, base, rec});
+  for(const p of D){ if(p.f) list.push({t:"photoDel", id, fid:p.f}); else if(p.op){
+      if(pumping && ops.filter(o => !o.bad)[0] === p.op){ toast("送信中の写真があります。送り終わってから外してください"); return; }
+      ops = ops.filter(o => o !== p.op); idb("ops", "readwrite", s => s.delete(p.op.k)).catch(() => {}); } }
+  $("#save").disabled = true;
+  try{ for(const p of P) list.push({t:"photo", id, n:p.n, th:p.th, buf:await p.blob.arrayBuffer()}); for(const o of list) await push(o); }finally{ $("#save").disabled = false; }
+  reset(); open = null; if(!x) $("#clr").click(); render(); go("list"); $("main").scrollTop = 0; toast(x ? "直しました" : "記帳しました"); pump();
+};
+
+/* ---- 起動 ---- */
+$("#fm").innerHTML = '<option value="">月</option>' + Array.from({length:12}, (_, i) => `<option value="${String(i+1).padStart(2,"0")}">${i+1}月</option>`).join("");
+$("#fd").innerHTML = '<option value="">日</option>' + Array.from({length:31}, (_, i) => `<option value="${String(i+1).padStart(2,"0")}">${i+1}日</option>`).join("");
+window.rekilCanReload = () => !(edit || pics.length || picking || pumping || ["name","price","shop","memo"].some(V));
+reset(); tabs("shibutsu-tab", "list"); go("list"); render();
+(async () => { try{ ops = (await idb("ops", "readonly", s => s.getAll())).concat(ops); opk = Math.max(opk, ...ops.map(o => o.k)); }catch(_){} render(); again(); })();
+addEventListener("online", again);
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") again(); });
+setInterval(() => { if(document.visibilityState === "visible" && !pumping && (ops.length ? !ops.some(o => o.bad) : true)) again(); }, 60000);
+
+</script>
+<script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
+<script src="../lib/voice.js"></script>
+<script src="../lib/live.js?v=1" defer></script>
+</body>
+</html>
