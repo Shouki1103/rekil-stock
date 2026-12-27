@@ -1453,7 +1453,7 @@ function onScan(txt){
   storeScan(no);
 }
 /* 棚入れ（2026-12-28 代表）：別の棚に入っている商品は、勝手に移さず先にアラートを出して止める。売れた・使わない番号は入れない */
-const KANRI_API = "";   /* 管理番号のデータ側（kanri/apps-script.gs）。kanri/index.html の API_URL と同じもの */
+const KANRI_API = "https://script.google.com/macros/s/AKfycbzFOlFNG6GzhCh6r3Q7SHSGjC40sjmlzISUAzzqDYIkajPfYLlCwwHne_UGqcta04wBpw/exec";   /* 管理番号のデータ側（kanri/apps-script.gs）。kanri/index.html の API_URL と同じもの */
 async function loadKanri(){ const u = window.KANRI_TEST || KANRI_API; if(!u) return; try{ const r = await fetch(u, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action:"list", pass:localStorage.getItem("rekil-kanri-pass")||pass})}), j = await r.json(); if(!j.ok) return; const m = {}; j.nos.forEach(x=>{ m[x.no] = x.it ? [x.it.name, x.it.st] : ["", x.st]; }); localStorage.setItem("kanri-names", JSON.stringify(m)); }catch(_){} }
 let scanHold = false, scanUndo = [], mvAuto = new Set(), mvQ = [];
 const kanri = no => { try{ return (JSON.parse(localStorage.getItem("kanri-names")||"{}"))[String(no).toUpperCase()] || null; }catch(_){ return null; } };
@@ -1559,7 +1559,7 @@ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState=
 /* ---------- 新しい版の自動反映 ----------
    GitHub Pagesやスマホが古い画面を覚えていても、開いたとき・画面に戻ったときに
    最新版があるか確認し、あれば自動で読み直す */
-const APP_VERSION = "2026-12-28-1";
+const APP_VERSION = "2026-12-28-2";
 async function checkUpdate(){
   try{
     const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"});

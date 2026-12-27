@@ -111,7 +111,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <script src="../lib/photo.js?v=1"></script>
 <script src="../lib/qrscan.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-28-3";
+const APP_VERSION = "2026-12-28-4";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -133,7 +133,7 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
    ・発行は「押した1回ごとの印（op）」を付けて送る。返事が来ずに押し直しても、同じ印なので番号は増えない
    ・シールの中身は、印刷を押した時にデータ側から最新を読んで作る。画面の一覧は見るためだけ
    ・送信待ちにためない（lib/offline.js は使わない）。電波がない時は発行しない */
-const API_URL = "";   /* kanri/apps-script.gs のURL。home/index.html の KANRI_API・check/index.html・../index.html の KANRI_API と同じもの */
+const API_URL = "https://script.google.com/macros/s/AKfycbzFOlFNG6GzhCh6r3Q7SHSGjC40sjmlzISUAzzqDYIkajPfYLlCwwHne_UGqcta04wBpw/exec";   /* kanri/apps-script.gs のURL。home/index.html の KANRI_API・check/index.html・../index.html の KANRI_API と同じもの */
 const STOCK_API = "https://script.google.com/macros/s/AKfycbzwTUZUpd0aYiLI5TuDZIOhoCMeDIqYnCm-82wXHCvs23T10T_d3noiPD1T9Bl_63X64w/exec";
 const PK = "rekil-kanri-pass", LB = RekilLabel, NAMES = ["祥貴","俊輔","真由美"];
 let S = (API_URL || window.KANRI_TEST ? ls.get("kanri-list", null) : null) || {next:"", nos:[], wait:[], ask:[], bad:[], arr:[]}, err = "", loading = 0, busy = 0, off = new Set(), sel = new Set(), aShop = "", cur = null, curNo = "", oRows = [], lastPrint = null, scanOn = false, stream = null;
