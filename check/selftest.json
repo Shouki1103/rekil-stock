@@ -1,6 +1,6 @@
 {
- "at": "2026-12-28 02:11",
- "total": 62,
+ "at": "2026-12-28 02:39",
+ "total": 70,
  "ng": 0,
  "apps": [
   {
@@ -130,6 +130,12 @@
    "errors": []
   },
   {
+   "app": "kaidoki",
+   "title": "買っていい上限",
+   "ok": true,
+   "errors": []
+  },
+  {
    "app": "kanri",
    "title": "管理番号",
    "ok": true,
@@ -196,6 +202,12 @@
    "errors": []
   },
   {
+   "app": "mihari",
+   "title": "自動作業の見張り番",
+   "ok": true,
+   "errors": []
+  },
+  {
    "app": "mshashin",
    "title": "メルカリ写真依頼",
    "ok": true,
@@ -216,6 +228,12 @@
   {
    "app": "nittou",
    "title": "出張日当",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "offer",
+   "title": "eBayオファー下限",
    "ok": true,
    "errors": []
   },
@@ -262,6 +280,12 @@
    "errors": []
   },
   {
+   "app": "seisan",
+   "title": "精算書から記帳",
+   "ok": true,
+   "errors": []
+  },
+  {
    "app": "sekast",
    "title": "セカスト店舗別",
    "ok": true,
@@ -298,6 +322,12 @@
    "errors": []
   },
   {
+   "app": "shitsudo",
+   "title": "在庫の湿度",
+   "ok": true,
+   "errors": []
+  },
+  {
    "app": "shohizei",
    "title": "消費税の見込み",
    "ok": true,
@@ -328,6 +358,12 @@
    "errors": []
   },
   {
+   "app": "tanamap",
+   "title": "棚マップ",
+   "ok": true,
+   "errors": []
+  },
+  {
    "app": "teiki",
    "title": "定期作業カレンダー",
    "ok": true,
@@ -336,6 +372,12 @@
   {
    "app": "teko",
    "title": "eBay売変",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "tenken",
+   "title": "記帳チェック",
    "ok": true,
    "errors": []
   },
@@ -354,6 +396,12 @@
   {
    "app": "yomitori",
    "title": "写真から読み取り",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "yosan",
+   "title": "指値の合計と予算",
    "ok": true,
    "errors": []
   },

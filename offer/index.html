@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="オファー下限">
+<meta name="theme-color" content="#0d1014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>eBayオファー下限</title>
+<style>:root{--bg:#14181d;--surface:#1d232a;--line:#2f3740;--fg:#e8ebee;--muted:#9aa4af;--accent:#f2a541;--steel:#0d1014;--danger:#ff5d4d;--ok:#5fcf7a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{flex:0 0 auto;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;white-space:nowrap}
+.brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
+.hb{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 640px)/2)) 0;overflow-x:auto}
+.tabs button{flex:1 0 auto;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}
+.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 640px)/2)) calc(90px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card h2{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:700}
+h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14px;font-weight:600}.row .t small{display:block;color:var(--muted);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto;white-space:nowrap}
+.tag.a{color:#14181d;background:var(--accent);border-color:var(--accent)}.tag.r{color:#fff;background:var(--danger);border-color:var(--danger)}.tag.g{color:#14181d;background:var(--ok);border-color:var(--ok)}
+.btn{font:inherit;font-size:14px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 14px;cursor:pointer}
+.btn.p{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
+textarea{min-height:90px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
+a{color:var(--accent)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+
+[hidden]{display:none!important}.big{min-height:50px;font-size:16px}.w100{width:100%;margin-top:8px}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.3;overflow-wrap:anywhere}.kpi span{font-size:12px;color:var(--muted)}
+.note{background:#f2a54122;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14px}.note.r{background:#ff5d4d22;border-color:var(--danger)}.note.g{background:#5fcf7a22;border-color:var(--ok)}.note .btn{margin-top:8px}
+details.g{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;padding:0 12px}details.g>summary{list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;gap:8px;font-weight:700}details.g>summary::-webkit-details-marker{display:none}details.g>summary span{flex:1;min-width:0;overflow-wrap:anywhere}details.g>summary small{display:block;color:var(--muted);font-weight:400;font-size:12px}details.g>summary b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.it{border-top:1px solid var(--line);padding:10px 0;font-size:14px}.it b{display:block;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.it small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.it .why{color:var(--accent)}.ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ac .btn{flex:1 1 120px}
+.r2{color:var(--danger)}.g2{color:var(--ok)}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+</style>
+</head>
+<body>
+<script>/* rekil-common */</script>
+<header><div class="brand"><i></i>eBayオファー下限</div><div><button class="hb" id="sync" type="button">↻ 最新</button></div></header>
+<main><div class="note r" id="msg" hidden></div>
+<div class="card"><label class="f" for="of">届いたオファー（$）</label><input id="of" inputmode="decimal" placeholder="例：420"><label class="f" for="q">商品（管理番号の数字・商品名で探す）</label><input id="q" type="search" autocomplete="off" placeholder="例：2388 または LOEWE アマソナ"><div id="fs"></div><label class="f" for="co">仕入値（円・税込）</label><input id="co" inputmode="numeric" placeholder="商品を選ぶと入ります"></div>
+<div id="ans"></div>
+<details class="g"><summary><span>計算の条件<small id="cs"></small></span></summary><div class="two"><div><label class="f" for="fv">成約手数料 %</label><input id="fv" inputmode="decimal"></div><div><label class="f" for="ad">広告 %</label><input id="ad" inputmode="decimal"></div><div><label class="f" for="sh">送料（円）</label><input id="sh" inputmode="numeric"></div><div><label class="f" for="mi">残したい利益（円）</label><input id="mi" inputmode="numeric"></div><div><label class="f" for="rt">1ドル（円）</label><input id="rt" inputmode="decimal"></div><div><label class="f" for="tx">消費税の還付</label><select id="tx"><option value="0">入れない（安全）</option><option value="1">入れる</option></select></div></div><p class="muted">海外決済1.5%・両替2%も引いています（利益計算アプリと同じ）。為替は毎日の基準レートを自動で入れます。手で直すとその値を使います。</p></details>
+<p class="muted" id="st"></p><div id="msg0"></div></main><script src="../lib/share.js?v=1"></script><script src="../lib/tenken.js?v=1"></script>
+<script>
+const APP_VERSION = "2026-12-28-2";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(_){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} } };
+const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const W = "日月火水木金土";
+const md = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCMonth()+1}/${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
+const yen = n => (Math.round(+n||0)).toLocaleString("ja-JP") + "円";
+function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; document.body.appendChild(el); } el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
+const getPass = (...keys) => { try{ for(const k of [...keys,"rekil-pass"]){ const v = localStorage.getItem(k); if(v) return v; } }catch(_){} return ""; };
+async function gas(url, body){ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
+function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
+  document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
+
+
+
+
+const PASSK = ["rekil-zaiko-pass","rekil-shuppin-pass","rekil-henpin-pass","rekil-shiire-pass","rekil-kanri-pass"];
+function askPass(){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(!v || !v.trim()) return; try{ localStorage.setItem("rekil-pass", v.trim()); PASSK.forEach(k=>localStorage.removeItem(k)); }catch(_){} location.reload(); }
+function say(c){ const e = $("#msg"); if(!e) return; e.hidden = !c; e.innerHTML = c ? esc(RekilSay(c)) + (/pass/.test(c) ? '<br><button class="btn p" type="button" onclick="askPass()">暗証番号を入れる</button>' : "") : ""; }
+const hm = t => t ? new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
+async function copy(t){ try{ await navigator.clipboard.writeText(t); toast("コピーしました"); }catch(_){ prompt("長押しでコピーしてください", t); } }
+
+let R = null, E = [], X = {}; const D = {fv:"18", ad:"3", sh:"3500", mi:"3000", rt:"150", tx:"0"}; let C = {...D, ...ls.get("offer-c", {})}; Object.keys(D).forEach(k=>$("#"+k).value = C[k]);
+const n = s => +String(s||"").normalize("NFKC").replace(/[^\d.\-]/g,"")||0;
+/* 利益計算アプリ（rekil-rieki）と同じ式。profit(d)＝$d で売れたときに残る円 */
+function profit(d, cost){ const r = n(C.rt), p = d*r, fv = p*n(C.fv)/100, ad = p*n(C.ad)/100, it = p*.015, net = p-fv-ad-it, fx = net*.02, back = C.tx==="1" ? cost*10/110+(fv+ad+it)*.1 : 0; return net-fx-cost-n(C.sh)+back; }
+function floor(cost, want){ const k = profit(1000,cost)-profit(0,cost); return k>0 ? Math.ceil((want-profit(0,cost))/(k/1000)) : Infinity; }
+function ans(){ const c = n($("#co").value), o = n($("#of").value); if(!c) return $("#ans").innerHTML = '<div class="empty">商品を選ぶか、仕入値を入れてください</div>'; const lo = floor(c, n(C.mi)), zero = floor(c, 0), p = o ? profit(o,c) : 0, ok = o>=lo, mid = o>=zero;
+  $("#ans").innerHTML = `<div class="note ${!o?"":ok?"g":"r"}" style="${o&&!ok&&mid?"background:#f2a54122;border-color:var(--accent)":""}"><b style="font-size:20px">${!o?`$${lo} まで受けてOK`:ok?"受けてOK":mid?`返す：$${lo} で提案`:`断る か $${lo} で返す`}</b>${o?`<br>$${o} だと ${p>=0?"利益":"赤字"} <b>${yen(Math.abs(p))}</b>`:""}</div><div class="kpi"><div><b>$${lo}</b><span>受けてよい下限</span></div><div><b>$${zero}</b><span>赤字の境目</span></div><div><b>${o?yen(p).replace("円",""):"—"}</b><span>残る円</span></div></div>${o?`<div class="ac" style="margin-bottom:8px"><button class="btn" data-cp="Thank you for your offer! The best price we can offer for this item is $${lo}. We hope this works for you." type="button">「$${lo}なら」の英文をコピー</button></div>`:""}`; }
+const DIG = s => (String(s).match(/\d{3,}/g)||[]);
+function find(){ const q = $("#q").value.trim(), K = Tenken.key(q); if(!q || !R){ $("#fs").innerHTML = ""; return; } const T = q.normalize("NFKC").split(/\s+/).map(Tenken.key), no = /^[A-Za-z]?\d[\d\-]*$/.test(q) ? q.replace(/^.*-/,"") : "";
+  let L = R.filter(r=>r.st==="出品中"); L = no ? L.filter(r=>r.no===no || Tenken.key(r.memo).includes(K) || Tenken.key(r.name).includes(K)) : L.filter(r=>T.every(w=>Tenken.key(r.name).includes(w)));
+  $("#fs").innerHTML = L.slice(0,8).map(r=>`<button class="btn w100" style="text-align:left;height:auto;padding:8px 12px" data-c="${r.cost}" type="button">No.${esc(r.no)} ${esc(r.name)}<br><small class="muted">仕入 ${yen(r.cost)}・${esc(r.src)}・${esc(r.buy)}</small></button>`).join("") || '<p class="muted">在庫に見つかりません。仕入値を直接入れてください。</p>'; }
+let tm; $("#q").addEventListener("input", ()=>{ clearTimeout(tm); tm = setTimeout(find,160); }); $("#of").addEventListener("input", ans); $("#co").addEventListener("input", ans);
+Object.keys(D).forEach(k=>$("#"+k).addEventListener("input", e=>{ C[k] = e.target.value; if(k==="rt") C.my = today(); ls.set("offer-c", C); cs(); ans(); })); const cs = () => $("#cs").textContent = `手数料${C.fv}%・広告${C.ad}%・送料${yen(n(C.sh))}・利益${yen(n(C.mi))}・$1=${C.rt}円`;
+document.addEventListener("click", e=>{ const c = e.target.closest("[data-c]"); if(c){ $("#co").value = Math.round(+c.dataset.c).toLocaleString(); $("#fs").innerHTML = `<p class="muted">${esc(c.innerText.split("\n")[0])}</p>`; ans(); } const p = e.target.closest("[data-cp]"); if(p) copy(p.dataset.cp); });
+const load = () => { RekilZaiko.load(r=>{ R = r; find(); }).then(()=>say("")).catch(e=>say(e.code||"error")); if(C.my!==today()) fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=JPY").then(r=>r.json()).then(j=>{ const v = j && j.rates && j.rates.JPY; if(v>50 && v<500){ C.rt = String(Math.round(v*100)/100); ls.set("offer-c", C); $("#rt").value = C.rt; cs(); ans(); $("#st").textContent = `為替 ${j.date} の基準レート`; } }).catch(()=>{ $("#st").textContent = "為替を読めませんでした。前回の値を使っています。"; }); };
+$("#sync").addEventListener("click", load); cs(); ans(); load();
+
+</script>
+<script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
+<script src="../lib/live.js?v=1" defer></script>
+</body>
+</html>

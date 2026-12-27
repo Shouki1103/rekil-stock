@@ -170,7 +170,7 @@ function alerts(fc, data){
 }
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（apps-script.gs を参照） */
 const API_URL = "https://script.google.com/macros/s/AKfycbwPEnxv2qxf7SGJ54_wfUQzZMecvQfv0EMmmatYxsqfmzIg1Utms_VCCayMEOSlZkWECA/exec";
-const APP_VERSION = "2026-12-26-yoyu";
+const APP_VERSION = "2026-12-28-1";
 const PASS_KEY = "rekil-bank-pass";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -183,7 +183,7 @@ const cur = a => a && a.cur==="USD" ? "$" : "¥";
 const mon = (c, n) => (n<0?"−":"") + c + yen(Math.abs(n));
 const num = v => { const n = +String(v).replace(/[,，¥$円\s]/g,""); return isNaN(n) ? null : n; };
 let pass = ""; try{ pass = localStorage.getItem(PASS_KEY) || ""; }catch(_){}
-let data = {accounts:[], plans:[], ovr:{}, settings:{}}, tab = "acc", busy = 0, open = {};
+let fresh = 0, data = {accounts:[], plans:[], ovr:{}, settings:{}}, tab = "acc", busy = 0, open = {};
 try{ data = JSON.parse(localStorage.getItem("rekil-shikin-cache")) || data; }catch(_){}
 function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
 async function api(action, params={}){
@@ -193,7 +193,7 @@ async function api(action, params={}){
     let res; try{ res = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action, pass, ...params})}); }catch(_){ throw new Error("network"); }
     const j = await res.json();
     if(!j.ok){ if(j.error==="passcode"||j.error==="passcode_not_set") showLock(j.error); throw new Error(j.error||"error"); }
-    data = j.data; try{ localStorage.setItem("rekil-shikin-cache", JSON.stringify(data)); }catch(_){}
+    data = j.data; fresh = Date.now(); try{ localStorage.setItem("rekil-shikin-cache", JSON.stringify(data)); }catch(_){}
     return j;
   }finally{ busy--; status(); render(); }
 }
@@ -258,6 +258,7 @@ function render(){
 }
 function viewAcc(fc){
   if(!data.accounts.length) return `<div class="empty">${API_URL ? "読み込み中…" : "データ側（Apps Script）の設定待ちです。<br>設定が終わるとここに口座が出ます。"}</div>`;
+  if(fresh) try{ const c0 = cash(fc); localStorage.setItem("rekil-shikin-free", JSON.stringify({v:c0.need.length ? null : Math.round(c0.free), at:fresh, to:fc.to})); }catch(_){}   /* 指値の合計と予算（yosan）が使う。最新を読めた時だけ */
   const C = cash(fc), al = alerts(fc, data), mv = C.need.length ? [] : moves(fc), pts = trend(), inc = pj(data.settings.incoming, null), nm = l => l.map(a=>esc(a.name)).join("・");
   let h = `<div class="card free"><div class="lb">${md(fc.to)}まで支払っても残る、使えるお金</div>`;
   if(C.need.length) h += `<div class="big non">まだ計算できません</div><div class="warn">残高が入っていない口座があります：<b>${nm(C.need)}</b>。入れると、いくら余裕があるかが出ます。</div>`;

@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="買っていい上限">
+<meta name="theme-color" content="#0d1014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>買っていい上限</title>
+<style>:root{--bg:#14181d;--surface:#1d232a;--line:#2f3740;--fg:#e8ebee;--muted:#9aa4af;--accent:#f2a541;--steel:#0d1014;--danger:#ff5d4d;--ok:#5fcf7a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{flex:0 0 auto;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;white-space:nowrap}
+.brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
+.hb{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 640px)/2)) 0;overflow-x:auto}
+.tabs button{flex:1 0 auto;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}
+.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 640px)/2)) calc(90px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card h2{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:700}
+h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14px;font-weight:600}.row .t small{display:block;color:var(--muted);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto;white-space:nowrap}
+.tag.a{color:#14181d;background:var(--accent);border-color:var(--accent)}.tag.r{color:#fff;background:var(--danger);border-color:var(--danger)}.tag.g{color:#14181d;background:var(--ok);border-color:var(--ok)}
+.btn{font:inherit;font-size:14px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 14px;cursor:pointer}
+.btn.p{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
+textarea{min-height:90px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
+a{color:var(--accent)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+
+[hidden]{display:none!important}.big{min-height:50px;font-size:16px}.w100{width:100%;margin-top:8px}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.3;overflow-wrap:anywhere}.kpi span{font-size:12px;color:var(--muted)}
+.note{background:#f2a54122;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14px}.note.r{background:#ff5d4d22;border-color:var(--danger)}.note.g{background:#5fcf7a22;border-color:var(--ok)}.note .btn{margin-top:8px}
+details.g{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;padding:0 12px}details.g>summary{list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;gap:8px;font-weight:700}details.g>summary::-webkit-details-marker{display:none}details.g>summary span{flex:1;min-width:0;overflow-wrap:anywhere}details.g>summary small{display:block;color:var(--muted);font-weight:400;font-size:12px}details.g>summary b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.it{border-top:1px solid var(--line);padding:10px 0;font-size:14px}.it b{display:block;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.it small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.it .why{color:var(--accent)}.ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ac .btn{flex:1 1 120px}
+.r2{color:var(--danger)}.g2{color:var(--ok)}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+</style>
+</head>
+<body>
+<script>/* rekil-common */</script>
+<header><div class="brand"><i></i>買っていい上限</div><div><button class="hb" id="sync" type="button">↻ 最新</button></div></header>
+<main><div class="note r" id="msg" hidden></div>
+<div class="card"><input id="q" type="search" placeholder="例：ヴィトン ネヴァーフル MM" aria-label="ブランド・型で探す" autocomplete="off"><div class="two"><div><label class="f" for="w">ほしい利益（手取りに対して）</label><select id="w"><option value="0.1">10%</option><option value="0.15">15%</option><option value="0.2" selected>20%</option><option value="0.25">25%</option><option value="0.3">30%</option><option value="0.4">40%</option></select></div><div><label class="f" for="p">いつ売れた分</label><select id="p"><option value="180">半年</option><option value="365" selected>1年</option><option value="9999">全部</option></select></div></div></div>
+<div id="hit"></div><h3 id="lt">ブランド・型ごとの早見表</h3><div class="chips" id="kd"></div><div id="ls"></div>
+<p class="muted">自社で売れた商品の実績だけで計算しています。上限は「手取りの真ん中の値から、ほしい利益を引いた額」と「安く売れた4分の1の値段」の低いほうです（<b>手数料・税込の仕入総額</b>。オークションの指値は、この額から手数料と消費税を引いてください）。状態・色・付属品の差は入っていないので、最後は現物で決めてください。リペア代・広告費も入っていません。</p>
+<p class="muted" id="st"></p><div id="msg0"></div></main><script src="../shuppin/brand.js?v=1"></script><script src="../lib/share.js?v=1"></script><script src="../lib/tenken.js?v=1"></script>
+<script>
+const APP_VERSION = "2026-12-28-2";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(_){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} } };
+const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const W = "日月火水木金土";
+const md = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCMonth()+1}/${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
+const yen = n => (Math.round(+n||0)).toLocaleString("ja-JP") + "円";
+function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; document.body.appendChild(el); } el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
+const getPass = (...keys) => { try{ for(const k of [...keys,"rekil-pass"]){ const v = localStorage.getItem(k); if(v) return v; } }catch(_){} return ""; };
+async function gas(url, body){ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
+function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
+  document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
+
+
+
+
+const PASSK = ["rekil-zaiko-pass","rekil-shuppin-pass","rekil-henpin-pass","rekil-shiire-pass","rekil-kanri-pass"];
+function askPass(){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(!v || !v.trim()) return; try{ localStorage.setItem("rekil-pass", v.trim()); PASSK.forEach(k=>localStorage.removeItem(k)); }catch(_){} location.reload(); }
+function say(c){ const e = $("#msg"); if(!e) return; e.hidden = !c; e.innerHTML = c ? esc(RekilSay(c)) + (/pass/.test(c) ? '<br><button class="btn p" type="button" onclick="askPass()">暗証番号を入れる</button>' : "") : ""; }
+const hm = t => t ? new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
+async function copy(t){ try{ await navigator.clipboard.writeText(t); toast("コピーしました"); }catch(_){ prompt("長押しでコピーしてください", t); } }
+
+let R = null, kd = ls.get("kaidoki-k", "バッグ"); const conv = s => { try{ return window.BRANDEN ? BRANDEN.conv(s) : s; }catch(_){ return s; } };
+$("#w").value = ls.get("kaidoki-w", "0.2"); $("#p").value = ls.get("kaidoki-p", "365");
+let G = null; function base(){ if(G) return G; const lim = +$("#p").value, t = today(), B = window.BRANDEN ? BRANDEN.MAP.map(m=>m[0]).sort((a,b)=>b.length-a.length) : [];
+  G = R.filter(Tenken.good).filter(r => r.sold && Tenken.dd(r.sold, t) <= lim).map(r => { const n = conv(r.name), u = Tenken.nk(n).toLowerCase().replace(/\s/g,""); r.b = B.find(b => u.includes(b.toLowerCase().replace(/\s/g,""))) || ""; r.m = Tenken.model(n); r.k = Tenken.kind(n); r.s = Tenken.key(n + " " + r.name); return r; }); return G; }
+const stock = f => R.filter(r => r.st === "出品中").filter(f);
+function card(t, L, st, open){ const s = Tenken.sum(L, +$("#w").value), few = s.n < 3; return `<details class="g" name="c" ${open?"open":""}><summary><span>${esc(t)}<small>${s.n}点の実績・${isNaN(s.days)?"":`${Math.round(s.days)}日で売れる`}${few?"・実績が少ない":""}</small></span><b class="${s.max?"":"r2"}">${s.max?`〜${yen(s.max)}`:"見送り"}</b></summary>
+  <div class="it"><small>売値の真ん中</small><b>${yen(s.sale)}</b></div><div class="it"><small>手数料・送料を引いた手取り</small><b>${yen(s.net)}（安い方の4分の1 ${yen(s.low)}）</b></div><div class="it"><small>これまでの仕入値の真ん中</small><b>${yen(s.cost)}</b></div>${s.best.length?`<div class="it"><small>売れた場所ごとの手取り</small><b>${s.best.slice(0,4).map(b=>`${esc(b[0])} ${yen(b[1])}（${b[2]}点）`).join("<br>")}</b></div>`:""}<div class="it"><small>赤字だった数</small><b>${s.loss}点／${s.n}点</b></div>${st.length?`<div class="it"><small>いまの在庫</small><b class="${st.length>=4?"r2":""}">${st.length}点（いちばん古い ${esc(st.map(r=>r.buy).filter(Boolean).sort()[0]||"")}）${st.length>=4?"　持ちすぎに注意":""}</b></div>`:""}
+  <div class="it"><small>最近売れた商品</small>${L.slice().sort((a,b)=>b.sold.localeCompare(a.sold)).slice(0,5).map(r=>`<small style="color:var(--fg)">${esc(r.name)}<br>仕入 ${yen(r.cost)} → ${yen(r.sale)}（${esc(r.ch)}・${md(r.sold)}）</small>`).join("")}</div></details>`; }
+function draw(){ if(!R) return; const L = base(), q = $("#q").value.trim(), T = conv(q.normalize("NFKC")).split(/\s+/).flatMap(w=>w.split(/(?<=[A-Za-z&])(?=[ぁ-んァ-ヶ一-龠])/)).map(Tenken.key).filter(Boolean), has = s => T.every(w => s.includes(w));
+  if(q){ const h = L.filter(r => has(r.s)); $("#hit").innerHTML = h.length ? card(q, h, stock(r => has(Tenken.key(conv(r.name)+" "+r.name))), true) : `<div class="note">「${esc(q)}」が売れた実績はありません。言葉を減らすか、期間を「全部」にしてみてください。</div>`; } else $("#hit").innerHTML = "";
+  const K = [...new Set(L.map(r=>r.k))]; $("#kd").innerHTML = K.map(k=>`<button type="button" data-k="${esc(k)}" class="${k===kd?"on":""}">${esc(k)}</button>`).join("");
+  const g = {}; L.filter(r => r.k===kd && r.b && (!q || has(r.s))).forEach(r => { const k = r.b + (r.m ? "｜" + r.m : ""); (g[k] = g[k] || []).push(r); });
+  const A = Object.entries(g).filter(x=>x[1].length>=3).sort((a,b)=>b[1].length-a[1].length); $("#ls").innerHTML = A.slice(0,60).map(([k,l]) => { const [b,m] = k.split("｜"); return card(b+(m?" "+m:"（型の分からない物）"), l, stock(r=>{ const n = conv(r.name); return Tenken.kind(n)===kd && Tenken.model(n)===(m||"") && Tenken.nk(n).toLowerCase().replace(/\s/g,"").includes(b.toLowerCase().replace(/\s/g,"")); })); }).join("") || '<div class="empty">3点以上売れた型がまだありません</div>'; }
+let tm; $("#q").addEventListener("input", ()=>{ clearTimeout(tm); tm = setTimeout(draw, 180); });
+["w","p"].forEach(i=>$("#"+i).addEventListener("change", e=>{ ls.set("kaidoki-"+i, e.target.value); G = null; draw(); }));
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-k]"); if(b){ kd = b.dataset.k; ls.set("kaidoki-k", kd); draw(); } });
+const load = () => { $("#sync").textContent = "更新中…"; RekilZaiko.load((r,i)=>{ R = r; G = null; draw(); $("#st").textContent = hm(i.at)+"時点のシート"; }).then(()=>say("")).catch(e=>say(e.code||"error")).finally(()=>$("#sync").textContent = "↻ 最新"); };
+$("#sync").addEventListener("click", load); load();
+
+</script>
+<script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
+<script src="../lib/live.js?v=1" defer></script>
+</body>
+</html>

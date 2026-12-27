@@ -112,7 +112,7 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 </style>
 </head>
 <body>
-<script src="../lib/offline.js"></script><script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
+<script src="../lib/offline.js"></script><script src="../lib/photo.js?v=2026-12-27-gashitsu"></script><script src="../lib/qrscan.js?v=1"></script><script src="../lib/scanui.js?v=1"></script>
 <script>/* rekil-common */try{const K="rekil-saisun-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
 
 
@@ -130,7 +130,7 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
   <section id="view-items">
     <div class="bar">
       <input id="q" type="search" placeholder="商品名・管理番号で検索">
-      <button class="btn primary" id="new-item">＋ 採寸を追加</button>
+      <button class="btn primary" id="new-item">＋ 採寸を追加</button> <button class="btn" id="qr-item">📷 QRで採寸</button>
     </div>
     <div class="list" id="todo"></div>
     <div class="done">
@@ -167,7 +167,7 @@ function hanItem(d){ ["name","memo","kanri","gimmick","accessories","material","
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbymxFtpBAd8KiZMjoAyHEl8Tz8GQRjaVLlpAZfm3KGTeOa4Ifz4IHGjO_PZpiTJfx31/exec";
-const APP_VERSION = "2026-12-27-gashitsu";
+const APP_VERSION = "2026-12-28-qr1";
 const CACHE = "saisun-data";
 let items = [], tpls = [], query = "";
 let pass = ""; try{ pass = localStorage.getItem("rekil-saisun-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
@@ -461,9 +461,9 @@ function makeTitle(d, max){
   return len(t) > max ? [...t].slice(0,max).join("") : t;
 }
 /* ---------- item editor ---------- */
-function openItem(it){
+function openItem(it, pre){
   const isNew = !it;
-  const d = isNew ? {name:"", kanri:"", memo:"", measures:[], templateId:"", photoId:"", photoUrl:"", condition:"目立った傷や汚れなし", done:false} : JSON.parse(JSON.stringify(it));
+  const d = isNew ? {name:"", kanri:"", memo:"", measures:[], templateId:"", photoId:"", photoUrl:"", condition:"目立った傷や汚れなし", done:false, ...(pre||{})} : JSON.parse(JSON.stringify(it));
   if(d.condition==null) d.condition="目立った傷や汚れなし";
   let pendingPhoto = null;
   openSheet(`
@@ -644,6 +644,11 @@ async function checkUpdate(){ try{
 }catch(_){} }
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ checkUpdate(); refresh(); } });
 setInterval(()=>{ if(document.visibilityState==="visible" && !$("#sheet-root").innerHTML) refresh(); }, 60000);
+
+/* ---------- QRで採寸（2026-12-28 代表） ---------- 管理番号のQRを読むと、その商品の採寸がすでにあれば開き、なければ管理番号・商品名を入れて新しく開く */
+function openNo(no, name){ const o = items.find(i=>String(i.kanri||"").toUpperCase().split(/[\s・,]+/).includes(no.toUpperCase())); if(o) openItem(o); else openItem(null, {kanri:no, name:name||""}); }
+$("#qr-item").addEventListener("click", ()=>RekilScanUI.open({title:"採寸する商品のQRを読む", hint:"読むと、入力画面が開きます", onCode: async no => { const x = await RekilScanUI.item(no); if(!x) return {ok:false, t:`${no} は登録されていない番号です`}; setTimeout(()=>openNo(x.no, x.name), 0); return {ok:true, t:x.name||no, close:true}; }}));
+{ const m = location.hash.match(/^#qr=([^&]+)/); if(m){ history.replaceState(null, "", location.pathname); const no = decodeURIComponent(m[1]); setTimeout(async()=>{ let x = null; try{ x = await RekilScanUI.item(no); }catch(_){} openNo(no, x && x.name); }, 400); } }
 
 /* ---------- boot ---------- */
 drawItems(); drawTpls(); sync();

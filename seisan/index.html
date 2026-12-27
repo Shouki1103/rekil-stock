@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="精算書">
+<meta name="theme-color" content="#0d1014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>精算書から記帳</title>
+<style>:root{--bg:#14181d;--surface:#1d232a;--line:#2f3740;--fg:#e8ebee;--muted:#9aa4af;--accent:#f2a541;--steel:#0d1014;--danger:#ff5d4d;--ok:#5fcf7a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{flex:0 0 auto;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;white-space:nowrap}
+.brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
+.hb{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 640px)/2)) 0;overflow-x:auto}
+.tabs button{flex:1 0 auto;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}
+.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 640px)/2)) calc(90px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card h2{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:700}
+h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14px;font-weight:600}.row .t small{display:block;color:var(--muted);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto;white-space:nowrap}
+.tag.a{color:#14181d;background:var(--accent);border-color:var(--accent)}.tag.r{color:#fff;background:var(--danger);border-color:var(--danger)}.tag.g{color:#14181d;background:var(--ok);border-color:var(--ok)}
+.btn{font:inherit;font-size:14px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 14px;cursor:pointer}
+.btn.p{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
+textarea{min-height:90px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
+a{color:var(--accent)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+
+[hidden]{display:none!important}.big{min-height:50px;font-size:16px}.w100{width:100%;margin-top:8px}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.3;overflow-wrap:anywhere}.kpi span{font-size:12px;color:var(--muted)}
+.note{background:#f2a54122;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14px}.note.r{background:#ff5d4d22;border-color:var(--danger)}.note.g{background:#5fcf7a22;border-color:var(--ok)}.note .btn{margin-top:8px}
+details.g{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;padding:0 12px}details.g>summary{list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;gap:8px;font-weight:700}details.g>summary::-webkit-details-marker{display:none}details.g>summary span{flex:1;min-width:0;overflow-wrap:anywhere}details.g>summary small{display:block;color:var(--muted);font-weight:400;font-size:12px}details.g>summary b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.it{border-top:1px solid var(--line);padding:10px 0;font-size:14px}.it b{display:block;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.it small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.it .why{color:var(--accent)}.ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ac .btn{flex:1 1 120px}
+.r2{color:var(--danger)}.g2{color:var(--ok)}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+</style>
+</head>
+<body>
+<script>/* rekil-common */</script>
+<header><div class="brand"><i></i>精算書から記帳</div><div><button class="hb" id="sync" type="button">↻ 最新</button></div></header><div class="tabs"><button data-tab="buy" type="button">仕入</button><button data-tab="sell" type="button">売上</button><button data-tab="hist" type="button">確認した回</button></div>
+<main><div class="note r" id="msg" hidden></div>
+<section data-view="buy"><div class="card"><h2>業者の請求書・精算書（PDF）を選ぶ</h2><label class="btn p big w100" style="display:flex;align-items:center;justify-content:center;color:#14181d;font-size:16px;margin-top:0">PDFを選ぶ（何枚でも）<input type="file" id="fl" accept="application/pdf,.pdf" multiple hidden></label><p class="muted" id="fm" style="margin:8px 0 0">大吉は「明細書」と「請求書」を一緒に選んでください。</p></div><div id="buy"></div><p class="muted">読める業者：大吉・オークネット・エコリング・コメ兵・アプレ・モノバンク・JWA・JBA・JDS・プライム・リバオク・スターバイヤーズ。仕入値は（落札額＋手数料）×消費税です。会費・送料は入れません。請求書はこの端末で読むだけで、どこにも送りません。</p></section>
+<section data-view="sell"><div id="ready"></div><div id="sell"></div><p class="muted">「出品データ」で落札になった商品を、在庫/売上管理シートの行と結び付けます。QRで作ったリストは自動で決まります。それ以外は候補から選んでください。</p></section>
+<section data-view="hist"><div id="hist"></div></section>
+<p class="muted" id="st"></p><div id="msg0"></div></main><script src="../shuppin/brand.js?v=1"></script><script src="../shuppin/auc.js?v=1"></script><script src="../shuppin/fees.js?v=1"></script><script src="../lib/share.js?v=1"></script><script src="../lib/shiire-pdf.js?v=1"></script><script src="../lib/tenken.js?v=1"></script><style>.doc textarea,.doc input{font-size:16px}.doc .nm{min-height:44px;padding:8px 10px}.st{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.seg{display:flex;gap:6px;margin-top:8px}.seg .btn{flex:1;padding:0 4px;font-size:13px}.seg .on{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}</style>
+<script>
+const APP_VERSION = "2026-12-28-2";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(_){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} } };
+const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const W = "日月火水木金土";
+const md = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCMonth()+1}/${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
+const yen = n => (Math.round(+n||0)).toLocaleString("ja-JP") + "円";
+function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; document.body.appendChild(el); } el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
+const getPass = (...keys) => { try{ for(const k of [...keys,"rekil-pass"]){ const v = localStorage.getItem(k); if(v) return v; } }catch(_){} return ""; };
+async function gas(url, body){ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
+function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
+  document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
+
+
+
+
+const PASSK = ["rekil-zaiko-pass","rekil-shuppin-pass","rekil-henpin-pass","rekil-shiire-pass","rekil-kanri-pass"];
+function askPass(){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(!v || !v.trim()) return; try{ localStorage.setItem("rekil-pass", v.trim()); PASSK.forEach(k=>localStorage.removeItem(k)); }catch(_){} location.reload(); }
+function say(c){ const e = $("#msg"); if(!e) return; e.hidden = !c; e.innerHTML = c ? esc(RekilSay(c)) + (/pass/.test(c) ? '<br><button class="btn p" type="button" onclick="askPass()">暗証番号を入れる</button>' : "") : ""; }
+const hm = t => t ? new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
+async function copy(t){ try{ await navigator.clipboard.writeText(t); toast("コピーしました"); }catch(_){ prompt("長押しでコピーしてください", t); } }
+
+const SHI = "https://script.google.com/macros/s/AKfycbwMrGyfC24OulRxZ5xkpKnA0rPlK1Fi0wWacCv17PgV7FsUF7CPBVEKj9O5TVpwHW6y/exec", HP = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
+let R = null, H = null, D = ls.get("seisan-docs", []), busy = false, pick = {}, off = {}; const conv = s => { try{ return BRANDEN.conv(s); }catch(_){ return s; } };
+const S = RekilShare("__seisan", {onChange:() => { hist(); sell(); }, onState:t => { $("#st").textContent = t; }});
+const keep = () => ls.set("seisan-docs", D), K = Tenken.key;
+/* ---- 仕入：請求書の1行と、シートの記帳を結び付ける ----
+   ①備考の箱番 ②同じ金額 ③まとめ箱（点数で割った金額が続いている）の順。残りは「まだ」。エコリングで返品した物は「返品」 */
+const ledger = d => (R||[]).filter(r => K(r.src) === K(d.src) || (d.date && K(r.src) === K(Tenken.shopOf(d.src) + d.date.slice(2).replace(/-/g,""))));
+const lot = n => { const m = String(n).normalize("NFKC").match(/(\d{1,3})\s*点/); return m ? +m[1] : /まとめ|セット|一式/.test(n) ? 2 : 1; };
+function match(d){ const pool = ledger(d).filter(r => r.cost > 0), take = L => L.forEach(r => pool.splice(pool.indexOf(r), 1)); d.rows.forEach(x => { x.hit = null; x.ret = false; });
+  d.rows.forEach(x => { if(!/[A-Z]?\d+-\d/.test(x.key) || x.key.length < 5) return; const L = pool.filter(r => K(r.memo).startsWith(K(x.key)) && !/^\d/.test(K(r.memo).slice(K(x.key).length))); if(L.length && Math.abs(L.reduce((a,r)=>a+r.cost,0) - x.cost) <= L.length){ x.hit = L; take(L); } });
+  d.rows.forEach(x => { if(x.hit) return; const r = pool.find(r => Math.abs(r.cost - x.cost) <= 1); if(r){ x.hit = [r]; take([r]); } });
+  d.rows.forEach(x => { if(x.hit) return; for(let k = 2; k <= 60; k++){ const L = pool.filter(r => Math.abs(r.cost - x.cost/k) < 1.01); if(L.length >= k && Math.abs(L.slice(0,k).reduce((a,r)=>a+r.cost,0) - x.cost) <= k){ x.hit = L.slice(0,k); take(x.hit); break; } } });
+  const kai = (d.src.match(/^エコリング(\d+)/)||[])[1], ret = kai && H ? (H.shiire||[]).filter(h => /エコリング/.test(h.vendor) && String(h.orderNo).normalize("NFKC").includes(kai+"回")).map(h => +String(h.shiireAmt).replace(/[^\d]/g,"")) : [];
+  d.rows.forEach(x => { if(x.hit) return; const i = ret.indexOf(x.cost); if(i >= 0){ x.ret = true; ret.splice(i,1); } }); return {over:pool}; }
+const stOf = x => x.hit ? "done" : x.ret ? "ret" : x.use || "buy";
+function buy(){ $("#buy").innerHTML = D.map(d => { const m = R ? match(d) : {over:[]}, c = k => d.rows.filter(x => stOf(x)===k), todo = R ? c("buy") : [], cost = todo.reduce((a,x)=>a+x.cost,0);
+    const names = x => x.names || [conv(x.name)];
+    return `<details class="g doc" name="d" data-doc="${esc(d.src)}" ${d.open?"open":""}><summary><span>${esc(d.src||d.shop)}<small>${d.date?md(d.date)+"開催・":""}${d.rows.length}行・${yen(d.sum)}</small></span><b class="${todo.length?"r2":"g2"}">${!R?"…":todo.length?`まだ ${todo.length}`:"記帳済み"}</b></summary>
+    ${d.ok ? "" : `<div class="note r">${d.total==null?"合計を確かめられていません。":`読めた合計 ${yen(d.sum)} と、請求書の合計 ${yen(d.total)} が違います。`}読み落としがないか、請求書と見比べてください。${d.note?"<br>"+esc(d.note):""}</div>`}
+    ${m.over.length?`<div class="note r">請求書に無いのに記帳されている商品：${m.over.length}点<br>${m.over.slice(0,8).map(r=>`No.${esc(r.no)} ${esc(r.name)}（${yen(r.cost)}）`).join("<br>")}</div>`:""}
+    <div class="kpi"><div><b>${c("done").length}</b><span>記帳済み</span></div><div><b class="${todo.length?"r2":""}">${todo.length}</b><span>まだ</span></div><div><b>${c("ret").length+c("skip").length}</b><span>返品・入れない</span></div></div>
+    ${R && todo.length ? `<div class="two"><div><label class="f">仕入日（全部同じ）</label><input type="date" data-bd value="${esc(d.buy||today())}"></div><div><label class="f">仕入先</label><input data-src value="${esc(d.src)}"></div></div>` : ""}
+    ${d.rows.map((x,i) => ({x,i})).sort((a,b)=>({buy:0,skip:1,ret:2,done:3}[stOf(a.x)]-{buy:0,skip:1,ret:2,done:3}[stOf(b.x)])||a.i-b.i).map(({x,i}) => { const s = R ? stOf(x) : "wait", N = names(x), n = N.length, sp = ShiirePdf.split(x.cost, n); return `<div class="it" data-row="${i}"><small class="st">${esc(x.key)}　落札 ${yen(x.price)}${s==="done"?'<span class="tag g">記帳済み</span>':s==="ret"?'<span class="tag">返品</span>':""}</small>
+      ${s==="buy"?`<textarea class="nm" rows="${Math.max(1,n)}" data-nm aria-label="商品名（まとめは1行に1点）">${esc(N.join("\n"))}</textarea><small>${n>1?`${n}点で割って ${yen(sp[0])}${sp[0]!==sp[n-1]?`〜${yen(sp[n-1])}`:""}ずつ（計 ${yen(x.cost)}）`:`仕入値 <b style="display:inline">${yen(x.cost)}</b>`}${lot(x.name)>1&&n<2?`　<span class="why">まとめ箱かも：1行に1点ずつ書くと、点数で割ります</span>`:""}</small>`:`<b>${esc(x.hit?x.hit.map(r=>`No.${r.no} ${r.name}`).slice(0,3).join("／")+(x.hit.length>3?` ほか${x.hit.length-3}点`:""):x.name)}</b><small>${yen(x.cost)}</small>`}
+      ${s==="buy"||s==="skip"?`<div class="seg"><button class="btn ${s==="buy"?"on":""}" data-use="buy" type="button">仕入に入れる</button><button class="btn ${s==="skip"?"on":""}" data-use="skip" type="button">入れない（私物・返品）</button></div>`:""}</div>`; }).join("")}
+    <div class="ac" style="margin-bottom:10px">${R && todo.length?`<button class="btn p big" data-go type="button">${todo.reduce((a,x)=>a+names(x).length,0)}点・${yen(cost)} を記帳する</button>`:""}<button class="btn" data-rm type="button">この請求書を閉じる</button></div></details>`; }).join("") || '<div class="empty">PDFを選ぶと、記帳した分と突き合わせます</div>'; }
+const docOf = e => D.find(d => d.src === e.target.closest("[data-doc]").dataset.doc), rowOf = (e,d) => d.rows[+e.target.closest("[data-row]").dataset.row];
+$("#buy").addEventListener("toggle", e => { const d = e.target.dataset && D.find(d => d.src === e.target.dataset.doc); if(d) d.open = e.target.open; }, true);
+$("#buy").addEventListener("change", e => { const d = docOf(e); if("nm" in e.target.dataset){ const x = rowOf(e,d), L = e.target.value.split("\n").map(s=>conv(s.trim())).filter(Boolean); if(L.length) x.names = L; } else if("bd" in e.target.dataset) d.buy = e.target.value; else if("src" in e.target.dataset && e.target.value.trim()) d.src = e.target.value.trim(); keep(); setTimeout(buy, 120); });
+$("#buy").addEventListener("click", async e => { const b = e.target.closest("button"); if(!b) return; const d = docOf(e); if(b.dataset.use){ rowOf(e,d).use = b.dataset.use; keep(); buy(); } else if("rm" in b.dataset){ D = D.filter(x=>x!==d); keep(); buy(); } else if("go" in b.dataset) await book(d); });
+/* 記帳は仕入記帳アプリと同じ入り口（addMany）。同じ物を二度送っても増えないように、番号（cid）は請求書と箱番から決める。返事がない時は自動で送り直さず、シートを読み直して確かめてもらう */
+async function book(d){ if(busy) return; busy = true; try{ await fresh(); match(d); const T = d.rows.filter(x => stOf(x)==="buy"); if(!T.length){ buy(); return toast("もう記帳されています"); }
+    if(!d.ok && !confirm("請求書の合計と合っていません。このまま記帳しますか？")) return; const n = T.reduce((a,x)=>a+(x.names||[1]).length,0), day = (d.buy||today()).replace(/-/g,"/"); if(!confirm(`${d.src}：${n}点・${yen(T.reduce((a,x)=>a+x.cost,0))} を、仕入日 ${day} で記帳します。`)) return;
+    toast("記帳しています…"); const I = T.flatMap(x => { const N = x.names || [conv(x.name)], sp = ShiirePdf.split(x.cost, N.length); return N.map((name,i) => ({cid:`s${K(d.src)}-${x.key}-${i+1}`, shop:d.src, name, price:sp[i], note:/^\d{10,}$/.test(x.key)?"":x.key, date:day})); }); let ok = 0; const ng = [];
+    for(let i = 0; i < I.length; i += 20){ const c = I.slice(i,i+20), j = await RekilPost(SHI, {action:"addMany", date:day, items:c}, "rekil-shiire-pass", 90000); (j.result||[]).forEach((r,k) => r && r.ok ? ok++ : ng.push(c[k].name)); }
+    await fresh(); match(d); const left = d.rows.filter(x=>stOf(x)==="buy").length; S.put(d.src, {d:d.date, n:d.rows.length, sum:d.sum, total:d.total, left, at:Date.now()}); toast(ng.length?`${ok}点を記帳。${ng.length}点はできませんでした`:`${ok}点を記帳しました`); if(ng.length) say("記帳できなかった商品："+ng.join("、"));
+  }catch(er){ say(er.code||er.message||"error"); alert(er.code==="network" ? "返事がありませんでした。記帳されているかもしれないので、もう一度押す前に「↻ 最新」を押して、「記帳済み」に変わっていないか確かめてください。" : "記帳できませんでした："+RekilSay(er.code||er.message)); }finally{ busy = false; keep(); buy(); } }
+const fresh = () => new Promise((ok,ng) => RekilZaiko.load((r,i) => { if(!i.old){ R = r; ok(); } else if(!R) R = r; }).catch(ng));
+$("#fl").addEventListener("change", async e => { const F = [...e.target.files]; e.target.value = ""; if(!F.length) return; $("#fm").textContent = `${F.length}枚を読んでいます…`; const out = [], dk = [], bad = [];
+  for(const f of F){ try{ const p = await ShiirePdf.pages(f), d = ShiirePdf.parse(p); if(d.shop==="大吉" || (!d.rows.length && /ご請求書/.test(p[0].map(t=>t.s).join("").normalize("NFKC")) && /エンパワー/.test(p.flat().map(t=>t.s).join("")))) dk.push({p, no:(p.flat().map(t=>t.s).join("").normalize("NFKC").match(/請求番号:?(\d+)/)||[])[1]||f.name}); else if(!d.shop) bad.push(f.name+"（対応していない書類）"); else if(!d.rows.length) bad.push(f.name+`（${d.shop}：買った商品がありません${d.note?"。"+d.note:""}）`); else out.push(d); }catch(er){ bad.push(f.name+"（"+(er.message||"読めません")+"）"); } }
+  [...new Set(dk.map(x=>x.no))].forEach(no => { const d = ShiirePdf.parse(dk.filter(x=>x.no===no).flatMap(x=>x.p)); d.rows.length ? out.push(d) : bad.push("大吉の明細書が入っていません（請求書だけ）"); });
+  out.forEach(d => { const o = D.find(x=>x.src===d.src); if(o){ d.rows.forEach(x => { const y = o.rows.find(y=>y.key===x.key&&y.cost===x.cost); if(y){ x.names = y.names; x.use = y.use; } }); d.buy = o.buy; } D = D.filter(x=>x.src!==d.src); D.forEach(x=>x.open=false); D.unshift({...d, open:false}); });
+  if(R) out.forEach(d => { match(d); S.put(d.src, {d:d.date, n:d.rows.length, sum:d.sum, total:d.total, left:d.rows.filter(x=>stOf(x)==="buy").length, at:Date.now()}); });
+  const f0 = out.find(d=>d.rows.some(x=>stOf(x)==="buy")) || out[0]; if(f0) D.find(x=>x.src===f0.src).open = true;
+  keep(); $("#fm").textContent = `${out.length}件を読みました。${bad.length?"読めなかった物："+bad.join("／"):""}`; buy(); });
+/* ---- 売上 ---- */
+const CH = {jds:"JDS", jds_osaka:"JDS", jwa:"JWA", apre:"アプレ", prime:"プライム", ecooku:"エコ【ブランド】", ecotre:"エコ【道具市】", auknet:"オークネット", monobank:"モノバンク", penguin:"ペンギン", komehyo:"コメ兵【バッグ】", starbuyers:"スタバ", jba:"JBA", revauc:"リバオク", trefac:"トレファク", yahoo:"ヤフオク"}, pn = v => +String(v??"").normalize("NFKC").replace(/[^\d]/g,"")||0;
+const big = s => { const k = K(conv(s)), o = new Set(); for(let i = 0; i < k.length-1; i++) o.add(k.slice(i,i+2)); return o; }, sim = (a,b) => { let n = 0; a.forEach(x=>{ if(b.has(x)) n++; }); return n*2/(a.size+b.size||1); };
+let BG = null; function rows(){ const L = (S.lists()||[]), from = new Date(Date.now()-75*864e5).toISOString().slice(0,10), out = [], used = new Set(); if(!R) return []; const live = R.filter(r=>r.st==="出品中"&&r.cost>=0); if(!BG || BG.r!==R) BG = {r:R, m:new Map(live.map(r=>[r,big(r.name)]))};
+  L.filter(l=>l.status==="done" && l.date && !String(l.id).startsWith("__")).forEach(l => (l.items||[]).forEach((it,i) => { const sold = pn(it.sold), d = it.rd || l.date; if(it.res!=="sold" || !sold || d < from) return; const ch = CH[l.auction]||l.aucName||l.auction, base = ch.replace(/【.*/,""), id = `sell|${l.id}|${it.iid||i}|${d}`;
+    const inS = R.find(r => r.st==="売却済み" && r.sale===sold && r.ch.startsWith(base.slice(0,2)) && r.sold && Math.abs(Tenken.dd(r.sold,d))<=10 && !used.has(r)); if(inS) used.add(inS);
+    const nm = [it.brand,it.name,it.model].filter(Boolean).join(" "); let z = it.z && live.find(r=>r.name===it.z.n && r.cost===it.z.c && r.src===it.z.s && r.buy===it.z.d && !used.has(r)), c = []; if(!inS){ if(z){ used.add(z); c = [z]; } else { const g = big(nm); c = live.filter(r=>!used.has(r)).map(r=>[sim(g,BG.m.get(r)||new Set()),r]).filter(x=>x[0]>.3).sort((a,b)=>b[0]-a[0]).slice(0,6).map(x=>x[1]); } }
+    const f = window.FEES && FEES.FEES[l.auction]; out.push({id, l, it, d, ch, sold, nm, done:!!inS || !!S.get(id), inS, qr:!!z, c, fee:f && f.calc ? Math.round(f.calc(Math.round(sold/1.1))*1.1) : null}); })); return out; }
+const dOf = x => x.qr ? x.c[0] : (pick[x.id] != null && x.c[pick[x.id]]) || null;
+function sell(){ const A = rows(), T = A.filter(x=>!x.done), G = {}; T.forEach(x=>(G[x.l.id+"|"+x.d]=G[x.l.id+"|"+x.d]||[]).push(x)); $("#ready").innerHTML = window.RekilKicho ? "" : '<div class="note">シートへの書き込みは<b>準備待ち</b>です（最初の1回だけ設定が必要。説明書の「精算書から記帳」にあります）。それまでは「依頼文をコピー」でClaudeに送ると、同じ内容を入れられます。</div>';
+  $("#sell").innerHTML = !R || !S.lists() ? '<div class="empty">読み込み中…</div>' : Object.values(G).sort((a,b)=>b[0].d.localeCompare(a[0].d)).map(L => { const x0 = L[0], ok = L.filter(x=>dOf(x)&&!off[x.id]); return `<details class="g" name="s" data-g="${esc(x0.l.id+"|"+x0.d)}" ${sell.op===x0.l.id+"|"+x0.d?"open":""}><summary><span>${md(x0.d)} ${esc(x0.ch)}<small>売れた ${L.length}点・${yen(L.reduce((a,x)=>a+x.sold,0))}</small></span><b class="r2">まだ ${L.length}</b></summary>${L.map(x=>`<div class="it"><b>${esc(x.nm)}</b><small>落札（税込）${yen(x.sold)}${x.fee!=null?`・手数料の目安 ${yen(x.fee)}`:""}${x.it.kanri?"・"+esc(x.it.kanri):""}</small>${x.qr?`<small class="g2">QRで確定：No.${esc(x.c[0].no)} ${esc(x.c[0].name)}（仕入 ${yen(x.c[0].cost)}）</small>`:x.c.length?`<select data-pk="${esc(x.id)}" style="margin-top:6px" aria-label="シートの商品"><option value="">シートの商品を選ぶ</option>${x.c.map((r,i)=>`<option value="${i}" ${pick[x.id]===i?"selected":""}>No.${esc(r.no)} ${esc(r.name)}／${yen(r.cost)}／${esc(r.src)}</option>`).join("")}</select>`:'<small class="why">在庫に似た商品が見つかりません</small>'}</div>`).join("")}<div class="ac" style="margin-bottom:10px"><button class="btn p" data-put type="button" ${ok.length?"":"disabled"}>${ok.length}点を${window.RekilKicho?"シートに入れる":"依頼文にしてコピー"}</button><button class="btn" data-skip type="button">この回は入力済みにする</button></div></details>`; }).join("") || '<div class="empty">まだ入れていない売上はありません</div>'; }
+$("#sell").addEventListener("toggle", e=>{ if(e.target.dataset && e.target.dataset.g && e.target.open) sell.op = e.target.dataset.g; }, true);
+$("#sell").addEventListener("change", e=>{ const p = e.target.closest("[data-pk]"); if(p){ if(p.value==="") delete pick[p.dataset.pk]; else pick[p.dataset.pk] = +p.value; sell(); } });
+$("#sell").addEventListener("click", async e => { const b = e.target.closest("button"); if(!b || busy) return; const g = e.target.closest("[data-g]").dataset.g, L = rows().filter(x=>!x.done && x.l.id+"|"+x.d===g); if("skip" in b.dataset){ if(confirm("この回の売上は、もうシートに入力してありますか？\n入力済みにすると、この一覧から消えます。")) L.forEach(x=>S.put(x.id,{at:Date.now(),by:"入力済み"})); return; }
+  const T = L.filter(x=>dOf(x)), seen = new Set(); if(T.some(x=>{ const r = dOf(x); if(seen.has(r)) return true; seen.add(r); return false; })) return alert("同じシートの商品を2回選んでいます。選び直してください。");
+  const I = T.map(x=>{ const r = dOf(x); return {op:x.id, name:r.name, cost:r.cost, src:r.src, buy:r.buy, no:r.no, sold:x.d, sale:x.sold, ch:x.ch, fee:x.fee}; });
+  if(!window.RekilKicho) return copy("在庫/売上管理シートの商品リストに、次の売上を入れてください（商品名・仕入値・仕入先・仕入日が同じ「出品中」の行。手数料は販売先で自動計算される行は触らない）\n"+I.map(i=>`・No.${i.no} ${i.name}（仕入 ${i.cost}円・${i.src}・${i.buy}）→ 売却済み・売却日 ${i.sold}・売上 ${i.sale}円・販売先 ${i.ch}${i.fee!=null?`・手数料 ${i.fee}円`:""}`).join("\n"));
+  if(!confirm(`${I.length}点・${yen(I.reduce((a,i)=>a+i.sale,0))} の売上をシートに入れます。`)) return; busy = true; toast("入れています…"); try{ const j = await RekilPost(RekilKicho, {action:"sell", items:I}, "rekil-zaiko-pass", 90000), ok = j.result.filter(r=>r.ok); ok.forEach(r=>S.put(r.op,{at:Date.now(),by:"アプリ"})); toast(`${ok.length}点を入れました`); if(ok.length<I.length) alert(`${I.length-ok.length}点は、シートに同じ「出品中」の行が見つからず、入れていません。`); await fresh(); }catch(er){ say(er.code||"error"); }finally{ busy = false; sell(); } });
+function hist(){ const L = S.all().filter(x=>!x.id.startsWith("sell|")).sort((a,b)=>String(b.d).localeCompare(String(a.d))); $("#hist").innerHTML = L.map(x=>`<div class="card"><b>${esc(x.id)}</b> <span class="tag ${x.left?"r":x.total!=null&&Math.abs(x.sum-x.total)<=x.n?"g":"a"}">${x.left?`まだ ${x.left}行`:x.total!=null&&Math.abs(x.sum-x.total)<=x.n?"合っている":"合計は未確認"}</span><small class="muted" style="display:block">${x.d?md(x.d)+"開催・":""}${x.n}行・${yen(x.sum)}・${hm(x.at)}に確認</small></div>`).join("") || '<div class="empty">請求書を読むと、ここに残ります</div>'; }
+async function load(){ $("#sync").textContent = "更新中…"; say(""); S.pull(); const h = RekilPost(HP, {action:"list"}, "rekil-henpin-pass").then(j=>{ H = j.data||{}; if(R) buy(); }).catch(()=>{}); await RekilZaiko.load(r=>{ R = r; buy(); sell(); }).catch(e=>say(e.code||"error")); await h; $("#sync").textContent = "↻ 最新"; }
+window.rekilCanReload = () => !busy; $("#sync").addEventListener("click", load); tabs("seisan-tab","buy"); buy(); hist(); load();
+
+</script>
+<script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
+<script src="../lib/live.js?v=1" defer></script>
+</body>
+</html>

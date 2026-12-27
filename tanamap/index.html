@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="棚マップ">
+<meta name="theme-color" content="#0d1014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>棚マップ</title>
+<style>:root{--bg:#14181d;--surface:#1d232a;--line:#2f3740;--fg:#e8ebee;--muted:#9aa4af;--accent:#f2a541;--steel:#0d1014;--danger:#ff5d4d;--ok:#5fcf7a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{flex:0 0 auto;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;white-space:nowrap}
+.brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
+.hb{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 640px)/2)) 0;overflow-x:auto}
+.tabs button{flex:1 0 auto;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}
+.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 640px)/2)) calc(90px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card h2{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:700}
+h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14px;font-weight:600}.row .t small{display:block;color:var(--muted);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto;white-space:nowrap}
+.tag.a{color:#14181d;background:var(--accent);border-color:var(--accent)}.tag.r{color:#fff;background:var(--danger);border-color:var(--danger)}.tag.g{color:#14181d;background:var(--ok);border-color:var(--ok)}
+.btn{font:inherit;font-size:14px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 14px;cursor:pointer}
+.btn.p{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
+textarea{min-height:90px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
+a{color:var(--accent)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+
+[hidden]{display:none!important}.big{min-height:50px;font-size:16px}.w100{width:100%;margin-top:8px}
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}.kpi div{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 6px;text-align:center}.kpi b{display:block;font-size:20px;font-variant-numeric:tabular-nums;line-height:1.3;overflow-wrap:anywhere}.kpi span{font-size:12px;color:var(--muted)}
+.note{background:#f2a54122;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-size:14px}.note.r{background:#ff5d4d22;border-color:var(--danger)}.note.g{background:#5fcf7a22;border-color:var(--ok)}.note .btn{margin-top:8px}
+details.g{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;padding:0 12px}details.g>summary{list-style:none;cursor:pointer;min-height:52px;display:flex;align-items:center;gap:8px;font-weight:700}details.g>summary::-webkit-details-marker{display:none}details.g>summary span{flex:1;min-width:0;overflow-wrap:anywhere}details.g>summary small{display:block;color:var(--muted);font-weight:400;font-size:12px}details.g>summary b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.it{border-top:1px solid var(--line);padding:10px 0;font-size:14px}.it b{display:block;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.it small{display:block;color:var(--muted);font-size:13px;overflow-wrap:anywhere}.it .why{color:var(--accent)}.ac{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.ac .btn{flex:1 1 120px}
+.r2{color:var(--danger)}.g2{color:var(--ok)}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+</style>
+</head>
+<body>
+<script>/* rekil-common */</script>
+<header><div class="brand"><i></i>棚マップ</div><div><button class="hb" id="sync" type="button">↻ 最新</button></div></header><div class="tabs"><button data-tab="map" type="button">地図</button><button data-tab="out" type="button">持ち出し中</button></div>
+<main><section data-view="out"><div class="two" style="margin-bottom:8px"><button class="btn p big" data-m="out" type="button">📷 持ち出す</button><button class="btn big" data-m="in" type="button">📷 棚に戻す</button></div><div id="mo"></div><p class="muted">棚から出したときにQRを読むと、全員の端末に「誰が・何のために」持っているかが出ます。棚の登録は消えません。</p></section><section data-view="map"><div class="note r" id="msg" hidden></div><div class="card"><input id="q" type="search" placeholder="商品名・管理番号で場所を探す" aria-label="商品を探す" autocomplete="off"><p class="muted" id="qr" style="margin:6px 0 0"></p></div>
+<div class="chips" id="lg"><span class="tag">空</span><span class="tag g">余裕あり</span><span class="tag a">だいたい埋まった</span><span class="tag r">いっぱい</span><label class="muted" style="margin-left:auto;display:flex;align-items:center;gap:6px">いっぱい＝<input id="cap" inputmode="numeric" style="width:64px;min-height:36px" aria-label="1台がいっぱいになる点数">点</label></div>
+<div id="map"></div><div class="card" id="dt" hidden></div><div class="kpi" id="kp"></div><p class="muted">棚の番号（A-1 など）のアルファベットごとに並べています。色は「いっぱい」の点数に対する割合です。棚を押すと中身が出ます。棚の登録・入れ替えは ReKiL Stock で行います。</p></section><p class="muted" id="st"></p><div id="msg0"></div></main><script src="../lib/share.js?v=1"></script><script src="../lib/qrscan.js?v=1"></script><script src="../lib/scanui.js?v=1"></script><style>.zn{margin-bottom:12px}.zn h2{font-size:15px;margin:0 0 6px}.gd{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:6px}.rk{font:inherit;color:#14181d;border:2px solid transparent;border-radius:10px;min-height:58px;padding:4px;cursor:pointer;font-weight:700}.rk small{display:block;font-weight:400;font-size:13px}.rk.hit{border-color:#fff;box-shadow:0 0 0 3px var(--accent)}.rk.dim{opacity:.3}</style>
+<script>
+const APP_VERSION = "2026-12-28-2";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(_){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} } };
+const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const W = "日月火水木金土";
+const md = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCMonth()+1}/${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
+const yen = n => (Math.round(+n||0)).toLocaleString("ja-JP") + "円";
+function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; document.body.appendChild(el); } el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
+const getPass = (...keys) => { try{ for(const k of [...keys,"rekil-pass"]){ const v = localStorage.getItem(k); if(v) return v; } }catch(_){} return ""; };
+async function gas(url, body){ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
+function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
+  document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
+
+
+
+
+const PASSK = ["rekil-zaiko-pass","rekil-shuppin-pass","rekil-henpin-pass","rekil-shiire-pass","rekil-kanri-pass"];
+function askPass(){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(!v || !v.trim()) return; try{ localStorage.setItem("rekil-pass", v.trim()); PASSK.forEach(k=>localStorage.removeItem(k)); }catch(_){} location.reload(); }
+function say(c){ const e = $("#msg"); if(!e) return; e.hidden = !c; e.innerHTML = c ? esc(RekilSay(c)) + (/pass/.test(c) ? '<br><button class="btn p" type="button" onclick="askPass()">暗証番号を入れる</button>' : "") : ""; }
+const hm = t => t ? new Date(t).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "";
+async function copy(t){ try{ await navigator.clipboard.writeText(t); toast("コピーしました"); }catch(_){ prompt("長押しでコピーしてください", t); } }
+
+const ST = "https://script.google.com/macros/s/AKfycbzwTUZUpd0aYiLI5TuDZIOhoCMeDIqYnCm-82wXHCvs23T10T_d3noiPD1T9Bl_63X64w/exec"; let S = ls.get("rekil-cache", null) || ls.get("tana-stock", null), cur = "", cap = ls.get("tanamap-cap", 20); $("#cap").value = cap;
+const nat = (a,b)=>a.localeCompare(b,"ja",{numeric:true}), K = s => String(s||"").normalize("NFKC").toLowerCase().replace(/\s/g,"");
+function draw(){ if(!S) return; const by = {}; S.items.filter(i=>!i.soldAt).forEach(i=>(by[i.rack]=by[i.rack]||[]).push(i)); const q = K($("#q").value), hit = q ? S.items.filter(i=>!i.soldAt && (K(i.no).includes(q)||K(i.name).includes(q))) : [], hs = new Set(hit.map(i=>i.rack));
+  $("#qr").textContent = q ? hit.length ? `${hit.length}点：${[...hs].sort(nat).join("・")}` : "棚に入っている商品には見つかりません" : "";
+  const Z = {}; S.racks.map(r=>r.code).sort(nat).forEach(c=>{ const z = (c.match(/^[^\d\-ー]+/)||["その他"])[0]; (Z[z]=Z[z]||[]).push(c); });
+  const col = n => { const r = n/cap; return !n ? "#4a545f;color:#fff" : r<.5 ? "#5fcf7a" : r<1 ? "#f2a541" : "#ff7a6b"; };
+  $("#map").innerHTML = Object.entries(Z).map(([z,L])=>`<div class="zn"><h2>${esc(z)}の棚（${L.reduce((n,c)=>n+(by[c]||[]).length,0)}点）</h2><div class="gd">${L.map(c=>{ const n = (by[c]||[]).length; return `<button type="button" class="rk ${q?hs.has(c)?"hit":"dim":""}" style="background:${col(n)}" data-r="${esc(c)}">${esc(c)}<small>${n}点</small></button>`; }).join("")}</div></div>`).join("") || '<div class="empty">棚がまだ登録されていません</div>';
+  const C = S.racks.map(r=>(by[r.code]||[]).length); $("#kp").innerHTML = `<div><b>${C.filter(n=>!n).length}</b><span>空の棚</span></div><div><b>${C.filter(n=>n>=cap).length}</b><span>いっぱい</span></div><div><b>${C.reduce((a,b)=>a+b,0)}</b><span>棚の商品</span></div>`;
+  const D = $("#dt"); D.hidden = !cur; if(cur) D.innerHTML = `<h2>${esc(cur)} の中身</h2>${(by[cur]||[]).map(i=>`<div class="it"><b>${esc(i.no)} ${esc(i.name)}</b></div>`).join("") || '<div class="empty">空です</div>'}`; }
+$("#q").addEventListener("input", draw); $("#cap").addEventListener("change", e=>{ const v = parseInt(e.target.value.normalize("NFKC")); if(v>0){ cap = v; ls.set("tanamap-cap", v); draw(); } });
+document.addEventListener("click", e=>{ const r = e.target.closest("[data-r]"); if(r){ cur = cur===r.dataset.r ? "" : r.dataset.r; draw(); if(cur) $("#dt").scrollIntoView({block:"nearest",behavior:"smooth"}); } });
+/* 持ち出し中（共有の行 __mochi。管理番号アプリの「持ち出す」と同じデータ） */
+const M = RekilShare("__mochi", {onChange:mo}); const NM = ["祥貴","俊輔","真由美"], who = () => { try{ return localStorage.getItem("rekil-who")||""; }catch(_){ return ""; } };
+function mo(){ const L = M.all().sort((a,b)=>a.at-b.at); $("#mo").innerHTML = L.map(x=>{ const d = Math.floor((Date.now()-x.at)/864e5); return `<div class="card"><b>${esc(x.id)} ${esc(x.n||"")}</b><small class="muted" style="display:block">${esc(x.who||"")}・${esc(x.why||"")}・${hm(x.at)}から</small>${d>=3?`<span class="tag r">${d}日たっています</span>`:""}<div class="ac"><button class="btn" data-back="${esc(x.id)}" type="button">棚に戻した</button></div></div>`; }).join("") || '<div class="empty">持ち出し中の商品はありません</div>'; const b = $('[data-tab=out]'); b.textContent = L.length ? `持ち出し中 ${L.length}` : "持ち出し中"; }
+document.addEventListener("click", e=>{ const k = e.target.closest("[data-back]"); if(k){ M.del(k.dataset.back); toast("棚に戻しました"); return; } const m = e.target.closest("[data-m]"); if(!m) return; const out = m.dataset.m==="out"; let why = "";
+  if(out){ if(!who()){ const w = prompt("名前（"+NM.join("・")+"）", ""); if(!w) return; try{ localStorage.setItem("rekil-who", w.trim()); }catch(_){} } why = prompt("何のために持ち出しますか？（撮影・リペア・確認 など）", ls.get("tanamap-why","撮影")); if(why==null) return; why = why.trim()||"持ち出し"; ls.set("tanamap-why", why); }
+  RekilScanUI.open({title:out?`持ち出す（${why}）`:"棚に戻す", hint:"続けて何点でも読めます", onCode:async no=>{ const o = M.get(no); if(!out){ if(!o) return {ok:false, t:`${no} は持ち出し中になっていません`}; M.del(no); return {ok:true, t:`戻しました\n${no} ${o.n||""}`}; } if(o) return {ok:false, t:`${no} は ${o.who} が ${o.why} で持ち出し中です`}; const x = await RekilScanUI.item(no); if(!x || !x.name) return {ok:false, t:`${no} は商品と結び付いていない番号です`}; M.put(x.no, {n:x.name, why, who:who(), at:Date.now()}); return {ok:true, t:`持ち出し中にしました\n${x.no} ${x.name}`}; }}); });
+async function load(){ $("#sync").textContent = "更新中…"; try{ const p = getPass("rekil-kanri-pass"); if(!p) throw {code:"nopass"}; let j; try{ j = await (await fetch(`${ST}?action=list&pass=${encodeURIComponent(p)}&t=${Date.now()}`)).json(); }catch(_){ throw {code:"network"}; } if(!j.ok) throw {code:j.error}; S = {racks:j.racks, items:j.items}; say(""); $("#st").textContent = hm(Date.now())+"時点"; draw(); }catch(e){ say(e.code||"error"); } $("#sync").textContent = "↻ 最新"; }
+$("#sync").addEventListener("click", load); tabs("tanamap-tab","map"); draw(); mo(); load();
+
+</script>
+<script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
+<script src="../lib/live.js?v=1" defer></script>
+</body>
+</html>

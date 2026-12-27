@@ -51,14 +51,16 @@ a{color:var(--accent)}
 
 <main>
 
-<div class="chips" id="fil"></div>
+<button class="btn p" id="qr" type="button" style="width:100%;min-height:50px;font-size:16px;margin-bottom:8px">📷 QRで照合（発送前）</button><div class="chips" id="fil"></div>
 <p class="muted" id="st"></p>
 <div id="list"></div>
 <p class="muted">在庫/売上管理シートで「売却済み」になった直近14日の商品を、販路をまたいで発送期限の近い順に出しています。ラックはReKiL Stockの登録から表示します。「発送済み」はこの端末に保存されます。</p>
 
 </main>
+<script src="../lib/qrscan.js?v=1"></script>
+<script src="../lib/scanui.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-28-qr1";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -81,7 +83,7 @@ const G = id => `https://script.google.com/macros/s/${id}/exec`;
 const ZK = G("AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ"), ST = G("AKfycbzwTUZUpd0aYiLI5TuDZIOhoCMeDIqYnCm-82wXHCvs23T10T_d3noiPD1T9Bl_63X64w");
 /* 販路ごとの発送の目安（売れた日から何日以内） */
 const LIMIT = {"eBay":3, "メルカリ":3, "ヤフオク":3, "ラクマ":3, "Catawiki":3};
-let Z = ls.get("rekil-zaiko-cache", null), S = ls.get("rekil-cache", null), shipped = ls.get("hassou-done", {}), fil = "";
+let chk = ls.get("hassou-chk", {}), Z = ls.get("rekil-zaiko-cache", null), S = ls.get("rekil-cache", null), shipped = ls.get("hassou-done", {}), fil = "";
 const days = (a,b) => Math.round((Date.parse(b)-Date.parse(a))/864e5);
 const addD = (d,n) => new Date(Date.parse(d+"T00:00:00Z")+n*864e5).toISOString().slice(0,10);
 function list(){
@@ -89,7 +91,7 @@ function list(){
   const t = today(), from = addD(t,-14), rack = {};
   if(S && S.items) S.items.forEach(v=>{ if(v.no) rack[String(v.no).trim()] = v; });
   return Z.result.filter(r=>r[6]==="売却済み" && String(r[7]||"").slice(0,10)>=from).map(r=>{ const sold = String(r[7]).slice(0,10), ch = String(r[9]||"その他"), lim = LIMIT[Object.keys(LIMIT).find(k=>ch.includes(k))] ?? 3;
-    const s = rack[String(r[0]).trim()]; return {no:r[0], name:r[1], ch, sold, due:addD(sold, lim), rack: s && !s.soldAt ? s.rack : "", picked: !!(s && s.soldAt), key:`${r[0]}|${sold}`}; })
+    const s = rack[String(r[0]).trim()]; return {no:r[0], name:r[1], ch, sold, due:addD(sold, lim), rack: s && !s.soldAt ? s.rack : "", picked: !!(s && s.soldAt), key:`${r[0]}|${sold}`, cost:+r[2]||0, src:String(r[3]||"").trim()}; })
     .filter(x=>!shipped[x.key]).sort((a,b)=>a.due.localeCompare(b.due));
 }
 function render(){
@@ -99,12 +101,19 @@ function render(){
   $("#list").innerHTML = v.map(x=>{ const late = x.due < t, td = x.due===t;
     return `<div class="card" style="display:flex;gap:10px;align-items:center"><div class="t" style="flex:1"><b>${esc(x.no)} ${esc(x.name)}</b><small class="muted" style="display:block">${esc(x.ch)}・${md(x.sold)}売却</small>
     <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap"><span class="tag ${late?"r":td?"a":""}">期限 ${md(x.due)}${late?" 超過":td?" 今日":""}</span>${x.rack?`<span class="tag g">ラック ${esc(x.rack)}</span>`:x.picked?'<span class="tag">棚から出し済み</span>':'<span class="tag">ラック未登録</span>'}</div></div>
-    <button class="btn" data-ship="${esc(x.key)}" type="button">発送済み</button></div>`; }).join("") || '<div class="empty">発送待ちはありません</div>';
+    <div style="display:grid;gap:6px;flex:0 0 auto"><button class="btn ${chk[x.key]?"":"p"}" data-chk="${esc(x.key)}" type="button">${chk[x.key]?"照合OK":"照合"}</button><button class="btn" data-ship="${esc(x.key)}" type="button">発送済み</button></div></div>`; }).join("") || '<div class="empty">発送待ちはありません</div>';
   $("#st").textContent = Z ? `データ：${Z.at ? new Date(Z.at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}) : "前回"}時点` : "読み込み中…";
 }
+/* 発送前のQR照合（2026-12-28 代表）：売れた商品の行と、手に取った商品のQR（管理番号）が同じ物かを、商品名・仕入値・仕入先で確かめる。違えば赤で止める */
+const same = (x, i) => x.name===i.name && x.cost===i.cost && x.src===i.shop;
+function scan(x){ RekilScanUI.open({title: x ? "この商品ですか？" : "発送する商品のQRを読む", hint: x ? `${x.no} ${x.name}` : "売れた商品かどうかを確かめます", onClose: render, onCode: async no => { const i = await RekilScanUI.item(no); if(!i || !i.name) return {ok:false, t:`${no} は商品と結び付いていない番号です`}; const L = list();
+  if(x){ if(same(x,i)){ chk[x.key] = today(); ls.set("hassou-chk", chk); return {ok:true, t:`照合OK\n${no} ${i.name}`}; } return {ok:false, t:`違う商品です。発送しないでください\n\n売れた商品：${x.name}\n手元の商品：${i.name}（${no}）`}; }
+  const h = L.filter(y=>same(y,i)), y = h.find(y=>!chk[y.key]) || h[0]; if(y){ chk[y.key] = today(); ls.set("hassou-chk", chk); return {ok:true, t:`売れた商品です（${y.ch}・${md(y.sold)}）\n${no} ${i.name}`}; } return {ok:false, t:`売れた一覧にない商品です。発送しないでください\n${no} ${i.name}\n状態：${i.st||"不明"}`}; }}); }
+$("#qr").addEventListener("click", ()=>scan(null));
 document.addEventListener("click", e=>{
+  const c = e.target.closest("[data-chk]"); if(c){ const x = list().find(x=>x.key===c.dataset.chk); if(x) scan(x); return; }
   const f = e.target.closest("[data-f]"); if(f){ fil = f.dataset.f; render(); }
-  const s = e.target.closest("[data-ship]"); if(s){ shipped[s.dataset.ship] = today(); ls.set("hassou-done", shipped); render(); toast("発送済みにしました"); }
+  const s = e.target.closest("[data-ship]"); if(s){ if(!chk[s.dataset.ship] && !confirm("まだQRで照合していません。このまま発送済みにしますか？\n（QRシールの無い商品はそのままで大丈夫です）")) return; shipped[s.dataset.ship] = today(); ls.set("hassou-done", shipped); render(); toast("発送済みにしました"); }
 });
 render();
 (async()=>{

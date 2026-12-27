@@ -151,7 +151,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-28-tana";
+const APP_VERSION = "2026-12-28-9";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -403,11 +403,22 @@ async function flushHaiki(){
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
 }
-const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号", tana:"棚卸し"};
+const SRC_NAME = {tenken:"記帳チェック", seisan:"精算書から記帳", mihari:"自動作業の見張り番", tanamap:"棚マップ", okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号", tana:"棚卸し"};
 const failed = [];
 const SHIBUTSU_API = "https://script.google.com/macros/s/AKfycbyAACkur2y6PHWVb6J0mRaYLkTxLhOmGGm_Fy5MUAVO_xS22SfEZpm-m9ddByMDEHYxgQ/exec";   /* 私物管理のApps Script（shibutsu/apps-script.gs）のURL。shibutsu/index.html の API_URL と同じもの */
 const KANRI_API = "https://script.google.com/macros/s/AKfycbzFOlFNG6GzhCh6r3Q7SHSGjC40sjmlzISUAzzqDYIkajPfYLlCwwHne_UGqcta04wBpw/exec";   /* 管理番号のApps Script（kanri/apps-script.gs）。kanri/index.html の API_URL と同じもの */
+/* 共有の行（__seisan・__mihari・__mochi・__tenken）は1回の読み込みを4つで使い回す（2026-12-28） */
+let shRec = null, shAt = 0; const shared = async id => { if(!shRec || Date.now()-shAt > 20000){ shAt = Date.now(); shRec = call("https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", needPass("rekil-shuppin-pass"), "get"); shRec.catch(()=>{ shRec = null; }); } const r = (((await shRec).data||{}).lists||[]).find(l=>l.id===id); return ((r&&r.recs)||[]).filter(x=>!x.del); };
+const lib1 = u => lib1[u] || (lib1[u] = new Promise((ok,ng)=>{ const x = document.createElement("script"); x.src = u; x.onload = ok; x.onerror = ()=>{ delete lib1[u]; ng(new Error("network")); }; document.head.append(x); }));
 const SRC = {
+  tenken: async () => {   /* 記帳チェック：直したい記帳（空欄・日付の逆転・桁違い）。計算は lib/tenken.js の1か所 */
+    const R = await shared("__tenken"); for(let i=0; i<40 && !ZK; i++) await new Promise(r=>setTimeout(r,500)); if(!ZK || !ZK.result) return {n:0, items:[]};
+    await Promise.all([lib1("../lib/tenken.js?v=1"), lib1("../lib/share.js?v=1")]); const ok = new Set(R.map(x=>x.id)), okh = new Set(R.flatMap(x=>x.ids||[])), L = Tenken.check(ZK.result.map(RekilZaiko.row), today()).filter(x=>x.lv>1 && !/^仕入/.test(x.kind) && !ok.has(x.id) && !okh.has(Tenken.hash(x.id))), n = new Set(L.map(x=>x.r.no+x.r.name)).size;
+    return {n, items: n ? [{t:"直したい記帳（日付・桁・売却の空欄）", v:`${n}件`, u:"../tenken/"}] : []};
+  },
+  seisan: async () => { const L = (await shared("__seisan")).filter(x=>!String(x.id).startsWith("sell|") && x.left>0), n = L.reduce((a,x)=>a+x.left,0); return {n, items: L.length ? [{t:`請求書にあって記帳がまだの商品（${L.slice(0,3).map(x=>x.id).join("・")}）`, v:`${n}行`, u:"../seisan/"}] : []}; },
+  mihari: async () => { const L = await shared("__mihari"), m = L.find(x=>x.id==="_"), b = L.filter(x=>x.s==="ng").length, old = m && Date.now()-Date.parse(m.at) > 30*36e5; return {n:b+(old?1:0), items:[b?{t:"止まった・失敗した自動作業", v:`${b}件`, u:"../mihari/"}:null, old?{t:"見張り番が1日以上動いていません", v:"確認", u:"../mihari/"}:null].filter(Boolean)}; },
+  tanamap: async () => { const n = (await shared("__mochi")).filter(x=>Date.now()-x.at > 3*864e5).length; return {n, items: n ? [{t:"持ち出したまま3日以上の商品", v:`${n}点`, u:"../tanamap/"}] : []}; },
   tana: async () => {   /* 棚卸し：いま行っている回の、まだ処理していない商品（2026-12-28） */
     let j; try{ j = await call(KANRI_API, needPass("rekil-kanri-pass"), "tanaCount"); }catch(e){ if(/unknown_action/.test(String(e.code||e.message||e))) return {n:0, items:[]}; throw e; }
     return {n:j.n||0, items:j.n ? [{t:`棚卸しの未処理（${j.name||""}）`, v:`${j.n}点`, u:"../tana/"}] : []};

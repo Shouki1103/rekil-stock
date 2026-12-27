@@ -162,6 +162,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <body>
 <script src="../lib/offline.js?v=2026-12-27-gashitsu"></script>
 <script src="../lib/jpdate.js?v=2"></script>
+<script src="../lib/ngsozai.js?v=1"></script>
+<script src="../lib/photocheck.js?v=1"></script>
 <script>/* rekil-common */try{const K="rekil-irai-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
 
 <div class="wrap">
@@ -334,7 +336,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-27-gashitsu";
+const APP_VERSION = "2026-12-28-check1";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -608,6 +610,12 @@ $("saveWip").addEventListener("click",()=>{
         catch(err){if(i>=2||["network","passcode","passcode_not_set","no_api"].includes(err.code))throw err;await new Promise(r=>setTimeout(r,1200*(i+1)));}}
     }catch(err){requests=bak;render();msg("途中保存できませんでした。"+errText(err),"err");}})();
 });
+/* 素材の注意を、入力しながら出す */
+const ngText=()=>["brand","model","shape","extMat","fabric","finish","pattern","handleMat","liningMat","features","note"].map(k=>$(k)?$(k).value:"").join("、");
+{const ng=document.createElement("div");ng.id="ngBox";ng.hidden=true;ng.setAttribute("role","status");ng.style.cssText="border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.6;border:1px solid #f2a541;white-space:pre-line";let nt;const chk=()=>{const L=window.RekilNG?RekilNG.check(ngText()):[];ng.hidden=!L.length;ng.style.borderColor=L.some(x=>x.lv==="ng")?"#ff5d4d":"#f2a541";ng.textContent=L.map(x=>(x.lv==="ng"?"出品できないかも":"注意")+"「"+x.w+"」："+x.t).join("\n");};
+$("f").append(ng);["input","change","click"].forEach(t=>$("f").addEventListener(t,()=>{clearTimeout(nt);nt=setTimeout(chk,250);}));}
+/* 写真を選んだら、ぼけ・暗さを調べて知らせる（lib/photocheck.js。止めはしない） */
+$("pjFile").addEventListener("change",e=>{if(window.RekilPhotoCheck&&e.target.files.length)RekilPhotoCheck.add(e.target.files,{host:"#v-detail",min:8,start:RekilPhotoCheck.code!==openCode});if(window.RekilPhotoCheck)RekilPhotoCheck.code=openCode;},true);
 /* ---------- 依頼を保存 ---------- */
 $("f").addEventListener("submit",async e=>{
   e.preventDefault();
@@ -623,6 +631,8 @@ $("f").addEventListener("submit",async e=>{
     const first=miss.length?fieldWrap(miss[0]):fieldWrap("photo");if(first){first.scrollIntoView({behavior:"smooth",block:"center"});}
     toast("未入力が"+names.length+"項目あります（赤枠）");return;
   }
+  /* 素材の事前チェック（2026-12-28 代表）。決まりは lib/ngsozai.js の1か所 */
+  const ngs=window.RekilNG?RekilNG.check(ngText()):[];if(ngs.some(x=>x.lv==="ng")&&!confirm("eBayに出せない素材かもしれません。\n\n"+ngs.filter(x=>x.lv==="ng").map(x=>"「"+x.w+"」"+x.t).join("\n\n")+"\n\nこのまま依頼しますか？"))return;
   /* 押した瞬間にフォームを空けて一覧へ反映し、送信は裏で（失敗は最大3回まで送り直し、だめならフォームに戻す。2026-12-11 代表「押してすぐ反映」） */
   const f=$("photo").files[0];
   const optimistic={id,data:Object.assign({},prev?prev.data:{},o,{id,status:drafted?"revise":(prev?prev.data.status:"pending")},prev?{}:{createdAt:new Date().toISOString()})};

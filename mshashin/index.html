@@ -76,7 +76,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="cap" id="cap" hidden></div>
   <div class="ordn" id="ordn"></div>
   <button class="btn" id="addBlk" type="button" style="width:100%;margin-top:8px">＋ コラージュを追加</button>
-  <div class="need" id="need" role="alert" hidden></div><button class="btn p full" id="send" type="button">写真依頼する</button>
+  <div id="pckHost"></div><div class="need" id="need" role="alert" hidden></div><button class="btn p full" id="send" type="button">写真依頼する</button>
  </div>
 </section>
 <section data-view="todo"><div class="card"><div style="font-size:14px"><b>いつものメルカリ用PC</b>のChromeのClaudeパネルに、この文を送ってください。<div class="err">※ほかのPCでは、メルカリにログインしないでください（BANのおそれ）</div></div><button class="btn p full" id="copy" type="button">「メルカリ写真依頼の未処理分やって」をコピー</button></div><div class="selb" id="selb" hidden></div><div class="lst" id="L-todo"></div></section>
@@ -85,7 +85,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <div class="sheet" id="ed" role="dialog" aria-modal="true" hidden><div class="box"><b id="edT"></b><label class="f" for="edH">ブランド名（必須）</label><input id="edH" autocomplete="off"><label class="f">カテゴリー（必須）</label><div class="chips cat" id="edC"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div><div class="need" id="edNeed" role="alert" hidden></div><div class="acts"><button class="btn p" type="button" id="edOk">保存</button><button class="btn" type="button" id="edNo">閉じる</button></div></div></div>
 <script>
-const APP_VERSION = "2026-12-27-gashitsu";
+const APP_VERSION = "2026-12-28-check1";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -203,6 +203,7 @@ function newPhoto(f){ const p = {n:"p" + String(++seq).padStart(3,"0") + newId()
 let bad = 0;
 function addFiles(files, onto, max, blk){
   const list = [...files].filter(f => f.size <= 35e6), room = Math.max(0, max - onto.length), over = Math.max(0, list.length - room); bad = 0;
+  if(window.RekilPhotoCheck && (onto === pics || blocks.includes(onto))) RekilPhotoCheck.add(list.slice(0, room), {host:"#pckHost", min:6, start:!total()});
   onto.push(...list.slice(0, room).map(newPhoto)); drawPics();
   if(list.length < files.length) showMsg(`${files.length - list.length}枚は1枚35MBを超えているため、入れていません。`);
   if(over) showMsg(blk ? `コラージュは1ブロック4枚までです。${over}枚は入れていません。「コラージュを追加」で別のブロックに入れてください。` : `40枚を超えた${over}枚は入れていません。`);
@@ -364,6 +365,7 @@ idb("readonly", s => s.getAll()).then(a => { local = [...(a || []).map(x => ({..
   return idb("readonly", s => s.getAllKeys(), "photos").then(ks => { const x = (ks || []).filter(k => !local.some(l => k.startsWith(l.id + "_"))); if(x.length) return idb("readwrite", s => { x.forEach(k => s.delete(k)); }, "photos"); }); }).catch(() => {});
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
+<script src="../lib/photocheck.js?v=1"></script>
 <script src="../lib/voice.js"></script>
 <script src="../lib/live.js?v=1" defer></script>
 </body>
