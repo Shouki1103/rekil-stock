@@ -1,6 +1,6 @@
 {
- "at": "2026-12-27 23:29",
- "total": 59,
+ "at": "2026-12-28 00:42",
+ "total": 61,
  "ng": 0,
  "apps": [
   {
@@ -130,6 +130,12 @@
    "errors": []
   },
   {
+   "app": "kanri",
+   "title": "管理番号",
+   "ok": true,
+   "errors": []
+  },
+  {
    "app": "kantei",
    "title": "真贋・査定ノート",
    "ok": true,
@@ -192,6 +198,12 @@
   {
    "app": "mshashin",
    "title": "メルカリ写真依頼",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "n",
+   "title": "管理番号",
    "ok": true,
    "errors": []
   },

@@ -8,6 +8,8 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap">
 <script src="lib/jsQR.js"></script>
+<script defer src="lib/qrscan.js?v=1"></script>
+<script defer src="lib/label.js?v=2026-12-28-1"></script>
 <script src="lib/qrcode.js"></script>
 <style>
 /* Layout: one-column phone app, sticky header + bottom tab bar; rack codes set like stencil-printed warehouse signage */
@@ -174,6 +176,7 @@ input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--li
 .scanner{position:fixed;inset:0;z-index:40;background:#000;color:#fff}
 .scanner video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .scan-frame{position:absolute;left:50%;top:44%;width:min(68vw,320px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid var(--accent);border-radius:16px;box-shadow:0 0 0 100vmax rgba(0,0,0,.45);transition:border-color .15s}
+.mv{position:fixed;inset:0;z-index:120;background:#000c;display:flex;align-items:center;justify-content:center;padding:18px}.mv[hidden]{display:none}.mvb{background:var(--surface,#1d232a);border:2px solid var(--danger);border-radius:16px;padding:18px;width:min(440px,100%);display:flex;flex-direction:column;gap:12px}.mvb h2{margin:0;font-size:20px;line-height:1.5}.mvb p{margin:0;font-size:16px;overflow-wrap:anywhere}.mvb button{min-height:54px;font-size:17px}.mvb label{display:flex;gap:10px;align-items:center;font-size:14px}.mvb input{width:22px;height:22px;min-height:0;flex:0 0 auto}
 .scan-frame.ok{border-color:var(--ok)}
 .scan-frame.ng{border-color:var(--danger)}
 .scan-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;
@@ -248,6 +251,8 @@ input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--li
         </div>
         <div class="panel" style="gap:14px">
         <span class="label">② 商品を入れる</span>
+        <button class="primary" id="scanMore" type="button" style="min-height:54px;font-size:17px">📷 商品のQRを続けて読んで入れる</button>
+        <div class="or">または番号を打って入れる</div>
         <div class="seg" role="tablist" aria-label="入れ方">
           <button type="button" role="tab" id="modeOne" aria-selected="true">1点ずつ</button>
           <button type="button" role="tab" id="modeBulk" aria-selected="false">まとめて</button>
@@ -372,7 +377,8 @@ input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--li
         <button type="button" id="selNone">選択を外す</button>
       </div>
       <div class="labels" id="labelGrid"></div>
-      <button class="primary" id="saveSheet" type="button">選択したラベルを画像で保存</button>
+      <button class="primary" id="rackSeal" type="button" disabled>シールで印刷（62×29mm・QL-820NWBc）</button>
+      <button class="dark" id="saveSheet" type="button">選択したラベルを画像で保存</button>
       <p class="note" id="saveNote" style="margin:0"></p>
     </div>
   </section>
@@ -427,10 +433,16 @@ input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--li
   <div class="scan-bottom">
     <div class="scan-msg" id="scanMsg" aria-live="polite">ラックのQRを枠に入れてください</div>
     <ol class="scan-log" id="scanLog"></ol>
+    <button type="button" class="small ghost" id="scanUndo" style="color:#fff;border-color:#ffffff66" hidden>↩ 1つ戻す</button>
     <button type="button" class="small ghost" id="scanPhoto" style="color:#fff;border-color:#ffffff66">うまく読めないときは写真で読む</button>
   </div>
 </div>
 
+<div class="mv" id="mv" hidden role="alertdialog" aria-modal="true" aria-labelledby="mvT"><div class="mvb">
+  <h2 id="mvT"></h2><p id="mvN"></p><p class="note" id="mvW"></p>
+  <button type="button" class="primary" id="mvGo"></button><button type="button" id="mvNo"></button>
+  <label id="mvAllL"><input type="checkbox" id="mvAll"> <span></span></label>
+</div></div>
 <input type="file" id="cam" accept="image/*" capture="environment" hidden>
 
 <script>
@@ -549,6 +561,8 @@ async function legacySend(op){
 async function flush(){
   if(flushing || !queue.length || !pass) return;
   flushing = true; updateSyncLabel();
+  try{ await checkLate(); }catch(_){ flushing = false; updateSyncLabel(); return; }
+  if(!queue.length){ flushing = false; updateSyncLabel(); renderAll(); return; }
   const sending = queue.slice(0, 40); const sent = new Set(sending.map(o=>o.opId));
   let ok = false, fails = [];
   try{
@@ -628,7 +642,6 @@ function applyPendingRack(){
   document.querySelectorAll("[data-view]").forEach(s => s.hidden = s.dataset.view !== "store");
   document.querySelectorAll("[data-tab]").forEach(a => { if(a.dataset.tab==="store") a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); });
   toast(`ラック ${c} を開きました`);
-  setTimeout(()=>$("#itemNo").focus(),120);
 }
 
 /* ---------- render ---------- */
@@ -847,7 +860,7 @@ function renderLabels(){
       <span class="c">${esc(r.code)}</span><span class="s">ReKiL 棚番</span>
       <span class="check"><input type="checkbox" data-lab="${esc(r.code)}" ${selectedLabels.has(r.code)?"checked":""}> 印刷する</span>
     </label>`).join("");
-  $("#saveSheet").disabled = !selectedLabels.size;
+  $("#saveSheet").disabled = !selectedLabels.size; $("#rackSeal").disabled = !selectedLabels.size; $("#rackSeal").textContent = selectedLabels.size ? `選択した${selectedLabels.size}枚をシールで印刷（62×29mm）` : "シールで印刷（62×29mm・QL-820NWBc）";
   $("#saveSheet").textContent = selectedLabels.size ? `選択した${selectedLabels.size}枚をA4画像で保存` : "ラベルを選択してください";
 }
 
@@ -956,6 +969,7 @@ function switchRack(v){
   toast(`収納先を ${v} に変更しました`);
   setTimeout(()=>$("#itemNo").focus(),80);
 }
+$("#scanMore").onclick = ()=>openScanner("store");
 $("#changeRackQr").onclick = ()=>$("#scanRackBtn").click();
 function backToPick(){ curRack=""; renderRackSelect(); renderStore(); scrollTo({top:0}); }
 $("#backToPick").onclick = backToPick;
@@ -985,6 +999,8 @@ $("#storeForm").addEventListener("submit", async e=>{
   if(!racks.size){ toast("データに接続できていません"); return; }
   const no = $("#itemNo").value.trim(); const name = $("#itemName").value.trim();
   if(!no || !curRack) return;
+  const had = findByNo(no); if(had && had[1].rack && had[1].rack!==curRack){   // 打って入れるときも、別の棚から移す前に確かめる
+    const to = curRack; askMove({no, v:had[1], from:had[1].rack, to, name:had[1].name||"", late:1}, ()=>{ storeOne(no, name, to); toast(`${no}：${had[1].rack} → ${to} に移動しました`); $("#itemNo").value=""; $("#itemName").value=""; }, ()=>toast(`${had[1].rack} のままにしました`)); return; }
   try{
     const r = await storeOne(no, name, curRack);
     toast(r==="same" ? `${no} はすでに ${curRack} にあります` : r==="new" ? `${no} を ${curRack} に収納しました`
@@ -1279,6 +1295,7 @@ function buildSheets(codes){
   }
   return sheets;
 }
+$("#rackSeal").onclick = ()=>{ const L=sortedRacks().filter(r=>selectedLabels.has(r.code)).slice(0,100); if(L.length) RekilLabel.print(L.map(r=>RekilLabel.rack(r.code, r.name, "https://shouki1103.github.io/rekil-stock/#rack-"+r.code))); };
 $("#saveSheet").onclick = async ()=>{
   const codes = [...selectedLabels].sort(natural); if(!codes.length) return;
   await document.fonts.ready;
@@ -1380,7 +1397,7 @@ function renderScanUI(){
   $("#scanLog").innerHTML = scanSession.slice(0,30).map(x=>`<li><b>${esc(x.no)}</b><span>${esc(x.text)}</span></li>`).join("");
 }
 async function openScanner(mode){
-  scanMode = mode; scanSession = []; scanLast={t:"",at:0};
+  scanMode = mode; scanSession = []; scanUndo = []; mvAuto.clear(); scanHold = false; $("#scanUndo").hidden = true; try{ RekilScan.ready().catch(()=>{}); }catch(_){} loadKanri(); scanLast={t:"",at:0};
   try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume && audioCtx.resume(); }catch(_){}
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ openCamera(mode==="find"?"view":mode); return; }
   try{ scanStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}, width:{ideal:1280}, height:{ideal:720}}, audio:false}); }
@@ -1404,22 +1421,14 @@ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState!
 async function scanLoop(){
   if($("#scanner").hidden) return;
   const v=$("#scanVideo"); let txt=null;
-  if(v.readyState>=2 && v.videoWidth){
-    try{
-      if(detector){ const c=await detector.detect(v); if(c && c[0]) txt=c[0].rawValue; }
-      else if(typeof jsQR==="function"){
-        const w=v.videoWidth, hh=v.videoHeight, side=Math.min(w,hh)*0.8, sx=(w-side)/2, sy=(hh-side)/2, out=Math.min(560, side);
-        scanCanvas.width=scanCanvas.height=out; scanCtx.drawImage(v, sx, sy, side, side, 0, 0, out, out);
-        const d=scanCtx.getImageData(0,0,out,out); const r=jsQR(d.data, out, out, {inversionAttempts:"dontInvert"});
-        if(r && r.data) txt=r.data;
-      }
-    }catch(_){}
-  }
+  if(!scanHold && v.readyState>=2 && v.videoWidth) try{ txt = await RekilScan.read(v); }catch(_){}
+  if($("#scanner").hidden || scanHold) txt=null;
   if(txt) onScan(txt);
   scanTimer=setTimeout(scanLoop, txt? 350 : 120);
 }
 function itemNoFromText(t){
-  t=String(t||"").trim(); const i=t.toLowerCase().indexOf("#item-");
+  t=String(t||"").trim(); const m=t.match(/\/n\/\?([^&#]+)/); if(m) return decodeURIComponent(m[1]).slice(0,40);   // 管理番号のシール（kanri）
+  const i=t.toLowerCase().indexOf("#item-");
   if(i>=0) t=decodeURIComponent(t.slice(i+6));
   return t.slice(0,40);
 }
@@ -1441,9 +1450,45 @@ function onScan(txt){
     beep(true); closeScanner(); location.hash="#search"; setQMode(false); $("#q").value=no; renderSearch(); return;
   }
   if(!curRack){ beep(false); scanMsg("先にラックのQRを読んでください"); return; }
-  const [r] = enqueue("storeItems", {rack: curRack, list:[{no, name:""}]});
-  const text = r==="same" ? "すでにこのラックにあります" : r==="new" ? `${curRack} に収納` : r==="updated" ? `${curRack} に収納（出品中に戻しました）` : `${r.slice(6)} → ${curRack} に移動`;
-  beep(r!=="same"); scanSession.unshift({no, text}); scanMsg(`${no}：${text}`); renderScanUI();
+  storeScan(no);
+}
+/* 棚入れ（2026-12-28 代表）：別の棚に入っている商品は、勝手に移さず先にアラートを出して止める。売れた・使わない番号は入れない */
+const KANRI_API = "";   /* 管理番号のデータ側（kanri/apps-script.gs）。kanri/index.html の API_URL と同じもの */
+async function loadKanri(){ const u = window.KANRI_TEST || KANRI_API; if(!u) return; try{ const r = await fetch(u, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action:"list", pass:localStorage.getItem("rekil-kanri-pass")||pass})}), j = await r.json(); if(!j.ok) return; const m = {}; j.nos.forEach(x=>{ m[x.no] = x.it ? [x.it.name, x.it.st] : ["", x.st]; }); localStorage.setItem("kanri-names", JSON.stringify(m)); }catch(_){} }
+let scanHold = false, scanUndo = [], mvAuto = new Set(), mvQ = [];
+const kanri = no => { try{ return (JSON.parse(localStorage.getItem("kanri-names")||"{}"))[String(no).toUpperCase()] || null; }catch(_){ return null; } };
+function scanNote(no, text, good){ beep(good); scanSession.unshift({no, text}); scanMsg(`${no}：${text}`); renderScanUI(); $("#scanUndo").hidden = !scanUndo.length; }
+function putRack(no, rack, from){ const k = kanri(no), h = findByNo(no); enqueue("storeItems", {rack, list:[{no, name: (!h || !h[1].name) && k ? k[0] : ""}], exp:{[no]: from}}); }
+function storeScan(no){
+  const k = kanri(no), h = findByNo(no), v = h && h[1], from = v ? v.rack : "";
+  if(k && k[1]==="売却済み") return scanNote(no, "売却済みの商品です。棚に入れていません", false);
+  if(k && k[1]==="欠番") return scanNote(no, "使わないことにした番号です。棚に入れていません", false);
+  if(v && from===curRack && !v.soldAt) return scanNote(no, "もうこの棚に入っています", false);
+  const go = () => { putRack(no, curRack, from); scanUndo.push({no, from, to:curRack}); scanNote(no, from && from!==curRack ? `${from} から ${curRack} へ移しました` : `${curRack} に入れました（${itemsIn(curRack).length}点）`, true); };
+  if(!from || from===curRack || mvAuto.has(from+">"+curRack)) return go();
+  scanHold = true; beep(false);
+  askMove({no, v, from, to:curRack, name:(v.name || (k && k[0]) || "")}, all => { if(all) mvAuto.add(from+">"+curRack); go(); }, () => scanNote(no, `${from} のままにしました`, true));
+}
+function askMove(x, yes, no){
+  mvQ.push([x, yes, no]); if(mvQ.length===1) showMove();
+}
+function showMove(){
+  const [x] = mvQ[0]; scanHold = true; $("#mvT").textContent = `⚠ ${x.no} は 棚 ${x.from} に入っています`.replace(/-/g, "\u2011"); $("#mvN").textContent = x.name || "（商品名なし）";
+  $("#mvW").textContent = `${x.v && x.v.updatedAt ? fmtTime(x.v.updatedAt)+"　" : ""}${x.v && x.v.by ? x.v.by+" が入れました" : ""}`;
+  $("#mvGo").textContent = `${x.to} に移す`; $("#mvNo").textContent = `${x.from} のままにする`; $("#mvAll").checked = false; $("#mvAllL").hidden = !!x.late; $("#mvAllL span").textContent = `この作業の間は、${x.from} から ${x.to} へは聞かずに移す`; $("#mv").hidden = false;
+}
+function endMove(ok){ const [, yes, no] = mvQ.shift(), all = $("#mvAll").checked; $("#mv").hidden = true; scanHold = false; scanLast = {t:scanLast.t, at:Date.now()}; ok ? yes(all) : no(); if(mvQ.length) showMove(); }
+$("#mvGo").onclick = () => endMove(true); $("#mvNo").onclick = () => endMove(false);
+$("#scanUndo").onclick = () => { const u = scanUndo.pop(); if(!u) return; if(u.from) enqueue("storeItems", {rack:u.from, list:[{no:u.no, name:""}]}); else { const id = idByRef({no:u.no}); if(id) enqueue("deleteItems", {refs:[refOf(id)]}); } scanNote(u.no, u.from ? `${u.from} に戻しました` : "棚から外しました", true); };
+/* 電波が弱い間に読んだ分（20秒以上前）は、送る前に最新と比べる。その間にほかの人が別の棚に入れていたら、選ぶまで移さない */
+async function checkLate(){
+  const L = queue.filter(o => o.exp && Date.now()-o.at > 20000); if(!L.length) return;
+  const j = await (await fetch(`${API_URL}?action=list&pass=${encodeURIComponent(pass)}&t=${Date.now()}`)).json(); if(!j.ok) return;
+  const now = {}; j.items.forEach(v => now[String(v.no).toUpperCase()] = v);
+  L.forEach(o => { const no = Object.keys(o.exp)[0], v = now[no.toUpperCase()], cur = v ? v.rack : "", was = o.exp[no]; delete o.exp;
+    if(!cur || cur===was || cur===o.rack) return; queue = queue.filter(x => x !== o);
+    askMove({no, v, from:cur, to:o.rack, name:v.name||"", late:1}, () => enqueue("storeItems", {rack:o.rack, list:o.list}), () => refresh(true)); });
+  saveQueue();
 }
 
 /* ---------- 暗証番号 ---------- */
@@ -1514,7 +1559,7 @@ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState=
 /* ---------- 新しい版の自動反映 ----------
    GitHub Pagesやスマホが古い画面を覚えていても、開いたとき・画面に戻ったときに
    最新版があるか確認し、あれば自動で読み直す */
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-28-1";
 async function checkUpdate(){
   try{
     const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"});

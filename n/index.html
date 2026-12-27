@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>ReKiL 管理番号</title>
+<style>body{background:#14181d;color:#e8ebee;font:16px system-ui,sans-serif;text-align:center;padding:80px 20px}a{color:#f2a541}</style></head>
+<body><p>商品のページを開いています…</p><p><a id="a" href="../kanri/">開かないときはここを押す</a></p>
+<script>/* シールのQRの行き先。シールに印刷済みなので、この場所（/n/?番号）は絶対に変えない・消さない */
+var n = decodeURIComponent(location.search.slice(1).split("&")[0] || "").replace(/[^A-Za-z0-9\-_.]/g, "").slice(0, 40), u = "../kanri/" + (n ? "#n=" + n : ""); document.getElementById("a").href = u; location.replace(u);</script></body></html>

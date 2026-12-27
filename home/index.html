@@ -151,7 +151,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-27-gashitsu";
+const APP_VERSION = "2026-12-28-1";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -403,10 +403,16 @@ async function flushHaiki(){
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
 }
-const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理"};
+const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号"};
 const failed = [];
 const SHIBUTSU_API = "https://script.google.com/macros/s/AKfycbyAACkur2y6PHWVb6J0mRaYLkTxLhOmGGm_Fy5MUAVO_xS22SfEZpm-m9ddByMDEHYxgQ/exec";   /* 私物管理のApps Script（shibutsu/apps-script.gs）のURL。shibutsu/index.html の API_URL と同じもの */
+const KANRI_API = "";   /* 管理番号のApps Script（kanri/apps-script.gs）。kanri/index.html の API_URL と同じもの */
 const SRC = {
+  kanri: async () => {   /* 管理番号：シールの出し忘れ・商品と結び付いていない番号・確認（2026-12-28） */
+    if(!KANRI_API) return {n:0, items:[]};
+    const j = await call(KANRI_API, needPass("rekil-kanri-pass"), "count"), L = [["管理番号：シールをまだ出していない商品", j.unprinted], ["管理番号：商品と結び付いていない番号", j.unlinked], ["管理番号：確認してください", j.check]].filter(x=>x[1]);
+    return {n: L.reduce((a,x)=>a+x[1],0), items: L.map(x=>({t:x[0], v:`${x[1]}件`, u:"../kanri/"}))};
+  },
   shibutsu: async () => {   /* 私物管理：処理済みになっていない私物の購入（代表のみ。2026-12-27） */
     if(!SHIBUTSU_API || !isOwner()) return {n:0, items:[]};
     const n = ((await call(SHIBUTSU_API, needPass("rekil-shibutsu-pass"))).items||[]).filter(x=>!x.done).length;
