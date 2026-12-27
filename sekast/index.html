@@ -49,12 +49,12 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .seg button.on,.cat button.on{background:var(--accent);border-color:var(--accent);color:#1a1206}
 .stk{display:grid;gap:8px;margin-bottom:12px}
 .pick{width:100%;min-height:52px;border-radius:10px;border:1px solid var(--accent);background:var(--surface);color:var(--fg);font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:space-between;padding:0 14px;text-align:left}
-.pick small{color:var(--muted);font-size:13px;font-weight:500}
+.pick small{white-space:nowrap;flex:none;color:var(--muted);font-size:13px;font-weight:500}
 .shops{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid var(--line);border-radius:10px;padding:8px}
 .shops h3{grid-column:1/-1;margin:6px 2px 0;font-size:13px;color:var(--muted)}
 .shops button{min-height:46px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font-size:14px;padding:4px 8px;line-height:1.3}.shops button.on{border-color:var(--accent);color:var(--accent);font-weight:700}
 .shops .all{grid-column:1/-1;font-weight:700;font-size:15px}.non{min-height:40px;display:flex;align-items:center;justify-content:center;border:1px dashed var(--line);border-radius:8px;color:var(--muted);font-size:14px;padding:0 10px}
-.cat{display:flex;gap:6px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px}.cat button{min-height:40px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--fg);font-size:14px;padding:0 13px}
+.cat h3{width:100%;margin:6px 2px 0}.cat{display:flex;gap:6px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:8px}.cat button{min-height:40px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--fg);font-size:14px;padding:0 13px}
 .bar{display:flex;gap:8px;align-items:center;justify-content:space-between;font-size:13px;color:var(--muted)}.bar select{width:auto;min-height:42px;font-size:16px}
 .open{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:10px;border:1px solid var(--accent);color:var(--accent);font-weight:700;text-decoration:none}
 .g{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}@media(min-width:700px){.g{grid-template-columns:repeat(4,1fr)}.shops{grid-template-columns:repeat(4,1fr)}}
@@ -81,18 +81,21 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="seg" id="sex"></div>
   <button type="button" class="pick" id="cpick"></button>
   <div class="cat" id="cat" hidden></div>
+  <button type="button" class="pick" id="bpick"></button>
+  <div class="cat" id="brand" hidden><form id="bform" style="display:flex;gap:8px;width:100%"><input id="bin" type="search" enterkeyhint="search" autocomplete="off" maxlength="30" placeholder="ブランド名（日本語でもOK）" aria-label="ブランド名" style="flex:1;min-width:0"><button type="submit" class="btn p" style="border-radius:10px;color:#1a1206">検索</button></form><div id="blist" style="display:contents"></div></div>
   <div class="bar"><span id="cnt"></span><select id="sort" aria-label="並べ替え"><option value="new">新着順</option><option value="low">安い順</option><option value="high">高い順</option></select></div>
   <a class="open" id="open" target="_blank" rel="noopener">この一覧をヤフオクで開く</a>
  </div>
  <div class="g" id="list"></div><div class="msg" id="msg" hidden></div>
  <button type="button" class="btn more" id="more" hidden>もっと見る</button>
 </div>
-<div data-view="fav"><div class="bar" style="margin-bottom:10px"><span id="fc"></span><button type="button" class="btn" id="chk" style="min-height:44px">売り切れを確認</button></div><div class="seg" style="margin-bottom:8px"><button type="button" data-fb="s">店舗ごと</button><button type="button" data-fb="l">県ごと</button></div><div class="stk" id="favs"></div><div class="msg" id="fm" hidden>まだありません。商品の ♡ を押すと、ここに残ります。</div></div>
+<div data-view="fav"><div class="bar" style="margin-bottom:10px"><span id="fc"></span><button type="button" class="btn" id="chk" style="min-height:44px">売り切れを確認</button></div><div class="seg" style="margin-bottom:8px"><button type="button" data-fb="s">店舗ごと</button><button type="button" data-fb="l">県ごと</button><button type="button" data-fb="b">ブランドごと</button></div><div class="stk" id="favs"></div><div class="msg" id="fm" hidden>まだありません。商品の ♡ を押すと、ここに残ります。</div></div>
 <div data-view="url"><div class="seg" id="pref2"></div><div id="urls" style="margin-top:8px"></div></div>
 </main>
 <script src="../lib/fastsave.js"></script>
+<script src="../shuppin/brand.js?v=sekast1"></script>
 <script>
-const APP_VERSION = "2026-12-27-6";
+const APP_VERSION = "2026-12-28-1";
 window.__rekilDirect = true; /* あとから古いお気に入りを送り直さないよう、共通の送信待ちにはためない（この中で最新と合わせて送る） */
 /* 売り切れ確認中・「もっと見る」で読み進めている間は、新しい版への読み直しを待つ */
 window.rekilCanReload = () => { try{ return !chkBusy && page<2; }catch(_){ return true; } };
@@ -137,11 +140,19 @@ const CAT = {
  m:[["全部",23176],["アウター全部",23196],["ダウン",23196,"ダウン"],["コート",2084007042],["マウンテンパーカ",2084243908],["ブルゾン",2084007106],["フライトジャケット",2084052333],["ライダース",2084243902],["M-65",2084245290],["カバーオール",2084227368],["アウターのパーカ",2084007108],["トレーナー",2084007051],["ニット",2084005282],["カーディガン",2084007052],["シャツ",42189],["Tシャツ",2084005451],["ポロシャツ",2084007048],["ベスト",2084007053],["パンツ",2084007077],["オーバーオール",2084047538],["スーツ",2084007041],["その他",2084207680]],
  w:[["全部",23288],["アウター全部",23308],["ダウン",23308,"ダウン"],["コート",2084005207],["ブルゾン",2084005210],["ブレザー",2084005209],["ライダース",2084243900],["アウターのパーカ",2084007180],["ワンピース",2084007151],["ニット",2084005283],["カーディガン",2084005211],["トレーナー",2084007140],["シャツ・ブラウス",42184],["カットソー",2084007127],["ベスト",2084007141],["スカート",42183],["パンツ",2084007160],["ショートパンツ",2084007159],["オーバーオール",2084047537],["その他",23316]]};
 const SORT = {new:"s1=new&o1=d", low:"s1=cbids&o1=a", high:"s1=cbids&o1=d"};
-let S = Object.assign({l:22, s:"藤枝店", g:"m", c:0, o:"new"}, ls.get("sekast-sel", {}));
+let S = Object.assign({l:22, s:"藤枝店", g:"m", c:0, o:"new", b:""}, ls.get("sekast-sel", {}));
 let items = [], total = 0, page = 1, reqN = 0, up = 22;
 const shopQ = s => s===ALL ? ALLQ : QUERY[s] || `"${/^セカストアウトドア/.test(s) ? s : "セカンドストリート"+s}"`;
-const params = (l, s, g, c, o, b) => { const k = CAT[g][c] || CAT[g][0]; return `p=${encodeURIComponent(shopQ(s) + (k[2] ? " "+k[2] : ""))}&f=0x4&auccat=${k[1]}&loc_cd=${l}&${SORT[o]||SORT.new}&n=50&b=${b||1}`; };
-const link = (l, s, g, c, o) => SELLER + "?" + params(l, s, g, c||0, o||"new", 1);
+/* ブランド：題名は「ブランド◆商品名」の形なので、"ブランド" で囲んで探す（大文字小文字・’ の違いはヤフオク側が同じに扱う）。
+   ボタンは 2026-12-28 に3県の新着600点で多かったものと、よく仕入れるハイブランド。無いブランドは入力して探す */
+const BR = {
+ m:["THE NORTH FACE","patagonia","POLO RALPH LAUREN","Levi’s","Carhartt","STUSSY","Supreme","NIKE","adidas","Columbia","L.L.Bean","ARC’TERYX","Schott","AVIREX","ALPHA INDUSTRIES","DIESEL","TOMMY HILFIGER","Barbour","COMME des GARCONS","ISSEY MIYAKE","Yohji Yamamoto","AURALEE","A BATHING APE","NEIGHBORHOOD","MONCLER","CANADA GOOSE","STONE ISLAND","BURBERRY","GUCCI","LOUIS VUITTON","PRADA","BALENCIAGA","Maison Margiela","DOLCE&GABBANA","DSQUARED2","Vivienne Westwood"],
+ w:["THE NORTH FACE","patagonia","MONCLER","CANADA GOOSE","MAX MARA","PLEATS PLEASE","ISSEY MIYAKE","COMME des GARCONS","BURBERRY","GUCCI","CHANEL","LOUIS VUITTON","PRADA","MIU MIU","CELINE","HERMES","FENDI","Christian Dior","Maison Margiela","Acne Studios","Vivienne Westwood","agnes b.","POLO RALPH LAUREN","theory","SNIDEL","MAISON SPECIAL","TODAYFUL","CLANE","AMERI","AURALEE","TOMORROWLAND","UNITED ARROWS","Needles","COACH","TOMMY HILFIGER","Desigual"]};
+/* 日本語 → 英語（ハイブランドは出品データと同じ表 shuppin/brand.js。ここは衣料に多いものだけ） */
+const BJ = {"シュプリーム":"Supreme","ナイキ":"NIKE","アディダス":"adidas","リーバイス":"Levi’s","カーハート":"Carhartt","ステューシー":"STUSSY","コロンビア":"Columbia","エルエルビーン":"L.L.Bean","アークテリクス":"ARC’TERYX","ショット":"Schott","アヴィレックス":"AVIREX","アビレックス":"AVIREX","アルファ":"ALPHA INDUSTRIES","ディーゼル":"DIESEL","トミーヒルフィガー":"TOMMY HILFIGER","トミー":"TOMMY HILFIGER","バブアー":"Barbour","バーブァー":"Barbour","イッセイミヤケ":"ISSEY MIYAKE","ヨウジヤマモト":"Yohji Yamamoto","オーラリー":"AURALEE","アベイシングエイプ":"A BATHING APE","エイプ":"A BATHING APE","ネイバーフッド":"NEIGHBORHOOD","ストーンアイランド":"STONE ISLAND","マルジェラ":"Margiela","メゾンマルジェラ":"Maison Margiela","ドルチェアンドガッバーナ":"DOLCE&GABBANA","ドルガバ":"DOLCE&GABBANA","ディースクエアード":"DSQUARED2","ポロ":"POLO RALPH LAUREN","ポロラルフローレン":"POLO RALPH LAUREN","ラルフローレン":"RALPH LAUREN","マックスマーラ":"MAX MARA","プリーツプリーズ":"PLEATS PLEASE","アクネ":"Acne Studios","アニエスベー":"agnes b.","セオリー":"theory","スナイデル":"SNIDEL","トゥデイフル":"TODAYFUL","クラネ":"CLANE","アメリ":"AMERI","トゥモローランド":"TOMORROWLAND","ユナイテッドアローズ":"UNITED ARROWS","ニードルズ":"Needles","デシグアル":"Desigual","チャンピオン":"Champion","オークリー":"OAKLEY","エクストララージ":"XLARGE","ハーレーダビッドソン":"HARLEY DAVIDSON","ハーレー":"HARLEY DAVIDSON","アンダーカバー":"UNDERCOVER","サカイ":"sacai","モンベル":"mont-bell","マムート":"MAMMUT","ポールスミス":"Paul Smith","オフホワイト":"OFF-WHITE","ビームス":"BEAMS","ニューバランス":"NEW BALANCE","プーマ":"PUMA","ラコステ":"LACOSTE","ジルサンダー":"JIL SANDER","トムブラウン":"THOM BROWNE","リック・オウエンス":"Rick Owens","リックオウエンス":"Rick Owens"};
+const bName = t => { const x = String(t||"").normalize("NFKC").replace(/["()\\]/g," ").replace(/\s+/g," ").trim().slice(0,30), k = x.replace(/[\s・･]/g,""); if(!x) return ""; if(BJ[k]) return BJ[k]; const c = window.BRANDEN ? BRANDEN.conv(x) : x; return c.slice(0,30); };
+const params = (l, s, g, c, o, b, br) => { const k = CAT[g][c] || CAT[g][0]; return `p=${encodeURIComponent(shopQ(s) + (k[2] ? " "+k[2] : "") + (br ? ` "${br}"` : ""))}&f=0x4&auccat=${k[1]}&loc_cd=${l}&${SORT[o]||SORT.new}&n=50&b=${b||1}`; };
+const link = (l, s, g, c, o, br) => SELLER + "?" + params(l, s, g, c||0, o||"new", 1, br);
 const shopsOf = l => AREA[l].flatMap(a=>a[1]);
 
 function head(){
@@ -152,10 +163,13 @@ function head(){
   $("#sex").innerHTML = [["m","メンズ"],["w","レディース"]].map(([k,n])=>`<button type="button" data-g="${k}" class="${S.g===k?"on":""}">${n}</button>`).join("");
   $("#cat").innerHTML = CAT[S.g].map((c,i)=>`<button type="button" data-c="${i}" class="${i===S.c?"on":""}">${esc(c[0])}</button>`).join("");
   $("#cpick").innerHTML = `<span>${esc(CAT[S.g][S.c][0])}</span><small>${$("#cat").hidden?"カテゴリを変える ▼":"閉じる ▲"}</small>`;
-  $("#sort").value = S.o; $("#open").href = link(S.l, S.s, S.g, S.c, S.o); $("#open").hidden = !S.s;
+  $("#bpick").innerHTML = `<span>${esc(S.b||"ブランド指定なし")}</span><small>${$("#brand").hidden?"ブランドで探す ▼":"閉じる ▲"}</small>`;
+  if(!$("#brand").hidden){ const bt = b => `<button type="button" data-b="${esc(b)}" class="${b===S.b?"on":""}">${esc(b)}</button>`, rc = ls.get("sekast-br",[]);
+    $("#blist").innerHTML = `<button type="button" data-b="" class="${S.b?"":"on"}">指定なし</button>` + (rc.length ? `<h3>最近探したブランド</h3>${rc.map(bt).join("")}` : "") + `<h3>よくあるブランド</h3>${BR[S.g].map(bt).join("")}`; }
+  $("#sort").value = S.o; $("#open").href = link(S.l, S.s, S.g, S.c, S.o, S.b); $("#open").hidden = !S.s;
 }
 const IMG = i => /^https:/.test(i) ? i : "https://auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/" + i;
-const card = (x, fav) => `<div class="it${x.x?" end":""}" data-id="${esc(x.id)}"><a href="https://auctions.yahoo.co.jp/jp/auction/${esc(x.id)}" target="_blank" rel="noopener"><img src="${esc(IMG(x.i))}" loading="lazy" decoding="async" alt="">${fav?`<div class="s">${x.x?`<span class="e">${esc(x.x)}</span>　`:""}${favBy==="l"?esc(x.s||"店舗を確認中")+"・":""}${x.g==="w"?"レディース":"メンズ"}</div>`:""}<div class="n">${esc(x.t)}</div><div class="p">${yen(x.p)}</div></a><button type="button" class="h${isFav(x.id)?" on":""}" data-h="${esc(x.id)}" aria-pressed="${isFav(x.id)}" aria-label="お気に入り">${isFav(x.id)?"♥":"♡"}</button></div>`;
+const card = (x, fav) => `<div class="it${x.x?" end":""}" data-id="${esc(x.id)}"><a href="https://auctions.yahoo.co.jp/jp/auction/${esc(x.id)}" target="_blank" rel="noopener"><img src="${esc(IMG(x.i))}" loading="lazy" decoding="async" alt="">${fav?`<div class="s">${x.x?`<span class="e">${esc(x.x)}</span>　`:""}${favBy!=="s"?esc(x.s||"店舗を確認中")+"・":""}${x.g==="w"?"レディース":"メンズ"}</div>`:""}<div class="n">${esc(x.t)}</div><div class="p">${yen(x.p)}</div></a><button type="button" class="h${isFav(x.id)?" on":""}" data-h="${esc(x.id)}" aria-pressed="${isFav(x.id)}" aria-label="お気に入り">${isFav(x.id)?"♥":"♡"}</button></div>`;
 function msg(t){ $("#msg").hidden = !t; $("#msg").textContent = t||""; }
 /* ヤフオク側の一時的な不調が時々あるので、少し待って最大3回まで読む */
 async function feed(q){ for(let i=0;;i++){ try{ return await feed1(q); }catch(e){ if(i>=2 || /^bad_/.test(e.message)) throw e; await new Promise(r=>setTimeout(r, 1200*(i+1))); } } }
@@ -167,12 +181,13 @@ function keep(q, c){ C[q] = c; const ks = Object.keys(C).sort((x,y)=>C[y].at-C[x
   const d = {}; hot.filter(k=>/&b=1$/.test(k)).slice(0,12).forEach(k=>d[k]=C[k]); ls.set(CK, d); }
 function show(c, add){ if(!add) items = []; const seen = new Set(items.map(x=>x.id)), nw = c.items.filter(x=>!seen.has(x.id)); items.push(...nw); total = c.n; listAt = c.at;
   const h = nw.map(x=>card(x)).join(""); if(add) $("#list").insertAdjacentHTML("beforeend", h); else $("#list").innerHTML = h; $("#cnt").textContent = `${total.toLocaleString("ja-JP")}件`; }
+function setBrand(t){ const b = bName(t); S.b = b; if(b) ls.set("sekast-br", [b, ...ls.get("sekast-br",[]).filter(x=>x.toLowerCase()!==b.toLowerCase())].slice(0,8)); $("#bin").value = ""; $("#bin").blur(); $("#brand").hidden = true; load(); }
 async function load(add){
   ls.set("sekast-sel", S); head(); const n = ++reqN; if(!add) page = 1; const more = $("#more"); more.hidden = true;
   const blank = () => { items = []; total = 0; $("#list").innerHTML = ""; $("#cnt").textContent = ""; };
   if(!S.s){ blank(); msg("店舗を選んでください"); return; }
   if(!FEED){ blank(); msg("上のボタンで、この店舗・カテゴリの一覧がヤフオクで開きます。"); return; }
-  const q = params(S.l, S.s, S.g, S.c, S.o, (page-1)*50+1), old = C[q], fresh = old && Date.now()-old.at<6e5;
+  const q = params(S.l, S.s, S.g, S.c, S.o, (page-1)*50+1, S.b), old = C[q], fresh = old && Date.now()-old.at<6e5;
   if(!add){ if(old) show(old); else blank(); }
   if(fresh){ if(add) show(old, true); }
   else{ if(old && !add) $("#cnt").textContent += "・最新を確認中"; else msg("読み込み中…"); if(old && !add) msg("");
@@ -180,7 +195,7 @@ async function load(add){
     catch(e){ if(n!==reqN) return; if(old && !add) $("#cnt").textContent = `${total.toLocaleString("ja-JP")}件（前回の一覧）`; msg("最新の一覧を読めませんでした。「もう一度読む」を押すか、上のボタンでヤフオクを開いてください。"); more.hidden = false; more.textContent = "もう一度読む"; return; }
     if(n!==reqN) return;
     if(add || !old || JSON.stringify(old.items)!==JSON.stringify(c.items)) show(c, add); else{ total = c.n; listAt = c.at; $("#cnt").textContent = `${total.toLocaleString("ja-JP")}件`; } }
-  msg(items.length ? "" : "この条件の商品は今ありません"); more.textContent = "もっと見る"; more.hidden = page*50>=total;
+  msg(items.length ? "" : S.b ? `「${S.b}」は、この店舗・カテゴリには今ありません` : "この条件の商品は今ありません"); more.textContent = "もっと見る"; more.hidden = page*50>=total;
 }
 /* ---------- お気に入り：「ReKiL 出品データ」シートの id「__sekafav」の行で全端末共有（nittou と同じ形。id ごとに upd の新しい方を残す） ---------- */
 const API = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", ROW_ID = "__sekafav", FULL = 44000;
@@ -207,12 +222,13 @@ async function pull(){ if(!pass()){ $("#sync").textContent = "この端末だけ
   if(saver.busy()){ if(lastErr && !/pass/.test(lastErr) && navigator.onLine) saver.retry(); return; }
   pulling = true;
   try{ const row = rowOf(await api({action:"get"})), sv = row ? row.favs||[] : [], more = F.some(t=>{ const o = sv.find(x=>x.id===t.id); return !o || (+t.upd||0)>(+o.upd||0); }); setF(merge(sv, F)); if(more && !saver.busy()) saver.save({id:ROW_ID}); }catch(_){} finally{ pulling = false; } }
-/* 店舗ごと（または県ごと）にまとめ、閉じておく。1店舗を開くと前の店舗は閉じる。並びは「さがす」の店舗と同じ順 */
+/* 店舗ごと（または県ごと・ブランドごと）にまとめ、閉じておく。1店舗を開くと前の店舗は閉じる。並びは「さがす」の店舗と同じ順 */
 let favOpen = "", favBy = ls.get("sekast-favby","s");
+const brandOf = x => String(x.t||"").split(/[◆\/]/)[0].trim() || "その他";
 const prefOf = x => x.l || Object.keys(PREF).find(k=>shopsOf(k).includes(x.s)) || "";
-function favGroups(l){ const by = new Map(); l.forEach(x=>{ const s = favBy==="l" ? PREF[prefOf(x)]||"その他" : x.s||"店舗を確認中"; by.has(s) ? by.get(s).push(x) : by.set(s,[x]); });
+function favGroups(l){ const by = new Map(); l.forEach(x=>{ const s = favBy==="b" ? brandOf(x) : favBy==="l" ? PREF[prefOf(x)]||"その他" : x.s||"店舗を確認中"; by.has(s) ? by.get(s).push(x) : by.set(s,[x]); });
   document.querySelectorAll("[data-fb]").forEach(b=>b.classList.toggle("on",b.dataset.fb===favBy));
-  const known = favBy==="l" ? Object.values(PREF).map(n=>[n,""]) : Object.keys(PREF).flatMap(k=>shopsOf(k).map(s=>[s,PREF[k]])), pf = new Map(known), order = [...known.map(k=>k[0]), ...[...by.keys()].filter(s=>!pf.has(s))].filter(s=>by.has(s));
+  const known = favBy==="b" ? [...by.keys()].sort((a,b)=>a.localeCompare(b,"en",{sensitivity:"base"})).map(n=>[n,""]) : favBy==="l" ? Object.values(PREF).map(n=>[n,""]) : Object.keys(PREF).flatMap(k=>shopsOf(k).map(s=>[s,PREF[k]])), pf = new Map(known), order = [...known.map(k=>k[0]), ...[...by.keys()].filter(s=>!pf.has(s))].filter(s=>by.has(s));
   $("#favs").innerHTML = order.map(s=>{ const v = by.get(s), on = s===favOpen, e = v.filter(x=>x.x).length;
     return `<button type="button" class="pick" data-fs="${esc(s)}" aria-expanded="${on}"><span>${esc(s)}<small style="margin-left:8px">${esc(pf.get(s)||"")}</small></span><small>${e?`売り切れ${e}・`:""}${v.length}件 ${on?"▲":"▼"}</small></button>` + (on ? `<div class="g">${v.map(x=>card(x,true)).join("")}</div>` : ""); }).join(""); }
 function favDraw(){ drawn = JSON.stringify(F); const l = favs(); $("#fn").textContent = l.length ? ` ${l.length}` : ""; $("#fc").textContent = `${l.length}件`; favGroups(l); $("#fm").hidden = !!l.length; $("#chk").hidden = !l.length || !FEED;
@@ -235,11 +251,13 @@ function urls(){ $("#pref2").innerHTML = Object.keys(PREF).map(l=>`<button type=
   const lk = (s,n) => `<div class="lk"><span>${esc(n||s)}</span><a href="${esc(link(up,s,"m"))}" target="_blank" rel="noopener">メンズ</a><a href="${esc(link(up,s,"w"))}" target="_blank" rel="noopener">レディース</a></div>`;
   $("#urls").innerHTML = `<div class="card"><b>県まとめ</b>${lk(ALL,PREF[up]+" 全店舗")}</div>` + AREA[up].map(([a,ss])=>`<div class="card"><b>${esc(a)}</b>`+ss.map(s=>lk(s)).join("")+`</div>`).join("") + `<div class="card"><b>EC未掲載店舗</b><div style="padding-top:6px">${esc(NONE[up].join("・")||"なし")}</div><div class="muted">ヤフオク店に商品が1点も出ていない店（2026/12/27時点）</div></div>` + `<button type="button" class="btn more" id="copy">${PREF[up]}のURLを全部コピー</button>`; }
 document.addEventListener("click", async e=>{ const q = s => e.target.closest(s); let b;
-  if(b = q("[data-l]")){ if(+b.dataset.l!==+S.l){ S.l = +b.dataset.l; S.s = ""; } $("#shops").hidden = false; $("#cat").hidden = true; load(); }
-  else if(q("#pick")){ $("#shops").hidden = !$("#shops").hidden; $("#cat").hidden = true; head(); }
-  else if(q("#cpick")){ $("#cat").hidden = !$("#cat").hidden; $("#shops").hidden = true; head(); }
+  if(b = q("[data-l]")){ if(+b.dataset.l!==+S.l){ S.l = +b.dataset.l; S.s = ""; } $("#brand").hidden = true; $("#shops").hidden = false; $("#cat").hidden = true; load(); }
+  else if(q("#pick")){ $("#brand").hidden = true; $("#shops").hidden = !$("#shops").hidden; $("#cat").hidden = true; head(); }
+  else if(q("#cpick")){ $("#brand").hidden = true; $("#cat").hidden = !$("#cat").hidden; $("#shops").hidden = true; head(); }
   else if(b = q("[data-s]")){ S.s = b.dataset.s; $("#shops").hidden = true; load(); }
   else if(b = q("[data-g]")){ if(S.g!==b.dataset.g){ const nm = CAT[S.g][S.c][0]; S.g = b.dataset.g; S.c = Math.max(0, CAT[S.g].findIndex(c=>c[0]===nm)); load(); } }
+  else if(q("#bpick")){ $("#brand").hidden = !$("#brand").hidden; $("#shops").hidden = $("#cat").hidden = true; head(); }
+  else if(b = q("[data-b]")) setBrand(b.dataset.b);
   else if(b = q("[data-c]")){ S.c = +b.dataset.c; $("#cat").hidden = true; load(); }
   else if(b = q("[data-h]")) heart(b.dataset.h);
   else if(q("#more")){ if($("#more").hidden) return; if($("#more").textContent==="もっと見る") page++; load(page>1); }
@@ -249,6 +267,7 @@ document.addEventListener("click", async e=>{ const q = s => e.target.closest(s)
   else if(b = q("[data-l2]")){ up = +b.dataset.l2; urls(); }
   else if(q("#copy")){ const t = [ALL,...shopsOf(up)].map(s=>`${sName(up,s)}\nメンズ ${link(up,s,"m")}\nレディース ${link(up,s,"w")}`).join("\n\n"); try{ await navigator.clipboard.writeText(t); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } }
 });
+$("#bform").onsubmit = e => { e.preventDefault(); if($("#bin").value.trim()) setBrand($("#bin").value); };
 $("#sort").onchange = e => { S.o = e.target.value; load(); };
 if(!AREA[S.l] || S.s!==ALL && !shopsOf(S.l).includes(S.s)) S.s = ""; if(!CAT[S.g][S.c]) S.c = 0; up = +S.l;
 tabs("sekast-tab","find"); urls(); favDraw(); load(); pull(); 
