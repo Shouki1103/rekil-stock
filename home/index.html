@@ -151,7 +151,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-28-2";
+const APP_VERSION = "2026-12-28-tana";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -403,11 +403,15 @@ async function flushHaiki(){
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
 }
-const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号"};
+const SRC_NAME = {okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号", tana:"棚卸し"};
 const failed = [];
 const SHIBUTSU_API = "https://script.google.com/macros/s/AKfycbyAACkur2y6PHWVb6J0mRaYLkTxLhOmGGm_Fy5MUAVO_xS22SfEZpm-m9ddByMDEHYxgQ/exec";   /* 私物管理のApps Script（shibutsu/apps-script.gs）のURL。shibutsu/index.html の API_URL と同じもの */
 const KANRI_API = "https://script.google.com/macros/s/AKfycbzFOlFNG6GzhCh6r3Q7SHSGjC40sjmlzISUAzzqDYIkajPfYLlCwwHne_UGqcta04wBpw/exec";   /* 管理番号のApps Script（kanri/apps-script.gs）。kanri/index.html の API_URL と同じもの */
 const SRC = {
+  tana: async () => {   /* 棚卸し：いま行っている回の、まだ処理していない商品（2026-12-28） */
+    let j; try{ j = await call(KANRI_API, needPass("rekil-kanri-pass"), "tanaCount"); }catch(e){ if(/unknown_action/.test(String(e.code||e.message||e))) return {n:0, items:[]}; throw e; }
+    return {n:j.n||0, items:j.n ? [{t:`棚卸しの未処理（${j.name||""}）`, v:`${j.n}点`, u:"../tana/"}] : []};
+  },
   kanri: async () => {   /* 管理番号：シールの出し忘れ・商品と結び付いていない番号・確認（2026-12-28） */
     if(!KANRI_API) return {n:0, items:[]};
     const j = await call(KANRI_API, needPass("rekil-kanri-pass"), "count"), L = [["管理番号：シールをまだ出していない商品", j.unprinted], ["管理番号：商品と結び付いていない番号", j.unlinked], ["管理番号：確認してください", j.check]].filter(x=>x[1]);

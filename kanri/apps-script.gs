@@ -25,9 +25,10 @@ const T = {
   base: ["使い始める前からある行の印"],
   mail: ["読んだメール","日時"],
   photo:["写真ID","番号","n","小さい写真","日時"],
-  ren:  ["種類","番号","内容","日時"]
+  ren:  ["種類","番号","内容","日時"],
+  tana: ["回","キー","内容","更新","受付"]
 };
-const TN = {no:"番号", arr:"届く予定", hist:"履歴", base:"基準", mail:"メール", photo:"写真", ren:"練習"};
+const TN = {no:"番号", arr:"届く予定", hist:"履歴", base:"基準", mail:"メール", photo:"写真", ren:"練習", tana:"棚卸し"};
 
 /* ---- 準備 ---- */
 /* 1回の実行の中では1度だけ読む（1行ごとに読むと、4,000行で何分もかかる） */
@@ -86,6 +87,9 @@ function tick(){
 /* ---- 入口 ---- */
 const READ = {
   rev: () => ({rev:rev_()}),
+  stock: () => stock_(),
+  tana: p => tana_(p),
+  tanaCount: () => tanaCount_(),
   list: () => list_(),
   count: () => count_(),
   get: p => get_(p.no),
@@ -105,6 +109,7 @@ const WRITE = {
   edit: p => edit_(p),
   voidNo: p => void_(p),
   toPrivate: p => toPrivate_(p),
+  tanaPut: p => tanaPut_(p),
   photo: p => ({fid:photo_(p)}),
   photoDel: p => { photoDel_([String(p.fid || "")]); return {}; }
 };
@@ -118,7 +123,7 @@ function doPost(e){
     if(own_(READ, p.action)) return out_(Object.assign({ok:true}, READ[p.action](p)));
     if(!own_(WRITE, p.action)) return out_({ok:false, error:"unknown_action"});
     const lock = LockService.getScriptLock(); lock.waitLock(25000);
-    try{ const r = WRITE[p.action](p); SpreadsheetApp.flush(); bump_(); return out_(Object.assign({ok:true}, r)); }
+    try{ const r = WRITE[p.action](p); SpreadsheetApp.flush(); if(p.action !== "tanaPut") bump_(); return out_(Object.assign({ok:true}, r)); }
     finally{ lock.releaseLock(); }
   }catch(err){ return out_({ok:false, error:String(err && err.message || err)}); }
 }
@@ -434,6 +439,29 @@ function parse_(shop, sub, body, at){
 }
 /* 支払った合計（送料・割引を含む）を価格の割合で分け、合計をぴったり合わせる */
 function share_(L, tot){ const s = L.reduce((n, x) => n + x.price, 0); if(!L.length) return L; if(!tot || !s){ L.forEach(x => x.cost = x.price); return L; } let left = tot; L.forEach((x, i) => { x.cost = i === L.length - 1 ? left : Math.round(tot * x.price / s); left -= x.cost; }); return L; }
+
+/* ---- 棚卸し（tana/） ---- 1つの記録＝1行（回＋キー）。同じキーは「更新」が新しい方を残すので、何人で同時に読んでも消えない */
+/* 番号の付いた商品ぜんぶ（売却済みも）と、番号のない在庫の点数・仕入値の合計 */
+function stock_(){
+  const m = by_(rows_()), L = Object.keys(m).map(no => { const r = pick_(m[no]); return [no, r.name, r.cost, r.shop, r.date, r.st]; }), z = rows_().filter(r => !r.no && r.st === "出品中" && r.cost > 0);
+  return {rows:L, voids:nos_().filter(x => x.st === "欠番").map(x => x.no), none:z.length, noneCost:z.reduce((n, r) => n + r.cost, 0)};
+}
+function tana_(p){
+  const a = String(p.a || ""), s = Number(p.since) || 0, V = tabRows_("tana"); let top = s; const L = [], au = [];
+  V.forEach(v => { const c = Number(v[4]) || 0; if(String(v[1]) === "m") au.push([String(v[0]), String(v[2]), Number(v[3]) || 0]); if(a && String(v[0]) === a){ if(c > top) top = c; if(c >= s) L.push([String(v[1]), String(v[2]), Number(v[3]) || 0]); } });
+  return {L:L, since:top, audits:au};
+}
+function tanaPut_(p){
+  const a = String(p.a || ""); if(!/^t[a-z0-9]{8,20}$/.test(a)) throw new Error("bad_id"); const W = (p.L || []).slice(0, 2000), V = tabRows_("tana"), at = {}, s = tab_("tana"), add = {}; let t = Date.now();
+  V.forEach((v, i) => { if(Number(v[4]) >= t) t = Number(v[4]) + 1; if(String(v[0]) === a) at[v[1]] = i; });
+  W.forEach(x => { const k = String(x[0]).slice(0, 120), v = String(x[1]).slice(0, 45000), u = Number(x[2]) || 0; if(at[k] !== undefined){ if(Number(V[at[k]][3]) < u){ V[at[k]][3] = u; s.getRange(at[k] + 2, 3, 1, 3).setValues([[text_(v), u, t]]); } } else if(!add[k] || add[k][3] < u) add[k] = [a, k, v, u, t]; });
+  add_("tana", Object.keys(add).map(k => add[k])); SpreadsheetApp.flush(); return tana_(p);
+}
+/* ホームの未対応：いま行っている棚卸しで、まだ処理していない点数 */
+function tanaCount_(){
+  const V = tabRows_("tana"); let c = null; V.forEach(v => { if(String(v[1]) === "m"){ const o = js_(v[2]) || {}; if(!o.end && (!c || o.start > c.start)) c = {id:String(v[0]), start:o.start, name:o.name}; } }); if(!c) return {n:0};
+  const z = V.filter(v => String(v[0]) === c.id && String(v[1]) === "z").map(v => js_(v[2]))[0]; return {n:z ? z.un : 0, name:c.name};
+}
 
 /* ---- 写真 ---- */
 function folder_(){ const P = props_(), id = P.getProperty("FOLDER_ID"); if(id){ try{ const f = DriveApp.getFolderById(id); if(!f.isTrashed()) return f; }catch(_){} } const f = DriveApp.createFolder("ReKiL 管理番号 写真"); P.setProperty("FOLDER_ID", f.getId()); return f; }

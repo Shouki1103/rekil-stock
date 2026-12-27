@@ -48,6 +48,13 @@
      "badge": "kanri"
     },
     {
+     "id": "tana",
+     "name": "棚卸し",
+     "url": "../tana/",
+     "icon": "../tana/icon-180.png",
+     "badge": "tana"
+    },
+    {
      "id": "seal",
      "name": "管理番号シール",
      "url": "../seal/",

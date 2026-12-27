@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="棚卸し">
+<meta name="theme-color" content="#0d1014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>棚卸し</title>
+<style>:root{--bg:#14181d;--surface:#1d232a;--line:#2f3740;--fg:#e8ebee;--muted:#9aa4af;--accent:#f2a541;--steel:#0d1014;--danger:#ff5d4d;--ok:#5fcf7a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{flex:0 0 auto;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;white-space:nowrap}
+.brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
+.hb{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 640px)/2)) 0;overflow-x:auto}
+.tabs button{flex:1 0 auto;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}
+.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 640px)/2)) calc(90px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card h2{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:700}
+h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14px;font-weight:600}.row .t small{display:block;color:var(--muted);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto;white-space:nowrap}
+.tag.a{color:#14181d;background:var(--accent);border-color:var(--accent)}.tag.r{color:#fff;background:var(--danger);border-color:var(--danger)}.tag.g{color:#14181d;background:var(--ok);border-color:var(--ok)}
+.btn{font:inherit;font-size:14px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 14px;cursor:pointer}
+.btn.p{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
+textarea{min-height:90px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
+a{color:var(--accent)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+[hidden]{display:none!important}.wide{width:100%;margin-top:8px}.big{min-height:52px;font-size:17px}.card h2{font-size:16px;color:var(--fg)}.hr{display:flex;gap:6px}
+.note{background:#f2a54122;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px}.note .btn{margin-top:8px}
+.bar1{height:10px;border-radius:5px;background:var(--bg);overflow:hidden;margin:8px 0}.bar1 i{display:block;height:100%;background:var(--ok)}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;margin-top:8px}.sum div{background:var(--bg);border-radius:10px;padding:8px 4px}.sum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.sum span{font-size:12px;color:var(--muted)}
+.rk{display:flex;align-items:center;gap:10px;width:100%;min-height:58px;font:inherit;color:inherit;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:8px 2px;cursor:pointer}.rk:first-child{border-top:0}.rk>b{font-size:18px;min-width:62px}.rk .t{flex:1;min-width:0;font-size:13px;color:var(--muted)}.rk .tag{font-size:13px;padding:2px 8px}
+.page{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}.ph{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--steel)}.ph b{font-size:20px;flex:1}.pb{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:12px max(14px,calc((100% - 640px)/2)) calc(100px + env(safe-area-inset-bottom,0px))}
+.gp{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:0 12px;margin-bottom:8px}.gh{display:flex;align-items:center;gap:8px;width:100%;min-height:52px;font:inherit;color:inherit;text-align:left;background:none;border:0;padding:6px 0;cursor:pointer}.gh span{flex:1;font-weight:700;font-size:15px}.gh b{font-size:20px;font-variant-numeric:tabular-nums}.gh i{font-style:normal;color:var(--muted);font-size:13px}.gp.r{border-color:var(--danger)}.gp.r .gh b{color:var(--danger)}.gp.a{border-color:var(--accent)}.gp.a .gh b{color:var(--accent)}
+.it{border-top:1px solid var(--line);padding:10px 0}.it b{display:block;font-size:15px;line-height:1.4;overflow-wrap:anywhere}.it em{font-style:normal;color:var(--accent);font-weight:700}.it small{display:block;font-size:13px;color:var(--muted);margin-top:2px}.it .why{color:var(--fg);font-size:14px;margin-top:4px}.it .why.r{color:var(--danger);font-weight:700}.ac{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.ac .btn{flex:1 1 130px;min-height:44px}
+.in{display:flex;gap:8px;margin:8px 0}.in .btn{flex:0 0 auto;min-width:76px}
+.sheet .box h2{font-size:17px;margin:0 0 8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.who{display:flex;gap:8px;flex-wrap:wrap}.btn.d{color:var(--danger)}
+.scan{position:fixed;inset:0;z-index:80;background:#000;color:#fff}.scan video{width:100%;height:100%;object-fit:cover}.scan .fr{position:absolute;left:50%;top:42%;width:min(66vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid var(--accent);border-radius:18px;box-shadow:0 0 0 100vmax #0007}.scan .tp{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));left:14px;right:14px;display:flex;justify-content:space-between;align-items:baseline}.scan .tp b{font-size:26px}.scan .bt{position:absolute;left:14px;right:14px;bottom:calc(24px + env(safe-area-inset-bottom,0px))}.ms{border-radius:12px;padding:12px;font-size:16px;line-height:1.4;background:#000c;min-height:66px;border:2px solid #fff5}.ms.g{border-color:var(--ok)}.ms.a{border-color:var(--accent)}.ms.r{border-color:var(--danger);background:#5a1512f2}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(max-width:420px){header{padding:12px}.hb{padding:4px 8px}}
+</style>
+</head>
+<body>
+<script>/* rekil-common */</script>
+<header><div class="brand"><i></i>棚卸し</div><div class="hr"><button class="hb" id="sync" type="button">↻ 最新</button></div></header>
+<div class="tabs"><button data-tab="rack" type="button">棚ごと</button><button data-tab="todo" type="button">未処理の一覧</button><button data-tab="past" type="button">過去</button></div>
+<main>
+<div class="note" id="note" hidden></div>
+<section data-view="rack"><div class="card" id="top"></div><div class="card" id="racks" style="padding:0 12px"></div></section>
+<section data-view="todo"><div id="todo"></div></section>
+<section data-view="past"><div id="past"></div></section>
+</main>
+<div class="page" id="page" hidden><div class="ph"><button class="btn" id="back" type="button">‹ 戻る</button><b id="pT"></b></div><div class="pb" id="pB"></div></div>
+<div class="sheet" id="sh" hidden><div class="box" id="sb" role="dialog" aria-modal="true"></div></div>
+<div class="scan" id="scan" hidden><video id="vd" playsinline muted autoplay></video><div class="fr"></div><div class="tp"><b id="sR"></b><span id="sN"></span></div><div class="bt"><div class="ms" id="sM" role="status"></div><div class="two" style="margin-top:8px"><button class="btn" id="sU" type="button">1つ戻す</button><button class="btn p" id="sX" type="button">閉じる</button></div></div></div>
+<script>window.__rekilDirect = true;</script>
+<script src="../lib/qrscan.js?v=1"></script>
+<script>
+const APP_VERSION = "2026-12-28-1";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(_){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} } };
+const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const W = "日月火水木金土";
+const md = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCMonth()+1}/${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
+const yen = n => (Math.round(+n||0)).toLocaleString("ja-JP") + "円";
+function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; document.body.appendChild(el); } el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
+const getPass = (...keys) => { try{ for(const k of [...keys,"rekil-pass"]){ const v = localStorage.getItem(k); if(v) return v; } }catch(_){} return ""; };
+async function gas(url, body){ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
+function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
+  document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) { if(window.rekilCanReload && !rekilCanReload()) return; location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+location.hash); }; }catch(_){} }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
+
+/* 棚卸し（2026-12-28 代表「棚ごとに、あるのに無い・無いのにあるをリスト化して処理」）
+   ・棚の記録＝ReKiL Stock、商品の状態＝在庫/売上管理シート（管理番号のデータ側 kanri/apps-script.gs の stock 経由）
+   ・読んだ記録は1つずつ「キー → 内容・更新時刻」で持ち、端末に残してから裏で送る。同じキーは新しい方を残すので、何人で同時に読んでも消えない
+       m＝この回の名前と期間　s|棚|番号＝読んだ　d|棚＝読み終わった　p|番号＝処理した内容　z＝まとめの数　f|n＝終わった時の棚卸表
+   ・「あるのに無い」「無いのにある」は保存せず、表示のたびに作る（diff の1か所）。スプレッドシートの商品リストは書き換えない */
+const KANRI = window.TANA_KANRI || "https://script.google.com/macros/s/AKfycbzFOlFNG6GzhCh6r3Q7SHSGjC40sjmlzISUAzzqDYIkajPfYLlCwwHne_UGqcta04wBpw/exec";
+const STOCK = window.TANA_STOCK || "https://script.google.com/macros/s/AKfycbzwTUZUpd0aYiLI5TuDZIOhoCMeDIqYnCm-82wXHCvs23T10T_d3noiPD1T9Bl_63X64w/exec";
+const NAMES = ["祥貴","俊輔","真由美"], who = () => { try{ return localStorage.getItem("rekil-who") || ""; }catch(_){ return ""; } };
+const key = s => String(s ?? "").normalize("NFKC").trim().toUpperCase(), rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), b => "abcdefghijklmnopqrstuvwxyz0123456789"[b % 36]).join("");
+const nat = (a, b) => a.localeCompare(b, "ja", {numeric:true}), tm = ms => { const d = new Date(ms + 324e5).toISOString(); return `${+d.slice(5, 7)}/${+d.slice(8, 10)} ${d.slice(11, 16)}`; }, fail = c => Object.assign(new Error(c), {code:c});
+const EM = {nopass:"社内の暗証番号を入れると使えます。", passcode:"暗証番号が違います。入れ直してください。", network:"電波がないか、返事がありません。読んだ記録はこの端末に残っています。つながると自動で送ります。"};
+/* 端末に残す。残せない時は必ず知らせる */
+const put_ = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(_){ warn = "この端末の空きがなく、読んだ記録を残せません。画面を閉じずに、電波のある所で送り終わるのを待ってください。"; note(); return false; } };
+let hold = 0, warn = "", err = "", share = true, C = ls.get("tana-cur", null), E = new Map(C ? C.e : []), dirty = new Set(C ? C.d : []), since = C ? C.s : 0, AUD = ls.get("tana-aud", []);
+let SK = ls.get("tana-stock", {racks:[], items:[]}), OQ = ls.get("tana-ops", []), SH = ls.get("tana-sheet", null), cur = "", open = "", scanOn = false, stream = null, hist = [], limit = 50;
+const M = () => { const v = E.get("m"); return v && v[0]; }, get = k => { const v = E.get(k); return v ? v[0] : null; }, live = () => { const m = M(); return !!(m && !m.end); };
+function save(){ if(!C) return; put_("tana-cur", {id:C.id, e:[...E], d:[...dirty], s:since}); }
+let svT, lastAct = 0; function put(k, v, u){ if(k !== "z") lastAct = Date.now(); E.set(k, [v, u || Date.now()]); dirty.add(k); clearTimeout(svT); svT = setTimeout(save, 60); sync(); }
+window.rekilCanReload = () => !scanOn && $("#page").hidden && $("#sh").hidden; addEventListener("pagehide", save);
+
+/* ---- 通信 ---- */
+async function post(url, body, ms = 45000){ const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms); let j; try{ j = await (await fetch(url, {method:"POST", signal:ac.signal, headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify(body)})).json(); }catch(_){ throw fail("network"); }finally{ clearTimeout(t); } if(!j.ok) throw fail(j.error || "error"); return j; }
+const kp = () => { const p = getPass("rekil-kanri-pass"); if(!p) throw fail("nopass"); return p; }, sp = () => { let p = ""; try{ p = localStorage.getItem("rekil-pass") || ""; }catch(_){} return p || kp(); };
+const kan = (action, o) => post(KANRI, {action, pass:kp(), by:who(), ...o});
+let syT, syOn = 0; function sync(d = 900){ clearTimeout(syT); syT = setTimeout(syncNow, d); }
+async function syncNow(){
+  if(syOn || !C || !share) return; syOn = 1; const id = C.id, L = [...dirty].filter(k => E.has(k) || (dirty.delete(k), false)).slice(0, 1500).map(k => [k, JSON.stringify(E.get(k)[0]), E.get(k)[1]]);
+  try{ const j = await kan(L.length ? "tanaPut" : "tana", {a:id, since, L}); if(!C || C.id !== id) return; L.forEach(x => { const v = E.get(x[0]); if(v && v[1] === x[2]) dirty.delete(x[0]); }); const ch = take(j.L), mv = j.L.some(x => x[0][0] === "p" && !L.some(y => y[0] === x[0])); since = j.since; aud(j.audits); save(); if(err === "network") err = ""; if(ch) draw(); else head(); if(ch && mv && !OQ.length) loadStock().then(draw, () => {}); }
+  catch(e){ if(e.code === "unknown_action"){ share = false; note(); } else{ err = e.code || "error"; note(); } }
+  finally{ syOn = 0; if(C && share && dirty.size && err !== "network" && !/pass/.test(err)) sync(300); }
+}
+function take(L){ let ch = 0; (L || []).forEach(([k, v, u]) => { const o = E.get(k); if(o && o[1] >= u) return; try{ E.set(k, [JSON.parse(v), u]); dirty.delete(k); ch = 1; }catch(_){} }); return ch; }
+function aud(L){ (L || []).forEach(([id, v, u]) => { let m; try{ m = JSON.parse(v); }catch(_){ return; } const i = AUD.findIndex(x => x.id === id); if(i < 0) AUD.push({id, m, u}); else if(AUD[i].u < u) AUD[i] = {id, m, u}; }); put_("tana-aud", AUD); }
+/* 棚の記録（ReKiL Stock）：押した瞬間に画面へ、送信は順番に裏で。電波が切れても端末に残って後で送る */
+const find = no => SK.items.find(x => key(x.no) === key(no));
+function apply(o){ const at = o.at; if(o.action === "storeItems") o.list.forEach(x => { const i = find(x.no); if(i){ i.rack = o.rack; i.updatedAt = at; i.by = o.who; delete i.soldAt; if(x.name) i.name = x.name; } else SK.items.push({id:"", no:x.no, name:x.name || "", rack:o.rack, updatedAt:at, by:o.who}); });
+  if(o.action === "deleteItems") SK.items = SK.items.filter(x => !o.refs.some(r => key(r.no) === key(x.no))); }
+function op(action, p){ const o = {opId:Date.now().toString(36) + "-" + rnd(6), action, who:who(), at:Date.now(), ...p}; apply(o); OQ.push(o); if(hold) return; put_("tana-ops", OQ); put_("tana-stock", SK); flush(); }
+let flOn = 0; async function flush(){ if(flOn || !OQ.length) return; flOn = 1; const S = OQ.slice(0, 40).map(o => o.action !== "deleteItems" ? o : {...o, refs:o.refs.map(r => ({id:"", no:r.no}))});
+  try{ const j = await post(STOCK, {action:"batch", pass:sp(), who:who(), ops:S}); OQ = OQ.filter(o => !S.some(x => x.opId === o.opId)); put_("tana-ops", OQ); stock(j); if((j.result || []).some(r => r && r.ok === false)) toast("棚の記録で保存できない物がありました。最新を読み直しました"); if(err === "network") err = ""; draw(); }
+  catch(e){ err = e.code || "error"; note(); } finally{ flOn = 0; if(OQ.length && !err) flush(); } }
+function stock(j){ if(!j.racks) return; SK = {racks:j.racks, items:j.items}; OQ.forEach(apply); put_("tana-stock", SK); }
+async function loadStock(){ let j; const p = sp(), ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000); try{ j = await (await fetch(`${STOCK}?action=list&pass=${encodeURIComponent(p)}&t=${Date.now()}`, {signal:ac.signal})).json(); }catch(_){ throw fail("network"); }finally{ clearTimeout(t); } if(!j.ok) throw fail(j.error); stock(j); }
+let ldOn = 0; async function load(){
+  if(ldOn) return; ldOn = 1; $("#sync").textContent = "更新中…"; err = "";
+  const A = [loadStock(),
+    (async () => { let j; try{ j = await kan("stock"); SH = {rows:j.rows, voids:j.voids, none:j.none, noneCost:j.noneCost}; share = true; }catch(e){ if(e.code !== "unknown_action") throw e; share = false; j = await kan("list"); SH = {rows:j.nos.filter(x => x.it).map(x => [x.no, x.it.name, x.it.cost, x.it.shop, x.it.date, x.it.st]), voids:j.nos.filter(x => x.st === "欠番").map(x => x.no), part:1}; } put_("tana-sheet", SH); IX = null; })(),
+    ];
+  for(const r of await Promise.allSettled(A)) if(r.status === "rejected") err = r.reason.code || String(r.reason.message || r.reason);
+  if(share && !live() && !err) try{ await join(); }catch(e){ err = e.code || "error"; }
+  ldOn = 0; draw(); if(C) syncNow(); if(OQ.length) flush();
+}
+/* ほかの人が始めた棚卸しがあれば、それに入る */
+async function join(){ aud((await kan("tana", {})).audits); const o = AUD.filter(x => !x.m.end && !(C && C.id === x.id)).sort((a, b) => b.m.start - a.m.start)[0]; if(o) await enter(o.id); return !!o; }
+async function enter(id){ const j = await kan("tana", {a:id, since:0}); C = {id}; E = new Map(); dirty.clear(); take(j.L); since = j.since; save(); }
+
+/* ---- くらべる ---- */
+/* 読んだあと・読み終わったあとに、ふだんの作業で動かした物か（取り消しで戻した物は数えない） */
+const after = (x, t, no) => { const u = get("u|" + no); return x.updatedAt > t && !(u && x.updatedAt < u.at + 60000); };
+let IX = null; const sheetOf = no => { if(!IX){ IX = new Map(); ((SH && SH.rows) || []).forEach(r => IX.set(key(r[0]), {no:r[0], name:r[1], cost:+r[2] || 0, shop:r[3], date:r[4], st:r[5]})); ((SH && SH.voids) || []).forEach(n => { if(!IX.has(key(n))) IX.set(key(n), {no:n, name:"", cost:0, st:"欠番"}); }); } return IX.get(key(no)); };
+/* 商品ごとに、いちばん新しく読んだ棚 */
+function seenMap(){ const m = new Map(); E.forEach((v, k) => { if(k[0] !== "s" || !v[0]) return; const p = k.split("|"), o = m.get(p[2]); if(!o || o.at < v[0].at) m.set(p[2], {rack:p[1], at:v[0].at, by:v[0].by}); }); return m; }
+function diff(){
+  const S = seenMap(), R = {}, rec = new Map(), racks = SK.racks.map(r => r.code); racks.forEach(c => R[c] = {miss:[], extra:[], ok:[], left:0, done:get("d|" + c)}); let cost = 0;
+  SK.items.forEach(x => { if(!x.soldAt) rec.set(key(x.no), x); });
+  const mk = (no, x) => { const s = sheetOf(no); return {no:(s && s.no) || (x && x.no) || no, name:(s && s.name) || (x && x.name) || "", s, x}; };
+  rec.forEach((x, no) => { const g = R[x.rack]; if(!g) return; const s = S.get(no); if(s && s.rack === x.rack) return; const i = mk(no, x), later = s && after(x, s.at, no);
+    if(later || (g.done && after(x, g.done.at, no))) return g.ok.push(i); if(s){ i.at = s.rack; g.miss.push(i); } else if(g.done) g.miss.push(i); else g.left++; });
+  S.forEach((s, no) => { const g = R[s.rack] || (R[s.rack] = {miss:[], extra:[], ok:[], left:0, done:null}), x = rec.get(no), i = {...mk(no, x), seen:s}, p = get("p|" + no); const st = i.s ? i.s.st : "", bad = i.s && st !== "出品中";
+    if(x && x.rack !== s.rack && after(x, s.at, no)) return;                        /* 読んだあとに、ふだんの作業で動かした物 */
+    if(bad && !(p && p.act === "返品で戻った" && p.at >= s.at)) i.kind = st === "欠番" ? "void" : "sold"; else if(x && x.rack === s.rack){ g.ok.push(i); cost += i.s ? i.s.cost : 0; return; } else i.kind = x ? "other" : i.s ? "none" : "unknown"; g.extra.push(i); });
+  const lost = []; E.forEach((v, k) => { if(k[0] === "p" && v[0] && v[0].act === "行方不明" && !S.has(k.slice(2)) && !rec.has(k.slice(2))) lost.push({...mk(k.slice(2)), p:v[0]}); });
+  const L = new Set(lost.map(x => key(x.no))), far = ((SH && SH.rows) || []).filter(r => r[5] === "出品中" && +r[2] > 0 && !S.has(key(r[0])) && !rec.has(key(r[0])) && !L.has(key(r[0]))).map(r => mk(key(r[0])));
+  const un = new Set(); Object.values(R).forEach(g => { g.miss.concat(g.extra).forEach(i => un.add(key(i.no))); }); const n = racks.filter(c => R[c].done).length;
+  return {R, racks, S, lost, far, un:un.size, n, all:racks.length > 0 && n === racks.length, cost, ok:Object.values(R).reduce((a, g) => a + g.ok.length, 0)};
+}
+
+/* ---- 処理 ---- 前の状態を覚えておき、取り消せるようにする */
+function act(no, a, rack){
+  const k = key(no), x = find(no), s = sheetOf(no), S = seenMap().get(k), o = {act:a, at:Date.now(), by:who(), rack, from:x && !x.soldAt ? x.rack : "", name:(s && s.name) || (x && x.name) || "", no:(s && s.no) || (x && x.no) || no, seen:S ? S.rack : ""}, see = c => ({at:Date.now(), by:who()});
+  const into = c => op("storeItems", {rack:c, list:[{no:o.no, name:o.name}]}), del = () => { if(x) op("deleteItems", {refs:[{no:x.no}]}); };
+  if(a === "棚にあった"){ put(`s|${rack}|${k}`, see()); o.from = x ? x.rack : ""; }
+  else if(a === "この棚に入れた" || a === "移した" || a === "返品で戻った") into(rack);
+  else if(a === "元の棚へ戻した"){ put(`s|${o.seen}|${k}`, null); put(`s|${o.from}|${k}`, see()); }
+  else{ if(S) put(`s|${S.rack}|${k}`, null); del(); }
+  put("p|" + k, o);
+}
+function undo(k){ const p = get("p|" + k); if(!p) return; const now = seenMap().get(k); if(now && now.rack !== p.seen) put(`s|${now.rack}|${k}`, null); if(p.seen && !(now && now.rack === p.seen)) put(`s|${p.seen}|${k}`, {at:Date.now(), by:who()});
+  const x = find(p.no); if(p.from){ if(!x || x.rack !== p.from) op("storeItems", {rack:p.from, list:[{no:p.no, name:p.name}]}); if(p.seen) put(`s|${p.seen}|${k}`, {at:Date.now() + 1, by:who()}); } else if(x) op("deleteItems", {refs:[{no:x.no}]}); put("p|" + k, null); put("u|" + k, {at:Date.now()}); draw(); toast("取り消しました"); }
+/* まとめて処理できるのは、答えが1つに決まる物だけ。売却済みなのにある物・在庫なのに無い物は1点ずつ選んでもらう */
+const easy = (g, c) => [...g.extra.filter(i => i.kind === "none" || i.kind === "other").map(i => [i.no, i.kind === "other" ? "移した" : "この棚に入れた", c]), ...g.miss.filter(i => i.at).map(i => [i.no, "移した", i.at]), ...g.miss.filter(i => !i.at && i.s && i.s.st === "売却済み").map(i => [i.no, "売れた物として外した", c])];
+
+/* ---- 画面 ---- */
+function sheet(h){ $("#sb").innerHTML = h; $("#sh").hidden = false; } const close = () => { $("#sh").hidden = true; $("#sb").onclick = null; };
+function ask(t, h, b, f, d){ sheet(`<h2>${t}</h2><p style="font-size:15px;line-height:1.6;margin:0 0 12px">${h}</p><div class="two"><button class="btn" data-n="0" type="button">やめる</button><button class="btn p${d ? " d" : ""}" id="aok" type="button">${b}</button></div>`); $("#sb").onclick = e => { const x = e.target.closest("button"); if(!x) return; close(); if(x.id === "aok") f(); }; }
+async function named(f){ if(!who()) await new Promise(ok => { sheet(`<h2>使う人の名前</h2><p class="muted">誰が読んだかの記録に使います。この端末では次から聞きません。</p><div class="who">${NAMES.map(n => `<button class="btn" data-w="${n}" type="button">${n}</button>`).join("")}</div>`); $("#sb").onclick = e => { const b = e.target.closest("[data-w]"); if(!b) return; try{ localStorage.setItem("rekil-who", b.dataset.w); }catch(_){} close(); ok(); }; }); return f(); }
+function head(){ const n = dirty.size + OQ.length; $("#sync").textContent = ldOn ? "更新中…" : n && share ? `送信待ち ${n}` : "↻ 最新"; }
+function note(){ const n = $("#note"), L = []; if(warn) L.push(esc(warn)); if(err) L.push(esc(EM[err] || "読み込めませんでした（" + err + "）。「最新」を押してください。") + (/pass/.test(err) ? '<br><button class="btn p" data-a="pass" type="button">暗証番号を入れる</button>' : "")); if(!share) L.push("いまは<b>この端末だけ</b>に記録しています。ほかの人の端末とは、まだ共有できません（データ側の更新待ち）。"); n.hidden = !L.length; n.innerHTML = L.join("<br>"); head(); }
+function draw(){ note(); const D = diff(); top_(D); const T = $("#racks"); T.hidden = !live();
+  T.innerHTML = D.racks.slice().sort(nat).map(c => { const g = D.R[c], p = (SK.racks.find(r => r.code === c) || {}).name, n = [...D.S.values()].filter(s => s.rack === c).length, m = g.miss.length, x = g.extra.length; return `<button class="rk" data-a="rack" data-c="${esc(c)}" type="button"><b>${esc(c)}</b><span class="t">${p ? esc(p) + "　" : ""}${n ? `${n}点読んだ` : g.done ? "商品なし" : "まだ"}${g.left ? `　残り${g.left}点` : ""}${m || x ? `<br>${m ? `無い ${m}` : ""}${m && x ? "・" : ""}${x ? `登録と違う ${x}` : ""}` : ""}</span>${m || x ? '<span class="tag r">未処理</span>' : g.done ? '<span class="tag g">済み</span>' : n ? '<span class="tag a">途中</span>' : ""}<span class="muted">›</span></button>`; }).join("") || '<div class="empty">棚がまだ登録されていません</div>';
+  todo_(D); past_(); if(cur) page(D); if(live()) zed(D); if(scanOn) $("#sN").textContent = count(cur) + "点"; return D; }
+const count = c => [...seenMap().values()].filter(s => s.rack === c).length;
+let zT; function zed(D){ clearTimeout(zT); if(Date.now() - lastAct > 60000) return; zT = setTimeout(() => { const z = {un:D.un, n:D.n, t:D.racks.length, ok:D.ok, cost:D.cost, lost:D.lost.length}; if(JSON.stringify(get("z")) !== JSON.stringify(z)) put("z", z); }, 1500); }
+function top_(D){ const m = M(); if(!live()){ $("#top").innerHTML = `<h2>棚卸しを始める</h2><p style="font-size:14px;line-height:1.6;margin:0 0 8px">棚のQRを読んでから、その棚の商品のQRを続けて読みます。棚の記録と違う物が、棚ごとに一覧で出ます。</p><label class="f" for="nm">この回の名前</label><input id="nm" value="${esc(today().slice(0, 7).replace("-", "年").replace(/年0?/, "年") + "月 棚卸し")}" autocomplete="off"><button class="btn p wide big" data-a="start" type="button">始める</button>`; return; }
+  $("#top").innerHTML = `<h2>${esc(m.name)}</h2><div class="muted">${tm(m.start)}から　${esc(m.by)}</div><div class="bar1"><i style="width:${D.racks.length ? D.n / D.racks.length * 100 : 0}%"></i></div><div class="sum"><div><b>${D.n}/${D.racks.length}</b><span>終わった棚</span></div><div><b>${D.ok}</b><span>合っている</span></div><div><b${D.un ? ' style="color:var(--danger)"' : ""}>${D.un}</b><span>未処理</span></div></div><button class="btn p wide big" data-a="scan" type="button">📷 棚のQRから読み始める</button><button class="btn wide" data-a="fin" type="button">棚卸しを終わる</button>`; }
+const by = i => i.s && i.s.name ? `${esc(i.s.shop || "")}　${esc((i.s.date || "").replace(/-/g, "/"))}　${yen(i.s.cost)}` : "";
+const card = (i, why, r, bs) => `<div class="it"><b><em>${esc(i.no)}</em>　${esc(i.name || "商品名の記録なし")}</b><small>${by(i)}</small><div class="why${r ? " r" : ""}">${why}</div><div class="ac">${bs.map(([a, t, c, p]) => `<button class="btn${p ? " p" : ""}" data-a="act" data-no="${esc(i.no)}" data-x="${a}" data-c="${esc(c)}" type="button">${t}</button>`).join("")}</div></div>`;
+const missCard = (i, c) => i.at ? card(i, `棚 <b style="display:inline">${esc(i.at)}</b> で見つかりました。`, 0, [["移した", `記録を ${esc(i.at)} に直す`, i.at, 1]]) : i.s && i.s.st === "売却済み" ? card(i, "シートでは売却済みです。棚の記録だけが残っています。", 0, [["売れた物として外した", "棚の記録から外す", c, 1], ["棚にあった", "棚にあった", c]]) : card(i, i.s ? "シートでは出品中ですが、この棚で読めませんでした。" : "この棚で読めませんでした。シートにこの番号の商品がありません。", 1, [["棚にあった", "棚にあった", c, 1], ["行方不明", "見つからない", c]]);
+const extraCard = (i, c) => i.kind === "sold" ? card(i, `シートでは「${esc(i.s.st)}」なのに、棚にあります。発送もれか、返品の記帳もれかもしれません。`, 1, [["棚から出した", "棚から出した", c, 1], ["返品で戻った", "返品で戻った", c]]) : i.kind === "void" ? card(i, "使わないことにした番号です。シールを貼り替えてください。", 1, [["棚から出した", "棚から出した", c, 1]]) : i.kind === "other" ? card(i, `記録では棚 <b style="display:inline">${esc(i.x.rack)}</b> の商品です。`, 0, [["移した", "この棚に直す", c, 1], ["元の棚へ戻した", `${esc(i.x.rack)} へ戻した`, c]]) : card(i, i.kind === "none" ? "どの棚にも登録されていない商品です。" : "シートにない番号です。番号を確かめてください。", i.kind !== "none", [["この棚に入れた", "この棚に入れる", c, i.kind === "none"], ["棚から出した", "棚から出した", c]]);
+/* 一覧は閉じておき、1つ開くと前に開いていた物は閉じる */
+const grp = (id, t, L, f, cls = "", more = "") => `<div class="gp ${L.length ? cls : ""}"><button class="gh" data-a="open" data-g="${esc(id)}" aria-expanded="${open === id}" type="button"><span>${t}</span><b>${L.length}</b><i>${L.length ? open === id ? "▲" : "▼" : ""}</i></button>${open === id && L.length ? more + L.slice(0, limit).map(f).join("") + (L.length > limit ? `<button class="btn wide" data-a="more" type="button" style="margin-bottom:12px">続きを見る（あと${L.length - limit}点）</button>` : "") : ""}</div>`;
+function lists(D, c, pre){ const g = D.R[c], e = easy(g, c); return (e.length ? `<button class="btn p wide big" data-a="bulk" data-c="${esc(c)}" type="button" style="margin:0 0 8px">まとめて処理（${e.length}点）</button>` : "") + grp(pre + "m", "記録にあるのに、棚に無い", g.miss, i => missCard(i, c), "r") + grp(pre + "x", "記録に無いのに、棚にある", g.extra, i => extraCard(i, c), "a"); }
+function page(D){ const c = cur, g = D.R[c] || {miss:[], extra:[], ok:[], left:0}, P = []; E.forEach((v, k) => { if(k[0] === "p" && v[0] && v[0].rack === c) P.push([k.slice(2), v[0]]); }); $("#pT").textContent = "棚 " + c;
+  $("#pB").innerHTML = `<button class="btn p wide big" data-a="scan" data-c="${esc(c)}" type="button" style="margin:0 0 4px">📷 この棚の商品を続けて読む</button><div class="in"><input id="no" placeholder="番号を打って入れる（例 R10001）" autocomplete="off" autocapitalize="characters" enterkeyhint="done"><button class="btn" data-a="typed" type="button">入れる</button></div>
+  ${g.done ? `<p class="muted" style="margin:4px 2px 10px">${tm(g.done.at)}　${esc(g.done.by)}が読み終わりにしました。<button class="btn" data-a="redo" type="button" style="min-height:34px;margin-left:6px">読み足す</button></p>` : `<button class="btn wide" data-a="done" type="button" style="margin:0 0 10px">この棚は読み終わった${g.left ? `（まだ読んでいない ${g.left}点）` : ""}</button>`}
+  ${lists(D, c, "p")}${grp("po", "合っている", g.ok, i => `<div class="it"><b><em>${esc(i.no)}</em>　${esc(i.name)}</b><small>${i.seen ? tm(i.seen.at) + "　" + esc(i.seen.by) : "読んだあとに入れた物"}</small></div>`)}${grp("pp", "処理したもの", P.sort((a, b) => b[1].at - a[1].at), ([k, p]) => `<div class="it"><b><em>${esc(p.no)}</em>　${esc(p.name)}</b><small>${tm(p.at)}　${esc(p.by)}　${esc(p.act)}</small><div class="ac"><button class="btn" data-a="undo" data-k="${esc(k)}" type="button">取り消す</button></div></div>`)}`; }
+function todo_(D){ if(!live()){ $("#todo").innerHTML = '<div class="empty">棚卸しを始めると、ここに未処理の一覧が出ます</div>'; return; }
+  const L = Object.keys(D.R).sort(nat).filter(c => D.R[c].miss.length || D.R[c].extra.length), E1 = D.racks.flatMap(c => easy(D.R[c], c));
+  $("#todo").innerHTML = (E1.length > 1 && L.length > 1 ? `<button class="btn p wide big" data-a="bulkAll" type="button" style="margin:0 0 10px">全部の棚をまとめて処理（${new Set(E1.map(x => key(x[0]))).size}点）</button>` : "") + (L.map(c => `<h3 style="font-size:17px;color:var(--fg)">棚 ${esc(c)}</h3>${lists(D, c, c + ":")}`).join("") || '<div class="empty">未処理はありません</div>')
+  + `<h3>全部の棚をとおして</h3>` + (D.all ? grp("far", "在庫にあるのに、どの棚にも無い", D.far, i => card(i, "シートでは出品中ですが、どの棚でも読めませんでした。", 1, [["行方不明", "見つからない", "", 0]]), "r") : `<p class="muted" style="margin:0 2px 8px;font-size:13px">全部の棚が終わると「在庫にあるのに、どの棚にも無い」商品がここに出ます（いま ${D.far.length}点がまだ読まれていません）。</p>`) + grp("lost", "見つからなかった商品", D.lost, i => `<div class="it"><b><em>${esc(i.no)}</em>　${esc(i.name)}</b><small>${by(i)}<br>${tm(i.p.at)}　${esc(i.p.by)}</small><div class="ac"><button class="btn" data-a="undo" data-k="${esc(key(i.no))}" type="button">取り消す</button></div></div>`)
+  + (SH && SH.none ? `<p class="muted" style="font-size:13px;margin:8px 2px">番号がまだ付いていない在庫が ${SH.none.toLocaleString("ja-JP")}点（仕入値 ${yen(SH.noneCost)}）あります。QRがないので、この棚卸しには入りません。</p>` : "") + `<button class="btn wide" data-a="csv" type="button">いまの棚卸表を出す（Excelで開けます）</button>`; }
+function past_(){ const L = AUD.filter(x => x.m.end).sort((a, b) => b.m.end - a.m.end); $("#past").innerHTML = L.map(x => `<div class="card"><h2>${esc(x.m.name)}</h2><p class="muted" style="font-size:13px;margin:0">${tm(x.m.start)} 〜 ${tm(x.m.end)}　${esc(x.m.endBy || "")}<br>合っている ${x.m.z.ok}点（仕入値 ${yen(x.m.z.cost)}）　見つからない ${x.m.z.lost}点　未処理 ${x.m.z.un}点</p><button class="btn wide" data-a="old" data-id="${esc(x.id)}" type="button">棚卸表を出す</button></div>`).join("") || '<div class="empty">終わった棚卸しはまだありません</div>'; }
+
+/* ---- 棚卸表 ---- */
+const cell = v => { const t = String(v ?? ""); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+function table(D){ const H = [["棚","結果","管理番号","商品名","仕入先","仕入日","仕入値","シートの状態","読んだ日時","読んだ人"]], add = (c, r, i, s) => H.push([c, r, i.no, i.name, i.s ? i.s.shop : "", i.s ? i.s.date : "", i.s && i.s.cost ? i.s.cost : "", i.s ? i.s.st : "シートになし", s ? tm(s.at) : "", s ? s.by : ""]);
+  Object.keys(D.R).sort(nat).forEach(c => { const g = D.R[c]; g.ok.forEach(i => add(c, "合っている", i, i.seen)); g.extra.forEach(i => add(c, "未処理：棚にあるが記録と違う", i, i.seen)); g.miss.forEach(i => add(c, i.at ? "未処理：棚 " + i.at + " にあった" : "未処理：棚に無い", i)); }); D.lost.forEach(i => add("", "見つからない", i)); if(D.all) D.far.forEach(i => add("", "どの棚にも無い", i)); return H.map(r => r.map(cell).join(",")).join("\r\n"); }
+async function csv(t, name){ const f = new File(["\uFEFF" + t], name.replace(/[^\p{L}\p{N} ._-]/gu, "") + ".csv", {type:"text/csv"}); try{ if(/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({files:[f]})) return await navigator.share({files:[f]}); }catch(e){ if(e.name === "AbortError") return; } const a = document.createElement("a"); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); }
+
+/* ---- 読む ---- */
+let AC0 = null; function beep(k){ try{ AC0 = AC0 || new (window.AudioContext || window.webkitAudioContext)(); const o = AC0.createOscillator(), g = AC0.createGain(), t = AC0.currentTime; o.frequency.value = k === "g" ? 1320 : k === "a" ? 880 : 300; g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + (k === "r" ? .45 : .14)); o.connect(g).connect(AC0.destination); o.start(); o.stop(t + .5); }catch(_){} try{ navigator.vibrate && navigator.vibrate(k === "r" ? [60, 50, 60] : 40); }catch(_){} }
+function say(k, h){ const m = $("#sM"); m.className = "ms " + k; m.innerHTML = h; }
+function mark(no, quiet){ const k = key(no); if(!cur || !k) return; const had = seenMap().get(k), s = sheetOf(no), x = find(no), nm = esc((s && s.name) || (x && x.name) || ""), t = `<b>${esc((s && s.no) || no)}</b>　${nm}<br>`;
+  if(had && had.rack === cur){ if(!quiet){ say("a", t + "この棚で読み終わっています"); beep("a"); } return "dup"; }
+  put(`s|${cur}|${k}`, {at:Date.now(), by:who()}); hist.push([`s|${cur}|${k}`, k]); const rec = x && !x.soldAt ? x.rack : ""; let c = "g", w = "合っています";
+  if(s && s.st === "欠番"){ c = "r"; w = "使わないことにした番号です"; } else if(s && s.st !== "出品中"){ c = "r"; w = `シートでは「${esc(s.st)}」です`; } else if(rec && rec !== cur){ c = "a"; w = `記録では棚 ${esc(rec)} の商品です`; } else if(!rec){ c = s ? "a" : "r"; w = s ? "棚に登録されていない商品です" : "シートにない番号です"; } if(had && had.rack !== rec) w += `（さっき ${esc(had.rack)} でも読みました）`;
+  if(!quiet){ say(c, t + w); beep(c); } draw(); return c; }
+function toRack(c){ if(!SK.racks.some(r => r.code === c)){ say("r", `棚 ${esc(c)} は登録されていません`); beep("r"); return; } if(c === cur) return say("g", `棚 <b>${esc(c)}</b> を読んでいます`); const o = cur; if(o && scanOn && count(o) && !get("d|" + o)) put("d|" + o, {at:Date.now(), by:who()}); cur = c; hist = []; $("#sR").textContent = "棚 " + c; say("g", `棚 <b>${esc(c)}</b> に切り替えました${o && get("d|" + o) ? `<br>${esc(o)} は読み終わりにしました` : ""}`); beep("g"); draw(); }
+async function scan(c){
+  if(!navigator.mediaDevices) return toast("この端末ではカメラを使えません。棚を開いて番号を打ってください"); RekilScan.ready().catch(() => {}); beep("");
+  try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}, width:{ideal:1280}, height:{ideal:720}}, audio:false}); }catch(_){ return toast("カメラを使えませんでした"); }
+  scanOn = true; cur = c || ""; hist = []; $("#scan").hidden = false; $("#sR").textContent = cur ? "棚 " + cur : "棚を選ぶ"; $("#sN").textContent = cur ? count(cur) + "点" : ""; say("", cur ? "商品のQRを続けて読んでください。別の棚のQRを読むと、棚が切り替わります。" : "先に、棚のQRを読んでください"); const v = $("#vd"); v.srcObject = stream; try{ await v.play(); }catch(_){}
+  let last = "", at = 0; const tick = async () => { if(!scanOn) return; const t = v.videoWidth ? await RekilScan.read(v) : ""; if(!scanOn) return; if(t && (t !== last || Date.now() - at > 2500)){ last = t; at = Date.now(); got(t); } else if(t) at = Date.now(); setTimeout(tick, 70); }; tick();
+}
+function got(t){ const r = t.match(/#rack-([^&]+)/), n = t.match(/\/n\/\?([^&#]+)/), d = s => { try{ return decodeURIComponent(s); }catch(_){ return s; } }; if(r) return toRack(d(r[1])); const no = n ? d(n[1]) : /^[A-Za-z0-9\-]{1,20}$/.test(t) ? t : ""; if(!no){ say("r", "管理番号のQRではありません"); return beep("r"); } if(!cur){ say("r", "先に、棚のQRを読んでください"); return beep("r"); } mark(no); }
+function stopScan(){ scanOn = false; $("#scan").hidden = true; if(stream) stream.getTracks().forEach(t => t.stop()); stream = null; $("#vd").srcObject = null; if(cur && $("#page").hidden){ $("#page").hidden = false; history.pushState({p:1}, ""); } draw(); if(cur) $("#pB").scrollTop = 0; }
+$("#sX").onclick = stopScan; $("#sU").onclick = () => { const h = hist.pop(); if(!h) return say("a", "戻す物がありません"); put(h[0], null); say("a", `<b>${esc(h[1])}</b> を読んでいないことにしました`); draw(); };
+
+const X = {
+  pass(){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(v && v.trim()){ try{ localStorage.setItem("rekil-kanri-pass", v.trim()); if(!localStorage.getItem("rekil-pass")) localStorage.setItem("rekil-pass", v.trim()); }catch(_){} load(); } },
+  start(){ const n = $("#nm").value.trim() || "棚卸し"; named(async () => { if(share) try{ if(await join()){ draw(); return toast("ほかの人が始めた棚卸しに入りました"); } }catch(_){} C = {id:"t" + rnd(12)}; E = new Map(); dirty.clear(); since = 0; put("m", {name:n, start:Date.now(), by:who()}); save(); draw(); }); },
+  scan(b){ named(() => scan(b.dataset.c)); }, rack(b){ cur = b.dataset.c; open = ""; limit = 50; $("#page").hidden = false; draw(); $("#pB").scrollTop = 0; history.pushState({p:1}, ""); },
+  open(b){ open = open === b.dataset.g ? "" : b.dataset.g; limit = 50; draw(); }, more(){ limit += 100; draw(); },
+  typed(){ const i = $("#no"), L = i.value.split(/[\s,、]+/).filter(Boolean); if(!L.length) return; named(() => { const r = L.map(n => mark(n, 1)); toast(L.length > 1 ? `${L.length}点入れました` : r[0] === "dup" ? "この棚で読み終わっています" : r[0] === "g" ? "合っています" : "入れました。下の一覧を見てください"); const j = $("#no"); if(j){ j.value = ""; j.focus(); } }); },
+  done(){ named(() => { put("d|" + cur, {at:Date.now(), by:who()}); open = ""; draw(); }); }, redo(){ put("d|" + cur, null); draw(); },
+  act(b){ const {no, x, c} = b.dataset, go = () => named(() => { act(no, x, c); draw(); toast(x); }); if(x === "行方不明") ask(`${esc(no)} は見つからない`, "棚の記録から外し、「見つからなかった商品」に残します。スプレッドシートの商品は、そのまま出品中です。", "見つからない", go); else if(x === "返品で戻った") ask("返品で戻った", "棚に登録します。スプレッドシートは売却済みのままなので、返品の記帳もしてください。", "棚に置く", go); else go(); },
+  undo(b){ undo(b.dataset.k); }, bulk(b){ const c = b.dataset.c; bulk(easy(diff().R[c], c)); }, bulkAll(){ const D = diff(); bulk(D.racks.flatMap(c => easy(D.R[c], c))); },
+  csv(){ csv(table(diff()), M().name + "_途中_" + today()); },
+  fin(){ const D = diff(), w = [D.n < D.racks.length ? `まだ終わっていない棚が ${D.racks.length - D.n}か所` : "", D.un ? `未処理が ${D.un}点` : "", D.all && D.far.length ? `どの棚にも無い在庫が ${D.far.length}点` : ""].filter(Boolean); ask("棚卸しを終わります", (w.length ? `<b style="color:var(--danger)">${w.join("、")}あります。</b><br>` : "") + "棚卸表を残して終わります。終わったあとは、この回に読み足せません。", "終わる", () => named(() => { const t = table(D), m = M(); for(let i = 0, k = 0; i < t.length; i += 20000) put("f|" + k++, t.slice(i, i + 20000)); put("m", {...m, end:Date.now(), endBy:who(), z:{un:D.un, ok:D.ok, cost:D.cost, lost:D.lost.length}}); save(); aud([[C.id, JSON.stringify(M()), Date.now()]]); draw(); toast("棚卸しを終わりました"); })); },
+  async old(b){ const id = b.dataset.id, m = AUD.find(x => x.id === id).m; let G = C && C.id === id ? E : null; if(!G) try{ const j = await kan("tana", {a:id, since:0}); G = new Map(j.L.map(x => [x[0], [JSON.parse(x[1])]])); }catch(_){ return toast("読み込めませんでした。電波のある所でもう一度押してください"); } let t = "", k = 0; while(G.has("f|" + k)) t += G.get("f|" + k++)[0]; csv(t, m.name); }
+};
+function bulk(L){ const m = new Map(L.map(x => [key(x[0]), x])); L = [...m.values()]; const n = a => L.filter(x => x[1] === a).length; ask(`${L.length}点をまとめて処理します`, [[n("この棚に入れた"), "登録されていない商品を、読んだ棚に入れる"], [n("移した"), "別の棚の記録を、読んだ棚に直す"], [n("売れた物として外した"), "売却済みの商品を、棚の記録から外す"]].filter(x => x[0]).map(x => `${x[1]}：<b>${x[0]}点</b>`).join("<br>") + "<br>それ以外の物は残るので、1点ずつ選んでください。", "処理する", () => named(() => { hold = 1; try{ L.forEach(x => act(...x)); }finally{ hold = 0; } put_("tana-ops", OQ); put_("tana-stock", SK); flush(); draw(); toast(`${L.length}点を処理しました`); })); }
+document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if(b && X[b.dataset.a]) X[b.dataset.a](b); }); document.addEventListener("keydown", e => { if(e.key === "Enter" && e.target.id === "no" && !e.isComposing) X.typed(); });
+$("#back").onclick = () => history.back(); addEventListener("popstate", () => { if(scanOn) stopScan(); $("#page").hidden = true; cur = ""; open = ""; draw(); });
+$("#sync").onclick = load; tabs("tana-tab", "rack", () => { open = ""; if(typeof IX !== "undefined") draw(); });
+load(); addEventListener("online", () => { err = ""; load(); }); document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") load(); else{ save(); if(scanOn) stopScan(); } });
+setInterval(() => { if(document.visibilityState !== "visible" || ldOn) return; if(live() && share && !/pass/.test(err)) syncNow(); if(OQ.length) flush(); }, 6000);
+</script>
+<script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
+<script src="../lib/live.js?v=1" defer></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
 {
- "at": "2026-12-28 01:36",
- "total": 61,
+ "at": "2026-12-28 01:58",
+ "total": 62,
  "ng": 0,
  "apps": [
   {
@@ -318,6 +318,12 @@
   {
    "app": "shuppin",
    "title": "ReKiL 出品データ",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "tana",
+   "title": "棚卸し",
    "ok": true,
    "errors": []
   },
