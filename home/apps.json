@@ -452,7 +452,7 @@
   },
   {
    "id": "mercari",
-   "name": "メルカリ再出品",
+   "name": "再出品管理",
    "url": "../mercari/",
    "icon": "../mercari/icon-180.png",
    "badge": "mercari"

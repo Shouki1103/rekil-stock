@@ -1,6 +1,6 @@
 {
-  "name": "ReKiL メルカリ再出品",
-  "short_name": "メルカリ再出品",
+  "name": "ReKiL 再出品管理",
+  "short_name": "再出品管理",
   "description": "業者オークションに出したメルカリ商品の出品番号を控え、戻ってきた商品を再出品するアプリ",
   "lang": "ja",
   "start_url": "./",

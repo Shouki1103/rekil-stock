@@ -160,7 +160,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-29-minaoshi";
+const APP_VERSION = "2026-12-29-saikan";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -418,7 +418,7 @@ async function flushHaiki(){
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
 }
-const SRC_NAME = {stock:"在庫（ピックアップ待ち）", tenken:"記帳チェック", seisan:"業販記帳", tanamap:"棚マップ", okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メル下書依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"シール発行", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号", tana:"棚卸", jimusho:"事務所でやること"};
+const SRC_NAME = {stock:"在庫（ピックアップ待ち）", tenken:"記帳チェック", seisan:"業販記帳", tanamap:"棚マップ", okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"再出品管理", mshashin:"メル下書依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"シール発行", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号", tana:"棚卸", jimusho:"事務所でやること"};
 const failed = [];
 const SHIBUTSU_API = "https://script.google.com/macros/s/AKfycbyAACkur2y6PHWVb6J0mRaYLkTxLhOmGGm_Fy5MUAVO_xS22SfEZpm-m9ddByMDEHYxgQ/exec";   /* 私物管理のApps Script（shibutsu/apps-script.gs）のURL。shibutsu/index.html の API_URL と同じもの */
 const KANRI_API = "https://script.google.com/macros/s/AKfycbzFOlFNG6GzhCh6r3Q7SHSGjC40sjmlzISUAzzqDYIkajPfYLlCwwHne_UGqcta04wBpw/exec";   /* 管理番号のApps Script（kanri/apps-script.gs）。kanri/index.html の API_URL と同じもの */
@@ -573,10 +573,10 @@ const SRC = {
     return {n: f+w, items: out};
   },
   mercari: async () => {
-    const API = "https://script.google.com/macros/s/AKfycbzc7ND5p6X7nAyZ5AImSXScpj59BJQUo9Ht1SlBvO5Km6wNUIW7eG3iQfpghGJJq3Mk/exec"; /* メルカリ再出品のデータ側 */
+    const API = "https://script.google.com/macros/s/AKfycbzc7ND5p6X7nAyZ5AImSXScpj59BJQUo9Ht1SlBvO5Km6wNUIW7eG3iQfpghGJJq3Mk/exec"; /* 再出品管理のデータ側 */
     const j = await call(API, needPass("rekil-mercari-pass"));
     const t = today(); let its = (j.data||{}).items||[];
-    /* 出品データに貼ったメルカリのリンクの分も数える（メルカリ再出品アプリと同じ重ね方。読めないときは控えの分だけ） */
+    /* 出品データに貼ったメルカリのリンクの分も数える（再出品管理アプリと同じ重ね方。読めないときは控えの分だけ） */
     try{ const x = await call("https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", needPass("rekil-shuppin-pass")); its = MLINK.merge(its, MLINK.pick((x.data||{}).lists).rows); }catch(_){}
     const r = its.filter(i=>i.status==="return").length, w = its.filter(i=>(!i._l || i.auction==="ヤフオク") && i.status==="shuppin" && i.date && i.date < t).length;
     const out = []; if(w) out.push({t:"業者オークションの結果入力待ち（メルカリ商品）", v:`${w}件`, u:"../mercari/"}); if(r) out.push({t:"再出品待ち（業者から戻り・メルカリ／eBay）", v:`${r}件`, u:"../mercari/"});

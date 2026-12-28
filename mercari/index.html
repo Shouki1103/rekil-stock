@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="メルカリ再出品">
+<meta name="apple-mobile-web-app-title" content="再出品管理">
 <meta name="theme-color" content="#111214">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>ReKiL メルカリ再出品</title>
+<title>ReKiL 再出品管理</title>
 <style>
 :root{--bg:#111214;--card:#1c1d21;--field:#25272c;--ink:#f2f2f3;--sub:#9a9ca3;--line:#2f3137;--acc:#e5484d;--hikae:#8b8f99;--shup:#d9a441;--ret:#3d9cf0;--done:#3fa66b;--danger:#ff6b61;color-scheme:dark}
 *{box-sizing:border-box}
@@ -127,7 +127,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>/* rekil-common */try{const K="rekil-mercari-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
 
 <header>
-  <h1>メルカリ再出品 <small><span class="sync" id="sync"></span><button class="btn ghost sm" id="selBtn" style="margin-right:6px">選択</button><button class="btn ghost sm" id="setBtn">設定</button></small></h1>
+  <h1>再出品管理 <small><span class="sync" id="sync"></span><button class="btn ghost sm" id="selBtn" style="margin-right:6px">選択</button><button class="btn ghost sm" id="setBtn">設定</button></small></h1>
   <div class="stats">
     <div class="stat" data-f="hikae"><b id="cHikae">0</b><span>業者 未登録</span></div>
     <div class="stat" data-f="shuppin"><b id="cShup">0</b><span>業者に出品中</span></div>
@@ -216,7 +216,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <div class="toast" id="toast"></div>
 <div id="zoom"><img id="zoomImg" alt=""></div>
 <div id="lock" hidden><form id="lockForm">
-  <h1>ReKiL メルカリ再出品</h1>
+  <h1>ReKiL 再出品管理</h1>
   <p class="meta" id="lockMsg"></p>
   <input id="passIn" type="password" inputmode="numeric" autocomplete="current-password" placeholder="暗証番号">
   <button class="btn main" id="lockGo" type="submit">開く</button>
@@ -227,7 +227,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzc7ND5p6X7nAyZ5AImSXScpj59BJQUo9Ht1SlBvO5Km6wNUIW7eG3iQfpghGJJq3Mk/exec";
-const APP_VERSION = "2026-12-29-teishi";
+const APP_VERSION = "2026-12-29-saikan";
 const DEF_AUC=["オークネット","エコオク","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const ST={hikae:"業者未登録",shuppin:"出品中",sold:"落札",return:"戻り・再出品待ち",relisted:"再出品済",closed:"完了"};
 const ACTIVE=["hikae","shuppin","return"];
@@ -448,9 +448,9 @@ async function ensureHp(auc,date){try{const list=await loadHp(true);if(list.some
 /* 戻りが出たら ReKiL 連絡に作業依頼を出し、全部再出品したら完了にする */
 const rrId=k=>"mercari-"+k.replace(/[^0-9A-Za-z]/g,"")+"-"+Array.from(k).reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7).toString(36);
 async function rrTask(k,recs){const rets=recs.filter(r=>r.status==="return");if(!rets.length)return;const f=rets[0];
-  try{await post(RR_URL,{action:"saveTask",item:{id:rrId(k),title:`メルカリ再出品 ${rets.length}点（${f.auction||""} ${dayLabel(f.date)}の戻り）`,assignee:"",
-    due:new Date(Date.now()+9*3600e3+2*864e5).toISOString().slice(0,10),memo:rets.map(r=>`${r.mid} ${r.name||""}`).join("\n")+"\nメルカリ再出品アプリ：https://shouki1103.github.io/rekil-stock/mercari/",createdBy:"メルカリ再出品アプリ",createdAt:new Date().toISOString(),done:"",doneAt:""}}).then(()=>toast("ReKiL 連絡に再出品の作業依頼を出しました"))}catch(_){}}
-function rrDoneCheck(keys){keys.forEach(k=>{if(!vis.some(i=>i.status==="return"&&gkey(i)===k))post(RR_URL,{action:"doneTask",id:rrId(k),done:true,by:"メルカリ再出品アプリ"}).catch(()=>{})})}
+  try{await post(RR_URL,{action:"saveTask",item:{id:rrId(k),title:`再出品管理 ${rets.length}点（${f.auction||""} ${dayLabel(f.date)}の戻り）`,assignee:"",
+    due:new Date(Date.now()+9*3600e3+2*864e5).toISOString().slice(0,10),memo:rets.map(r=>`${r.mid} ${r.name||""}`).join("\n")+"\n再出品管理アプリ：https://shouki1103.github.io/rekil-stock/mercari/",createdBy:"再出品管理アプリ",createdAt:new Date().toISOString(),done:"",doneAt:""}}).then(()=>toast("ReKiL 連絡に再出品の作業依頼を出しました"))}catch(_){}}
+function rrDoneCheck(keys){keys.forEach(k=>{if(!vis.some(i=>i.status==="return"&&gkey(i)===k))post(RR_URL,{action:"doneTask",id:rrId(k),done:true,by:"再出品管理アプリ"}).catch(()=>{})})}
 
 // ---- 追加・業者登録 ----
 let aRows=[];
