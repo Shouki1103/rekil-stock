@@ -21,7 +21,7 @@ function setup(){
   ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "watch").forEach(t => ScriptApp.deleteTrigger(t));
   const p = PropertiesService.getScriptProperties();
   if(!p.getProperty("PASSCODE")) throw new Error("スクリプト プロパティに PASSCODE を入れてください");
-  mails_(EBAY_QUERY).concat(mails_(MERCARI_QUERY)).forEach(m => seen_(m.getId(), true));   // 入れる前のメールでは動かさない
+  box_().forEach(n => seen_(n.id, true));                                            // 入れる前のメールでは動かさない
   ScriptApp.newTrigger("watch").timeBased().everyMinutes(1).create();
 }
 /* 見るだけの確認（何も書き換えない・メールも送らない） */
@@ -31,21 +31,32 @@ function check(){
   Logger.log("eBayの売れたメール（1日以内）：" + GmailApp.search(EBAY_QUERY, 0, 20).length + "件 ／ メルカリ：" + GmailApp.search(MERCARI_QUERY, 0, 20).length + "件");
   Logger.log("1分ごとの見張り：" + ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === "watch").length + "個 ／ メールの残り送信数 " + MailApp.getRemainingDailyQuota());
 }
+/* Gmailを読む回数は1日に限りがある（2026-12-28〜29、毎分3時間分を全部開き直していて上限を超え、見張りが止まっていた）。
+   だから ①検索は1分に1回だけ ②開くのは「前にうまくいった時刻」より後（10分重ねる）に届いた物だけ ③失敗したら間をあける。この形を崩さない */
+const FROM = 1798448400;                                                             // これより前（2026-12-28 18:00）のメールは見ない
+function box_(){
+  const p = PropertiesService.getScriptProperties(), now = Math.floor(Date.now() / 1000), a = Math.max(FROM, now - 86400, (Number(p.getProperty("LASTOK")) || 0) - 600);
+  const T = GmailApp.search('in:anywhere {from:ebay@ebay.com from:no-reply@mercari.jp} {subject:"You made the sale" subject:"発送をお願いします" "さんが購入しました"} after:' + a, 0, 100);
+  return T.reduce((o, t) => o.concat(t.getMessages()), []).map(m => ({m, id:m.getId(), at:m.getDate().getTime(), site:/ebay\.com/i.test(m.getFrom()) ? "e" : "m"})).filter(n => n.at >= a * 1000).sort((x, y) => x.at - y.at);
+}
 function watch(){
   const lock = LockService.getScriptLock(); if(!lock.tryLock(1000)) return;   // 前の回がまだ動いていたら飛ばす
+  const p = PropertiesService.getScriptProperties(), t0 = Math.floor(Date.now() / 1000); let f = {}; try{ f = JSON.parse(p.getProperty("FAIL") || "{}"); }catch(_){}
   try{
-    try{ picks_(); }catch(e){ console.error("ピックアップ：" + e.message); }     // 失敗しても併売の見張りは止めない（次の回でやり直す）
-    const p = PropertiesService.getScriptProperties();
-    const news = mails_(EBAY_QUERY).filter(m => !seen_(m.getId())).map(m => ({m, site:"e"}))
-      .concat(mails_(MERCARI_QUERY).filter(m => !seen_(m.getId())).map(m => ({m, site:"m"})));
-    news.sort((a, b) => a.m.getDate() - b.m.getDate());
-    news.forEach(n => { handle_(n.m, n.site); seen_(n.m.getId(), true); });     // 保存と連絡ができてから「見た」にする（失敗したら次の回でやり直す）
-    stops_();                                                                   // 新しいメールも停止待ちも無ければ通信しない（軽く保つ）
-  }finally{ lock.releaseLock(); }
+    if(f.next && t0 < f.next) return;
+    const B = box_(); let bad = null;
+    try{ picks_(B); }catch(e){ bad = e; }                                      // 失敗しても併売の見張りは続ける（次の回でやり直す）
+    B.filter(n => !seen_(n.id)).forEach(n => { try{ handle_(n.m, n.site); seen_(n.id, true); }catch(e){ bad = e; } });   // 保存と連絡ができてから「見た」にする（失敗したら次の回でやり直す）
+    stops_();                                                                   // 停止待ちが無ければ通信しない（軽く保つ）
+    if(bad) throw bad;
+    p.setProperty("LASTOK", String(t0)); if(f.n) p.deleteProperty("FAIL");
+  }catch(e){ fail_(p, f, t0, e); throw e; }finally{ lock.releaseLock(); }
 }
-/* 直近3時間に届いたものだけ開く（毎分全部を開くと、Gmailの1日の読み取り上限に届くため）。失敗したメールは3時間のあいだ毎分やり直す */
-function mails_(q){ if(!q) return []; const since = Date.now() - 3 * 36e5;
-  return GmailApp.search(q, 0, 20).filter(t => t.getLastMessageDate().getTime() > since).reduce((a, t) => a.concat(t.getMessages()), []).filter(m => m.getDate().getTime() > since); }
+/* 失敗が続く時は 1分・2分…最大10分あける。30分うまくいかなければ、1日1回だけメールで知らせる（黙って止まらないように） */
+function fail_(p, f, t0, e){
+  f = {n:(f.n || 0) + 1, from:f.from || t0, warn:f.warn || 0, next:t0 + Math.min(600, 60 * ((f.n || 0) + 1)) - 20}; const w = t0 - f.from > 1800 && t0 - f.warn > 86400; if(w) f.warn = t0; p.setProperty("FAIL", JSON.stringify(f));
+  if(w) MailApp.sendEmail(MAIL_TO, "【併売・見張り停止】売れたメールを読めていません", "売れたメールの見張り（併売の停止のお知らせ・ピックアップ待ちへの追加）が30分以上うまく動いていません。直るまでは、メルカリ・eBayのアプリで売れた商品を確かめてください。直るとその間の分も自動で入ります（1日以内の分）。\n\n理由：" + e.message);
+}
 function seen_(id, set){
   const p = PropertiesService.getScriptProperties(); let s = {}; try{ s = JSON.parse(p.getProperty("SEEN") || "{}"); }catch(_){}
   if(!set) return !!s[id];
@@ -158,11 +169,11 @@ function testMail(){ const at = Utilities.formatDate(new Date(), "Asia/Tokyo", "
    共有の行 __sold に足すだけ。棚・商品リスト・出品には触らない。アプリで「取り出した」を押した印は別の行（__soldx）で、ここでは読むだけ。
    決まりは tools/sold_pick.py と同じ（片方を直したら両方直す）。同じ商品・同じ注文は何度来ても1件 */
 const PICK_M = /の発送をお願いします/;                                              // 「購入しました」だけ（コンビニ・ATM払い）はまだ支払い前なので入れない
-function picks_(){
+function picks_(B){
   const p = PropertiesService.getScriptProperties(); let s = {}; try{ s = JSON.parse(p.getProperty("PSEEN") || "{}"); }catch(_){}
-  const N = mails_(EBAY_QUERY).map(m => ({m, s:"eb"})).concat(mails_(MERCARI_QUERY).map(m => ({m, s:"mc"}))).filter(n => !s[n.m.getId()]); if(!N.length) return;
+  const N = B.filter(n => !s[n.id]).map(n => ({m:n.m, id:n.id, at:n.at, s:n.site === "e" ? "eb" : "mc"})); if(!N.length) return;
   let L = []; if(N.some(n => n.s === "eb")) L = JSON.parse(UrlFetchApp.fetch("https://shouki1103.github.io/rekil-stock/ebaylist/data.json?t=" + Date.now()).getContentText()).items;
-  const A = N.map(n => (n.s === "mc" ? pickM_ : pickE_)(n.m.getSubject(), n.m.getBody(), n.m.getDate().getTime(), L)).filter(Boolean);
+  const A = N.map(n => (n.s === "mc" ? pickM_ : pickE_)(n.m.getSubject(), n.m.getBody(), n.at, L)).filter(Boolean);
   if(A.length){
     const get = r => id => (((r.data || {}).lists || []).find(l => l.id === id) || {}).recs || []; let g = get(api_({action:"get"}));
     const have = {}; g("__sold").forEach(r => have[r.id] = 1); const add = A.filter(r => !have[r.id] && (have[r.id] = 1));
@@ -171,7 +182,7 @@ function picks_(){
       const recs = g("__sold").filter(r => !add.some(a => a.id === r.id)).concat(add).filter(r => !(done[r.id] && r.at < Date.now() - 14 * 864e5)).sort((a, b) => a.at - b.at).slice(-160);
       const b = get(api_({action:"save", list:{id:"__sold", auction:"cfg", status:"cfg", recs, items:[]}}))("__sold"); if(!add.every(a => b.some(r => r.id === a.id))) throw new Error("保存できませんでした"); }
   }
-  const t = Math.floor(Date.now() / 1000); N.forEach(n => s[n.m.getId()] = t); Object.keys(s).forEach(k => { if(s[k] < t - 6 * 3600) delete s[k]; }); p.setProperty("PSEEN", JSON.stringify(s));   // mails_ は直近3時間だけ
+  const t = Math.floor(Date.now() / 1000); N.forEach(n => s[n.id] = t); Object.keys(s).forEach(k => { if(s[k] < t - 26 * 3600) delete s[k]; }); p.setProperty("PSEEN", JSON.stringify(s));   // box_ は最大1日分
 }
 const txt_ = h => String(h).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ");
 function pickM_(subject, body, at){
@@ -189,9 +200,15 @@ function pickE_(subject, body, at, L){
 }
 /* eBayの出品ページ（自分の出品・公開）の Item No. に書いてある管理番号。読めなければ空（あとでアプリから番号を入れられる） */
 function ebNo_(id){ try{ const r = UrlFetchApp.fetch("https://itm.ebaydesc.com/itmdesc/" + id, {muteHttpExceptions:true}); if(r.getResponseCode() !== 200) return ""; const m = txt_(r.getContentText()).match(/(?:Item No\.?|ITEM NO\.?|Art\.-Nr\.?)\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]{2,23})/); return m && /\d{3,}/.test(m[1]) ? m[1] : ""; }catch(_){ return ""; } }
-/* 見るだけ：直近3時間のメールから何が入るか（書き込まない） */
-function pickCheck(){ const L = JSON.parse(UrlFetchApp.fetch("https://shouki1103.github.io/rekil-stock/ebaylist/data.json?t=" + Date.now()).getContentText()).items;
-  mails_(EBAY_QUERY).map(m => pickE_(m.getSubject(), m.getBody(), m.getDate().getTime(), L)).concat(mails_(MERCARI_QUERY).map(m => pickM_(m.getSubject(), m.getBody(), m.getDate().getTime()))).filter(Boolean).forEach(r => Logger.log(JSON.stringify(Object.assign(r, r.s === "eb" && r.l ? {no:ebNo_(r.l)} : {})))); }
+/* メルカリの商品ページ（公開・ログインしない）の説明の「管理番号」の下の番号。売れた時に1回だけ読む。読めない・止められた時は空（別の方法で回避しない） */
+function mcNo_(id){ try{ const r = UrlFetchApp.fetch("https://jp.mercari.com/item/" + id, {muteHttpExceptions:true}); if(r.getResponseCode() !== 200) return ""; return mcPick_(r.getContentText()); }catch(_){ return ""; } }
+function mcPick_(h){ const m = txt_(String(h).replace(/\\n|<br[^>]*>/g, " ")).normalize("NFKC").match(/[~〜～]\s*管理番号\s*[~〜～]?[\s:：]*([A-Za-z0-9\u4e00-\u9fff][A-Za-z0-9\-]{2,23})/); return m && /\d{3,}/.test(m[1]) ? m[1] : ""; }
+/* 見るだけ：番号の無い売れた商品（__sold）の出品ページから番号を読めるか（Gmailは使わない・書き込まない） */
+function noCheck(){ const L = ((((api_({action:"get"}).data || {}).lists || []).find(l => l.id === "__sold") || {}).recs || []).filter(r => !r.no && r.l).slice(-4);
+  L.forEach(r => { const u = r.s === "mc" ? "https://jp.mercari.com/item/" + r.l : "https://itm.ebaydesc.com/itmdesc/" + r.l, x = UrlFetchApp.fetch(u, {muteHttpExceptions:true}), h = x.getContentText(), i = h.search(/管理番号|Item No|ITEM NO/); Logger.log([r.l, x.getResponseCode(), h.length + "字", "番号 " + ((r.s === "mc" ? mcPick_(h) : ebNo_(r.l)) || "なし"), i < 0 ? "番号の欄が無い" : txt_(h.slice(i - 10, i + 160)).slice(0, 90)].join(" ｜ ")); }); }
+/* 見るだけ：今読むメールから何が入るか（書き込まない） */
+function pickCheck(){ const L = JSON.parse(UrlFetchApp.fetch("https://shouki1103.github.io/rekil-stock/ebaylist/data.json?t=" + Date.now()).getContentText()).items, B = box_(); Logger.log("メール " + B.length + "件");
+  B.map(n => n.site === "e" ? pickE_(n.m.getSubject(), n.m.getBody(), n.at, L) : pickM_(n.m.getSubject(), n.m.getBody(), n.at)).filter(Boolean).forEach(r => Logger.log([r.s, r.l || "出品が決まらない", r.p, r.due, r.s === "eb" && r.l ? "番号 " + (ebNo_(r.l) || "なし") : "", r.t].join(" ｜ "))); }
 /* 最新を読み直してから1件だけ変えて保存し、保存できたか確かめる */
 function save_(id, o){
   for(let i = 0; i < 3; i++){
