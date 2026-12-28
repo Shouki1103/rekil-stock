@@ -68,6 +68,7 @@ main{padding:12px 14px 110px;max-width:760px;margin:0 auto}
 .btn{border:1px solid var(--line);background:var(--field);color:var(--ink);border-radius:10px;padding:9px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .btn.main{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}
 .btn.retb{background:var(--ret);color:#fff;border-color:var(--ret);font-weight:700}
+.sites{display:grid;gap:6px;margin:8px 0}.sites>div{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:7px 10px}.sites span{color:var(--sub);font-size:13px;white-space:nowrap}.sites .btn{flex:none;white-space:nowrap}.eq{border:1px solid var(--acc);border-radius:12px;padding:12px;margin-bottom:12px;line-height:1.7}.eq .btn{display:flex;width:100%;margin-top:8px;padding:11px}
 .btn.okb{background:var(--done);color:#fff;border-color:var(--done);font-weight:700;flex:1}
 .btn.ghost{color:var(--sub)}
 .btn.del{color:var(--danger)}
@@ -222,11 +223,11 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </form></div>
 
 <script src="../shuppin/auc.js?v=2026-12-28-yahoo-nashi"></script>
-<script src="link.js?v=2026-12-26-no"></script>
+<script src="link.js?v=2026-12-29-e"></script><script src="../lib/share.js?v=1"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbzc7ND5p6X7nAyZ5AImSXScpj59BJQUo9Ht1SlBvO5Km6wNUIW7eG3iQfpghGJJq3Mk/exec";
-const APP_VERSION = "2026-12-29-shunji";
+const APP_VERSION = "2026-12-29-teishi";
 const DEF_AUC=["オークネット","エコオク","エコトレ[関東]","エコトレ[関西]","JDS","JBA","コメ兵","モノバンク","プライム","浜屋","大吉","JWA","トレファク","ペンギン","アプレ","リバオク"];
 const ST={hikae:"業者未登録",shuppin:"出品中",sold:"落札",return:"戻り・再出品待ち",relisted:"再出品済",closed:"完了"};
 const ACTIVE=["hikae","shuppin","return"];
@@ -302,6 +303,12 @@ const gkey=i=>(i.date||"")+"|"+(i.auction||"")+(i.auction==="ヤフオク"?"|"+y
 function fillAuc(sel,cur,withNone){const a=aucList().slice();if(cur&&!a.includes(cur))a.push(cur);
   sel.innerHTML=(withNone?'<option value="">（まだ決まっていない）</option>':'')+a.map(x=>`<option>${esc(x)}</option>`).join("");sel.value=cur||""}
 
+/* eBayにも出していた商品（2026-12-29 代表「eBayにも再出品されるように」）。サイトごとの再出品済みは共有の行 __teishi の re（再出品した日）に置く。両方済むと「再出品済」になる */
+const TS=RekilShare("__teishi",{onChange:()=>{if(!anyOpen())render()}}),eOnly=i=>/^e\d{12}$/.test(i.mid||""),eId=i=>i._e||(eOnly(i)?i.mid.slice(1):""),eurl=id=>"https://www.ebay.com/itm/"+id;
+const sites=i=>[...(eOnly(i)?[]:[["mc",i.mid,"メルカリ",murl(i.mid)]]),...(eId(i)?[["eb",eId(i),"eBay",eurl(eId(i))]]:[])];
+const reAt=(i,s,id)=>{const r=TS.get(s+"-"+id);return r&&r.re&&(!i.date||r.re>=i.date)?r.re:""};
+function siteBox(i){const L=sites(i);if(!eId(i)||i.status!=="return")return "";return `<div class="sites">${L.map(([s,id,n,u])=>{const d=reAt(i,s,id);return `<div><b>${n}</b><span>${d?`再出品済 ${dayLabel(d)}`:"再出品まだ"}</span><a class="btn sm" href="${u}" target="_blank" rel="noopener">開く</a><button class="btn sm ${d?"ghost":"okb"}" data-a="re1" data-s="${s}" data-id="${esc(i.id)}">${d?"戻す":"済にする"}</button></div>`}).join("")}</div>`}
+const E_REQ=()=>vis.filter(i=>i.status==="return"&&eId(i)&&!reAt(i,"eb",eId(i)));
 function cardHtml(i,opt={}){
   const lotTxt=i.lot?`${/^(箱番|No\.|受付番号)/.test(i.lot)?"":isY(i)?"ヤフオク ":"出品番号 "}${esc(i.lot)}`:(i.status==="shuppin"?"出品番号 未入力":"");
   /* 商品ごとに「何月何日開催のどこのオークションに出品か」を出す（2026-12-25 代表） */
@@ -309,15 +316,16 @@ function cardHtml(i,opt={}){
   const meta=[i.status==="relisted"&&i.relistedAt?`再出品 ${new Date(i.relistedAt).getMonth()+1}/${new Date(i.relistedAt).getDate()}`:""].filter(Boolean).join("　");
   let acts="";
   if(!selMode){
-    if(i.status==="return")acts=`<a class="btn sm" href="${murl(i.mid)}" target="_blank" rel="noopener">メルカリで開く</a><button class="btn okb sm" data-a="relist" data-id="${i.id}">再出品済にする</button>`;
-    else acts=`<a class="btn sm ghost" href="${murl(i.mid)}" target="_blank" rel="noopener">メルカリで開く</a>`;
+    if(i.status==="return"&&eId(i))acts="";
+    else if(i.status==="return")acts=`<a class="btn sm" href="${murl(i.mid)}" target="_blank" rel="noopener">メルカリで開く</a><button class="btn okb sm" data-a="relist" data-id="${i.id}">再出品済にする</button>`;
+    else acts=sites(i).map(([s,id,n,u])=>`<a class="btn sm ghost" href="${u}" target="_blank" rel="noopener">${n}で開く</a>`).join("");
     if(i.status==="hikae")acts+=`<button class="btn sm main" data-a="reg1" data-id="${i.id}">業者に出品登録</button><button class="btn sm okb" data-a="close1" data-id="${i.id}">完了</button>`;
     if(i._l)acts+=`<a class="btn sm ghost" href="../shuppin/?open=${encodeURIComponent(i._l)}">出品データを開く</a>`;
     acts+=`<button class="btn sm ghost" data-a="edit" data-id="${i.id}">編集</button>`;
   }
   const body=`<div class="cflex">${photoHtml(i)}<div class="cmain"><div class="row"><span class="nm">${esc(i.name||"（商品名なし）")}</span><span class="pill p-${i.status}">${ST[i.status]||""}</span></div>
-    <div class="mid"><code>${esc(i.mid)}</code><button class="cp" data-cp="${esc(i.mid)}">コピー</button></div></div></div>
-    ${kanOf(i)?`<div class="kan">管理番号　<b>${esc(kanOf(i))}</b></div>`:""}${ev}${meta?`<div class="meta">${meta}</div>`:""}${memoOf(i)?`<div class="memo">${esc(memoOf(i))}</div>`:""}${acts?`<div class="acts">${acts}</div>`:""}`;
+    <div class="mid">${eOnly(i)?`<code>eBay ${eId(i)}</code>`:`<code>${esc(i.mid)}</code><button class="cp" data-cp="${esc(i.mid)}">コピー</button>`}</div></div></div>
+    ${siteBox(i)}${kanOf(i)?`<div class="kan">管理番号　<b>${esc(kanOf(i))}</b></div>`:""}${ev}${meta?`<div class="meta">${meta}</div>`:""}${memoOf(i)?`<div class="memo">${esc(memoOf(i))}</div>`:""}${acts?`<div class="acts">${acts}</div>`:""}`;
   if(selMode){const on=selected.has(i.id);return `<div class="card sel s-${i.status}${on?" checked":""}" data-sel="${i.id}"><div class="cbox">${on?"✓":""}</div><div class="cbody">${body}</div></div>`}
   return `<div class="card s-${i.status}">${body}</div>`;
 }
@@ -376,7 +384,8 @@ function render(){
   const on=cur||cd||q,clr=on?`<div class="fclr"><b>${hits.length}点</b>${fold&&q?"が該当":"を表示中"}（${[cur,cd&&(cd==="none"?"開催日 未設定":dayLabel(cd)+"開催"),q&&`「${esc($("fQ").value.trim())}」`].filter(Boolean).map(x=>x).join("・")}）<button class="btn sm" data-fclr>絞り込みを解除</button></div>`:"";
   if(!list.length&&on){el.innerHTML=note+clr+`<div class="empty">絞り込みに合う商品はありません</div>`;return}
   if(!list.length&&!fold){el.innerHTML=note+`<div class="empty">${{hikae:"業者に未登録のメルカリ商品はありません",shuppin:"業者に出品中の商品はありません",return:"再出品待ちはありません 🎉",done:"完了した商品はまだありません"}[view]}<br>右下の「＋ リンク追加」からメルカリのリンクを貼り付けて登録できます</div>`;return}
-  let html=note+clr;
+  const eq=view==="return"&&!selMode?E_REQ().length:0;
+  let html=note+clr+(eq?`<div class="eq"><b>eBayに再出品する商品 ${eq}点</b><br>PCのChromeでClaudeに送ると、まとめて再出品します。<button class="btn sm main" data-a="ereq">依頼文をコピー</button></div>`:"");
   if(view==="shuppin"||view==="return"){
     const g={};list.filter(i=>!(fold&&isY(i))).forEach(i=>(g[gkey(i)]=g[gkey(i)]||[]).push(i));
     if(fold&&(!cur||cur===YA)&&(!cd||list.some(isY)))html+=yahooHtml(list.filter(isY),q?hit:null,cur===YA);
@@ -563,11 +572,14 @@ $("list").onclick=e=>{
   const z=e.target.closest("[data-zoom]");if(z&&!selMode){const mm=/static\.mercdn\.net\/thumb\/item\/webp\/(m\d+)_1/.exec(z.src);$("zoomImg").onerror=()=>{$("zoomImg").onerror=null;$("zoomImg").src=z.src};$("zoomImg").src=mm?mimgL(mm[1]):z.src;$("zoom").classList.add("open");return}
   const cp=e.target.closest("[data-cp]");if(cp){e.stopPropagation();copyText(cp.dataset.cp,cp);return}
   const sc=e.target.closest("[data-sel]");if(selMode&&sc){const id=sc.dataset.sel;selected.has(id)?selected.delete(id):selected.add(id);render();return}
-  const b=e.target.closest("button[data-a]");if(!b)return;const id=b.dataset.id,a=b.dataset.a,it=vis.find(x=>x.id===id);
+  const b=e.target.closest("button[data-a]");if(!b)return;const id=b.dataset.id,a=b.dataset.a;const it=vis.find(x=>x.id===id);
   if(a==="edit")openEdit(it);
   else if(a==="reg1")openAdd([id]);
   else if(a==="close1"){const now=Date.now();commit([{...it,status:"closed",updatedAt:now}],"完了に移しました（編集から戻せます）")}
   else if(a==="result")openResult(b.dataset.k);
+  else if(a==="re1"){const s=b.dataset.s,o=s==="eb"?eId(it):it.mid,k=s+"-"+o,on=!reAt(it,s,o);TS.put(k,{...(TS.get(k)||{s,i:o,name:it.name||"",at:Date.now()}),re:on?today():""});
+    if(on&&sites(it).every(([x,y])=>reAt(it,x,y))){const now=Date.now();commit([{...it,status:"relisted",relistedAt:now,updatedAt:now}],"全部のサイトが済んだので、再出品済にしました");rrDoneCheck([gkey(it)])}else toast(on?`${s==="eb"?"eBay":"メルカリ"}を再出品済にしました`:"まだに戻しました")}
+  else if(a==="ereq"){copyText("eBay再出品の未処理分やって（業者から戻った商品）",null)}
   else if(a==="relist"){const now=Date.now();commit([{...it,status:"relisted",relistedAt:now,updatedAt:now}],"再出品済にしました");rrDoneCheck([gkey(it)])}
   else if(a==="cpall"){const ms=vis.filter(i=>i.status==="return"&&gkey(i)===b.dataset.k).map(i=>i.mid);copyText(ms.join("\n"),null);toast(`${ms.length}件のメルカリ番号をまとめてコピーしました`)}
 };

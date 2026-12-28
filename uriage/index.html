@@ -236,7 +236,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec";
-const APP_VERSION = "2026-12-29-shunji";
+const APP_VERSION = "2026-12-29-teishi";
 const CACHE = "uriage-data";
 const ST = {todo:"俊輔の入力待ち", ask:"祥貴の確認待ち", done:"済み"};
 let tasks = [];
@@ -371,7 +371,8 @@ const nz = v => v===""||v==null ? 0 : Number(v)||0;
 /* 精算書で精査済みか（Claudeが精算書と照合して U列に「一致」か「差異あり」を入れたもの）。2026-12-15 代表の希望 */
 const seisaDone = t => t.seisanResult==="一致" || t.seisanResult==="差異あり";
 /* 精算書の精査待ち：業者オークションで、入力が済んだのに精算書でまだ精査していないもの */
-const seisaWait = t => t.kind!==MONTHLY && t.status===ST.done && !seisaDone(t);
+/* 伝票とシートが一致して済みにしたものは出さない（2026-12-29 代表「精算終わったら都度終わった文は表示されないようにして」） */
+const seisaWait = t => t.kind!==MONTHLY && t.status===ST.done && !seisaDone(t) && t.checkResult!=="一致";
 const hasSeisan = t => t.seisanCount!==""&&t.seisanCount!=null&&t.seisanAmount!==""&&t.seisanAmount!=null;
 const sgn = n => (n>0?"+":n<0?"−":"±")+Math.abs(n).toLocaleString("ja-JP");
 function seisanDiff(t, c, a, label){

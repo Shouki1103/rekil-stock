@@ -162,7 +162,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-29-shita";
+const APP_VERSION = "2026-12-29-teishi";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -545,7 +545,7 @@ const SRC = {
     const a = ts.filter(x=>x.status==="俊輔の入力待ち").length, b = ts.filter(x=>x.status==="祥貴の確認待ち").length;
     const c = ts.filter(x=>x.seisanResult==="差異あり").length;
     /* 精算書の精査待ち：業者オークションで済みにしたのに、まだ精算書で精査（一致／差異あり）していないもの（2026-12-15） */
-    const e = ts.filter(x=>x.kind!=="月次" && x.status==="済み" && x.seisanResult!=="一致" && x.seisanResult!=="差異あり").length;
+    const e = ts.filter(x=>x.kind!=="月次" && x.status==="済み" && x.checkResult!=="一致" && x.seisanResult!=="一致" && x.seisanResult!=="差異あり").length;
     const out = []; if(a) out.push({t:"売上入力（俊輔の入力待ち）", v:`${a}件`, u:"../uriage/"}); if(b) out.push({t:"売上入力（祥貴の確認待ち）", v:`${b}件`, u:"../uriage/"}); if(c) out.push({t:"売上入力（精算書と差異あり）", v:`${c}件`, u:"../uriage/"}); if(e) out.push({t:"売上入力（精算書で精査してください）", v:`${e}件`, u:"../uriage/"});
     return {n: a+b+c+e, items: out};
   },
@@ -581,7 +581,7 @@ const SRC = {
     /* 出品データに貼ったメルカリのリンクの分も数える（メルカリ再出品アプリと同じ重ね方。読めないときは控えの分だけ） */
     try{ const x = await call("https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", needPass("rekil-shuppin-pass")); its = MLINK.merge(its, MLINK.pick((x.data||{}).lists).rows); }catch(_){}
     const r = its.filter(i=>i.status==="return").length, w = its.filter(i=>(!i._l || i.auction==="ヤフオク") && i.status==="shuppin" && i.date && i.date < t).length;
-    const out = []; if(w) out.push({t:"業者オークションの結果入力待ち（メルカリ商品）", v:`${w}件`, u:"../mercari/"}); if(r) out.push({t:"メルカリ再出品待ち（業者から戻り）", v:`${r}件`, u:"../mercari/"});
+    const out = []; if(w) out.push({t:"業者オークションの結果入力待ち（メルカリ商品）", v:`${w}件`, u:"../mercari/"}); if(r) out.push({t:"再出品待ち（業者から戻り・メルカリ／eBay）", v:`${r}件`, u:"../mercari/"});
     return {n: r+w, items: out};
   },
   shuppin: async () => {
@@ -601,7 +601,10 @@ const SRC = {
     /* オークション後の返送待ち（戻り商品のチェックがOKになるまで） */
     const hs = ((j.data||{}).lists||[]).filter(l=>l.status==="done" && l.endAt && !l.okAt);
     hs.forEach(l=>{ const b=(l.items||[]).filter(i=>i.res==="back"), g=b.filter(i=>i.got).length; items.push({t:"📦 返送待ち："+nm(l)+"（戻り"+b.length+"点・チェック "+g+"/"+b.length+"）", v:"返送待ち", u:"../shuppin/?open="+encodeURIComponent(l.id)}); });
-    return {n: all.length + dueSoon.filter(l=>!(l.items||[]).length).length + hs.length, items};
+    /* 業者に出す商品の出品停止（メルカリ・eBay）がまだの物（2026-12-29） */
+    let ts = []; try{ ts = (await shared("__teishi")).filter(r=>r.st==="req" || r.st==="err"); }catch(_){}
+    if(ts.length) items.push({t:"🛑 業者に出す商品の出品停止待ち"+(ts.some(r=>r.st==="err")?"（止められなかった物あり）":"")+" PCのChromeでClaudeに「出品停止やって」", v:`${ts.length}件`, u:"../shuppin/"});
+    return {n: all.length + dueSoon.filter(l=>!(l.items||[]).length).length + hs.length + ts.length, items};
   },
 };
 /* フォルダ（eBayなど）：タップで中のアプリを表示 */
@@ -1064,7 +1067,7 @@ if(window.visualViewport){ const vv=()=>{ if(visualViewport.offsetTop>0 || windo
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.onclick=()=>{try{const a=document.activeElement;if(a&&a.blur)a.blur();scrollTo(0,0)}catch(_){}};b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
 <script>/* Claude相談ボタン（代表のみ）：ヘッダーの「ReKiL ホーム」と時刻の間に小さく置く */try{if(localStorage.getItem("rekil-kyuyo-pass")){const c=document.createElement("a");c.href="https://claude.ai/new";c.target="_blank";c.rel="noopener";c.className="askc";c.innerHTML='💬<span class="askl">チャットで</span>指示';c.title="Claudeに相談";const h=document.querySelector("header"),k=h&&h.querySelector(".hctl");if(h&&k)h.insertBefore(c,k)}}catch(_){}</script>
 <script src="../shuppin/auc.js?v=2026-12-28-yahoo-nashi" defer></script>
-<script src="../mercari/link.js?v=2026-12-26-no" defer></script>
+<script src="../mercari/link.js?v=2026-12-29-e" defer></script>
 <script src="../lib/live.js?v=1" defer></script>
 </body>
 </html>

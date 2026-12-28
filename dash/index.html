@@ -25,13 +25,13 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .sync{font-size:12px;color:var(--muted);background:none;border:0;cursor:pointer}
 .month{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
 .month button{min-width:44px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:18px}
-.month b{font-size:19px}
+.month b{font-size:19px;text-align:center;white-space:nowrap}.month b small{display:block;font-size:13px;font-weight:600;color:var(--muted)}
 main{max-width:640px;margin:0 auto;padding:12px 14px;display:flex;flex-direction:column;gap:14px}
 h2{font-size:14px;color:var(--muted);margin:6px 0 0;font-weight:700}
 .kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .kpi>span{display:block;font-size:12px;color:var(--muted)}
-.kpi b{display:block;font-size:21px;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi b i{font-style:normal;font-size:13px;margin-left:1px}.kpi b{display:block;white-space:nowrap;font-size:clamp(18px,5.6vw,21px);font-variant-numeric:tabular-nums;margin-top:2px}
 .kpi small{font-size:12px;color:var(--muted)}
 .up{color:var(--ok)}.dn{color:var(--danger)}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
@@ -89,11 +89,12 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 <script>
 /* データは「ReKiL 在庫」と同じ（在庫/売上管理シート） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ/exec";
-const APP_VERSION = "2026-12-28-okiba";
+const APP_VERSION = "2026-12-29-en";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen = v => "¥" + Math.round(v||0).toLocaleString("ja-JP");
-const man = v => { const a = Math.abs(v||0); return a>=10000 ? (Math.round((v||0)/1000)/10).toLocaleString("ja-JP")+"万" : Math.round(v||0).toLocaleString("ja-JP"); };
+/* 金額は万で略さず、円まで全部出す（2026-12-29 代表） */
+const man = v => Math.round(v||0).toLocaleString("ja-JP"), en = v => man(v)+"円", enB = v => `${man(v)}<i>円</i>`;
 let pass = ""; try{ pass = localStorage.getItem("rekil-zaiko-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
 let rows = [], loadedAt = null;
 const now = new Date(Date.now()+9*3600e3);
@@ -128,26 +129,26 @@ const prevMonths = () => mode==="m" ? [addM(ym,-12)] : mode==="y" ? yMonths(yy-1
 const periodLabel = () => mode==="m" ? mLabel(ym) : mode==="y" ? `${yy}年（1〜12月）` : `第${fy}期（${FOUND+fy}年4月〜${FOUND+fy+1}年3月）`;
 function render(){
   document.querySelectorAll(".modes button").forEach(b=>b.classList.toggle("on", b.dataset.mode===mode));
-  $("#mLabel").textContent = periodLabel();
+  $("#mLabel").innerHTML = periodLabel().replace(/（(.+)）/, "<small>$1</small>");
   $("#sync").innerHTML = loadedAt ? (window.RekilDate ? RekilDate.html(loadedAt)+" 更新 ↻" : `${loadedAt.getMonth()+1}/${loadedAt.getDate()} ${String(loadedAt.getHours()).padStart(2,"0")}:${String(loadedAt.getMinutes()).padStart(2,"0")} 更新 ↻`) : "読み込み中…";
   if(!rows.length){ $("#kpis").innerHTML = '<div class="kpi" style="grid-column:1/-1"><span>データを読み込んでいます…</span></div>'; return; }
   const s = stats(periodMonths()), p = stats(prevMonths()), pm = mode==="m" ? stats(addM(ym,-1)) : null;
-  const yo = (a,b) => { if(!b) return '<small class="cmp">前年 —</small>'; const d=(a-b)/Math.abs(b)*100; return `<small class="cmp">前年比 <span class="${d>=0?"up":"dn"}">${d>=0?"+":""}${d.toFixed(0)}%</span>（前年 ${man(b)}）</small>`; };
+  const yo = (a,b) => { if(!b) return '<small class="cmp">前年 —</small>'; const d=(a-b)/Math.abs(b)*100; return `<small class="cmp">前年比 <span class="${d>=0?"up":"dn"}">${d>=0?"+":""}${d.toFixed(0)}%</span></small><small class="cmp">前年 ${en(b)}</small>`; };
   const mo = (a,b) => pm ? diff(a,b) : "";
   $("#kpis").innerHTML = [
-    ["売上", yen(s.sale), mo(s.sale,pm&&pm.sale)+yo(s.sale,p.sale)],
-    ["粗利", `<span class="${s.profit<0?"dn":""}">${yen(s.profit)}</span>`, mo(s.profit,pm&&pm.profit)+yo(s.profit,p.profit)],
+    ["売上", enB(s.sale), mo(s.sale,pm&&pm.sale)+yo(s.sale,p.sale)],
+    ["粗利", `<span class="${s.profit<0?"dn":""}">${enB(s.profit)}</span>`, mo(s.profit,pm&&pm.profit)+yo(s.profit,p.profit)],
     ["粗利率", s.sale ? s.rate.toFixed(1)+"%" : "—", `<small class="cmp">前年 ${p.sale?p.rate.toFixed(1)+"%":"—"}</small>`],
     ["販売点数", s.n.toLocaleString()+"点", `<small class="cmp">前年 ${p.n}点</small>`],
-    ["仕入額", yen(s.buy), mo(s.buy,pm&&pm.buy)+yo(s.buy,p.buy)],
+    ["仕入額", enB(s.buy), mo(s.buy,pm&&pm.buy)+yo(s.buy,p.buy)],
     ["仕入点数", s.buyN.toLocaleString()+"点", `<small class="cmp">前年 ${p.buyN}点</small>`],
   ].map(([l,v,d])=>`<div class="kpi"><span>${l}</span><b>${v}</b>${d}</div>`).join("");
   // 販路別
   const g = {}; s.sold.forEach(r=>{ const k = chName(r.ch); (g[k] = g[k] || {n:0,sale:0,profit:0}); g[k].n++; g[k].sale += r.sale; g[k].profit += r.profit; });
   const ks = Object.keys(g).sort((a,b)=>g[b].sale-g[a].sale), mx = Math.max(1, ...ks.map(k=>g[k].sale));
-  $("#ch").innerHTML = ks.length ? `<tr><th>販路</th><th>点数</th><th>売上</th><th>粗利</th><th>率</th></tr>` + ks.map(k=>{ const x = g[k];
-    return `<tr><td>${esc(k)}<div class="bar" style="width:${Math.max(4,x.sale/mx*100)}%"></div></td><td>${x.n}</td><td>${man(x.sale)}</td><td class="${x.profit<0?"dn":""}">${man(x.profit)}</td><td>${x.sale?(x.profit/x.sale*100).toFixed(0)+"%":"—"}</td></tr>`; }).join("")
-    + `<tr><td><b>合計</b></td><td><b>${s.n}</b></td><td><b>${man(s.sale)}</b></td><td><b>${man(s.profit)}</b></td><td><b>${s.sale?s.rate.toFixed(0)+"%":"—"}</b></td></tr>`
+  $("#ch").innerHTML = ks.length ? `<tr><th>販路・点数</th><th>売上（円）</th><th>粗利（円）</th><th>率</th></tr>` + ks.map(k=>{ const x = g[k];
+    return `<tr><td>${esc(k)}<small class="cmp">${x.n}点</small><div class="bar" style="width:${Math.max(4,x.sale/mx*100)}%"></div></td><td>${man(x.sale)}</td><td class="${x.profit<0?"dn":""}">${man(x.profit)}</td><td>${x.sale?(x.profit/x.sale*100).toFixed(0)+"%":"—"}</td></tr>`; }).join("")
+    + `<tr><td><b>合計</b><small class="cmp">${s.n}点</small></td><td><b>${man(s.sale)}</b></td><td><b>${man(s.profit)}</b></td><td><b>${s.sale?s.rate.toFixed(0)+"%":"—"}</b></td></tr>`
     : '<tr><td class="note">この月の売却はまだありません</td></tr>';
   // 推移（月：直近12か月／年：1〜12月／決算期：4〜3月）と前年
   const ms = mode==="m" ? Array.from({length:12},(_,i)=>addM(ym,i-11)) : periodMonths();
@@ -155,17 +156,17 @@ function render(){
   $("#trendTitle").textContent = mode==="m" ? "直近12か月の推移（タップでその月へ）" : "月別の推移（灰色＝前年の売上）";
   $("#trend").innerHTML = st.map(x=>`<div class="col ${x.m===ym&&mode==="m"?"on":""}" data-m="${x.m}" title="${mLabel(x.m)} 売上${yen(x.sale)} 粗利${yen(x.profit)} 前年売上${yen(x.py)}"><div class="bars"><div style="background:#4a525c;border-radius:3px 3px 0 0;height:${x.py/top*100}%"></div><div class="s" style="height:${x.sale/top*100}%"></div><div class="p" style="height:${Math.max(0,x.profit)/top*100}%"></div></div><span class="lbl">${+x.m.slice(5)}月</span></div>`).join("");
   // 各月の明細（月：直近12か月／年：1〜12月／決算期：4〜3月）＋合計
-  $("#mtTitle").textContent = mode==="m" ? "各月の明細（直近12か月・タップでその月へ）" : `各月の明細（${periodLabel()}・タップでその月へ）`;
+  $("#mtTitle").textContent = mode==="m" ? "各月の明細（直近12か月・タップでその月へ）" : `各月の明細（${mode==="y" ? yy+"年" : "第"+fy+"期"}・タップでその月へ）`;
   const tot = st.reduce((a,x)=>({sale:a.sale+x.sale, profit:a.profit+x.profit, n:a.n+x.n, buy:a.buy+x.buy, buyN:a.buyN+x.buyN, py:a.py+x.py}), {sale:0,profit:0,n:0,buy:0,buyN:0,py:0});
   const yoy = (a,b) => b ? `<span class="${a>=b?"up":"dn"}">${a>=b?"+":""}${((a-b)/Math.abs(b)*100).toFixed(0)}%</span>` : "—";
   const cur = now.toISOString().slice(0,7);
-  $("#mt").innerHTML = `<tr><th>月</th><th>売上</th><th>粗利</th><th>粗利率</th><th>販売</th><th>仕入額</th><th>仕入</th><th>前年売上</th><th>前年比</th></tr>`
+  $("#mt").innerHTML = `<tr><th>月</th><th>売上（円）</th><th>粗利（円）</th><th>粗利率</th><th>販売</th><th>仕入額（円）</th><th>仕入</th><th>前年売上（円）</th><th>前年比</th></tr>`
     + st.map(x=>`<tr data-m="${x.m}" class="${x.m===ym&&mode==="m"?"on":""}"><td>${+x.m.slice(5)}月${mode==="m"||x.m.slice(5)==="01"&&mode==="fy"?`<small class="py"> ${x.m.slice(2,4)}年</small>`:""}${x.m>cur?'<small class="py">（先）</small>':""}</td><td>${man(x.sale)}</td><td class="${x.profit<0?"dn":""}">${man(x.profit)}</td><td>${x.sale?x.rate.toFixed(1)+"%":"—"}</td><td>${x.n}点</td><td>${man(x.buy)}</td><td>${x.buyN}点</td><td class="py">${man(x.py)}</td><td>${yoy(x.sale,x.py)}</td></tr>`).join("")
     + `<tr class="sum"><td>合計</td><td>${man(tot.sale)}</td><td class="${tot.profit<0?"dn":""}">${man(tot.profit)}</td><td>${tot.sale?(tot.profit/tot.sale*100).toFixed(1)+"%":"—"}</td><td>${tot.n}点</td><td>${man(tot.buy)}</td><td>${tot.buyN}点</td><td class="py">${man(tot.py)}</td><td>${yoy(tot.sale,tot.py)}</td></tr>`;
   // 在庫
   const inv = rows.filter(r=>r.st==="出品中"), t0 = Date.now();
   const old = inv.filter(r=>{ const d = Date.parse(r.buy); return d && (t0-d)/864e5 >= 180; });
-  $("#stock").innerHTML = [["在庫点数", inv.length.toLocaleString()+"点"],["在庫額（仕入値）", yen(inv.reduce((t,r)=>t+r.cost,0))],["180日以上の在庫", old.length.toLocaleString()+"点"],["その在庫額", yen(old.reduce((t,r)=>t+r.cost,0))]]
+  $("#stock").innerHTML = [["在庫点数", inv.length.toLocaleString()+"点"],["在庫額（仕入値）", enB(inv.reduce((t,r)=>t+r.cost,0))],["180日以上の在庫", old.length.toLocaleString()+"点"],["その在庫額", enB(old.reduce((t,r)=>t+r.cost,0))]]
     .map(([l,v])=>`<div class="kpi"><span>${l}</span><b>${v}</b></div>`).join("");
 }
 const step = d => { if(mode==="m") ym = addM(ym,d); else if(mode==="y") yy += d; else fy = Math.max(1, fy+d); render(); };

@@ -90,7 +90,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script src="../lib/fastsave.js"></script>
 <script src="../lib/live.js?v=1" defer></script>
 <script>
-const APP_VERSION = "2026-12-29-shita";
+const APP_VERSION = "2026-12-29-teishi";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -157,16 +157,23 @@ let err = "";
 function syncText(){ const n = saver ? saver.count() : 0; $("#sync").textContent = !pass() ? "暗証番号を入れる" : n ? `送信待ち ${n}件` : err || "共有中"; }
 function touch(t, o){ Object.assign(t, o, {upd:Date.now()}); const i = T.indexOf(t); if(i>=0) T[i] = slim(t); keep(); render(); saver.save({id:ROW_ID}); }
 async function pull(){ if(!pass() || saver.busy()){ syncText(); return; }
-  try{ const row = rowOf(await api({action:"get"})), S = row ? row.items2||[] : []; if(saver.busy()) return;
+  try{ const j0 = await api({action:"get"}), row = rowOf(j0), S = row ? row.items2||[] : []; if(saver.busy()) return;
     const mine = T.some(t=>{ const s = S.find(x=>x.id===t.id); return !s ? !(t.del||t.stopAt) : (+t.upd||0) > (+s.upd||0); });
+    over(((j0.data||{}).lists)||[]);
     const M = merge(S, T); err = ""; if(JSON.stringify(M)!==JSON.stringify(T)){ T = M; keep(); render(); }
     if(mine) saver.save({id:ROW_ID});
   }catch(e){ err = e.code==="passcode" ? "暗証番号が違います" : "読めません（電波）"; }
   syncText(); }
 $("#sync").onclick = () => { if(pass() && err!=="暗証番号が違います"){ pull(); toast("最新を確認しました"); return; } const v = prompt("暗証番号（出品データと同じ）を入れてください"); if(v){ try{ localStorage.setItem("rekil-shuppin-pass", v.trim()); }catch(_){} err=""; saver.retry(); pull(); } };
 
-const ebItems = () => ((EB&&EB.items)||[]).map(x=>({k:"e", e:String(x[0]), no:String(x[0]), t:x[1], p:x[2], s:x[5], img:x[6]}));
-const mcItems = () => ((MC&&MC.items)||[]).map(x=>({k:"m", m:String(x[0]), no:String(x[0]), t:x[1], p:x[2]}));
+/* 一覧を取り込んだ後に売れた物（__sold）・業者に出すために止めた物（__teishi）を外し、メルカリの新しい出品（__pagesmc の new-mc）を足す（2026-12-29 代表「自動で最新データが反映されるように」。表示だけで、保存しない） */
+let OV = ls.get("heibai-ov", {out:[], mc:[]});
+const tOf = d => d&&d.updated ? Date.parse(d.updated.replace(" ","T")+":00+09:00") : 0, outOf = (k, d) => { const t = tOf(d); return new Set(OV.out.filter(x=>x[0]===k && x[2]>=t-36e5).map(x=>x[1])); };
+function over(L){ const g = id => L.find(l=>l.id===id)||{}, r = id => (g(id).recs||[]).filter(x=>!x.del), nw = ((r("__pagesmc").find(x=>x.id==="new-mc")||{}).m)||{}, min = Date.now()-60*864e5;
+  const o = {out:[...r("__sold").filter(x=>x.l && x.at>min).map(x=>[x.s==="eb"?"e":"m", String(x.l), x.at]), ...r("__teishi").filter(x=>x.st==="done" && !x.re).map(x=>[x.s==="eb"?"e":"m", String(x.i), x.doneAt||x.upd])], mc:Object.entries(nw).map(([i,v])=>[i, v[0], v[1], v[2]])};
+  if(JSON.stringify(o)!==JSON.stringify(OV)){ OV = o; ls.set("heibai-ov", o); index(); sigL = ""; render(); } }
+const ebItems = () => (G=>((EB&&EB.items)||[]).filter(x=>!G.has(String(x[0]))))(outOf("e", EB)).map(x=>({k:"e", e:String(x[0]), no:String(x[0]), t:x[1], p:x[2], s:x[5], img:x[6]}));
+const mcItems = () => (G=>{ const A = (MC&&MC.items)||[], H = new Set(A.map(x=>String(x[0]))), d = MC ? MC.updated.slice(0,10) : "9"; return OV.mc.filter(x=>x[3]>=d && !H.has(x[0])).concat(A).filter(x=>!G.has(String(x[0]))); })(outOf("m", MC)).map(x=>({k:"m", m:String(x[0]), no:String(x[0]), t:x[1], p:x[2]}));
 const OTHER = {m:"e", e:"m"}, UPD = {e:()=>EB&&EB.updated, m:()=>MC&&MC.updated};
 let IT = {e:new Map(), m:new Map()};
 const IMGS = 'loading="lazy" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:#2a313a"';

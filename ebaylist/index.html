@@ -103,7 +103,7 @@ details.bg>summary::after{content:"開く ▾";font-size:12px;color:var(--accent
 </main>
 <script src="../lib/share.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-29-asa";
+const APP_VERSION = "2026-12-29-teishi";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -164,9 +164,9 @@ function brandOpts(){ const a={}, s={}; R.forEach(r=>a[r.b]=(a[r.b]||0)+1); SR.f
   $("#gb").innerHTML='<option value="">全ブランド</option>'+keys.map(b=>`<option value="${esc(b)}">${esc(b)}（出品${a[b]||0}・売${s[b]||0}）</option>`).join(""); $("#gb").value=keys.includes(sel)?sel:""; }
 /* 売れた商品の自動反映（2026-12-29 代表「出品中や売れた商品が最新じゃない、自動で」）：売れたメールの見張りが入れる共有の行 __sold（届いて数分）を重ねる。
    出品中からは外し、売れた商品に足す。表示だけで、元のデータは書き換えない */
-let LS=ls.get("ebaylist-live",[]); const jd=t=>new Date(t+9*36e5).toISOString().slice(0,10), lsKey=()=>JSON.stringify(LS.map(x=>x.id));
-const gone=()=>{ const t=D?Date.parse(D.updated.replace(" ","T")+":00+09:00"):0; return new Set(LS.filter(x=>x.l&&x.at>=t-36e5).map(x=>x.l)); };
-async function live(){ if(document.visibilityState!=="visible"||!window.RekilPost) return; try{ const j=await RekilPost(RekilShuppin,{action:"get"},"rekil-shuppin-pass"), r=((j.data||{}).lists||[]).find(l=>l.id==="__sold"), k=lsKey(); LS=((r&&r.recs)||[]).filter(x=>x.s==="eb").map(x=>({id:x.id,l:x.l,t:x.t,p:+String(x.p||"").replace(/[^\d.]/g,"")||0,at:x.at,im:x.im||""})); ls.set("ebaylist-live",LS); if(k!==lsKey()){ if(D) load(D); if(SD) sloadData(SD); } }catch(_){} }
+let TZ=[], LS=ls.get("ebaylist-live",[]); const jd=t=>new Date(t+9*36e5).toISOString().slice(0,10), lsKey=()=>JSON.stringify(LS.map(x=>x.id));
+const gone=()=>{ const t=D?Date.parse(D.updated.replace(" ","T")+":00+09:00"):0; return new Set(LS.filter(x=>x.l&&x.at>=t-36e5).map(x=>x.l).concat(TZ.filter(x=>x[1]>=t).map(x=>x[0]))); };
+async function live(){ if(document.visibilityState!=="visible"||!window.RekilPost) return; try{ const j=await RekilPost(RekilShuppin,{action:"get"},"rekil-shuppin-pass"), r=((j.data||{}).lists||[]).find(l=>l.id==="__sold"), k=lsKey(), tz=((((j.data||{}).lists||[]).find(l=>l.id==="__teishi")||{}).recs||[]).filter(x=>!x.del&&x.s==="eb"&&x.st==="done"&&!x.re).map(x=>[x.i,x.doneAt||x.upd]), tk=JSON.stringify(TZ)!==JSON.stringify(tz); TZ=tz; LS=((r&&r.recs)||[]).filter(x=>x.s==="eb").map(x=>({id:x.id,l:x.l,t:x.t,p:+String(x.p||"").replace(/[^\d.]/g,"")||0,at:x.at,im:x.im||""})); ls.set("ebaylist-live",LS); if(tk||k!==lsKey()){ if(D) load(D); if(SD) sloadData(SD); } }catch(_){} }
 function load(d){ if(!d||!d.items) return; D=d; const f=d.f, G=gone(), ix=f.indexOf("id");
   R = d.items.filter(a=>!G.has(a[ix])).map(a=>{ const o={}; f.forEach((k,i)=>o[k]=a[i]); o.d=dayN(o.s); o.b=brandOf(o.t); return o; });
   $("#upd").textContent = "更新："+d.updated+(G.size?`・そのあと売れた${G.size}点を反映`:""); brandOpts();

@@ -206,7 +206,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 .rsauto{background:#16233a;border:1px solid #2d4d7a;color:#cfe0ff;border-radius:10px;padding:8px 10px;font-size:12.5px;line-height:1.6;margin:0 0 8px}
 .mbadge{display:inline-block;align-self:flex-start;background:#e64a4a;color:#fff;font-size:11.5px;font-weight:800;border-radius:6px;padding:2px 8px;margin:1px 0 3px;white-space:nowrap;line-height:1.5}
 .it.ml,.rsi.ml,.tli.ml{border-color:#e64a4a;box-shadow:inset 0 0 0 1px #e64a4a55}.rsi.ml{border-left-color:#e64a4a}.rsi.back.got.ml{border-left-color:var(--done)}.rsum .m b{color:#ff8a80}
-a.mbadge{text-decoration:none;cursor:pointer;position:relative}a.mbadge::after{content:"";position:absolute;inset:-6px -8px}
+.mbadge.eb{background:#2f6fd6}.mbadge.off{background:#4a535d}a.mbadge{text-decoration:none;cursor:pointer;position:relative}a.mbadge::after{content:"";position:absolute;inset:-6px -8px}
 /* メルカリのリンク欄：URLが入っていれば、押すとそのまま商品が開く。直すときは「変更」（2026-12-25 代表） */
 .mlw{display:flex;gap:6px;align-items:stretch;margin-top:2px}.mlw:not(.on)>.mlgo,.mlw:not(.on)>.mled,.mlw.on>input{display:none!important}
 .mlgo{flex:1;min-width:0;display:flex;align-items:center;min-height:44px;padding:8px 10px;border:1px solid #e64a4a;border-radius:8px;color:#ff8a80;font-size:14px;font-weight:700;text-decoration:none;overflow:hidden}.mlgo span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -400,11 +400,11 @@ a.mbadge{text-decoration:none;cursor:pointer;position:relative}a.mbadge::after{c
 <script src="seisan.js?v=2026-12-25-round"></script>
 <script src="fees.js?v=2026-12-09-38"></script>
 <script src="../lib/qrscan.js?v=1"></script>
-<script src="../lib/qrtype.js?v=1"></script><script src="../lib/scanui.js?v=2"></script>
+<script src="../lib/qrtype.js?v=1"></script><script src="../lib/scanui.js?v=2"></script><script src="../lib/share.js?v=1"></script><script src="../lib/listing.js?v=1"></script><script src="teishi.js?v=1"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-28-yahoo-nashi";
+const APP_VERSION = "2026-12-29-teishi";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -539,7 +539,7 @@ const itName = i => `${i.box ? `${i.box}-${i.eda || "?"} ` : ""}${[i.brand, i.na
 function whatChanged(b, a){
   const key = l => { const n = {}; return l.map((i, x) => { let k = i.box && i.eda ? i.box + "-" + i.eda : b.length === a.length ? "p" + x : [i.uke, i.kanri, i.brand, i.name].join("|"); n[k] = (n[k] || 0) + 1; return k + "#" + n[k]; }); };
   const kb = key(b), ka = key(a), B = new Map(kb.map((k, i) => [k, b[i]])), A = new Map(ka.map((k, i) => [k, a[i]])), out = [];
-  const LB = {price: "指値", tenyu: "指値の手入力", kanri: "管理番号", mlink: "メルカリのリンク", rank: "状態", acc: "付属品", brand: "ブランド", name: "品名", photoId: "写真", uke: "受付番号", damage: "ダメージ"};
+  const LB = {price: "指値", tenyu: "指値の手入力", kanri: "管理番号", mlink: "メルカリのリンク", elink: "eBayの商品番号", rank: "状態", acc: "付属品", brand: "ブランド", name: "品名", photoId: "写真", uke: "受付番号", damage: "ダメージ"};
   B.forEach((i, k) => { if(!A.has(k)) out.push("外れた：" + itName(i)); }); A.forEach((i, k) => { if(!B.has(k)) out.push("増えた：" + itName(i)); });
   A.forEach((i, k) => { const o = B.get(k); if(!o) return; const c = [...new Set([...Object.keys(i), ...Object.keys(o)])].filter(f => !SMERGE.same(i[f], o[f])).map(f => LB[f] || "その他"); if(c.length) out.push(`変わった：${itName(i)}（${[...new Set(c)].join("・")}）`); });
   return out; }
@@ -616,7 +616,7 @@ addEventListener("online", () => flush());
    登録済みは、開催日が過ぎたら出さない */
 const npOn = L => !!L && L.status !== "deleted" && !(L.status === "done" && (!L.date || L.date < today()));
 /* 商品のQRを順に読んで出品リストを作る（2026-12-28 代表）。it.rno＝管理番号、it.z＝在庫/売上管理シートの行の見分け（商品名・仕入値・仕入先・仕入日）。精算書アプリがこれで売上の行を決める */
-function qrAdd(){ const L = cur, a = aOf(L.auction); let n = 0; RekilScanUI.open({title: `${dayLabel(L.date)} ${a.name}`, hint: "商品のQRを、出品する順に読んでください", onClose: () => { if(n && cur === L){ render(); toast(`${n}点を追加しました`); } }, onCode: async no => {
+function qrAdd(){ const L = cur, a = aOf(L.auction); let n = 0; TEISHI.ready(); RekilScanUI.open({title: `${dayLabel(L.date)} ${a.name}`, hint: "商品のQRを、出品する順に読んでください", onClose: () => { if(n && cur === L){ render(); toast(`${n}点を追加しました`); TEISHI.open(L, true); } }, onCode: async no => {
   if(cur !== L) return {ok: false, t: "リストが閉じています"}; const its = L.items = L.items || [], at = its.findIndex(i => String(i.rno || "").toUpperCase() === no); if(at >= 0) return {ok: false, t: `${no} は、もうこのリストの ${itLabel(L, at)} に入っています`};
   const other = RL().find(l => l !== L && l.status !== "done" && (l.items || []).some(i => String(i.rno || "").toUpperCase() === no)); if(other) return {ok: false, t: `${no} は ${dayLabel(other.date)} ${aOf(other.auction).name} のリストに入っています。両方に出さないよう、先に確かめてください`};
   const x = await RekilScanUI.item(no); if(!x) return {ok: false, t: `${no} は登録されていない番号です`}; if(!x.name) return {ok: false, t: `${no} は、まだ商品と結び付いていません`}; if(x.st === "売却済み") return {ok: false, t: `${no} は売却済みです\n${x.name}`};
@@ -1162,7 +1162,7 @@ function renderDetail(){
     ${aucLinks(a)}
     ${destCard(L)}
     ${feeBox(L)}
-    <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="table">表で入力・Excel</button><button class="btn" data-act="out">Excelを出力</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button><button class="btn" data-act="qr" style="border-color:var(--acc);font-weight:700">📷 QRで追加</button>${a.aucnet ? "" : `<button class="btn" data-act="bulk">まとめて追加</button>`}
+    <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="table">表で入力・Excel</button><button class="btn" data-act="out">Excelを出力</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button><button class="btn" data-act="qr" style="border-color:var(--acc);font-weight:700">📷 QRで追加</button>${TEISHI.btn(L)}${a.aucnet ? "" : `<button class="btn" data-act="bulk">まとめて追加</button>`}
       <button class="btn" data-act="edit">リストの設定</button><button class="btn" data-act="copy">別のオークションにコピー</button>
       ${L.status === "done" ? `<button class="btn" data-act="reopen">作成中に戻す</button>` : ""}<button class="btn del" data-act="del">削除</button></div>
     ${L.status !== "done" ? `<div class="acts"><button class="btn" data-act="fin" style="flex:1;border-color:var(--done);color:var(--done);font-weight:700">✓ 登録済みにする（${a.yahoo ? "ヤフオクへの出品" : "業者への登録"}まで完了）</button></div>${L.outAt ? `<p class="hint">Excel出力：${esc(L.outAt)}</p>` : ""}` : `<div class="okbox">登録済み${L.finAt ? `（${esc(L.finAt)}）` : ""}${L.outAt ? `　Excel出力：${esc(L.outAt)}` : ""}${L.hpAt || a.yahoo ? "" : `<br>オークション出品一覧にまだ載っていません　<button class="btn sm" data-act="hp">載せる</button>`}</div>
@@ -1201,7 +1201,7 @@ ${a.aucnet && (stOf(L) === "draft" || stOf(L) === "sashine") && L.status !== "to
 /* 古い画面のまま進めると困る操作（先に最新か確かめる） */
 const GUARD = new Set(["pdf", "fin", "pass", "toroku", "prereg", "res"]);
 const ACT = {
-  qr: () => qrAdd(),
+  qr: () => qrAdd(), teishi: () => TEISHI.open(cur),
   table: () => { hitOpen(); openTable(); },
   res: () => openRes(),
   /* あとから追加で予約した箱番を足す（今の割り当ては変わらず、空いている商品が新しい箱に入る） */
@@ -1246,7 +1246,8 @@ const ACT = {
    チェック数・届いた点数が戻りの点数と合えば「OK（差異なし）」。メルカリのリンクがある商品は、そのまま開いて再出品できる。
    保存は利用者が押したときだけ（裏でまとめて書き直す処理は入れない） */
 /* メルカリに出品中の商品は赤いバッジと赤い縁で一目で分かるように（代表の希望 2026-12-11） */
-const MB = it => { if(!it || !it.mlink) return ""; const u = mlUrl(it.mlink); return u ? `<a class="mbadge" data-mlgo href="${esc(u)}" target="_blank" rel="noopener">メルカリ出品中 ↗</a>` : `<span class="mbadge">メルカリ出品中</span>`; };
+const MB = it => { if(!it || (!it.mlink && !it.elink)) return ""; const u = mlUrl(it.mlink), m = mlId(it.mlink), S = (s, id) => TEISHI.st(s, id), T = {req: "停止依頼中", done: "停止済み", err: "停止できず"}, one = (n, s, id, h) => { const t = S(s, id), x = n + (T[t] || "出品中"), c = "mbadge" + (s === "eb" ? " eb" : "") + (t === "done" ? " off" : ""); return h ? `<a class="${c}" data-mlgo href="${esc(h)}" target="_blank" rel="noopener">${x} ↗</a>` : `<span class="${c}">${x}</span>`; };
+  return [it.mlink ? one("メルカリ", "mc", m, u) : "", it.elink ? one("eBay", "eb", String(it.elink), "https://www.ebay.com/itm/" + it.elink) : ""].filter(Boolean).join(" "); };
 /* メルカリのリンク欄（全オークション共通）。URLがあれば押すだけで商品が開き、「変更」で入力欄に戻る。保存のしかたは変えない */
 const mlTxt = u => "🛍 " + u.replace(/^https?:\/\//, "") + " ↗";
 const mlW = (inp, val) => { const u = mlUrl(val); return `<span class="mlw${u ? " on" : ""}">${inp}<a class="mlgo" data-mlgo${u ? ` href="${esc(u)}"` : ""} target="_blank" rel="noopener"><span>${u ? esc(mlTxt(u)) : ""}</span></a><button type="button" class="btn sm mled" tabindex="-1">変更</button></span>`; };

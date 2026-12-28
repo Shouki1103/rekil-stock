@@ -115,12 +115,26 @@ async function stopOther(t, live){
   const e = e1 || e2; if(e) return e;
   return dry ? {dry: true, n: did.size} : {done: true, n: did.size}; }
 
+/* 出品データから「止めて」と頼まれた物（共有の行 __teishi、2026-12-29）。頼まれた番号だけを止める。1回に5件まで */
+const TROW = "__teishi", tRow = j => (((j.data || {}).lists) || []).find(l => l.id === TROW);
+async function saveT(id, o){ for(let i = 0; i < 3; i++){ const r = tRow(await api({action: "get"})), t = r && (r.recs || []).find(x => x.id === id); if(!t || t.del || t.st !== "req") return false; Object.assign(t, o, {upd: Date.now()});
+    const b = tRow(await api({action: "save", list: {id: TROW, auction: "cfg", status: "cfg", recs: r.recs, items: []}})), c = b && (b.recs || []).find(x => x.id === id); if(c && +c.upd >= +t.upd) return true; await sleep(700); } throw new Error("共有データに保存できませんでした"); }
+async function requests(j, live){ const q = ((tRow(j) || {}).recs || []).filter(x => !x.del && x.st === "req").slice(0, 5), tries = await get("ttry", {}); let err = "";
+  for(const x of q){ const k = x.id + "|" + x.at + (live ? "" : "-dry"); if((tries[k] || 0) >= (live ? 3 : 1)) continue; tries[k] = (tries[k] || 0) + 1; await L.set({ttry: Object.fromEntries(Object.entries(tries).slice(-300))}); const nm = (x.name || x.i) + "（" + x.i + "）", to = x.s === "eb" ? "eBay" : "メルカリ"; let r;
+    /* stopOther は「売れた側」の反対を止める作りなので、止める側だけを渡す */
+    try{ r = await stopOther(x.s === "eb" ? {id: "t-" + x.id, sold: "m", e: String(x.i), m: ""} : {id: "t-" + x.id, sold: "e", m: String(x.i), e: ""}, live); }catch(e){ r = {err: e.message}; }
+    if(r.done){ await saveT(x.id, {st: "done", doneAt: Date.now(), by: "自動停止", err: ""}); await log(`業者に出すため${to}を止めました：` + nm); }
+    else if(r.dry) await log(`【練習】業者に出す${to}の商品を止める手前まで確認できました：` + nm);
+    else{ err = r.err; await log(`業者に出す${to}の商品を止められませんでした（${tries[k]}回目）：${r.err}：` + nm); if(tries[k] >= 3 || r.stop){ tries[k] = 3; await L.set({ttry: tries}); if(!r.stop) await saveT(x.id, {st: "err", err: r.err, by: "自動停止"}); note("⚠️ " + to + "を手で止めてください", nm + "\n" + r.err); } }
+    await sleep(2000 + Math.random() * 3000); }
+  return err; }
+
 let busy = 0;
 async function tick(){
   if(busy && Date.now() - busy < 8 * 6e4) return; busy = Date.now(); let err = "";
   try{
     /* 登録と注文一覧を同時に読む（前の回に eBay の登録があったときだけ先読みする） */
-    const pre = await get("hasE", false) ? orders().then(v => ({v}), e => ({e})) : null, raw = items(await api({action: "get"}));
+    const pre = await get("hasE", false) ? orders().then(v => ({v}), e => ({e})) : null, j0 = await api({action: "get"}), raw = items(j0);
     const all = raw.filter(t => !t.del && !t.stopAt), live = (await get("mode", "dry")) === "on", name = t => t.name || t.mt || t.et || t.m || t.e;
     /* ① eBayで売れたか（併売の登録があるときだけ見に行く） */
     if(all.some(t => t.e)){
@@ -147,6 +161,7 @@ async function tick(){
       else if(r.dry) await log(`【練習】${to}を止める手前まで確認できました（${r.n ? r.n + "サイト・" : ""}${Math.round((Date.now() - t0) / 1000)}秒）：` + name(t));
       else{ err = r.err; if(r.stop){ tries[k] = MAX_TRY; await L.set({tries}); } await log(`${to}を止められませんでした（${tries[k]}回目）：${r.err}：` + name(t)); if(tries[k] === MAX_TRY || tries[k] === 1) note("⚠️ " + to + "を手で止めてください", name(t) + "\n" + r.err); }
     }
+    { const e = await requests(j0, live); if(e) err = e; }
     /* ③ 手が空いている回に、各国の番号を前もって調べて覚えておく（1回20秒まで。6時間ごとに調べ直す） */
     if(!all.some(t => t.sold)){ const g = await get("tgt", {}), ids = new Set(raw.filter(t => !t.del).map(t => t.id)); let ch = false; Object.keys(g).forEach(k => { if(!ids.has(k)){ delete g[k]; ch = true; } });
       const t = all.find(t => { const o = g[t.id]; return t.e && !(o && o.e === t.e && Date.now() < (o.next || 0)); });
