@@ -66,7 +66,7 @@ header{gap:8px}.brand{white-space:nowrap;flex:0 1 auto;min-width:0}.brand i{flex
 .lk{display:flex;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line);color:var(--fg);text-decoration:none}.lk:first-of-type{border-top:0}.lk .t{flex:1;min-width:0}.lk .t b{color:var(--fg);display:block;font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk .t small{display:block;color:var(--muted);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lk em{font-style:normal;font-size:10.5px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto}.lk em.claude{color:#c9a7ff}.lk em.sheet{color:#7fd38a}.lk .cp{font:inherit;font-size:12px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}
 .lbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px}.lbar button{font:inherit;font-size:13px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 10px}.lbar button.del{border-color:#e5483a;color:#e5483a}.lbar .n{font-size:13px;font-weight:700;margin-right:auto}.lk input[type=checkbox]{width:22px;height:22px;flex:0 0 auto;accent-color:var(--accent)}.lk .vis{font:inherit;font-size:11.5px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}.lk .vis.own{border-color:var(--accent);color:var(--accent)}.lk .lock{font-size:11px;color:var(--accent);flex:0 0 auto}.lk .ed{font:inherit;font-size:11.5px;min-height:30px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;flex:0 0 auto}#lDlg{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--fg);width:min(92vw,420px);padding:14px}#lDlg::backdrop{background:#0008}#lDlg label{display:block;font-size:12px;color:var(--muted);margin:8px 0 0}#lDlg input{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:15px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 8px;margin-top:3px}#lDlg .row{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}#lDlg .row button{font:inherit;font-size:14px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 14px}#lDlg .row .go{background:var(--accent);border-color:var(--accent);color:#fff}
 .search{width:100%;font:inherit;font-size:16px;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 12px;margin-bottom:6px}
-.fold{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:6px;width:58px;height:58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}.fold img,.fold span{width:100%;height:100%;border-radius:4px;object-fit:cover;background:var(--line)}
+.fold{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:3px;padding:6px;width:58px;height:58px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}.fold img,.fold span{width:100%;height:100%;border-radius:4px;object-fit:cover;background:var(--line)}
 #oldsheet{position:fixed;inset:0;z-index:61;background:#000a;display:flex;align-items:flex-end;justify-content:center}#oldsheet[hidden]{display:none}#oldsheet .box{background:var(--surface);border:1px solid var(--line);border-radius:18px 18px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px));width:min(720px,100%);max-height:86vh;overflow-y:auto;overscroll-behavior:contain}#oldsheet h4{margin:0 0 4px;font-size:16px;display:flex;justify-content:space-between;align-items:center}#oldsheet h4 button{font:inherit;font-size:14px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 12px}#oldsheet details{border-top:1px solid var(--line);padding:8px 0}#oldsheet summary{cursor:pointer;font-weight:700;display:flex;justify-content:space-between;gap:8px;list-style:none}#oldsheet summary::-webkit-details-marker{display:none}#oldsheet summary small{color:var(--muted);font-weight:400}#oldsheet .oi{font-size:13.5px;padding:6px 0 6px 6px;border-top:1px dashed var(--line)}#oldsheet .oi .nm{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#oldsheet .oi .sub{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}#oldsheet .oi .sub b{color:var(--fg);font-weight:600}#oldsheet .acts{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px}#oldsheet .acts button{font:inherit;font-size:13px;min-height:34px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:0 12px}#oldprint{display:none}@media print{html,body{position:static!important;overflow:visible!important;height:auto!important;background:#fff!important;color:#000!important;display:block!important}body.oprint>*:not(#oldprint){display:none!important}body.oprint #oldprint{display:block!important;font:10.5pt sans-serif;color:#000}#oldprint table{width:100%;border-collapse:collapse}#oldprint th,#oldprint td{border:1px solid #999;padding:3px 5px;font-size:9.5pt}#oldprint td.r{text-align:right}#oldprint h1{font-size:14pt;margin:0 0 6px}#oldprint h2{font-size:12pt;margin:12px 0 4px}@page{size:A4;margin:12mm}}#oldsheet .seg{display:flex;gap:6px;margin:8px 0}#oldsheet .seg button{font:inherit;font-size:12.5px;min-height:30px;border-radius:15px;border:1px solid var(--line);background:transparent;color:var(--muted);padding:0 12px}#oldsheet .seg button.on{background:var(--fg);color:#14181d;font-weight:700}
 #fsheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:center;justify-content:center;padding:20px}#fsheet[hidden]{display:none}#fsheet .box{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;width:min(360px,100%)}#fsheet h4{margin:0 0 12px;font-size:15px}
 .tk .who{color:var(--muted);font-size:11px;margin-left:6px}
@@ -151,7 +151,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-28-9";
+const APP_VERSION = "2026-12-28-10-matome";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -195,13 +195,19 @@ async function pushName(id, name){ nmHold = Date.now() + 2*60e3;
   toast("ほかの端末への保存に失敗しました。この端末には保存済みです", 4000); }
 const allApps = () => { const m = {}, own = isOwner(); CATALOG.groups.forEach(g=>g.apps.forEach(a=>{ if(a.owner && !own) return; m[a.id]={...a, orig:a.name, name:NAMES[a.id]||a.name, g:g.name}; })); return m; };
 const subApps = () => { const m = {}; (CATALOG.folderApps||[]).forEach(a=>m[a.id]=a); return m; };
-const tileBadge = a => a.folder ? a.folder.reduce((s,id)=>{ const c = subApps()[id]; return s + (c && c.badge && +badges[c.badge] || 0); },0) || "" : (a.badge && badges[a.badge] ? badges[a.badge] : "");
+/* まとめたアプリ（tabs）：押すと最後に使った画面が開き、上のタブ（lib/tabs.js）で切り替える。中の並びは apps.json の tabs。件数は同じ種類を二重に数えない（2026-12-28） */
+const kids = a => (a.folder || a.tabs || []).map(id=>subApps()[id]).filter(c=>c && (!c.owner || isOwner()));
+const tabUrl = a => { const L = kids(a); let t = ""; try{ t = localStorage.getItem("rekil-tab-"+a.id) || ""; }catch(_){} return ((L.find(c=>c.id===t) || L[0] || a).url); };
+const tileBadge = a => (a.folder || a.tabs) ? [...new Set(kids(a).map(c=>c.badge).filter(Boolean))].reduce((s,b)=>s + (+badges[b] || 0), 0) || "" : (a.badge && badges[a.badge] ? badges[a.badge] : "");
 /* アイコンをくっきり表示：画面の細かさに合わせて 64/128/512px を出し分け（PCで縮小のぼやけを防ぐ） */
 const iconSrc = u => { u = u||"x"; if(!/icon-180\.png$/.test(u) || /^https?:/.test(u)) return `src="${esc(u)}"`; const b = u.replace(/icon-180\.png$/,""); return `src="${esc(b)}icon-128.png" srcset="${esc(b)}icon-64.png 1x, ${esc(b)}icon-128.png 2x, ${esc(b)}icon-512.png 4x"`; };
-const tileImg = a => a.folder ? `<span class="fold">${a.folder.slice(0,4).map(id=>{ const c = subApps()[id]; return c ? `<img ${iconSrc(c.icon)} alt="" onerror="this.outerHTML='<span></span>'">` : "<span></span>"; }).join("")}</span>` : `<img ${iconSrc(a.icon)} alt="" decoding="async" onerror="this.outerHTML='<span class=ph>${esc(a.name.slice(0,1))}</span>'">`;
+const tileImg = a => (a.folder || a.tabs) ? `<span class="fold">${kids(a).slice(0,4).map(c=>{ return c ? `<img ${iconSrc(c.icon)} alt="" onerror="this.outerHTML='<span></span>'">` : "<span></span>"; }).join("")}</span>` : `<img ${iconSrc(a.icon)} alt="" decoding="async" onerror="this.outerHTML='<span class=ph>${esc(a.name.slice(0,1))}</span>'">`;
 /* 自分で並べ替えた配置に、新しく増えたアプリを元のグループの最後に足す */
 function groupsView(){
   const A = allApps(); const base = layout && layout.groups ? JSON.parse(JSON.stringify(layout.groups)) : CATALOG.groups.map(g=>({name:g.name, ids:g.apps.map(a=>a.id)}));
+  /* 前に並べ替えた端末：まとめたアプリは、中のアプリが最初にあった場所に入れる（全部「使わない」なら「使わない」に） */
+  const has = new Set(base.flatMap(g=>g.ids));
+  Object.values(A).filter(a=>a.tabs && !has.has(a.id)).forEach(a=>{ const mine = kids(a).map(c=>c.id), hid = (base.find(x=>x.name===HIDDEN)||{ids:[]}).ids, off = mine.length && mine.every(i=>hid.includes(i)); for(const g of base){ if((g.name===HIDDEN) !== !!off) continue; const k = g.ids.findIndex(id=>a.tabs.includes(id)); if(k >= 0){ g.ids.splice(k, 0, a.id); return; } } });
   const seen = new Set();
   base.forEach(g=>{ g.ids = g.ids.filter(id=>A[id] && !seen.has(id) && seen.add(id)); });
   Object.values(A).forEach(a=>{ if(seen.has(a.id)) return; let g = base.find(x=>x.name===a.g); if(!g){ g = {name:a.g, ids:[]}; base.push(g); } g.ids.push(a.id); seen.add(a.id); });
@@ -218,7 +224,7 @@ function render(){
   const A = allApps(), gs = groupsView();
   if(!editing){
     $("#groups").classList.add("cards"); $("#groups").innerHTML = gs.filter(g=>g.ids.length && g.name!==HIDDEN).map(g=>`<section class="gcard"><h3>${esc(g.name)}</h3><div class="grid">${g.ids.map(id=>{ const a = A[id];
-      return `<a class="app" href="${a.folder?"#":esc(a.url)}"${a.folder?` data-folder="${esc(a.id)}"`:""}${/^https?:/.test(a.url||"")?' target="_blank" rel="noopener"':''}>${tileImg(a)}<span class="badge">${tileBadge(a)}</span><span class="n"${[...a.name].length>6?` style="font-size:${[...a.name].length>7?10:10.5}px;letter-spacing:-.04em"`:""}>${esc(a.name)}</span></a>`; }).join("")}</div></section>`).join("");
+      return `<a class="app" href="${a.folder?"#":esc(a.tabs?tabUrl(a):a.url)}"${a.folder?` data-folder="${esc(a.id)}"`:a.tabs?` data-tabs="${esc(a.id)}"`:""}${!a.tabs && /^https?:/.test(a.url||"")?' target="_blank" rel="noopener"':''}>${tileImg(a)}<span class="badge">${tileBadge(a)}</span><span class="n"${[...a.name].length>6?` style="font-size:${[...a.name].length>7?10:10.5}px;letter-spacing:-.04em"`:""}>${esc(a.name)}</span></a>`; }).join("")}</div></section>`).join("");
   }else if(!drag){
     $("#groups").classList.remove("cards");
     if(!gs.some(g=>g.name===HIDDEN)) gs.push({name:HIDDEN, ids:[]});
@@ -403,11 +409,11 @@ async function flushHaiki(){
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
 }
-const SRC_NAME = {tenken:"記帳チェック", seisan:"精算書から記帳", mihari:"自動作業の見張り番", tanamap:"棚マップ", okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号", tana:"棚卸し"};
+const SRC_NAME = {tenken:"記帳チェック", seisan:"精算書から記帳", tanamap:"棚マップ", okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"管理番号シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号", tana:"棚卸し"};
 const failed = [];
 const SHIBUTSU_API = "https://script.google.com/macros/s/AKfycbyAACkur2y6PHWVb6J0mRaYLkTxLhOmGGm_Fy5MUAVO_xS22SfEZpm-m9ddByMDEHYxgQ/exec";   /* 私物管理のApps Script（shibutsu/apps-script.gs）のURL。shibutsu/index.html の API_URL と同じもの */
 const KANRI_API = "https://script.google.com/macros/s/AKfycbzFOlFNG6GzhCh6r3Q7SHSGjC40sjmlzISUAzzqDYIkajPfYLlCwwHne_UGqcta04wBpw/exec";   /* 管理番号のApps Script（kanri/apps-script.gs）。kanri/index.html の API_URL と同じもの */
-/* 共有の行（__seisan・__mihari・__mochi・__tenken）は1回の読み込みを4つで使い回す（2026-12-28） */
+/* 共有の行（__seisan・__mochi・__tenken）は1回の読み込みを3つで使い回す（2026-12-28） */
 let shRec = null, shAt = 0; const shared = async id => { if(!shRec || Date.now()-shAt > 20000){ shAt = Date.now(); shRec = call("https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", needPass("rekil-shuppin-pass"), "get"); shRec.catch(()=>{ shRec = null; }); } const r = (((await shRec).data||{}).lists||[]).find(l=>l.id===id); return ((r&&r.recs)||[]).filter(x=>!x.del); };
 const lib1 = u => lib1[u] || (lib1[u] = new Promise((ok,ng)=>{ const x = document.createElement("script"); x.src = u; x.onload = ok; x.onerror = ()=>{ delete lib1[u]; ng(new Error("network")); }; document.head.append(x); }));
 const SRC = {
@@ -417,7 +423,6 @@ const SRC = {
     return {n, items: n ? [{t:"直したい記帳（日付・桁・売却の空欄）", v:`${n}件`, u:"../tenken/"}] : []};
   },
   seisan: async () => { const L = (await shared("__seisan")).filter(x=>!String(x.id).startsWith("sell|") && x.left>0), n = L.reduce((a,x)=>a+x.left,0); return {n, items: L.length ? [{t:`請求書にあって記帳がまだの商品（${L.slice(0,3).map(x=>x.id).join("・")}）`, v:`${n}行`, u:"../seisan/"}] : []}; },
-  mihari: async () => { const L = await shared("__mihari"), m = L.find(x=>x.id==="_"), b = L.filter(x=>x.s==="ng").length, old = m && Date.now()-Date.parse(m.at) > 30*36e5; return {n:b+(old?1:0), items:[b?{t:"止まった・失敗した自動作業", v:`${b}件`, u:"../mihari/"}:null, old?{t:"見張り番が1日以上動いていません", v:"確認", u:"../mihari/"}:null].filter(Boolean)}; },
   tanamap: async () => { const n = (await shared("__mochi")).filter(x=>Date.now()-x.at > 3*864e5).length; return {n, items: n ? [{t:"持ち出したまま3日以上の商品", v:`${n}点`, u:"../tanamap/"}] : []}; },
   tana: async () => {   /* 棚卸し：いま行っている回の、まだ処理していない商品（2026-12-28） */
     let j; try{ j = await call(KANRI_API, needPass("rekil-kanri-pass"), "tanaCount"); }catch(e){ if(/unknown_action/.test(String(e.code||e.message||e))) return {n:0, items:[]}; throw e; }
@@ -581,6 +586,7 @@ const SRC = {
 };
 /* フォルダ（eBayなど）：タップで中のアプリを表示 */
 document.addEventListener("click", e=>{
+  const tb = e.target.closest("a[data-tabs]"); if(tb && !editing){ const a = allApps()[tb.dataset.tabs]; if(a) tb.href = tabUrl(a); return; }
   const f = e.target.closest("[data-folder]"); if(f){ e.preventDefault(); const a = allApps()[f.dataset.folder]; if(!a) return; const S = subApps();
     $("#fname").textContent = a.name; $("#fgrid").innerHTML = a.folder.map(id=>S[id]).filter(Boolean).map(c=>`<a class="app" href="${esc(c.url)}"><img src="${esc(c.icon)}" alt="" onerror="this.outerHTML='<span class=ph>${esc(c.name.slice(0,1))}</span>'"><span class="badge">${c.badge && badges[c.badge] ? badges[c.badge] : ""}</span><span class="n">${esc(c.name)}</span></a>`).join("");
     $("#fsheet").hidden = false; return; }

@@ -454,8 +454,17 @@
 ## 精算書・記帳チェック・見張り番などの共有データ（2026-12-28 代表が選んだ19件）
 
 - 共通部品：lib/share.js（RekilZaiko・RekilShare・RekilKicho）、lib/tenken.js（記帳チェック・返金・買っていい上限の計算）、lib/shiire-pdf.js（請求書の仕入側の読み取り）、lib/scanui.js（QRを続けて読む画面）、lib/ngsozai.js（eBayの素材の決まり）、lib/photocheck.js（写真のぼけ・暗さ）。計算を画面側に作り直さない。
-- 共有の行は「ReKiL 出品データ」シート（1q8VQpCiC3a3_kQE5APNlxsGI5AGczCeIKjCyD9fLn6U）の「リスト」の id「__seisan」「__tenken」「__mochi」「__mihari」。H列のJSONは {id, auction:"cfg", status:"cfg", recs:[{id, upd（更新時刻ms）, …, del}]}。1セル5万字まで。__mihari に書くのは見張り番の定期タスクだけで、tools/mihari.py で作る。
+- 共有の行は「ReKiL 出品データ」シート（1q8VQpCiC3a3_kQE5APNlxsGI5AGczCeIKjCyD9fLn6U）の「リスト」の id「__seisan」「__tenken」「__mochi」。H列のJSONは {id, auction:"cfg", status:"cfg", recs:[{id, upd（更新時刻ms）, …, del}]}。1セル5万字まで。
 - 仕入の記帳は仕入記帳アプリの addMany を使う。cid は「s＋仕入先＋箱番＋番号」で決めて、二重に入らないようにする。**返事がない時に自動で送り直さない。**
 - 売上の書き込みと湿度は seisan/apps-script.gs。デプロイしたURLを lib/share.js の RekilKicho に入れると使えるようになる（空の間は「準備待ち」と出る）。行番号では書かず、商品名・仕入値・仕入先・仕入日が全部同じ「出品中」の行だけを書き換える。
 - 請求書の読み取りを直したら、実物のPDFで「請求書の合計＝読めた合計」になることを確かめる。金額・氏名の入ったPDFや商品リストをリポジトリに置かない（公開のため）。
 - 出品データの商品の rno（管理番号）・z（シートの行の見分け）は、QRで追加した時に付く。消さない。
+
+## まとめたアプリ（2026-12-28 代表「アプリが多すぎ、まとめて」）
+
+- まとめ方は home/apps.json の `tabs`（中のアプリの id）の1か所だけ。中のアプリの本体（名前・URL・アイコン・badge・owner）は folderApps に置く。アプリ側には何も書かない。
+- 切り替えのタブは lib/tabs.js（lib/live.js が読み込む）。見出しのすぐ下、見出しが高い画面はその上に出す。rekil-rieki の index.html・psa.html は末尾の1行で読み込む（消さない）。
+- **新しいアプリは、まず今あるまとめの中に入れられないか考える**（tabs と folderApps に足す）。ホームのアイコンをむやみに増やさない。
+- アイコンは 64・128・180・512 の4つの大きさを必ず作る（無いとホームで文字だけになる）。
+- 件数は同じ badge を二重に数えない。代表専用（owner）は代表ログインのない端末ではタブにも出さない。
+- 自動作業の見張り番（mihari）は外した（2026-12-28 代表）。予定タスクの見張りは「全予定タスクの見張り」が行う。

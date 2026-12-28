@@ -1,1 +1,611 @@
-{"groups": [{"name": "仕入・在庫", "apps": [{"id": "shiire", "name": "仕入記帳", "url": "../shiire/", "icon": "../shiire/icon-180.png"}, {"id": "route", "name": "仕入ルート", "url": "../route/", "icon": "../route/icon-180.png"}, {"id": "sekast", "name": "セカスト店舗別", "url": "../sekast/", "icon": "../sekast/icon-180.png"}, {"id": "shitami", "name": "下見・指値", "url": "../shitami/", "icon": "../shitami/icon-180.png", "badge": "shitami"}, {"id": "stock", "name": "在庫", "url": "../", "icon": "../icon-180.png"}, {"id": "saisun", "name": "採寸帳", "url": "../saisun/", "icon": "../saisun/icon-180.png"}, {"id": "kanri", "name": "管理番号", "url": "../kanri/", "icon": "../kanri/icon-180.png", "badge": "kanri"}, {"id": "tana", "name": "棚卸し", "url": "../tana/", "icon": "../tana/icon-180.png", "badge": "tana"}, {"id": "seal", "name": "管理番号シール", "url": "../seal/", "icon": "../seal/icon-180.png", "badge": "seal"}, {"id": "rieki", "name": "利益計算", "url": "https://shouki1103.github.io/rekil-rieki/", "icon": "https://shouki1103.github.io/rekil-rieki/icon180.png"}, {"id": "psa", "name": "トレカ計算", "url": "https://shouki1103.github.io/rekil-rieki/psa.html", "icon": "https://shouki1103.github.io/rekil-rieki/icon180.png"}, {"id": "haiki", "name": "廃棄記録", "url": "../haiki/", "icon": "../haiki/icon-180.png", "badge": "haiki"}, {"id": "auction", "name": "業者オークション", "url": "../auction/", "icon": "../auction/icon-180.png", "badge": "shitami"}, {"id": "care", "name": "お手入れ", "url": "../care/", "icon": "../care/icon-180.png"}, {"id": "yomitori", "name": "写真読み取り", "url": "../yomitori/", "icon": "../yomitori/icon-180.png"}, {"id": "tenki", "name": "天気・交通", "url": "../tenki/", "icon": "../tenki/icon-180.png"}, {"id": "seisan", "name": "精算書から記帳", "url": "../seisan/", "icon": "../seisan/icon-180.png", "badge": "seisan"}, {"id": "kaidoki", "name": "買っていい上限", "url": "../kaidoki/", "icon": "../kaidoki/icon-180.png"}, {"id": "tanamap", "name": "棚マップ", "url": "../tanamap/", "icon": "../tanamap/icon-180.png", "badge": "tanamap"}, {"id": "shitsudo", "name": "在庫の湿度", "url": "../shitsudo/", "icon": "../shitsudo/icon-180.png"}]}, {"name": "販売・発送", "apps": [{"id": "ebayf", "name": "eBay", "folder": ["irai", "ebay", "campaign", "offer", "teko", "ebaylist", "ebaymanual", "ebayguard"]}, {"id": "heibai", "name": "併売管理", "url": "../heibai/", "icon": "../heibai/icon-180.png", "badge": "heibai"}, {"id": "okurijo", "name": "送り状控え", "url": "../okurijo/", "icon": "../okurijo/icon-180.png", "badge": "okurijo"}, {"id": "shuppin", "name": "出品データ", "url": "../shuppin/", "icon": "../shuppin/icon-180.png", "badge": "shuppin"}, {"id": "henpin", "name": "出品・返品・外注", "url": "../henpin/", "icon": "../henpin/icon-180.png", "badge": "henpin"}, {"id": "mshashin", "name": "メルカリ写真依頼", "url": "../mshashin/", "icon": "../mshashin/icon-180.png", "badge": "mshashin"}, {"id": "mercari", "name": "メルカリ再出品", "url": "../mercari/", "icon": "../mercari/icon-180.png", "badge": "mercari"}, {"id": "nesage", "name": "メルカリ値下げ", "url": "../nesage/", "icon": "../nesage/icon-180.png", "badge": "nesage"}, {"id": "uriage", "name": "売上入力", "url": "../uriage/", "icon": "../uriage/icon-180.png", "badge": "uriage"}, {"id": "hassou", "name": "発送待ち", "url": "../hassou/", "icon": "../hassou/icon-180.png"}, {"id": "yushutsu", "name": "輸出許可書", "url": "../yushutsu/", "icon": "../yushutsu/icon-180.png"}]}, {"name": "数字・管理", "apps": [{"id": "dash", "name": "月次", "url": "../dash/", "icon": "../dash/icon-180.png"}, {"id": "kyuyo", "name": "給与", "url": "../kyuyo/", "icon": "../kyuyo/icon-180.png", "owner": true}, {"id": "shikin", "name": "資金繰り", "url": "../shikin/", "icon": "../shikin/icon-180.png", "badge": "shikin", "owner": true}, {"id": "keiei", "name": "経営分析", "url": "../keiei/", "icon": "../keiei/icon-180.png", "owner": true}, {"id": "lounge", "name": "ラウンジ", "url": "../lounge/", "icon": "../lounge/icon-180.png"}, {"id": "search", "name": "横断検索", "url": "../search/", "icon": "../search/icon-180.png"}, {"id": "keihi", "name": "経費レシート", "url": "../keihi/", "icon": "../keihi/icon-180.png", "owner": true}, {"id": "shorui", "name": "書類チェック", "url": "../shorui/", "icon": "../shorui/icon-180.png"}, {"id": "houshu", "name": "役員報酬", "url": "../houshu/", "icon": "../houshu/icon-180.png", "owner": true}, {"id": "shohizei", "name": "消費税", "url": "../shohizei/", "icon": "../shohizei/icon-180.png", "owner": true}, {"id": "daicho", "name": "検索台帳", "url": "../daicho/", "icon": "../daicho/icon-180.png", "owner": true}, {"id": "nittou", "name": "出張日当", "url": "../nittou/", "icon": "../nittou/icon-180.png", "owner": true, "badge": "nittou"}, {"id": "yushi", "name": "融資・補助金", "url": "../yushi/", "icon": "../yushi/icon-180.png", "owner": true}, {"id": "shime", "name": "締めチェック", "url": "../shime/", "icon": "../shime/icon-180.png"}, {"id": "kotei", "name": "固定費・変動費", "url": "../kotei/", "icon": "../kotei/icon-180.png", "owner": true}, {"id": "shokuhi", "name": "食費", "url": "../shokuhi/", "icon": "../shokuhi/icon-180.png", "owner": true}, {"id": "furusato", "name": "ふるさと納税", "url": "../furusato/", "icon": "../furusato/icon-180.png", "owner": true}, {"id": "shibutsu", "name": "私物管理", "url": "../shibutsu/", "icon": "../shibutsu/icon-180.png", "badge": "shibutsu", "owner": true}, {"id": "tenken", "name": "記帳チェック", "url": "../tenken/", "icon": "../tenken/icon-180.png", "badge": "tenken"}, {"id": "yosan", "name": "指値と予算", "url": "../yosan/", "icon": "../yosan/icon-180.png", "owner": true}]}, {"name": "チーム", "apps": [{"id": "claude", "name": "Claude相談", "url": "https://claude.ai/artifact/NLKGXfJbL6VnFzfj1eidju", "icon": "../claude/icon-180.png"}, {"id": "renraku", "name": "連絡", "url": "../renraku/", "icon": "../renraku/icon-180.png"}, {"id": "manual", "name": "説明書", "url": "../manual/", "icon": "../manual/icon-180.png"}, {"id": "koushin", "name": "更新履歴", "url": "../koushin/", "icon": "../koushin/icon-180.png"}, {"id": "kantei", "name": "真贋・査定", "url": "../kantei/", "icon": "../kantei/icon-180.png"}, {"id": "teiki", "name": "定期作業", "url": "../teiki/", "icon": "../teiki/icon-180.png"}, {"id": "check", "name": "動作チェック", "url": "../check/", "icon": "../check/icon-180.png"}, {"id": "mihari", "name": "見張り番", "url": "../mihari/", "icon": "../mihari/icon-180.png", "badge": "mihari"}]}], "folderApps": [{"id": "ebayguard", "name": "ブランドガード", "url": "../ebayguard/", "icon": "../ebayguard/icon-180.png"}, {"id": "irai", "name": "eBay出品依頼", "url": "../irai/", "icon": "../irai/icon-180.png", "badge": "irai"}, {"id": "ebay", "name": "翻訳", "url": "../ebay/", "icon": "../ebay/icon-180.png"}, {"id": "campaign", "name": "eBay販促", "url": "../campaign/", "icon": "../campaign/icon-180.png"}, {"id": "ebaylist", "name": "eBay出品一覧", "url": "../ebaylist/", "icon": "../ebaylist/icon-180.png"}, {"id": "ebaymanual", "name": "マニュアル", "url": "../ebaymanual/", "icon": "../ebaymanual/icon-180.png"}, {"id": "teko", "name": "eBay売変", "url": "../teko/", "icon": "../teko/icon-180.png"}, {"id": "offer", "name": "オファー下限", "url": "../offer/", "icon": "../offer/icon-180.png"}]}
+{
+ "groups": [
+  {
+   "name": "仕入・在庫",
+   "apps": [
+    {
+     "id": "b-auction",
+     "name": "オークション",
+     "tabs": [
+      "shitami",
+      "auction",
+      "yosan"
+     ],
+     "url": "../shitami/",
+     "icon": "../shitami/icon-180.png"
+    },
+    {
+     "id": "b-kicho",
+     "name": "仕入の記帳",
+     "tabs": [
+      "shiire",
+      "seisan",
+      "yomitori"
+     ],
+     "url": "../shiire/",
+     "icon": "../shiire/icon-180.png"
+    },
+    {
+     "id": "b-zaiko",
+     "name": "在庫・棚",
+     "tabs": [
+      "stock",
+      "tanamap",
+      "tana",
+      "shitsudo"
+     ],
+     "url": "../",
+     "icon": "../icon-180.png"
+    },
+    {
+     "id": "b-kanri",
+     "name": "管理番号",
+     "tabs": [
+      "kanri",
+      "seal"
+     ],
+     "url": "../kanri/",
+     "icon": "../kanri/icon-180.png"
+    },
+    {
+     "id": "b-keisan",
+     "name": "仕入の計算",
+     "tabs": [
+      "rieki",
+      "psa",
+      "kaidoki"
+     ],
+     "url": "https://shouki1103.github.io/rekil-rieki/",
+     "icon": "https://shouki1103.github.io/rekil-rieki/icon180.png"
+    },
+    {
+     "id": "b-soto",
+     "name": "仕入の外出",
+     "tabs": [
+      "route",
+      "tenki"
+     ],
+     "url": "../route/",
+     "icon": "../route/icon-180.png"
+    },
+    {
+     "id": "sekast",
+     "name": "セカスト店舗別",
+     "url": "../sekast/",
+     "icon": "../sekast/icon-180.png"
+    },
+    {
+     "id": "saisun",
+     "name": "採寸帳",
+     "url": "../saisun/",
+     "icon": "../saisun/icon-180.png"
+    },
+    {
+     "id": "haiki",
+     "name": "廃棄記録",
+     "url": "../haiki/",
+     "icon": "../haiki/icon-180.png",
+     "badge": "haiki"
+    }
+   ]
+  },
+  {
+   "name": "販売・発送",
+   "apps": [
+    {
+     "id": "b-mercari",
+     "name": "メルカリ",
+     "tabs": [
+      "mshashin",
+      "mercari",
+      "nesage"
+     ],
+     "url": "../mshashin/",
+     "icon": "../mshashin/icon-180.png"
+    },
+    {
+     "id": "b-hassou",
+     "name": "発送",
+     "tabs": [
+      "hassou",
+      "okurijo",
+      "yushutsu"
+     ],
+     "url": "../hassou/",
+     "icon": "../hassou/icon-180.png"
+    },
+    {
+     "id": "ebayf",
+     "name": "eBay",
+     "folder": [
+      "irai",
+      "ebay",
+      "campaign",
+      "offer",
+      "teko",
+      "ebaylist",
+      "ebaymanual",
+      "ebayguard"
+     ]
+    },
+    {
+     "id": "heibai",
+     "name": "併売管理",
+     "url": "../heibai/",
+     "icon": "../heibai/icon-180.png",
+     "badge": "heibai"
+    },
+    {
+     "id": "shuppin",
+     "name": "出品データ",
+     "url": "../shuppin/",
+     "icon": "../shuppin/icon-180.png",
+     "badge": "shuppin"
+    },
+    {
+     "id": "henpin",
+     "name": "出品・返品・外注",
+     "url": "../henpin/",
+     "icon": "../henpin/icon-180.png",
+     "badge": "henpin"
+    },
+    {
+     "id": "uriage",
+     "name": "売上入力",
+     "url": "../uriage/",
+     "icon": "../uriage/icon-180.png",
+     "badge": "uriage"
+    }
+   ]
+  },
+  {
+   "name": "数字・管理",
+   "apps": [
+    {
+     "id": "b-shorui",
+     "name": "書類・締め",
+     "tabs": [
+      "tenken",
+      "shime",
+      "shorui",
+      "daicho"
+     ],
+     "url": "../tenken/",
+     "icon": "../tenken/icon-180.png"
+    },
+    {
+     "id": "b-keiei",
+     "name": "経営",
+     "tabs": [
+      "keiei",
+      "shohizei",
+      "houshu",
+      "yushi"
+     ],
+     "url": "../keiei/",
+     "icon": "../keiei/icon-180.png",
+     "owner": true
+    },
+    {
+     "id": "b-kojin",
+     "name": "個人",
+     "tabs": [
+      "kotei",
+      "shokuhi",
+      "furusato",
+      "shibutsu"
+     ],
+     "url": "../kotei/",
+     "icon": "../kotei/icon-180.png",
+     "owner": true
+    },
+    {
+     "id": "dash",
+     "name": "月次",
+     "url": "../dash/",
+     "icon": "../dash/icon-180.png"
+    },
+    {
+     "id": "kyuyo",
+     "name": "給与",
+     "url": "../kyuyo/",
+     "icon": "../kyuyo/icon-180.png",
+     "owner": true
+    },
+    {
+     "id": "shikin",
+     "name": "資金繰り",
+     "url": "../shikin/",
+     "icon": "../shikin/icon-180.png",
+     "badge": "shikin",
+     "owner": true
+    },
+    {
+     "id": "lounge",
+     "name": "ラウンジ",
+     "url": "../lounge/",
+     "icon": "../lounge/icon-180.png"
+    },
+    {
+     "id": "search",
+     "name": "横断検索",
+     "url": "../search/",
+     "icon": "../search/icon-180.png"
+    },
+    {
+     "id": "keihi",
+     "name": "経費レシート",
+     "url": "../keihi/",
+     "icon": "../keihi/icon-180.png",
+     "owner": true
+    },
+    {
+     "id": "nittou",
+     "name": "出張日当",
+     "url": "../nittou/",
+     "icon": "../nittou/icon-180.png",
+     "owner": true,
+     "badge": "nittou"
+    }
+   ]
+  },
+  {
+   "name": "チーム",
+   "apps": [
+    {
+     "id": "b-teire",
+     "name": "手入れ・査定",
+     "tabs": [
+      "care",
+      "kantei"
+     ],
+     "url": "../care/",
+     "icon": "../care/icon-180.png"
+    },
+    {
+     "id": "b-settei",
+     "name": "設定・説明",
+     "tabs": [
+      "manual",
+      "koushin",
+      "teiki",
+      "check"
+     ],
+     "url": "../manual/",
+     "icon": "../manual/icon-180.png"
+    },
+    {
+     "id": "claude",
+     "name": "Claude相談",
+     "url": "https://claude.ai/artifact/NLKGXfJbL6VnFzfj1eidju",
+     "icon": "../claude/icon-180.png"
+    },
+    {
+     "id": "renraku",
+     "name": "連絡",
+     "url": "../renraku/",
+     "icon": "../renraku/icon-180.png"
+    }
+   ]
+  }
+ ],
+ "folderApps": [
+  {
+   "id": "ebayguard",
+   "name": "ブランドガード",
+   "url": "../ebayguard/",
+   "icon": "../ebayguard/icon-180.png"
+  },
+  {
+   "id": "irai",
+   "name": "eBay出品依頼",
+   "url": "../irai/",
+   "icon": "../irai/icon-180.png",
+   "badge": "irai"
+  },
+  {
+   "id": "ebay",
+   "name": "翻訳",
+   "url": "../ebay/",
+   "icon": "../ebay/icon-180.png"
+  },
+  {
+   "id": "campaign",
+   "name": "eBay販促",
+   "url": "../campaign/",
+   "icon": "../campaign/icon-180.png"
+  },
+  {
+   "id": "ebaylist",
+   "name": "eBay出品一覧",
+   "url": "../ebaylist/",
+   "icon": "../ebaylist/icon-180.png"
+  },
+  {
+   "id": "ebaymanual",
+   "name": "マニュアル",
+   "url": "../ebaymanual/",
+   "icon": "../ebaymanual/icon-180.png"
+  },
+  {
+   "id": "teko",
+   "name": "eBay売変",
+   "url": "../teko/",
+   "icon": "../teko/icon-180.png"
+  },
+  {
+   "id": "offer",
+   "name": "オファー下限",
+   "url": "../offer/",
+   "icon": "../offer/icon-180.png"
+  },
+  {
+   "id": "shitami",
+   "name": "下見・指値",
+   "url": "../shitami/",
+   "icon": "../shitami/icon-180.png",
+   "badge": "shitami"
+  },
+  {
+   "id": "auction",
+   "name": "業者オークション",
+   "url": "../auction/",
+   "icon": "../auction/icon-180.png"
+  },
+  {
+   "id": "yosan",
+   "name": "指値と予算",
+   "url": "../yosan/",
+   "icon": "../yosan/icon-180.png",
+   "owner": true
+  },
+  {
+   "id": "shiire",
+   "name": "仕入記帳",
+   "url": "../shiire/",
+   "icon": "../shiire/icon-180.png"
+  },
+  {
+   "id": "seisan",
+   "name": "精算書から記帳",
+   "url": "../seisan/",
+   "icon": "../seisan/icon-180.png",
+   "badge": "seisan"
+  },
+  {
+   "id": "yomitori",
+   "name": "写真読み取り",
+   "url": "../yomitori/",
+   "icon": "../yomitori/icon-180.png"
+  },
+  {
+   "id": "stock",
+   "name": "在庫",
+   "url": "../",
+   "icon": "../icon-180.png"
+  },
+  {
+   "id": "tanamap",
+   "name": "棚マップ",
+   "url": "../tanamap/",
+   "icon": "../tanamap/icon-180.png",
+   "badge": "tanamap"
+  },
+  {
+   "id": "tana",
+   "name": "棚卸し",
+   "url": "../tana/",
+   "icon": "../tana/icon-180.png",
+   "badge": "tana"
+  },
+  {
+   "id": "shitsudo",
+   "name": "在庫の湿度",
+   "url": "../shitsudo/",
+   "icon": "../shitsudo/icon-180.png"
+  },
+  {
+   "id": "kanri",
+   "name": "管理番号",
+   "url": "../kanri/",
+   "icon": "../kanri/icon-180.png",
+   "badge": "kanri"
+  },
+  {
+   "id": "seal",
+   "name": "管理番号シール",
+   "url": "../seal/",
+   "icon": "../seal/icon-180.png",
+   "badge": "seal"
+  },
+  {
+   "id": "rieki",
+   "name": "利益計算",
+   "url": "https://shouki1103.github.io/rekil-rieki/",
+   "icon": "https://shouki1103.github.io/rekil-rieki/icon180.png"
+  },
+  {
+   "id": "psa",
+   "name": "トレカ計算",
+   "url": "https://shouki1103.github.io/rekil-rieki/psa.html",
+   "icon": "https://shouki1103.github.io/rekil-rieki/icon180.png"
+  },
+  {
+   "id": "kaidoki",
+   "name": "買っていい上限",
+   "url": "../kaidoki/",
+   "icon": "../kaidoki/icon-180.png"
+  },
+  {
+   "id": "route",
+   "name": "仕入ルート",
+   "url": "../route/",
+   "icon": "../route/icon-180.png"
+  },
+  {
+   "id": "tenki",
+   "name": "天気・交通",
+   "url": "../tenki/",
+   "icon": "../tenki/icon-180.png"
+  },
+  {
+   "id": "mshashin",
+   "name": "メルカリ写真依頼",
+   "url": "../mshashin/",
+   "icon": "../mshashin/icon-180.png",
+   "badge": "mshashin"
+  },
+  {
+   "id": "mercari",
+   "name": "メルカリ再出品",
+   "url": "../mercari/",
+   "icon": "../mercari/icon-180.png",
+   "badge": "mercari"
+  },
+  {
+   "id": "nesage",
+   "name": "メルカリ値下げ",
+   "url": "../nesage/",
+   "icon": "../nesage/icon-180.png",
+   "badge": "nesage"
+  },
+  {
+   "id": "hassou",
+   "name": "発送待ち",
+   "url": "../hassou/",
+   "icon": "../hassou/icon-180.png"
+  },
+  {
+   "id": "okurijo",
+   "name": "送り状控え",
+   "url": "../okurijo/",
+   "icon": "../okurijo/icon-180.png",
+   "badge": "okurijo"
+  },
+  {
+   "id": "yushutsu",
+   "name": "輸出許可書",
+   "url": "../yushutsu/",
+   "icon": "../yushutsu/icon-180.png"
+  },
+  {
+   "id": "tenken",
+   "name": "記帳チェック",
+   "url": "../tenken/",
+   "icon": "../tenken/icon-180.png",
+   "badge": "tenken"
+  },
+  {
+   "id": "shime",
+   "name": "締めチェック",
+   "url": "../shime/",
+   "icon": "../shime/icon-180.png"
+  },
+  {
+   "id": "shorui",
+   "name": "書類チェック",
+   "url": "../shorui/",
+   "icon": "../shorui/icon-180.png"
+  },
+  {
+   "id": "daicho",
+   "name": "検索台帳",
+   "url": "../daicho/",
+   "icon": "../daicho/icon-180.png",
+   "owner": true
+  },
+  {
+   "id": "keiei",
+   "name": "経営分析",
+   "url": "../keiei/",
+   "icon": "../keiei/icon-180.png",
+   "owner": true
+  },
+  {
+   "id": "shohizei",
+   "name": "消費税",
+   "url": "../shohizei/",
+   "icon": "../shohizei/icon-180.png",
+   "owner": true
+  },
+  {
+   "id": "houshu",
+   "name": "役員報酬",
+   "url": "../houshu/",
+   "icon": "../houshu/icon-180.png",
+   "owner": true
+  },
+  {
+   "id": "yushi",
+   "name": "融資・補助金",
+   "url": "../yushi/",
+   "icon": "../yushi/icon-180.png",
+   "owner": true
+  },
+  {
+   "id": "kotei",
+   "name": "固定費・変動費",
+   "url": "../kotei/",
+   "icon": "../kotei/icon-180.png",
+   "owner": true
+  },
+  {
+   "id": "shokuhi",
+   "name": "食費",
+   "url": "../shokuhi/",
+   "icon": "../shokuhi/icon-180.png",
+   "owner": true
+  },
+  {
+   "id": "furusato",
+   "name": "ふるさと納税",
+   "url": "../furusato/",
+   "icon": "../furusato/icon-180.png",
+   "owner": true
+  },
+  {
+   "id": "shibutsu",
+   "name": "私物管理",
+   "url": "../shibutsu/",
+   "icon": "../shibutsu/icon-180.png",
+   "badge": "shibutsu",
+   "owner": true
+  },
+  {
+   "id": "care",
+   "name": "お手入れ",
+   "url": "../care/",
+   "icon": "../care/icon-180.png"
+  },
+  {
+   "id": "kantei",
+   "name": "真贋・査定",
+   "url": "../kantei/",
+   "icon": "../kantei/icon-180.png"
+  },
+  {
+   "id": "manual",
+   "name": "説明書",
+   "url": "../manual/",
+   "icon": "../manual/icon-180.png"
+  },
+  {
+   "id": "koushin",
+   "name": "更新履歴",
+   "url": "../koushin/",
+   "icon": "../koushin/icon-180.png"
+  },
+  {
+   "id": "teiki",
+   "name": "定期作業",
+   "url": "../teiki/",
+   "icon": "../teiki/icon-180.png"
+  },
+  {
+   "id": "check",
+   "name": "動作チェック",
+   "url": "../check/",
+   "icon": "../check/icon-180.png"
+  }
+ ]
+}
