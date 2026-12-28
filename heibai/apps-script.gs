@@ -1,5 +1,5 @@
 /**
- * ReKiL 併売の見張り（1分ごと）
+ * ReKiL 併売の見張り（1分ごと）＋ 売れた商品をピックアップ待ちへ（picks_。2026-12-29）
  * 売れたメールを見つけたら、併売管理アプリ（__heibai）に「売れた」を付け、もう片方を止めるお願いをメールする。
  * 対象はアプリで「両方（併売）」にした商品だけ。サイトの出品には触らない（止めるのは人か、PCのClaude）。
  *
@@ -34,6 +34,7 @@ function check(){
 function watch(){
   const lock = LockService.getScriptLock(); if(!lock.tryLock(1000)) return;   // 前の回がまだ動いていたら飛ばす
   try{
+    try{ picks_(); }catch(e){ console.error("ピックアップ：" + e.message); }     // 失敗しても併売の見張りは止めない（次の回でやり直す）
     const p = PropertiesService.getScriptProperties();
     const news = mails_(EBAY_QUERY).filter(m => !seen_(m.getId())).map(m => ({m, site:"e"}))
       .concat(mails_(MERCARI_QUERY).filter(m => !seen_(m.getId())).map(m => ({m, site:"m"})));
@@ -153,6 +154,44 @@ function stopMail_(t, head){
 /* メールの見本を送る（登録や出品には何もしない） */
 function testMail(){ const at = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy-MM-dd HH:mm");
   stopMail_({name:"見本の商品（実際には売れていません）", code:"0000", m:"m67520245897", e:"000000000000", sold:"e", soldAt:at, stopAt:at, stopBy:"自動停止"}, "【テスト】"); }
+/* ---- 売れた商品（支払い済み）をピックアップ待ちに入れる（2026-12-29 代表） ----
+   共有の行 __sold に足すだけ。棚・商品リスト・出品には触らない。アプリで「取り出した」を押した印は別の行（__soldx）で、ここでは読むだけ。
+   決まりは tools/sold_pick.py と同じ（片方を直したら両方直す）。同じ商品・同じ注文は何度来ても1件 */
+const PICK_M = /の発送をお願いします/;                                              // 「購入しました」だけ（コンビニ・ATM払い）はまだ支払い前なので入れない
+function picks_(){
+  const p = PropertiesService.getScriptProperties(); let s = {}; try{ s = JSON.parse(p.getProperty("PSEEN") || "{}"); }catch(_){}
+  const N = mails_(EBAY_QUERY).map(m => ({m, s:"eb"})).concat(mails_(MERCARI_QUERY).map(m => ({m, s:"mc"}))).filter(n => !s[n.m.getId()]); if(!N.length) return;
+  let L = []; if(N.some(n => n.s === "eb")) L = JSON.parse(UrlFetchApp.fetch("https://shouki1103.github.io/rekil-stock/ebaylist/data.json?t=" + Date.now()).getContentText()).items;
+  const A = N.map(n => (n.s === "mc" ? pickM_ : pickE_)(n.m.getSubject(), n.m.getBody(), n.m.getDate().getTime(), L)).filter(Boolean);
+  if(A.length){
+    const get = r => id => (((r.data || {}).lists || []).find(l => l.id === id) || {}).recs || []; let g = get(api_({action:"get"}));
+    const have = {}; g("__sold").forEach(r => have[r.id] = 1); const add = A.filter(r => !have[r.id] && (have[r.id] = 1));
+    add.forEach(r => { if(r.s === "eb" && r.l) r.no = ebNo_(r.l); });
+    if(add.length){ g = get(api_({action:"get"})); const done = {}; g("__soldx").forEach(x => { if(x.done) done[x.id] = 1; });
+      const recs = g("__sold").filter(r => !add.some(a => a.id === r.id)).concat(add).filter(r => !(done[r.id] && r.at < Date.now() - 14 * 864e5)).sort((a, b) => a.at - b.at).slice(-160);
+      const b = get(api_({action:"save", list:{id:"__sold", auction:"cfg", status:"cfg", recs, items:[]}}))("__sold"); if(!add.every(a => b.some(r => r.id === a.id))) throw new Error("保存できませんでした"); }
+  }
+  const t = Math.floor(Date.now() / 1000); N.forEach(n => s[n.m.getId()] = t); Object.keys(s).forEach(k => { if(s[k] < t - 6 * 3600) delete s[k]; }); p.setProperty("PSEEN", JSON.stringify(s));   // mails_ は直近3時間だけ
+}
+const txt_ = h => String(h).replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/\s+/g, " ");
+function pickM_(subject, body, at){
+  if(!PICK_M.test(subject) || /キャンセル/.test(subject)) return null; const b = txt_(body), i = b.match(/m\d{9,13}/); if(!i) return null;
+  const t = subject.match(/「(.+)」の発送/), p = b.match(/商品価格\s*[:：]\s*([\d,]+)\s*円/), d = b.match(/発送期限\s*[:：]\s*(\d+)月(\d+)日/);
+  return {id:"mc" + i[0], s:"mc", l:i[0], t:t ? t[1] : "", p:p ? "¥" + (+p[1].replace(/,/g, "")).toLocaleString("en-US") : "", due:d ? d[1] + "/" + d[2] : "", at, upd:Date.now()};
+}
+/* eBay：メールの写真の番号（…/z/〇〇/…）が出品一覧の写真と同じ物を、その出品とする（商品名は途中で切れているため、写真のほうが確か） */
+function pickE_(subject, body, at, L){
+  if(subject.indexOf("You made the sale for") < 0) return null; const dec = s => s.replace(/%([0-9A-Fa-f]{2})/g, (m, h) => +("0x" + h) < 128 ? String.fromCharCode(+("0x" + h)) : m), u = dec(dec(String(body).replace(/&amp;/g, "&"))), o = u.match(/orderid=([\d-]{10,})/); if(!o) return null;
+  const im = (u.match(/\/z\/[^\/"'?&]{12,}\//g) || []).map(x => x.slice(3, -1)), h = subject.split("You made the sale for")[1].replace(/(\.\.\.|…)\s*$/, "").replace(/\s+/g, " ").trim(), head = h.toLowerCase();
+  let c = L.filter(x => x[6] && im.indexOf(x[6]) >= 0 && String(x[1]).toLowerCase().indexOf(head.slice(0, 20)) === 0); if(c.length !== 1) c = head.length >= 25 ? L.filter(x => String(x[1]).replace(/\s+/g, " ").toLowerCase().indexOf(head) === 0) : [];
+  const x = c.length === 1 ? c[0] : null, d = txt_(body).match(/\bby:? ([A-Z][a-z]{2}) (\d{2}), \d{4}/i), M = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" "), k = d ? M.indexOf(d[1]) : -1;
+  return {id:"eb" + o[1], s:"eb", l:x ? String(x[0]) : "", t:x ? x[1] : h, p:x ? "$" + (+x[2]).toLocaleString("en-US") : "", o:o[1], im:x ? x[6] : "", due:k >= 0 ? (k + 1) + "/" + (+d[2]) : "", at, upd:Date.now()};
+}
+/* eBayの出品ページ（自分の出品・公開）の Item No. に書いてある管理番号。読めなければ空（あとでアプリから番号を入れられる） */
+function ebNo_(id){ try{ const r = UrlFetchApp.fetch("https://itm.ebaydesc.com/itmdesc/" + id, {muteHttpExceptions:true}); if(r.getResponseCode() !== 200) return ""; const m = txt_(r.getContentText()).match(/(?:Item No\.?|ITEM NO\.?|Art\.-Nr\.?)\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]{2,23})/); return m && /\d{3,}/.test(m[1]) ? m[1] : ""; }catch(_){ return ""; } }
+/* 見るだけ：直近3時間のメールから何が入るか（書き込まない） */
+function pickCheck(){ const L = JSON.parse(UrlFetchApp.fetch("https://shouki1103.github.io/rekil-stock/ebaylist/data.json?t=" + Date.now()).getContentText()).items;
+  mails_(EBAY_QUERY).map(m => pickE_(m.getSubject(), m.getBody(), m.getDate().getTime(), L)).concat(mails_(MERCARI_QUERY).map(m => pickM_(m.getSubject(), m.getBody(), m.getDate().getTime()))).filter(Boolean).forEach(r => Logger.log(JSON.stringify(Object.assign(r, r.s === "eb" && r.l ? {no:ebNo_(r.l)} : {})))); }
 /* 最新を読み直してから1件だけ変えて保存し、保存できたか確かめる */
 function save_(id, o){
   for(let i = 0; i < 3; i++){

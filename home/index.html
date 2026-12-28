@@ -122,6 +122,7 @@ a.app:hover{background:#ffffff10}
 #fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 8px}
 #fgrid .app img,#fgrid .app .ph{width:76px;height:76px;border-radius:18px}
 #fgrid .app span.n{font-size:13px!important;white-space:normal;line-height:1.35;max-width:100%}
+.pickbar{display:flex;align-items:center;gap:8px;background:#f2a541;color:#14181d;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-weight:700;font-size:14px;line-height:1.35;text-decoration:none}.pickbar[hidden]{display:none}.pickbar span{flex:1;min-width:0;text-wrap:balance}.pickbar small{display:block;font-weight:500;font-size:12px}.pickbar b{font-size:20px;white-space:nowrap}
 #fgrid .badge{left:calc(50% + 22px)}
 </style>
 </head>
@@ -136,6 +137,7 @@ a.app:hover{background:#ffffff10}
   <form class="qbox" id="qf" action="../search/"><input name="q" type="search" placeholder="全アプリから探す（管理番号・ブランド）" autocomplete="off"></form>
   <div class="kpis" id="kpis" hidden></div>
   <a class="news" id="news" href="../koushin/" hidden></a>
+  <a class="pickbar" id="pickbar" href="../#pickup" hidden></a>
   <details class="todo" id="today"><summary><h2 id="todayTitle">今日やること</h2></summary><div id="todayList"><span class="ok">読み込み中…</span></div></details>
   <details class="todo" id="todo"><summary><h2 id="todoTitle">未対応</h2></summary><div id="todoList"><span class="ok">確認中…</span></div></details>
   </div>
@@ -160,7 +162,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-29-seal";
+const APP_VERSION = "2026-12-29-sold";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -417,14 +419,22 @@ async function flushHaiki(){
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
 }
-const SRC_NAME = {tenken:"記帳チェック", seisan:"精算書から記帳", tanamap:"棚マップ", okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"文字シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号", tana:"棚卸", jimusho:"事務所でやること"};
+const SRC_NAME = {stock:"在庫（ピックアップ待ち）", tenken:"記帳チェック", seisan:"精算書から記帳", tanamap:"棚マップ", okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"文字シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号", tana:"棚卸", jimusho:"事務所でやること"};
 const failed = [];
 const SHIBUTSU_API = "https://script.google.com/macros/s/AKfycbyAACkur2y6PHWVb6J0mRaYLkTxLhOmGGm_Fy5MUAVO_xS22SfEZpm-m9ddByMDEHYxgQ/exec";   /* 私物管理のApps Script（shibutsu/apps-script.gs）のURL。shibutsu/index.html の API_URL と同じもの */
 const KANRI_API = "https://script.google.com/macros/s/AKfycbzFOlFNG6GzhCh6r3Q7SHSGjC40sjmlzISUAzzqDYIkajPfYLlCwwHne_UGqcta04wBpw/exec";   /* 管理番号のApps Script（kanri/apps-script.gs）。kanri/index.html の API_URL と同じもの */
 /* 共有の行（__seisan・__mochi・__tenken）は1回の読み込みを3つで使い回す（2026-12-28） */
 let shRec = null, shAt = 0; const shared = async id => { if(!shRec || Date.now()-shAt > 20000){ shAt = Date.now(); shRec = call("https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", needPass("rekil-shuppin-pass"), "get"); shRec.catch(()=>{ shRec = null; }); } const r = (((await shRec).data||{}).lists||[]).find(l=>l.id===id); return ((r&&r.recs)||[]).filter(x=>!x.del); };
+const shLists = async () => { await shared("__sold"); return (((await shRec).data||{}).lists||[]); };
 const lib1 = u => lib1[u] || (lib1[u] = new Promise((ok,ng)=>{ const x = document.createElement("script"); x.src = u; x.onload = ok; x.onerror = ()=>{ delete lib1[u]; ng(new Error("network")); }; document.head.append(x); }));
 const SRC = {
+  stock: async () => {   /* 売れた商品のピックアップ待ち（メルカリ・eBayの支払い済みメール＋「売れた」を押した物） */
+    const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 25000); let j;
+    try{ j = await (await fetch(`https://script.google.com/macros/s/AKfycbzwTUZUpd0aYiLI5TuDZIOhoCMeDIqYnCm-82wXHCvs23T10T_d3noiPD1T9Bl_63X64w/exec?action=list&pass=${encodeURIComponent(needPass("rekil-pass"))}&t=${Date.now()}`, {signal:ac.signal})).json(); }finally{ clearTimeout(tm); } if(!j.ok) throw new Error(j.error||"error");
+    const [L] = await Promise.all([shLists(), lib1("../lib/sold.js?v=1")]), P = RekilSold.pending(L, j.items||[]), c = {}; P.forEach(e=>{ const k = e.site||"その他"; c[k] = (c[k]||0)+1; }); const s = Object.keys(c).map(k=>`${k}${c[k]}`).join("・");
+    try{ localStorage.setItem("rekil-home-pick", JSON.stringify({n:P.length, s})); }catch(_){} pickBar({n:P.length, s});
+    return {n:P.length, items:P.length ? [{t:`売れた商品をピックアップしてください（${s}）`, v:`${P.length}点`, u:"../#pickup"}] : []};
+  },
   tenken: async () => {   /* 記帳チェック：直したい記帳（空欄・日付の逆転・桁違い）。計算は lib/tenken.js の1か所 */
     const R = await shared("__tenken"); for(let i=0; i<40 && !ZK; i++) await new Promise(r=>setTimeout(r,500)); if(!ZK || !ZK.result) return {n:0, items:[]};
     await Promise.all([lib1("../lib/tenken.js?v=1"), lib1("../lib/share.js?v=1")]); const ok = new Set(R.map(x=>x.id)), okh = new Set(R.flatMap(x=>x.ids||[])), L = Tenken.check(ZK.result.map(RekilZaiko.row), today()).filter(x=>x.lv>1 && !/^仕入/.test(x.kind) && !ok.has(x.id) && !okh.has(Tenken.hash(x.id))), n = new Set(L.map(x=>x.r.no+x.r.name)).size;
@@ -1002,6 +1012,8 @@ addEventListener("resize", ()=>{ clearTimeout(fitHeader.t); fitHeader.t = setTim
    ②iPhoneは裏にいる間タイマーが止まり、戻っても次の20秒まで古い時刻のままだった。
    今の作り：時計は確認中でも常に表示して止めない（確認中は ↻ が回るだけ）。開いた・戻った瞬間（visibilitychange・pageshow・focus）にすぐ時刻を合わせ、5秒ごとに分が変わったか確かめる。
    この形を崩さない：#sync の中身を時刻以外の文字に置き換えない／homeClock を確認中に止めない。 */
+function pickBar(p){ const b = $("#pickbar"); b.hidden = !(p && p.n); if(p && p.n) b.innerHTML = `<span>📦 売れた商品をピックアップしてください<small>${esc(p.s||"")}</small></span><b>${p.n}点 ›</b>`; }
+try{ pickBar(JSON.parse(localStorage.getItem("rekil-home-pick")||"null")); }catch(_){}
 let clockLast = "";
 function homeClock(){
   const j = new Date(Date.now()+9*3600e3), y = j.getUTCFullYear(), m = j.getUTCMonth()+1, d = j.getUTCDate(), w = j.getUTCDay();

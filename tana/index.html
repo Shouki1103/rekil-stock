@@ -74,7 +74,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>window.__rekilDirect = true;</script>
 <script src="../lib/qrscan.js?v=1"></script><script src="../lib/qrtype.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-29-pdf2";
+const APP_VERSION = "2026-12-29-tsuki";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -195,10 +195,11 @@ function draw(){ note(); const D = diff(); top_(D); const T = $("#racks"); T.hid
   todo_(D); past_(); if(cur) page(D); if(live()) zed(D); if(scanOn) $("#sN").textContent = count(cur) + "点"; return D; }
 const count = c => [...seenMap().values()].filter(s => s.rack === c).length;
 let zT; function zed(D){ clearTimeout(zT); if(Date.now() - lastAct > 60000) return; zT = setTimeout(() => { const z = {un:D.un, n:D.n, t:D.racks.length, ok:D.ok, cost:D.cost, lost:D.lost.length}; if(JSON.stringify(get("z")) !== JSON.stringify(z)) put("z", z); }, 1500); }
-const nmOf = (y, n) => `${y}年${n}月末 棚卸`;
-document.addEventListener("change", e => { if(e.target.id === "nmY" || e.target.id === "nmM") $("#nm").value = nmOf($("#nmY").value, $("#nmM").value); });
+/* 選ぶのは月だけ。年は始める日の年（2026-12-29 代表）。1月に「12月」を選んだ時だけ、終わったばかりの前の年にする */
+const nmOf = n => { const t = today(), y = +t.slice(0, 4) - (t.slice(5, 7) === "01" && +n === 12 ? 1 : 0); return `${y}年${+n}月末 棚卸`; };
+document.addEventListener("change", e => { if(e.target.id === "nmM") $("#nm").value = nmOf(e.target.value); });
 function top_(D){ const m = M(); if(!live()){ if($("#nm")) return;   /* 選んだ月・打った名前を、裏の読み直しで消さない */
-  const Y = +today().slice(0, 4), N = +today().slice(5, 7); $("#top").innerHTML = `<h2>棚卸を始める</h2><p style="font-size:14px;line-height:1.6;margin:0 0 8px">棚のQRを読んでから、その棚の商品のQRを続けて読みます。棚の記録と違う物が、棚ごとに一覧で出ます。</p><label class="f" for="nmM">何月末の棚卸か</label><div style="display:flex;gap:8px"><select id="nmY" aria-label="年">${[Y - 1, Y, Y + 1].map(y => `<option value="${y}"${y === Y ? " selected" : ""}>${y}年</option>`).join("")}</select><select id="nmM" aria-label="月">${[1,2,3,4,5,6,7,8,9,10,11,12].map(n => `<option value="${n}"${n === N ? " selected" : ""}>${n}月</option>`).join("")}</select></div><label class="f" for="nm">この回の名前（直接入力もできます）</label><input id="nm" value="${nmOf(Y, N)}" autocomplete="off"><button class="btn p wide big" data-a="start" type="button">始める</button>`; return; }
+  const N = +today().slice(5, 7); $("#top").innerHTML = `<h2>棚卸を始める</h2><p style="font-size:14px;line-height:1.6;margin:0 0 8px">棚のQRを読んでから、その棚の商品のQRを続けて読みます。棚の記録と違う物が、棚ごとに一覧で出ます。</p><label class="f" for="nmM">何月末の棚卸か</label><select id="nmM" aria-label="月">${[1,2,3,4,5,6,7,8,9,10,11,12].map(n => `<option value="${n}"${n === N ? " selected" : ""}>${n}月</option>`).join("")}</select><label class="f" for="nm">この回の名前（直接入力もできます）</label><input id="nm" value="${nmOf(N)}" autocomplete="off"><button class="btn p wide big" data-a="start" type="button">始める</button>`; return; }
   $("#top").innerHTML = `<h2>${esc(tn(m.name))}</h2><div class="muted">${tm(m.start)}から　${esc(m.by)}</div><div class="bar1"><i style="width:${D.racks.length ? D.n / D.racks.length * 100 : 0}%"></i></div><div class="sum"><div><b>${D.n}/${D.racks.length}</b><span>終わった棚</span></div><div><b>${D.ok}</b><span>合っている</span></div><div><b${D.un ? ' style="color:var(--danger)"' : ""}>${D.un}</b><span>未処理</span></div></div><button class="btn p wide big" data-a="scan" type="button">📷 棚のQRから読み始める</button><button class="btn wide" data-a="fin" type="button">棚卸を終わる</button>`; }
 const tn = s => String(s || "").replace(/棚卸し/g, "棚卸");   /* 前に付けた回の名前も「棚卸」で見せる（表示だけ。2026-12-29 代表） */
 const by = i => i.s && i.s.name ? `${esc(i.s.shop || "")}　${esc((i.s.date || "").replace(/-/g, "/"))}　${yen(i.s.cost)}` : "";
