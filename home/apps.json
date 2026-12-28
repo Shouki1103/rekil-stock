@@ -19,8 +19,7 @@
      "name": "仕入の記帳",
      "tabs": [
       "shiire",
-      "seisan",
-      "yomitori"
+      "seisan"
      ],
      "url": "../shiire/",
      "icon": "../shiire/icon-180.png"
@@ -374,16 +373,10 @@
   },
   {
    "id": "seisan",
-   "name": "精算書から記帳",
+   "name": "業販記帳",
    "url": "../seisan/",
    "icon": "../seisan/icon-180.png",
    "badge": "seisan"
-  },
-  {
-   "id": "yomitori",
-   "name": "写真読み取り",
-   "url": "../yomitori/",
-   "icon": "../yomitori/icon-180.png"
   },
   {
    "id": "stock",

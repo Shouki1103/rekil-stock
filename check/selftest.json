@@ -275,7 +275,7 @@
   },
   {
    "app": "seisan",
-   "title": "精算書から記帳",
+   "title": "業販記帳",
    "ok": true,
    "errors": []
   },
@@ -384,12 +384,6 @@
   {
    "app": "uriage",
    "title": "ReKiL 売上入力",
-   "ok": true,
-   "errors": []
-  },
-  {
-   "app": "yomitori",
-   "title": "写真から読み取り",
    "ok": true,
    "errors": []
   },
