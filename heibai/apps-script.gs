@@ -44,12 +44,14 @@ function watch(){
   const p = PropertiesService.getScriptProperties(), t0 = Math.floor(Date.now() / 1000); let f = {}; try{ f = JSON.parse(p.getProperty("FAIL") || "{}"); }catch(_){}
   try{
     if(f.next && t0 < f.next) return;
+    const d = new Date(t0 * 1000 + 324e5); if(d.getUTCHours() < 7 && d.getUTCMinutes() % 5) return;        // 夜中（0〜7時）は5分ごと（1日の実行時間にも限りがある）
     const B = box_(); let bad = null;
     try{ picks_(B); }catch(e){ bad = e; }                                      // 失敗しても併売の見張りは続ける（次の回でやり直す）
     B.filter(n => !seen_(n.id)).forEach(n => { try{ handle_(n.m, n.site); seen_(n.id, true); }catch(e){ bad = e; } });   // 保存と連絡ができてから「見た」にする（失敗したら次の回でやり直す）
     stops_();                                                                   // 停止待ちが無ければ通信しない（軽く保つ）
     if(bad) throw bad;
     p.setProperty("LASTOK", String(t0)); if(f.n) p.deleteProperty("FAIL");
+    if(!B.length) try{ ebPages_(); }catch(e){ console.error("番号：" + e.message); }                // 新しいメールが無い時に、eBayの出品ページの番号を少しずつ読む（毎日）
   }catch(e){ fail_(p, f, t0, e); throw e; }finally{ lock.releaseLock(); }
 }
 /* 失敗が続く時は 1分・2分…最大10分あける。30分うまくいかなければ、1日1回だけメールで知らせる（黙って止まらないように） */
@@ -199,13 +201,21 @@ function pickE_(subject, body, at, L){
   return {id:"eb" + o[1], s:"eb", l:x ? String(x[0]) : "", t:x ? x[1] : h, p:x ? "$" + (+x[2]).toLocaleString("en-US") : "", o:o[1], im:x ? x[6] : "", due:k >= 0 ? (k + 1) + "/" + (+d[2]) : "", at, upd:Date.now()};
 }
 /* eBayの出品ページ（自分の出品・公開）の Item No. に書いてある管理番号。読めなければ空（あとでアプリから番号を入れられる） */
-function ebNo_(id){ try{ const r = UrlFetchApp.fetch("https://itm.ebaydesc.com/itmdesc/" + id, {muteHttpExceptions:true}); if(r.getResponseCode() !== 200) return ""; const m = txt_(r.getContentText()).match(/(?:Item No\.?|ITEM NO\.?|Art\.-Nr\.?)\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]{2,23})/); return m && /\d{3,}/.test(m[1]) ? m[1] : ""; }catch(_){ return ""; } }
-/* メルカリの商品ページ（公開・ログインしない）の説明の「管理番号」の下の番号。売れた時に1回だけ読む。読めない・止められた時は空（別の方法で回避しない） */
-function mcNo_(id){ try{ const r = UrlFetchApp.fetch("https://jp.mercari.com/item/" + id, {muteHttpExceptions:true}); if(r.getResponseCode() !== 200) return ""; return mcPick_(r.getContentText()); }catch(_){ return ""; } }
-function mcPick_(h){ const m = txt_(String(h).replace(/\\n|<br[^>]*>/g, " ")).normalize("NFKC").match(/[~〜～]\s*管理番号\s*[~〜～]?[\s:：]*([A-Za-z0-9\u4e00-\u9fff][A-Za-z0-9\-]{2,23})/); return m && /\d{3,}/.test(m[1]) ? m[1] : ""; }
-/* 見るだけ：番号の無い売れた商品（__sold）の出品ページから番号を読めるか（Gmailは使わない・書き込まない） */
-function noCheck(){ const L = ((((api_({action:"get"}).data || {}).lists || []).find(l => l.id === "__sold") || {}).recs || []).filter(r => !r.no && r.l).slice(-4);
-  L.forEach(r => { const u = r.s === "mc" ? "https://jp.mercari.com/item/" + r.l : "https://itm.ebaydesc.com/itmdesc/" + r.l, x = UrlFetchApp.fetch(u, {muteHttpExceptions:true}), h = x.getContentText(), i = h.search(/管理番号|Item No|ITEM NO/); Logger.log([r.l, x.getResponseCode(), h.length + "字", "番号 " + ((r.s === "mc" ? mcPick_(h) : ebNo_(r.l)) || "なし"), i < 0 ? "番号の欄が無い" : txt_(h.slice(i - 10, i + 160)).slice(0, 90)].join(" ｜ ")); }); }
+function ebNo_(id, strict){ const no = strict ? null : ""; try{ const r = UrlFetchApp.fetch("https://itm.ebaydesc.com/itmdesc/" + id, {muteHttpExceptions:true}); if(r.getResponseCode() !== 200) return no; const m = txt_(r.getContentText()).match(/(?:Item No\.?|ITEM NO\.?|Art\.-Nr\.?)\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]{2,23})/); return m && /\d{3,}/.test(m[1]) ? m[1] : ""; }catch(_){ return no; } }
+/* 出品中のeBay全部の番号を読んで、共有の行 __pageseb（{id:"auto-eb", m:{商品番号:番号}}。lib/listing.js が使う）に入れる。まだ読んでいない物だけ、1回30件ずつ。
+   ・番号の無いページは "" を入れて読み直さない。読めなかった物は次の日にもう一度。終わった出品の番号も残す（tools/page_numbers.py と同じ形）
+   ・メルカリの商品ページは、この方法では説明文が入っていないので読めない（2026-12-29 確認）。メルカリはPCのChromeで読む */
+function ebPages_(){
+  const p = PropertiesService.getScriptProperties(), day = Utilities.formatDate(new Date(), "Asia/Tokyo", "yyyy-MM-dd"), st = (p.getProperty("EBDAY") || "").split("|"); if(st[0] === day && st[1] === "済") return 0;
+  const ng = st[0] === day && st[2] ? st[2].split(",") : [], ids = JSON.parse(UrlFetchApp.fetch("https://shouki1103.github.io/rekil-stock/ebaylist/data.json?t=" + Date.now()).getContentText()).items.map(i => String(i[0]));
+  const row = () => { const l = ((api_({action:"get"}).data || {}).lists || []).find(l => l.id === "__pageseb") || {}, r = l.recs || []; return {r, m:(r.find(x => x.id === "auto-eb") || {}).m || {}}; };
+  const m0 = row().m, T = ids.filter(i => !(i in m0) && ng.indexOf(i) < 0).slice(0, 30), got = {}; let bad = 0;
+  for(let k = 0; k < T.length && bad < 3; k++){ const v = ebNo_(T[k], true); if(v === null){ ng.push(T[k]); bad++; }else{ got[T[k]] = v; bad = 0; } Utilities.sleep(400 + Math.random() * 500); }   // 続けて3件読めなければ、その日はやめる
+  if(Object.keys(got).length){ const o = row(), a = o.r.find(x => x.id === "auto-eb") || {id:"auto-eb"}; a.m = Object.assign({}, o.m, got); a.upd = Date.now(); api_({action:"save", list:{id:"__pageseb", auction:"cfg", status:"cfg", recs:o.r.filter(x => x.id !== "auto-eb").concat(a), items:[]}}); }
+  p.setProperty("EBDAY", [day, bad >= 3 || T.length < 30 ? "済" : "途中", ng.slice(-60).join(",")].join("|")); return Object.keys(got).length;
+}
+/* 番号の読み取りだけを今すぐ進める（Gmailは使わない） */
+function ebNow(){ PropertiesService.getScriptProperties().deleteProperty("EBDAY"); let n = 0; for(let i = 0; i < 6; i++){ const k = ebPages_(); n += k; if(/済/.test(PropertiesService.getScriptProperties().getProperty("EBDAY"))) break; } Logger.log("eBayの番号を" + n + "件読みました：" + PropertiesService.getScriptProperties().getProperty("EBDAY")); }
 /* 見るだけ：今読むメールから何が入るか（書き込まない） */
 function pickCheck(){ const L = JSON.parse(UrlFetchApp.fetch("https://shouki1103.github.io/rekil-stock/ebaylist/data.json?t=" + Date.now()).getContentText()).items, B = box_(); Logger.log("メール " + B.length + "件");
   B.map(n => n.site === "e" ? pickE_(n.m.getSubject(), n.m.getBody(), n.at, L) : pickM_(n.m.getSubject(), n.m.getBody(), n.at)).filter(Boolean).forEach(r => Logger.log([r.s, r.l || "出品が決まらない", r.p, r.due, r.s === "eb" && r.l ? "番号 " + (ebNo_(r.l) || "なし") : "", r.t].join(" ｜ "))); }
