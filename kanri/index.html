@@ -127,9 +127,9 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <script src="../lib/photo.js?v=1"></script>
 <script src="../lib/qrscan.js?v=1"></script><script src="../lib/qrtype.js?v=1"></script>
 <script src="../lib/share.js?v=1"></script>
-<script src="../mercari/link.js?v=2026-12-28-ac"></script><script src="../lib/listing.js?v=1"></script>
+<script src="../mercari/link.js?v=2026-12-28-ac"></script><script src="../lib/listing.js?v=2"></script>
 <script>
-const APP_VERSION = "2026-12-28-qr7-page";
+const APP_VERSION = "2026-12-28-qr8-auto";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -317,11 +317,11 @@ function pages(){ const d = $("#lks"), no = curNo; if(!d || !LG || DEMO || !no) 
     + r.auc.map(x => `<div class="lk"><a href="../shuppin/"><b><em>${esc(x.name)}</em>　${esc(x.st)}</b><small>${x.date ? esc(x.date.replace(/-/g, "/")) + " 開催" : ""}（出品データ）</small></a><i aria-hidden="true">›</i></div>`).join("");
   d.hidden = false; const H = `<h2>出品先</h2>${h || '<p class="muted" style="margin:0 0 8px">まだ結び付いている出品ページがありません。</p>'}<button class="btn wide" data-a="pgAdd" type="button">＋ 出品ページを結び付ける</button>`; if(d._h !== H) d.innerHTML = d._h = H; }
 let pickL = []; const ac = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC");   /* Chloé と Chloe を同じに */
-function pickPage(){ const c = cur && cur.it ? LB.content(cur.no, cur.it) : {brand:""}; sheet(`<h2>${esc(curNo)} の出品ページ</h2><p class="muted">eBay・メルカリの出品中から選びます。商品ページのURLを貼っても入ります。</p><input id="kq" type="search" placeholder="商品名・ブランド・色、またはURL" autocomplete="off" value="${esc(c.brand || "")}"><div class="chips" id="kS">${[["", "すべて"], ["eb", "eBay"], ["mc", "メルカリ"]].map(x => `<button data-k="${x[0]}" type="button">${x[1]}</button>`).join("")}</div><div id="kL"></div><button class="btn wide" data-a="close" type="button">閉じる</button>`);
+function pickPage(){ const c = cur && cur.it ? LB.content(cur.no, cur.it) : {brand:""}; sheet(`<h2>${esc(curNo)} の出品ページ</h2><p class="muted">下げ札の昔の番号（例 3342）を打つと早いです。商品名やURLでも探せます。1度選べば、再出品しても自動でつながります。</p><input id="kq" type="search" placeholder="商品名・昔の番号（3342）・URL" autocomplete="off" value="${esc(c.brand || "")}"><div class="chips" id="kS">${[["", "すべて"], ["eb", "eBay"], ["mc", "メルカリ"]].map(x => `<button data-k="${x[0]}" type="button">${x[1]}</button>`).join("")}</div><div id="kL"></div><button class="btn wide" data-a="close" type="button">閉じる</button>`);
   pickPage.s = ""; pickDraw(); LG.lists(); $("#kq").oninput = pickDraw; $("#kS").onclick = e => { const b = e.target.closest("[data-k]"); if(b){ pickPage.s = b.dataset.k; pickDraw(); } }; }
 function pickDraw(){ const q = $("#kq").value.trim(), u = LG.parse(q); $$("#kS button").forEach(b => b.classList.toggle("on", b.dataset.k === pickPage.s));
-  const all = u ? LG.search((t, id) => id === u.id).slice(0, 1) : LG.search(t => hit(ac(q), ac(t))).filter(x => !pickPage.s || x.s === pickPage.s); pickL = u && !all.length ? [u] : all.slice(0, 40);
-  $("#kL").innerHTML = pickL.map((x, i) => `<button class="pk" data-a="pgPick" data-i="${i}" type="button">${x.s !== "etc" && LG.thumb(x) ? `<img src="${esc(LG.thumb(x))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<span><b>${esc(x.t || (u ? "このURLを結び付ける" : ""))}</b><small>${esc(SITE[x.s] || x.id)}${x.p ? "　" + (x.s === "eb" ? "$" : "¥") + Number(x.p).toLocaleString() : ""}</small></span></button>`).join("") + (all.length > 40 ? `<p class="muted">ほか${all.length - 40}件。色や形を足すと絞れます。</p>` : "") || '<div class="empty">見つかりません。英語（eBay）・日本語（メルカリ）の両方で試すか、URLを貼ってください。</div>'; }
+  const all = u ? LG.search((t, id) => id === u.id).slice(0, 1) : LG.search((t, id, n) => hit(ac(q), ac(t), n)).filter(x => !pickPage.s || x.s === pickPage.s); const sh = cur && cur.it ? cur.it.shop : ""; all.sort((a, b) => LG.same(sh, b.no) - LG.same(sh, a.no)); pickL = u && !all.length ? [u] : all.slice(0, 40);
+  $("#kL").innerHTML = pickL.map((x, i) => `<button class="pk" data-a="pgPick" data-i="${i}" type="button">${x.s !== "etc" && LG.thumb(x) ? `<img src="${esc(LG.thumb(x))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<span><b>${esc(x.t || (u ? "このURLを結び付ける" : ""))}</b><small>${esc(SITE[x.s] || x.id)}${x.p ? "　" + (x.s === "eb" ? "$" : "¥") + Number(x.p).toLocaleString() : ""}${x.no ? "　番号 " + esc(x.no) : ""}${LG.same(sh, x.no) ? '　<span class="tag g">仕入が同じ回</span>' : ""}</small></span></button>`).join("") + (all.length > 40 ? `<p class="muted">ほか${all.length - 40}件。色や形を足すと絞れます。</p>` : "") || '<div class="empty">見つかりません。英語（eBay）・日本語（メルカリ）の両方で試すか、URLを貼ってください。</div>'; }
 const TH = new Map(), FU = new Map();
 async function photos(){ const x = cur, P = x.ph || [], d = $("#phs"); d.innerHTML = P.map(p => `<img alt="商品の写真" data-f="${esc(p.f)}" src="${FU.get(p.f) || TH.get(p.f) || ""}">`).join(""); if(!P.length) return;
   const w = P.map(p => p.f).filter(f => !TH.has(f)); if(w.length) try{ const j = await api("thumbs", {fids:w}); Object.entries(j.thumbs).forEach(([k, v]) => TH.set(k, v)); }catch(_){}

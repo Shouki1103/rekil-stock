@@ -1,8 +1,7 @@
 /* eBay出品一覧（ebaylist）のデータ取得
    使い方：Chromeで https://www.ebay.com/sh/lst/active を開き、この中身をそのまま実行する。
    米国サイト（US $）・在庫1以上の出品だけを集め、ページ全体を JSON の文字だけに置き換える
-   （get_page_text で読み取り、ebaylist/data.json に保存する）。読み取ったら同じURLを開き直して元に戻す。
-   続けて、管理番号をまだ読んでいない出品の Item No. を読み、共有の行 __pages の auto-eb に足す（CLAUDE.md「管理番号」の「出品先」）。 */
+   （get_page_text で読み取り、ebaylist/data.json に保存する）。読み取ったら同じURLを開き直して元に戻す。 */
 (async () => {
   const items = [];
   for (let off = 0; off < 5000; off += 200) {
