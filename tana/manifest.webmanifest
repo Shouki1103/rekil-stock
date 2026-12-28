@@ -1,6 +1,6 @@
 {
- "name": "棚卸し",
- "short_name": "棚卸し",
+ "name": "棚卸",
+ "short_name": "棚卸",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

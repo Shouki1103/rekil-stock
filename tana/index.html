@@ -6,11 +6,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="棚卸し">
+<meta name="apple-mobile-web-app-title" content="棚卸">
 <meta name="theme-color" content="#0d1014">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
-<title>棚卸し</title>
+<title>棚卸</title>
 <style>:root{--bg:#14181d;--surface:#1d232a;--line:#2f3740;--fg:#e8ebee;--muted:#9aa4af;--accent:#f2a541;--steel:#0d1014;--danger:#ff5d4d;--ok:#5fcf7a;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{background:var(--bg);color:var(--fg);margin:0}
@@ -60,7 +60,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </head>
 <body>
 <script>/* rekil-common */</script>
-<header><div class="brand"><i></i>棚卸し</div><div class="hr"><button class="hb" id="sync" type="button">↻ 最新</button></div></header>
+<header><div class="brand"><i></i>棚卸</div><div class="hr"><button class="hb" id="sync" type="button">↻ 最新</button></div></header>
 <div class="tabs"><button data-tab="rack" type="button">棚ごと</button><button data-tab="todo" type="button">未処理の一覧</button><button data-tab="past" type="button">過去</button></div>
 <main>
 <div class="note" id="note" hidden></div>
@@ -74,7 +74,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>window.__rekilDirect = true;</script>
 <script src="../lib/qrscan.js?v=1"></script><script src="../lib/qrtype.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-28-utsu";
+const APP_VERSION = "2026-12-29-tanaoroshi";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -92,7 +92,7 @@ function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () =>
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) { if(window.rekilCanReload && !rekilCanReload()) return; location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+location.hash); }; }catch(_){} }
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 
-/* 棚卸し（2026-12-28 代表「棚ごとに、あるのに無い・無いのにあるをリスト化して処理」）
+/* 棚卸（2026-12-28 代表「棚ごとに、あるのに無い・無いのにあるをリスト化して処理」）
    ・棚の記録＝ReKiL Stock、商品の状態＝在庫/売上管理シート（管理番号のデータ側 kanri/apps-script.gs の stock 経由）
    ・読んだ記録は1つずつ「キー → 内容・更新時刻」で持ち、端末に残してから裏で送る。同じキーは新しい方を残すので、何人で同時に読んでも消えない
        m＝この回の名前と期間　s|棚|番号＝読んだ　d|棚＝読み終わった　p|番号＝処理した内容　z＝まとめの数　f|n＝終わった時の棚卸表
@@ -144,7 +144,7 @@ let ldOn = 0; async function load(){
   if(share && !live() && !err) try{ await join(); }catch(e){ err = e.code || "error"; }
   ldOn = 0; draw(); if(C) syncNow(); if(OQ.length) flush();
 }
-/* ほかの人が始めた棚卸しがあれば、それに入る */
+/* ほかの人が始めた棚卸があれば、それに入る */
 async function join(){ aud((await kan("tana", {})).audits); const o = AUD.filter(x => !x.m.end && !(C && C.id === x.id)).sort((a, b) => b.m.start - a.m.start)[0]; if(o) await enter(o.id); return !!o; }
 async function enter(id){ const j = await kan("tana", {a:id, since:0}); C = {id}; E = new Map(); dirty.clear(); take(j.L); since = j.since; save(); }
 
@@ -195,8 +195,9 @@ function draw(){ note(); const D = diff(); top_(D); const T = $("#racks"); T.hid
   todo_(D); past_(); if(cur) page(D); if(live()) zed(D); if(scanOn) $("#sN").textContent = count(cur) + "点"; return D; }
 const count = c => [...seenMap().values()].filter(s => s.rack === c).length;
 let zT; function zed(D){ clearTimeout(zT); if(Date.now() - lastAct > 60000) return; zT = setTimeout(() => { const z = {un:D.un, n:D.n, t:D.racks.length, ok:D.ok, cost:D.cost, lost:D.lost.length}; if(JSON.stringify(get("z")) !== JSON.stringify(z)) put("z", z); }, 1500); }
-function top_(D){ const m = M(); if(!live()){ $("#top").innerHTML = `<h2>棚卸しを始める</h2><p style="font-size:14px;line-height:1.6;margin:0 0 8px">棚のQRを読んでから、その棚の商品のQRを続けて読みます。棚の記録と違う物が、棚ごとに一覧で出ます。</p><label class="f" for="nm">この回の名前</label><input id="nm" value="${esc(today().slice(0, 7).replace("-", "年").replace(/年0?/, "年") + "月 棚卸し")}" autocomplete="off"><button class="btn p wide big" data-a="start" type="button">始める</button>`; return; }
-  $("#top").innerHTML = `<h2>${esc(m.name)}</h2><div class="muted">${tm(m.start)}から　${esc(m.by)}</div><div class="bar1"><i style="width:${D.racks.length ? D.n / D.racks.length * 100 : 0}%"></i></div><div class="sum"><div><b>${D.n}/${D.racks.length}</b><span>終わった棚</span></div><div><b>${D.ok}</b><span>合っている</span></div><div><b${D.un ? ' style="color:var(--danger)"' : ""}>${D.un}</b><span>未処理</span></div></div><button class="btn p wide big" data-a="scan" type="button">📷 棚のQRから読み始める</button><button class="btn wide" data-a="fin" type="button">棚卸しを終わる</button>`; }
+function top_(D){ const m = M(); if(!live()){ $("#top").innerHTML = `<h2>棚卸を始める</h2><p style="font-size:14px;line-height:1.6;margin:0 0 8px">棚のQRを読んでから、その棚の商品のQRを続けて読みます。棚の記録と違う物が、棚ごとに一覧で出ます。</p><label class="f" for="nm">この回の名前</label><input id="nm" value="${esc(today().slice(0, 7).replace("-", "年").replace(/年0?/, "年") + "月 棚卸")}" autocomplete="off"><button class="btn p wide big" data-a="start" type="button">始める</button>`; return; }
+  $("#top").innerHTML = `<h2>${esc(tn(m.name))}</h2><div class="muted">${tm(m.start)}から　${esc(m.by)}</div><div class="bar1"><i style="width:${D.racks.length ? D.n / D.racks.length * 100 : 0}%"></i></div><div class="sum"><div><b>${D.n}/${D.racks.length}</b><span>終わった棚</span></div><div><b>${D.ok}</b><span>合っている</span></div><div><b${D.un ? ' style="color:var(--danger)"' : ""}>${D.un}</b><span>未処理</span></div></div><button class="btn p wide big" data-a="scan" type="button">📷 棚のQRから読み始める</button><button class="btn wide" data-a="fin" type="button">棚卸を終わる</button>`; }
+const tn = s => String(s || "").replace(/棚卸し/g, "棚卸");   /* 前に付けた回の名前も「棚卸」で見せる（表示だけ。2026-12-29 代表） */
 const by = i => i.s && i.s.name ? `${esc(i.s.shop || "")}　${esc((i.s.date || "").replace(/-/g, "/"))}　${yen(i.s.cost)}` : "";
 const card = (i, why, r, bs) => `<div class="it"><b><em>${esc(i.no)}</em>　${esc(i.name || "商品名の記録なし")}</b><small>${by(i)}</small><div class="why${r ? " r" : ""}">${why}</div><div class="ac">${bs.map(([a, t, c, p]) => `<button class="btn${p ? " p" : ""}" data-a="act" data-no="${esc(i.no)}" data-x="${a}" data-c="${esc(c)}" type="button">${t}</button>`).join("")}</div></div>`;
 const missCard = (i, c) => i.at ? card(i, `棚 <b style="display:inline">${esc(i.at)}</b> で見つかりました。`, 0, [["移した", `記録を ${esc(i.at)} に直す`, i.at, 1]]) : i.s && i.s.st === "売却済み" ? card(i, "シートでは売却済みです。棚の記録だけが残っています。", 0, [["売れた物として外した", "棚の記録から外す", c, 1], ["棚にあった", "棚にあった", c]]) : card(i, i.s ? "シートでは出品中ですが、この棚で読めませんでした。" : "この棚で読めませんでした。シートにこの番号の商品がありません。", 1, [["棚にあった", "棚にあった", c, 1], ["行方不明", "見つからない", c]]);
@@ -208,12 +209,12 @@ function page(D){ const c = cur, g = D.R[c] || {miss:[], extra:[], ok:[], left:0
   $("#pB").innerHTML = `<button class="btn p wide big" data-a="scan" data-c="${esc(c)}" type="button" style="margin:0 0 4px">📷 この棚の商品を続けて読む</button><div class="in"><input id="no" placeholder="番号を打って入れる（例 R10001）" autocomplete="off" autocapitalize="characters" enterkeyhint="done"><button class="btn" data-a="typed" type="button">入れる</button></div>
   ${g.done ? `<p class="muted" style="margin:4px 2px 10px">${tm(g.done.at)}　${esc(g.done.by)}が読み終わりにしました。<button class="btn" data-a="redo" type="button" style="min-height:34px;margin-left:6px">読み足す</button></p>` : `<button class="btn wide" data-a="done" type="button" style="margin:0 0 10px">この棚は読み終わった${g.left ? `（まだ読んでいない ${g.left}点）` : ""}</button>`}
   ${lists(D, c, "p")}${grp("po", "合っている", g.ok, i => `<div class="it"><b><em>${esc(i.no)}</em>　${esc(i.name)}</b><small>${i.seen ? tm(i.seen.at) + "　" + esc(i.seen.by) : "読んだあとに入れた物"}</small></div>`)}${grp("pp", "処理したもの", P.sort((a, b) => b[1].at - a[1].at), ([k, p]) => `<div class="it"><b><em>${esc(p.no)}</em>　${esc(p.name)}</b><small>${tm(p.at)}　${esc(p.by)}　${esc(p.act)}</small><div class="ac"><button class="btn" data-a="undo" data-k="${esc(k)}" type="button">取り消す</button></div></div>`)}`; }
-function todo_(D){ if(!live()){ $("#todo").innerHTML = '<div class="empty">棚卸しを始めると、ここに未処理の一覧が出ます</div>'; return; }
+function todo_(D){ if(!live()){ $("#todo").innerHTML = '<div class="empty">棚卸を始めると、ここに未処理の一覧が出ます</div>'; return; }
   const L = Object.keys(D.R).sort(nat).filter(c => D.R[c].miss.length || D.R[c].extra.length), E1 = D.racks.flatMap(c => easy(D.R[c], c));
   $("#todo").innerHTML = (E1.length > 1 && L.length > 1 ? `<button class="btn p wide big" data-a="bulkAll" type="button" style="margin:0 0 10px">全部の棚をまとめて処理（${new Set(E1.map(x => key(x[0]))).size}点）</button>` : "") + (L.map(c => `<h3 style="font-size:17px;color:var(--fg)">棚 ${esc(c)}</h3>${lists(D, c, c + ":")}`).join("") || '<div class="empty">未処理はありません</div>')
   + `<h3>全部の棚をとおして</h3>` + (D.all ? grp("far", "在庫にあるのに、どの棚にも無い", D.far, i => card(i, "シートでは出品中ですが、どの棚でも読めませんでした。", 1, [["行方不明", "見つからない", "", 0]]), "r") : `<p class="muted" style="margin:0 2px 8px;font-size:13px">全部の棚が終わると「在庫にあるのに、どの棚にも無い」商品がここに出ます（いま ${D.far.length}点がまだ読まれていません）。</p>`) + grp("lost", "見つからなかった商品", D.lost, i => `<div class="it"><b><em>${esc(i.no)}</em>　${esc(i.name)}</b><small>${by(i)}<br>${tm(i.p.at)}　${esc(i.p.by)}</small><div class="ac"><button class="btn" data-a="undo" data-k="${esc(key(i.no))}" type="button">取り消す</button></div></div>`)
-  + (SH && SH.none ? `<p class="muted" style="font-size:13px;margin:8px 2px">番号がまだ付いていない在庫が ${SH.none.toLocaleString("ja-JP")}点（仕入値 ${yen(SH.noneCost)}）あります。QRがないので、この棚卸しには入りません。</p>` : "") + `<button class="btn wide" data-a="csv" type="button">いまの棚卸表を出す（Excelで開けます）</button>`; }
-function past_(){ const L = AUD.filter(x => x.m.end).sort((a, b) => b.m.end - a.m.end); $("#past").innerHTML = L.map(x => `<div class="card"><h2>${esc(x.m.name)}</h2><p class="muted" style="font-size:13px;margin:0">${tm(x.m.start)} 〜 ${tm(x.m.end)}　${esc(x.m.endBy || "")}<br>合っている ${x.m.z.ok}点（仕入値 ${yen(x.m.z.cost)}）　見つからない ${x.m.z.lost}点　未処理 ${x.m.z.un}点</p><button class="btn wide" data-a="old" data-id="${esc(x.id)}" type="button">棚卸表を出す</button></div>`).join("") || '<div class="empty">終わった棚卸しはまだありません</div>'; }
+  + (SH && SH.none ? `<p class="muted" style="font-size:13px;margin:8px 2px">番号がまだ付いていない在庫が ${SH.none.toLocaleString("ja-JP")}点（仕入値 ${yen(SH.noneCost)}）あります。QRがないので、この棚卸には入りません。</p>` : "") + `<button class="btn wide" data-a="csv" type="button">いまの棚卸表を出す（Excelで開けます）</button>`; }
+function past_(){ const L = AUD.filter(x => x.m.end).sort((a, b) => b.m.end - a.m.end); $("#past").innerHTML = L.map(x => `<div class="card"><h2>${esc(tn(x.m.name))}</h2><p class="muted" style="font-size:13px;margin:0">${tm(x.m.start)} 〜 ${tm(x.m.end)}　${esc(x.m.endBy || "")}<br>合っている ${x.m.z.ok}点（仕入値 ${yen(x.m.z.cost)}）　見つからない ${x.m.z.lost}点　未処理 ${x.m.z.un}点</p><button class="btn wide" data-a="old" data-id="${esc(x.id)}" type="button">棚卸表を出す</button></div>`).join("") || '<div class="empty">終わった棚卸はまだありません</div>'; }
 
 /* ---- 棚卸表 ---- */
 const cell = v => { const t = String(v ?? ""); return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
@@ -244,7 +245,7 @@ $("#sX").onclick = stopScan; $("#sU").onclick = () => { const h = hist.pop(); if
 
 const X = {
   pass(){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(v && v.trim()){ try{ localStorage.setItem("rekil-kanri-pass", v.trim()); if(!localStorage.getItem("rekil-pass")) localStorage.setItem("rekil-pass", v.trim()); }catch(_){} load(); } },
-  start(){ const n = $("#nm").value.trim() || "棚卸し"; named(async () => { if(share) try{ if(await join()){ draw(); return toast("ほかの人が始めた棚卸しに入りました"); } }catch(_){} C = {id:"t" + rnd(12)}; E = new Map(); dirty.clear(); since = 0; put("m", {name:n, start:Date.now(), by:who()}); save(); draw(); }); },
+  start(){ const n = $("#nm").value.trim() || "棚卸"; named(async () => { if(share) try{ if(await join()){ draw(); return toast("ほかの人が始めた棚卸に入りました"); } }catch(_){} C = {id:"t" + rnd(12)}; E = new Map(); dirty.clear(); since = 0; put("m", {name:n, start:Date.now(), by:who()}); save(); draw(); }); },
   scan(b){ named(() => scan(b.dataset.c)); }, rack(b){ cur = b.dataset.c; open = ""; limit = 50; $("#page").hidden = false; draw(); $("#pB").scrollTop = 0; history.pushState({p:1}, ""); },
   open(b){ open = open === b.dataset.g ? "" : b.dataset.g; limit = 50; draw(); }, more(){ limit += 100; draw(); },
   typed(){ const i = $("#no"), L = i.value.split(/[\s,、]+/).filter(Boolean); if(!L.length) return; named(() => { const r = L.map(n => mark(n, 1)); toast(L.length > 1 ? `${L.length}点入れました` : r[0] === "dup" ? "この棚で読み終わっています" : r[0] === "g" ? "合っています" : "入れました。下の一覧を見てください"); const j = $("#no"); if(j){ j.value = ""; j.focus(); } }); },
@@ -252,8 +253,8 @@ const X = {
   act(b){ const {no, x, c} = b.dataset, go = () => named(() => { act(no, x, c); draw(); toast(x); }); if(x === "行方不明") ask(`${esc(no)} は見つからない`, "棚の記録から外し、「見つからなかった商品」に残します。スプレッドシートの商品は、そのまま出品中です。", "見つからない", go); else if(x === "返品で戻った") ask("返品で戻った", "棚に登録します。スプレッドシートは売却済みのままなので、返品の記帳もしてください。", "棚に置く", go); else go(); },
   undo(b){ undo(b.dataset.k); }, bulk(b){ const c = b.dataset.c; bulk(easy(diff().R[c], c)); }, bulkAll(){ const D = diff(); bulk(D.racks.flatMap(c => easy(D.R[c], c))); },
   csv(){ csv(table(diff()), M().name + "_途中_" + today()); },
-  fin(){ const D = diff(), w = [D.n < D.racks.length ? `まだ終わっていない棚が ${D.racks.length - D.n}か所` : "", D.un ? `未処理が ${D.un}点` : "", D.all && D.far.length ? `どの棚にも無い在庫が ${D.far.length}点` : ""].filter(Boolean); ask("棚卸しを終わります", (w.length ? `<b style="color:var(--danger)">${w.join("、")}あります。</b><br>` : "") + "棚卸表を残して終わります。終わったあとは、この回に読み足せません。", "終わる", () => named(() => { const t = table(D), m = M(); for(let i = 0, k = 0; i < t.length; i += 20000) put("f|" + k++, t.slice(i, i + 20000)); put("m", {...m, end:Date.now(), endBy:who(), z:{un:D.un, ok:D.ok, cost:D.cost, lost:D.lost.length}}); save(); aud([[C.id, JSON.stringify(M()), Date.now()]]); draw(); toast("棚卸しを終わりました"); })); },
-  async old(b){ const id = b.dataset.id, m = AUD.find(x => x.id === id).m; let G = C && C.id === id ? E : null; if(!G) try{ const j = await kan("tana", {a:id, since:0}); G = new Map(j.L.map(x => [x[0], [JSON.parse(x[1])]])); }catch(_){ return toast("読み込めませんでした。電波のある所でもう一度押してください"); } let t = "", k = 0; while(G.has("f|" + k)) t += G.get("f|" + k++)[0]; csv(t, m.name); }
+  fin(){ const D = diff(), w = [D.n < D.racks.length ? `まだ終わっていない棚が ${D.racks.length - D.n}か所` : "", D.un ? `未処理が ${D.un}点` : "", D.all && D.far.length ? `どの棚にも無い在庫が ${D.far.length}点` : ""].filter(Boolean); ask("棚卸を終わります", (w.length ? `<b style="color:var(--danger)">${w.join("、")}あります。</b><br>` : "") + "棚卸表を残して終わります。終わったあとは、この回に読み足せません。", "終わる", () => named(() => { const t = table(D), m = M(); for(let i = 0, k = 0; i < t.length; i += 20000) put("f|" + k++, t.slice(i, i + 20000)); put("m", {...m, end:Date.now(), endBy:who(), z:{un:D.un, ok:D.ok, cost:D.cost, lost:D.lost.length}}); save(); aud([[C.id, JSON.stringify(M()), Date.now()]]); draw(); toast("棚卸を終わりました"); })); },
+  async old(b){ const id = b.dataset.id, m = AUD.find(x => x.id === id).m; let G = C && C.id === id ? E : null; if(!G) try{ const j = await kan("tana", {a:id, since:0}); G = new Map(j.L.map(x => [x[0], [JSON.parse(x[1])]])); }catch(_){ return toast("読み込めませんでした。電波のある所でもう一度押してください"); } let t = "", k = 0; while(G.has("f|" + k)) t += G.get("f|" + k++)[0]; csv(t, tn(m.name)); }
 };
 function bulk(L){ const m = new Map(L.map(x => [key(x[0]), x])); L = [...m.values()]; const n = a => L.filter(x => x[1] === a).length; ask(`${L.length}点をまとめて処理します`, [[n("この棚に入れた"), "登録されていない商品を、読んだ棚に入れる"], [n("移した"), "別の棚の記録を、読んだ棚に直す"], [n("売れた物として外した"), "売却済みの商品を、棚の記録から外す"]].filter(x => x[0]).map(x => `${x[1]}：<b>${x[0]}点</b>`).join("<br>") + "<br>それ以外の物は残るので、1点ずつ選んでください。", "処理する", () => named(() => { hold = 1; try{ L.forEach(x => act(...x)); }finally{ hold = 0; } put_("tana-ops", OQ); ls.set("tana-stock", SK); flush(); draw(); toast(`${L.length}点を処理しました`); })); }
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if(b && X[b.dataset.a]) X[b.dataset.a](b); }); document.addEventListener("keydown", e => { if(e.key === "Enter" && e.target.id === "no" && !e.isComposing) X.typed(); });

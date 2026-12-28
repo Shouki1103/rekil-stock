@@ -60,7 +60,7 @@ a{color:var(--accent)}
 
 </main>
 <script>
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-29-tanaoroshi";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -84,8 +84,8 @@ const UR = G("AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQ
 let U = ls.get("uriage-data", null), SH = ls.get("shorui", null), TK = ls.get("rekil-home-tasks", []), DN = ls.get("rekil-home-sdone", {}), man = ls.get("shime-man", {});
 const addM = (m,n) => new Date(Date.UTC(+m.slice(0,4), +m.slice(5,7)-1+n, 1)).toISOString().slice(0,7);
 const lastDay = m => new Date(Date.UTC(+m.slice(0,4), +m.slice(5,7), 0)).toISOString().slice(0,10);
-/* 手でチェックする項目（3月は決算の棚卸しも） */
-const MANUAL = m => [["私物の購入・販売の処理（シートの処理済みチェック）"],["在庫/売上管理シートの月末在庫（出品中商品の在庫金額・点数）"],["TKCの仕訳を税理士報告と照らして確認"],...(m.endsWith("-03") ? [["決算の棚卸し（ラックごとに実物を確認）"],["決算の在庫評価・未払・前払の確認"]] : [])];
+/* 手でチェックする項目（3月は決算の棚卸も） */
+const MANUAL = m => [["私物の購入・販売の処理（シートの処理済みチェック）"],["在庫/売上管理シートの月末在庫（出品中商品の在庫金額・点数）"],["TKCの仕訳を税理士報告と照らして確認"],...(m.endsWith("-03") ? [["決算の棚卸（ラックごとに実物を確認）"],["決算の在庫評価・未払・前払の確認"]] : [])];
 function sections(m){
   const nx = addM(m,1), t = today(), S = [];
   /* 売上入力 */
