@@ -167,7 +167,10 @@ for m in MONTHS:
                  "<div class=m>返品された商品の破損などに対してeBayから受け取ったお金です。商品の売上には入れていません。</div>"
                  "<table class=wr><tr><th>受取日</th><th>注文番号</th><th>商品</th><th>USD</th><th>円</th><th>内容</th><th>TKC</th></tr>"
                  + ''.join(f"<tr><td>{E(v['date'])}</td><td class=o>{E(v['order'])}</td><td>{E(v['item'])}</td><td class=n>{float(v['usd'].replace(',', '')):,.2f}</td><td class=n>{int(v['jpy'].replace(',', '') or 0):,}</td><td>{E(v['why'])}</td><td class={'ok' if v['tkc'].startswith('登録済み') else 'w'}>{E(v['tkc'] or '未登録')}</td></tr>" for v in HT)
-                 + "</table>")
+                 + "</table>"
+                 + "<p><b>【ご確認のお願い】</b>補填金は「雑収入（不課税：賠償金受入）」として処理しています"
+                 + ("（未登録の分も同じ処理の予定です）" if any(not v['tkc'].startswith('登録済み') for v in HT) else '')
+                 + "。勘定科目・消費税区分がこの扱いでよいかご確認いただき、必要に応じて修正をお願いいたします。</p>")
     HS = json.load(open(f'{OUT}/hosoku.json')) if os.path.exists(f'{OUT}/hosoku.json') else {}
     if m in HS:
         x = HS[m]
