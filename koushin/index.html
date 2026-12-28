@@ -43,6 +43,11 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
 .sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
 .toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
 a{color:var(--accent)}
+#fil{margin:4px 0 12px}
+.day{background:var(--surface);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;overflow:hidden}
+.dh{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 14px;border:0;background:none;color:var(--fg);font:inherit;text-align:left;cursor:pointer;scroll-margin-top:64px}
+.dh b{font-size:15px}.dh span{color:var(--muted);font-size:13px;margin-left:auto}.dh i{font-style:normal;color:var(--muted)}
+.it{border-top:1px solid var(--line);padding:11px 14px}.it .tt{font-weight:700;margin-top:6px;line-height:1.6}.it ul{margin:6px 0 0;padding-left:1.2em;color:var(--muted);font-size:13px}
 </style>
 </head>
 <body>
@@ -50,10 +55,10 @@ a{color:var(--accent)}
 <header><div class="brand"><i></i>アプリの更新履歴</div><div></div></header>
 
 <main>
-<div class="chips" id="fil"></div><div id="list"><div class="empty">読み込み中…</div></div>
+<select id="fil" aria-label="アプリで絞る"></select><div id="list"><div class="empty">読み込み中…</div></div>
 </main>
 <script>
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-28-tojiru";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -72,14 +77,21 @@ async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+D
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 
 
-let D = ls.get("koushin", {items:[]}), f = "";
+let D = ls.get("koushin", {items:[]}), f = "", open = null;   /* open：開いている日付（null＝一番新しい日） */
+/* 同じアプリの書き方の違い・何個かまとめた書き方は、選ぶ欄では1つのアプリにそろえる（表示だけ。データは書き換えない） */
+const SAME = {"ReKiLホーム":["ReKiL ホーム"], "下見・指値 進捗":["下見・指値"], "出品・返品・外注管理":["出品・返品・外注"], "写真を使う全アプリ":["全アプリ"], "日付を入れるアプリ全部":["全アプリ"], "写真から読み取り・経費レシート":["写真から読み取り","経費レシート"], "在庫・ReKiL 月次・メルカリ値下げ":["在庫","月次","メルカリ値下げ"]};
+const appsOf = x => SAME[x.app] || [x.app];
 function render(){
-  const apps = [...new Set(D.items.map(x=>x.app))];
-  $("#fil").innerHTML = [`<button data-f="" class="${!f?"on":""}">すべて</button>`, ...apps.map(a=>`<button data-f="${esc(a)}" class="${f===a?"on":""}">${esc(a)}</button>`)].join("");
-  const by = {}; D.items.filter(x=>!f || x.app===f).forEach(x=>(by[x.date]=by[x.date]||[]).push(x));
-  $("#list").innerHTML = Object.keys(by).sort().reverse().map(d=>`<h3>${md(d)}</h3>` + by[d].map(x=>`<div class="card"><span class="tag a">${esc(x.app)}</span><div style="font-weight:700;margin-top:6px">${esc(x.title)}</div>${(x.detail||[]).length?`<ul style="margin:6px 0 0;padding-left:1.2em;color:var(--muted);font-size:13px">${x.detail.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:""}</div>`).join("")).join("") || '<div class="empty">まだありません</div>';
+  const cnt = {}; D.items.forEach(x=>appsOf(x).forEach(a=>cnt[a]=(cnt[a]||0)+1));
+  if(f && !cnt[f]) f = "";
+  $("#fil").innerHTML = `<option value="">すべてのアプリ（${D.items.length}件）</option>` + Object.keys(cnt).sort((a,b)=>a.localeCompare(b,"ja")).map(a=>`<option value="${esc(a)}"${a===f?" selected":""}>${esc(a)}（${cnt[a]}件）</option>`).join("");
+  const by = {}; D.items.filter(x=>!f || appsOf(x).includes(f)).forEach(x=>(by[x.date]=by[x.date]||[]).push(x));
+  const days = Object.keys(by).sort().reverse(), cur = open===null || (open && !by[open]) ? days[0] : open;
+  $("#list").innerHTML = days.map(d=>`<section class="day${d===cur?" on":""}"><button type="button" class="dh" data-d="${d}" aria-expanded="${d===cur}"><b>${md(d)}</b><span>${by[d].length}件</span><i>${d===cur?"▴":"▾"}</i></button>${d===cur?by[d].map(x=>`<div class="it"><span class="tag a">${esc(x.app)}</span><div class="tt">${esc(x.title||x.text||"")}</div>${(x.detail||[]).length?`<ul>${x.detail.map(s=>`<li>${esc(s)}</li>`).join("")}</ul>`:""}</div>`).join(""):""}</section>`).join("") || '<div class="empty">まだありません</div>';
 }
-document.addEventListener("click", e=>{ const b = e.target.closest("[data-f]"); if(b){ f = b.dataset.f; render(); } });
+document.addEventListener("click", e=>{ const b = e.target.closest("[data-d]"); if(!b) return; const was = b.getAttribute("aria-expanded")==="true"; open = was ? "" : b.dataset.d; render();
+  const h = $(`[data-d="${b.dataset.d}"]`); if(h && !was && h.getBoundingClientRect().top < 60) h.scrollIntoView({block:"start"}); });
+$("#fil").addEventListener("change", e=>{ f = e.target.value; open = null; render(); });
 render(); getJSON("changelog.json").then(j=>{ if(j && j.items){ D = j; ls.set("koushin", j); render(); } }).catch(()=>{});
 
 </script>
