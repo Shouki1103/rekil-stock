@@ -285,6 +285,13 @@
      "name": "連絡",
      "url": "../renraku/",
      "icon": "../renraku/icon-180.png"
+    },
+    {
+     "id": "jimusho",
+     "name": "事務所でやること",
+     "url": "../jimusho/",
+     "icon": "../jimusho/icon-180.png",
+     "badge": "jimusho"
     }
    ]
   }
