@@ -1,7 +1,7 @@
 {
-  "name": "ReKiL 管理番号シール",
-  "short_name": "管理番号シール",
-  "description": "管理番号を入れて枚数を選び、ラベルプリンターで1枚ずつ発行するアプリ",
+  "name": "ReKiL 文字シール",
+  "short_name": "文字シール",
+  "description": "好きな文字・昔の番号を入れて枚数を選び、ラベルプリンターで1枚ずつ発行するアプリ",
   "lang": "ja",
   "start_url": "./",
   "scope": "./",

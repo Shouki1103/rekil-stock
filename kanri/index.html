@@ -48,6 +48,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .wide{width:100%;margin-top:8px}.big{min-height:50px;font-size:17px}.note{background:#f2a54122;border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:14px}.note .btn{margin-top:8px}
 .nx{background:var(--bg);border-radius:10px;padding:12px;text-align:center}canvas{max-width:100%;height:auto;background:#fff}.nx canvas{width:310px}
 .nl{display:flex;align-items:baseline;gap:8px;justify-content:center;margin:8px 0}.nl b{font-size:26px;letter-spacing:.03em}
+.to{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 8px;white-space:nowrap}.to[hidden]{display:none}.to select{font:inherit;font-size:16px;font-weight:700;min-height:42px;width:auto;padding:4px 8px}
 .q{display:flex;align-items:center;gap:8px;justify-content:center}.q .btn{width:52px;min-height:46px;font-size:20px;padding:0}.q input{width:84px;text-align:center;font-size:20px;font-weight:700}
 details{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:0 12px;margin-bottom:8px}details[open]{padding-bottom:12px}summary{padding:12px 0;font-size:14px;cursor:pointer}summary b{color:var(--accent);margin-left:6px}
 .li{display:flex;gap:10px;align-items:center;width:100%;text-align:left;font:inherit;color:inherit;background:none;border:0;border-top:1px solid var(--line);padding:10px 2px;cursor:pointer;min-height:52px}.li:first-child{border-top:0}
@@ -85,7 +86,8 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
  <div class="card">
   <h2>番号だけ先に出す</h2>
   <div class="nx"><canvas id="cv" width="732" height="342" aria-label="シールの見本"></canvas></div>
-  <div class="nl"><span class="muted">次の番号</span><b id="nxN">…</b><span class="muted" id="nxT"></span></div>
+  <div class="nl"><span class="muted">次の番号</span><b id="nxN">…</b></div>
+  <label class="to" id="toL"><select id="toN" aria-label="どの番号まで出すか"></select><span class="muted">まで出す</span></label>
   <div class="q"><button class="btn" id="qm" type="button" aria-label="減らす">−</button><input id="qty" inputmode="numeric" value="1" aria-label="枚数"><button class="btn" id="qp" type="button" aria-label="増やす">＋</button><span>枚</span></div>
   <button class="btn p wide big" id="go" type="button">発行して印刷</button>
   <p class="muted">オンラインで買った物など、記帳より先にシールが要る時に使います。</p>
@@ -129,7 +131,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <script src="../lib/share.js?v=1"></script>
 <script src="../mercari/link.js?v=2026-12-28-ac"></script><script src="../lib/listing.js?v=3"></script>
 <script>
-const APP_VERSION = "2026-12-29-qr10";
+const APP_VERSION = "2026-12-29-made";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -214,7 +216,8 @@ function draw(){
 function fold(q, n, h){ const d = $(q); d.hidden = !n; d.querySelector("summary b").textContent = n || ""; d.querySelector("div").innerHTML = h; }
 document.addEventListener("toggle", e => { if(e.target.matches && e.target.matches("section details") && e.target.open) $$("section details[open]").forEach(d => { if(d !== e.target) d.open = false; }); }, true);
 const qv = (q = "#qty") => Math.min(100, Math.max(1, num($(q).value) || 1));
-function nx(){ const n = qv(), a = +String(S.next).slice(1); $("#nxT").textContent = n > 1 && a ? `〜 ${S.next[0]}${a + n - 1}` : ""; if(S.next && nx.k !== S.next){ nx.k = S.next; const c = LB.draw(LB.content(S.next, null)); $("#cv").getContext("2d").drawImage(c, 0, 0); } }
+/* 「ここまで」を選ぶと枚数が決まる。枚数を変えると「ここまで」も動く（2026-12-29 代表） */
+function nx(){ const n = qv(), a = +String(S.next).slice(1), t = $("#toN"); $("#toL").hidden = !a; if(a && t.dataset.k !== S.next){ t.dataset.k = S.next; t.innerHTML = Array.from({length:100}, (_, i) => `<option value="${i + 1}">〜 ${esc(S.next[0])}${a + i}（${i + 1}枚）</option>`).join(""); } if(a && t.value !== String(n)) t.value = n; if(S.next && nx.k !== S.next){ nx.k = S.next; const c = LB.draw(LB.content(S.next, null)); $("#cv").getContext("2d").drawImage(c, 0, 0); } }
 /* 押すと1枚ずつ、長押しで増え続ける（続けるほど速く。1と100で止まる） */
 [["#qm", -1, "#qty"], ["#qp", 1, "#qty"], ["#zm", -1, "#zq"], ["#zp", 1, "#zq"]].forEach(([id, d, q]) => { const b = $(id); let t = 0, held = 0;
   const step = () => { const n = qv(q), m = Math.min(100, Math.max(1, n + d)); $(q).value = m; if(q === "#qty") nx(); return m !== n; }, stop = () => { clearTimeout(t); t = 0; };
@@ -222,8 +225,8 @@ function nx(){ const n = qv(), a = +String(S.next).slice(1); $("#nxT").textConte
   b.onpointerdown = e => { if(e.button) return; stop(); held = 0; try{ b.setPointerCapture(e.pointerId); }catch(x){} t = setTimeout(rep, 400); };
   b.onpointerup = b.onpointercancel = b.onlostpointercapture = stop; b.oncontextmenu = e => e.preventDefault(); addEventListener("blur", stop); document.addEventListener("visibilitychange", stop);
   b.onclick = () => { stop(); if(held){ held = 0; return; } step(); }; });
-$("#qty").oninput = nx;
-$("#go").onclick = e => { const n = qv(), f = () => run($("#go"), async () => { const j = await once("issue", {n, print:1}); $("#qty").value = 1; await out(j.nos, "", j.items); }); if(n > 20) ask(`${n}枚を発行します`, "番号は一度出すと、使わなくても欠番になります。", "発行する", f); else f(); };
+$("#qty").oninput = nx; $("#toN").onchange = () => { $("#qty").value = $("#toN").value; nx(); };
+$("#go").onclick = e => { const n = qv(), f = () => run($("#go"), async () => { const j = await once("issue", {n, print:1}); $("#qty").value = 1; nx(); await out(j.nos, "", j.items); }); if(n > 20) ask(`${n}枚を発行します`, "番号は一度出すと、使わなくても欠番になります。", "発行する", f); else f(); };
 let ot; $("#oq").oninput = () => { clearTimeout(ot); ot = setTimeout(async () => { const q = $("#oq").value.trim(); if(!q){ oRows = []; $("#oL").innerHTML = ""; return; } try{ oRows = (await api("find", {q})).rows; $("#oL").innerHTML = oRows.map((r, i) => LI(`data-a="old" data-i="${i}"`, esc(r.name), sub(r) + (r.note ? "　" + esc(r.note) : ""), '<span class="tag">番号を付ける</span>')).join("") || '<div class="empty">番号のない在庫には見つかりません</div>'; }catch(e){ toast(msg(e.code)); } }, 400); };
 
 /* ---- 0評価シール ---- 番号を使わないので、データ側へは何も送らない（電波がなくても出せる） */

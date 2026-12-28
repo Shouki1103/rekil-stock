@@ -8,7 +8,7 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap">
 <script src="lib/jsQR.js"></script>
-<script defer src="lib/qrscan.js?v=1"></script><script defer src="lib/qrtype.js?v=1"></script>
+<script defer src="lib/qrscan.js?v=1"></script><script defer src="lib/qrtype.js?v=1"></script><script defer src="lib/scanui.js?v=2"></script>
 <script defer src="lib/label.js?v=2026-12-28-1"></script>
 <script src="lib/qrcode.js"></script>
 <style>
@@ -283,8 +283,9 @@ input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--li
     <div style="display:flex;flex-direction:column;gap:16px">
       <div>
         <h2>ピックアップ待ち</h2>
-        <p class="lead">「売れた」にした商品が、ラック番号順に並びます。棚から取り出したら「取り出した」を押すと、こことラックから消えます。キャンセルになったときは「キャンセル（在庫に戻す）」で出品中に戻せます。</p>
+        <p class="lead">「売れた」にした商品が、ラック番号順に並びます。棚から取り出したら、商品のQRを読むか「取り出した」を押すと、こことラックから消えます。キャンセルになったときは「キャンセル（在庫に戻す）」で出品中に戻せます。</p>
       </div>
+      <button type="button" class="primary" id="pickScan" style="min-height:52px;font-size:16px" hidden>📷 QRを読んで「取り出した」にする</button>
       <div class="picksum" id="pickSum"></div>
       <div class="grp" id="pickList"></div>
     </div>
@@ -733,7 +734,7 @@ function groupedList(list, showRack, rackCode, emptyMsg){
 }
 function renderPickup(){
   const list=[...items.entries()].filter(([,v])=>v.soldAt);
-  const b=$("#pickBadge"); b.hidden=!list.length; b.textContent=list.length>99?"99+":String(list.length);
+  const b=$("#pickBadge"); b.hidden=!list.length; b.textContent=list.length>99?"99+":String(list.length); $("#pickScan").hidden=!list.length;
   const sum=$("#pickSum"), box=$("#pickList");
   if(!list.length){ sum.innerHTML=""; box.innerHTML=`<div class="list"><div class="empty">ピックアップ待ちの商品はありません。<br>売れた商品は、ラックや検索の画面で「売れた」にチェックすると、ここに並びます。</div></div>`; return; }
   const by=new Map(); for(const e of list){ const r=e[1].rack||""; if(!by.has(r)) by.set(r,[]); by.get(r).push(e); }
@@ -1397,6 +1398,15 @@ function renderScanUI(){
   $("#scanRack").textContent = scanMode==="store" ? (curRack || "未選択") : "読み取りのみ";
   $("#scanLog").innerHTML = scanSession.slice(0,30).map(x=>`<li><b>${esc(x.no)}</b><span>${esc(x.text)}</span></li>`).join("");
 }
+/* ピックアップ待ち：商品のQRを読むと「取り出した」になる（2026-12-29 代表）。売れた印の無い商品は、取り違えを防ぐため赤で止めて外さない */
+$("#pickScan").onclick = ()=>{ loadKanri(); const done=[]; RekilScanUI.open({title:"取り出した商品のQRを読む", hint:"続けて何点でも読めます", onClose:()=>{ if(done.length) toast(`${done.length}点を取り出し済みにしました`); }, onCode:async raw=>{
+  if(isRackText(raw)) return {ok:false, t:"これは棚のQRです。商品のQRを読んでください"};
+  const no=itemNoFromText(raw), h=findByNo(no), k=kanri(no); if(done.includes(no)) return {ok:true, t:`${no} は、もう取り出し済みです`};
+  if(!h) return {ok:false, t:`${no} は棚に入っていません（もう取り出し済みか、棚に登録していない商品です）`};
+  const [id,v]=h, name=v.name||(k&&k[0])||"", rack=v.rack;
+  if(!v.soldAt && !(k&&k[1]==="売却済み")) return {ok:false, t:`${no} ${name}\n「売れた」の印がありません。商品が合っているか確かめてください（棚 ${rack} に入ったままです）`};
+  await removeItems([id], "取り出し済みにしました"); done.push(no); const n=[...items.values()].filter(x=>x.soldAt).length;
+  return {ok:true, t:`✓ ${no} ${name}\n棚 ${rack} から取り出しました（${n?`残り${n}点`:"全部終わりました"}）`, close:!n}; }}); };
 /* QRが読めない時に、番号・商品名・棚の番号を打って選ぶ（lib/qrtype.js）。QRを読んだのと同じ動きにする */
 let scanTy = null;
 function scanTyped(no, m){ scanLast = {t:"",at:0}; onScan(m.rack ? QR_PREFIX + no : no); }
@@ -1563,7 +1573,7 @@ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState=
 /* ---------- 新しい版の自動反映 ----------
    GitHub Pagesやスマホが古い画面を覚えていても、開いたとき・画面に戻ったときに
    最新版があるか確認し、あれば自動で読み直す */
-const APP_VERSION = "2026-12-28-3-utsu";
+const APP_VERSION = "2026-12-29-pick";
 async function checkUpdate(){
   try{
     const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"});
