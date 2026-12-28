@@ -129,6 +129,29 @@ async function requests(j, live){ const q = ((tRow(j) || {}).recs || []).filter(
     await sleep(2000 + Math.random() * 3000); }
   return err; }
 
+/* 発送通知した商品を、発送待ちリストから自動で外す（2026-12-29 代表）。見るだけで、eBay・メルカリの操作は何もしない。「練習」でも動く
+   ・対象は、売れたメールの見張りが入れた __sold のうち、__hassou で済んでいない物（15日以内）。済んだ物は __hassou に {id, d:日付, by:"自動"} を書く
+   ・人が「戻す」で d を空にした物は、もう自動で付けない ・読めない時は「発送した」としない
+   ・eBay：注文一覧に送り状番号（Tracking）が出たら発送済み。5分に1回
+   ・メルカリ：取引画面を1件ずつ。同じ商品は1時間に1回まで・前の1件から4〜9分あける・9〜23時だけ（続けて何度も見に行かない） */
+const HROW = "__hassou", recsOf = (j, id) => ((((((j.data || {}).lists) || []).find(l => l.id === id) || {}).recs) || []), jday = () => nowS().slice(0, 10);
+async function shipSave(ids){ for(let i = 0; i < 3; i++){ const R = recsOf(await api({action: "get"}), HROW), add = []; for(const id of ids){ let r = R.find(x => x.id === id); if(r && !r.del && r.d !== undefined) continue; if(!r) R.push(r = {id}); delete r.del; Object.assign(r, {d: jday(), by: "自動", upd: Date.now()}); add.push(r); }
+    if(!add.length) return []; const b = recsOf(await api({action: "save", list: {id: HROW, auction: "cfg", status: "cfg", recs: R, items: []}}), HROW); if(add.every(a => { const x = b.find(y => y.id === a.id); return x && +x.upd >= +a.upd; })) return add.map(a => a.id); await sleep(700); } throw new Error("発送済みを共有データに保存できませんでした"); }
+/* 注文一覧の1行ずつ：注文番号（何点かまとめての注文は、2点目からは番号が無いので前の行のもの）と、送り状番号があるか */
+function shippedOrders(h){ const out = new Map(); let last = ""; h.split(/<tr[\s>]/).slice(1).forEach(r => { r = r.split("</tr>")[0]; if(!/item-itemID/.test(r)) return; const t = r.replace(/<(script|style)[\s\S]*?<\/\1>/g, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " "), m = t.match(/order number (\d{2}-\d{5}-\d{5})/i) || r.match(/orderid=(\d{2}-\d{5}-\d{5})/i); if(m) last = m[1]; if(!last) return; const ok = /(?:Tracking|追跡番号|追跡)\s*(?:number)?\s*[:：]\s*[A-Z0-9]{8,}/i.test(t); out.set(last, m ? ok : (out.get(last) && ok)); }); return out; }
+/* メルカリの取引画面：発送したか。はっきり分かる言葉がある時だけ答える */
+async function mercariShipped(id){ const end = Date.now() + 15000; let s = "";
+  while(Date.now() < end){ if(/login|signin|signup/.test(location.href) || /^ログイン/.test(document.title)) return {err: "メルカリにログインしていません", stop: true};
+    const t = (document.querySelector("main") || document.body).innerText.replace(/\s+/g, ""); if(location.pathname.indexOf(id) >= 0){
+      if(/発送通知をする|発送をしてください|発送してください|発送方法を選択|発送用(?:2次元|二次元|QR)?コード/.test(t)) s = "no"; else if(/受取評価をお待ち|受取評価待ち|評価をお待ち|評価待ち|発送通知をしました|商品を発送しました|購入者の受取|取引が完了しました|購入者を評価/.test(t)) s = "yes"; }
+    if(s) return {ship: s === "yes"}; await new Promise(r => setTimeout(r, 400)); } return {err: "取引の状態を読めませんでした"}; }
+async function shipping(j){ const H = new Map(recsOf(j, HROW).filter(r => !r.del).map(r => [r.id, r])), wait = recsOf(j, "__sold").filter(r => !r.del && r.at > Date.now() - 15 * 864e5 && !(H.get(r.id) && H.get(r.id).d !== undefined)), at = await get("shipAt", {}), nm = new Map(wait.map(r => [r.id, (r.s === "eb" ? "eBay " : "メルカリ ") + (r.t || r.l)])), hit = []; let err = "";
+  const E = wait.filter(r => r.s === "eb" && r.o); if(E.length && Date.now() - (at.eb || 0) > 5 * 6e4){ at.eb = Date.now(); await L.set({shipAt: at}); const o = shippedOrders(await ebay("/sh/ord/?filter=status:ALL_ORDERS&limit=200")); if(!o.size) err = "eBayの発送の状態を読めませんでした"; E.forEach(r => { if(o.get(r.o)) hit.push(r.id); }); }
+  const hr = +nowS().slice(11, 13), M = at.m || {}, c = wait.filter(r => r.s === "mc" && r.l && Date.now() - r.at > 20 * 6e4 && Date.now() - (M[r.id] || 0) > 60 * 6e4).sort((a, b) => (M[a.id] || 0) - (M[b.id] || 0))[0];
+  if(c && hr >= 9 && hr < 23 && Date.now() > (at.next || 0)){ const ids = new Set(wait.map(r => r.id)); Object.keys(M).forEach(k => { if(!ids.has(k)) delete M[k]; }); M[c.id] = Date.now(); at.m = M; at.next = Date.now() + (4 + Math.random() * 5) * 6e4; await L.set({shipAt: at});
+    const r = await withTab("https://jp.mercari.com/transaction/" + c.l, mercariShipped, [c.l]).catch(e => ({err: e.message})); if(r.ship) hit.push(c.id); else if(r.err){ err = r.err; await log("発送の確認ができませんでした：" + r.err + "：" + nm.get(c.id)); if(r.stop){ at.next = Date.now() + 6 * 36e5; await L.set({shipAt: at}); } } }
+  if(hit.length) for(const id of await shipSave(hit)) await log("発送済みにしました：" + nm.get(id)); return err; }
+
 let busy = 0;
 async function tick(){
   if(busy && Date.now() - busy < 8 * 6e4) return; busy = Date.now(); let err = "";
@@ -169,6 +192,8 @@ async function tick(){
         g[t.id] = {e: t.e, ids: s.ids, no: s.no, ok: s.done && !!s.no, at: Date.now(), next: s.late ? 0 : Date.now() + (s.done ? 6 * 36e5 : 6e5)};
         if(s.done && !(o && o.ok)) await log(!s.no ? `⚠️ 説明文に管理番号が無いので、ほかの国の出品は自動で止められません：` + name(t) : s.ids.includes(t.e) ? `準備できました（eBay ${s.ids.length}サイト）：` + name(t) : `⚠️ eBayの番号 ${t.e} が出品中にありません（番号が変わった可能性。アプリで直してください）：` + name(t)); }
       if(ch) await L.set({tgt: g}); }
+    /* ④ 発送通知した商品を発送待ちから外す（失敗しても、上の「止める」作業には影響させない） */
+    try{ const e = await shipping(j0); if(e && !err) err = e; }catch(e){ if(!err) err = e.message; await log("⚠️ 発送の確認：" + e.message); }
   }catch(e){ err = e.message || String(e); await log("⚠️ " + err); }
   finally{ busy = 0; await L.set({last: nowS(), err}); chrome.action.setBadgeText({text: err ? "!" : ""}); chrome.action.setBadgeBackgroundColor({color: "#d33"}); } }
 function note(title, message){ try{ chrome.notifications.create({type: "basic", iconUrl: "icon.png", title, message: String(message).slice(0, 200), requireInteraction: true}); }catch(_){} }

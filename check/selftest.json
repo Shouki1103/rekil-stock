@@ -64,12 +64,6 @@
    "errors": []
   },
   {
-   "app": "ebayguard",
-   "title": "ブランドガード",
-   "ok": true,
-   "errors": []
-  },
-  {
    "app": "ebaylist",
    "title": "eBay出品一覧",
    "ok": true,

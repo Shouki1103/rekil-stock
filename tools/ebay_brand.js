@@ -6,8 +6,7 @@
    読むだけで、項目は書き換えない。
    2026-12-26 代表「何回も言ってるけど同じミスする、どうにかして」（4回目）で追加：
      ・このファイルを実行した時点で、ブランドが違う間は保存・出品ボタンを押しても止まる（Claude が JS で click しても止まる）。外す方法は作らない。直してから押す。
-     ・下書き一覧の画面で RekilBrand.audit() … 全部の下書きの Brand を1件ずつ読む（保存後にくずれたものを見つける）。進み具合と結果は RekilBrand.au。
-   PCのChromeの拡張機能「ReKiL ブランドガード」（ebayguard/）も、このファイルをそのまま使う。直したら python3 ebayguard/build.py で zip を作り直す。 */
+     ・下書き一覧の画面で RekilBrand.audit() … 全部の下書きの Brand を1件ずつ読む（保存後にくずれたものを見つける）。進み具合と結果は RekilBrand.au。 */
 window.RekilBrand = (() => {
   const norm = s => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
   /* アプリの表記 → eBayの候補の表記（どちらでも正しい） */
