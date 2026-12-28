@@ -89,7 +89,7 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 <script>
 /* データは「ReKiL 在庫」と同じ（在庫/売上管理シート） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ/exec";
-const APP_VERSION = "2026-12-16-y4";
+const APP_VERSION = "2026-12-28-okiba";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen = v => "¥" + Math.round(v||0).toLocaleString("ja-JP");
@@ -182,12 +182,12 @@ async function load(){
   try{ const res = await fetch(API_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({action:"list", pass})}); j = await res.json(); }
   catch(_){ render(); toast(rows.length ? "通信できません（前回のデータを表示中）" : "通信できません"); return; }
   if(!j.ok){ render(); if(j.error==="passcode"||j.error==="passcode_not_set"){ $("#lockMsg").textContent = pass ? "暗証番号が違います。" : "社内の暗証番号を入力してください。"; $("#lock").hidden = false; } else toast("読み込めませんでした"); return; }
-  try{ localStorage.setItem("rekil-zaiko-pass", pass); localStorage.setItem("rekil-dash-cache", JSON.stringify({at:j.at, result:j.result})); }catch(_){}
+  try{ localStorage.setItem("rekil-zaiko-pass", pass); localStorage.setItem("rekil-zaiko-cache", JSON.stringify({at:j.at, result:j.result})); }catch(_){}
   $("#lock").hidden = true; setData(j.result, j.at);
 }
 $("#lockForm").onsubmit = e => { e.preventDefault(); pass = $("#passIn").value.trim(); if(pass) load(); };
 $("#sync").onclick = load;
-try{ const c = JSON.parse(localStorage.getItem("rekil-dash-cache")||"null"); if(c && c.result) setData(c.result, c.at); }catch(_){}
+try{ const c = JSON.parse(localStorage.getItem("rekil-zaiko-cache")||"null"); if(c && c.result) setData(c.result, c.at); }catch(_){}
 render(); load();
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ checkUpdate(); if(!loadedAt || Date.now()-loadedAt>5*60000) load(); } });
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }

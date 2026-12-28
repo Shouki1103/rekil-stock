@@ -54,10 +54,11 @@ a{color:var(--accent)}
 <div class="card"><h2>毎日の自動チェック（Claude）</h2><div id="cloud"><span class="muted">読み込み中…</span></div></div>
 <div class="card"><h2>この端末からデータ側（Apps Script）をチェック</h2><p class="muted" style="margin:0 0 8px">各アプリがデータを読めるかを、この端末の暗証番号で確かめます。</p>
 <button class="btn p" id="run" type="button">今すぐチェック</button><div id="dev" style="margin-top:8px"></div></div>
+<div class="card"><h2>この端末のアプリの置き場所</h2><p class="muted" style="margin:0 0 8px">ReKiLの全アプリで約5MBを分け合っています（スマホ本体の空きとは別）。一杯に近づくと、読み直せる控えから自動で片付けます。</p><div id="okiba"></div></div>
 
 </main>
 <script>
-const APP_VERSION = "2026-12-28-1";
+const APP_VERSION = "2026-12-28-okiba";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -72,6 +73,10 @@ async function gas(url, body){ const r = await fetch(url, {method:"POST", header
 async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
 function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
   document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
+/* 置き場所の使い具合（1文字＝2バイトで数える。中身は出さない） */
+function okiba(){ try{ const L = Object.keys(localStorage).map(k => [k, (k.length + localStorage.getItem(k).length) * 2]).sort((a, b) => b[1] - a[1]), n = L.reduce((a, x) => a + x[1], 0), mb = v => v >= 1e5 ? (v / 1048576).toFixed(1) + "MB" : Math.ceil(v / 1024) + "KB", r = Math.min(100, Math.round(n / 5242880 * 100));
+  document.getElementById("okiba").innerHTML = `<b style="font-size:18px">${mb(n)}</b> <span class="muted">／約5MB（${r}%）</span><div style="height:8px;border-radius:4px;background:var(--line);margin:8px 0;overflow:hidden"><i style="display:block;height:100%;width:${r}%;background:${r > 85 ? "var(--danger)" : "var(--ok)"}"></i></div><details><summary class="muted">多い順に見る</summary>${L.slice(0, 8).map(x => `<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;font-size:13px"><span style="overflow-wrap:anywhere">${esc(x[0].replace(/https?:.*/, ""))}</span><b>${mb(x[1])}</b></div>`).join("")}</details>`; }catch(_){} }
+setTimeout(okiba, 1500);
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 

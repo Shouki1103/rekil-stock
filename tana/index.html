@@ -74,7 +74,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>window.__rekilDirect = true;</script>
 <script src="../lib/qrscan.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-28-1";
+const APP_VERSION = "2026-12-28-okiba";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -104,7 +104,7 @@ const key = s => String(s ?? "").normalize("NFKC").trim().toUpperCase(), rnd = n
 const nat = (a, b) => a.localeCompare(b, "ja", {numeric:true}), tm = ms => { const d = new Date(ms + 324e5).toISOString(); return `${+d.slice(5, 7)}/${+d.slice(8, 10)} ${d.slice(11, 16)}`; }, fail = c => Object.assign(new Error(c), {code:c});
 const EM = {nopass:"社内の暗証番号を入れると使えます。", passcode:"暗証番号が違います。入れ直してください。", network:"電波がないか、返事がありません。読んだ記録はこの端末に残っています。つながると自動で送ります。"};
 /* 端末に残す。残せない時は必ず知らせる */
-const put_ = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(_){ warn = "この端末の空きがなく、読んだ記録を残せません。画面を閉じずに、電波のある所で送り終わるのを待ってください。"; note(); return false; } };
+const put_ = (k, v) => { try{ localStorage.setItem(k, JSON.stringify(v)); if(warn){ warn = ""; note(); } return true; }catch(_){ warn = "アプリの置き場所が一杯で、読んだ記録をこの端末に控えられません。電波のある所で、送り終わるまで画面を閉じないでください。"; note(); return false; } };
 let hold = 0, warn = "", err = "", share = true, C = ls.get("tana-cur", null), E = new Map(C ? C.e : []), dirty = new Set(C ? C.d : []), since = C ? C.s : 0, AUD = ls.get("tana-aud", []);
 let SK = ls.get("tana-stock", {racks:[], items:[]}), OQ = ls.get("tana-ops", []), SH = ls.get("tana-sheet", null), cur = "", open = "", scanOn = false, stream = null, hist = [], limit = 50;
 const M = () => { const v = E.get("m"); return v && v[0]; }, get = k => { const v = E.get(k); return v ? v[0] : null; }, live = () => { const m = M(); return !!(m && !m.end); };
@@ -124,21 +124,21 @@ async function syncNow(){
   finally{ syOn = 0; if(C && share && dirty.size && err !== "network" && !/pass/.test(err)) sync(300); }
 }
 function take(L){ let ch = 0; (L || []).forEach(([k, v, u]) => { const o = E.get(k); if(o && o[1] >= u) return; try{ E.set(k, [JSON.parse(v), u]); dirty.delete(k); ch = 1; }catch(_){} }); return ch; }
-function aud(L){ (L || []).forEach(([id, v, u]) => { let m; try{ m = JSON.parse(v); }catch(_){ return; } const i = AUD.findIndex(x => x.id === id); if(i < 0) AUD.push({id, m, u}); else if(AUD[i].u < u) AUD[i] = {id, m, u}; }); put_("tana-aud", AUD); }
+function aud(L){ (L || []).forEach(([id, v, u]) => { let m; try{ m = JSON.parse(v); }catch(_){ return; } const i = AUD.findIndex(x => x.id === id); if(i < 0) AUD.push({id, m, u}); else if(AUD[i].u < u) AUD[i] = {id, m, u}; }); ls.set("tana-aud", AUD); }
 /* 棚の記録（ReKiL Stock）：押した瞬間に画面へ、送信は順番に裏で。電波が切れても端末に残って後で送る */
 const find = no => SK.items.find(x => key(x.no) === key(no));
 function apply(o){ const at = o.at; if(o.action === "storeItems") o.list.forEach(x => { const i = find(x.no); if(i){ i.rack = o.rack; i.updatedAt = at; i.by = o.who; delete i.soldAt; if(x.name) i.name = x.name; } else SK.items.push({id:"", no:x.no, name:x.name || "", rack:o.rack, updatedAt:at, by:o.who}); });
   if(o.action === "deleteItems") SK.items = SK.items.filter(x => !o.refs.some(r => key(r.no) === key(x.no))); }
-function op(action, p){ const o = {opId:Date.now().toString(36) + "-" + rnd(6), action, who:who(), at:Date.now(), ...p}; apply(o); OQ.push(o); if(hold) return; put_("tana-ops", OQ); put_("tana-stock", SK); flush(); }
+function op(action, p){ const o = {opId:Date.now().toString(36) + "-" + rnd(6), action, who:who(), at:Date.now(), ...p}; apply(o); OQ.push(o); if(hold) return; put_("tana-ops", OQ); ls.set("tana-stock", SK); flush(); }
 let flOn = 0; async function flush(){ if(flOn || !OQ.length) return; flOn = 1; const S = OQ.slice(0, 40).map(o => o.action !== "deleteItems" ? o : {...o, refs:o.refs.map(r => ({id:"", no:r.no}))});
   try{ const j = await post(STOCK, {action:"batch", pass:sp(), who:who(), ops:S}); OQ = OQ.filter(o => !S.some(x => x.opId === o.opId)); put_("tana-ops", OQ); stock(j); if((j.result || []).some(r => r && r.ok === false)) toast("棚の記録で保存できない物がありました。最新を読み直しました"); if(err === "network") err = ""; draw(); }
   catch(e){ err = e.code || "error"; note(); } finally{ flOn = 0; if(OQ.length && !err) flush(); } }
-function stock(j){ if(!j.racks) return; SK = {racks:j.racks, items:j.items}; OQ.forEach(apply); put_("tana-stock", SK); }
+function stock(j){ if(!j.racks) return; SK = {racks:j.racks, items:j.items}; OQ.forEach(apply); ls.set("tana-stock", SK); }
 async function loadStock(){ let j; const p = sp(), ac = new AbortController(), t = setTimeout(() => ac.abort(), 30000); try{ j = await (await fetch(`${STOCK}?action=list&pass=${encodeURIComponent(p)}&t=${Date.now()}`, {signal:ac.signal})).json(); }catch(_){ throw fail("network"); }finally{ clearTimeout(t); } if(!j.ok) throw fail(j.error); stock(j); }
 let ldOn = 0; async function load(){
   if(ldOn) return; ldOn = 1; $("#sync").textContent = "更新中…"; err = "";
   const A = [loadStock(),
-    (async () => { let j; try{ j = await kan("stock"); SH = {rows:j.rows, voids:j.voids, none:j.none, noneCost:j.noneCost}; share = true; }catch(e){ if(e.code !== "unknown_action") throw e; share = false; j = await kan("list"); SH = {rows:j.nos.filter(x => x.it).map(x => [x.no, x.it.name, x.it.cost, x.it.shop, x.it.date, x.it.st]), voids:j.nos.filter(x => x.st === "欠番").map(x => x.no), part:1}; } put_("tana-sheet", SH); IX = null; })(),
+    (async () => { let j; try{ j = await kan("stock"); SH = {rows:j.rows, voids:j.voids, none:j.none, noneCost:j.noneCost}; share = true; }catch(e){ if(e.code !== "unknown_action") throw e; share = false; j = await kan("list"); SH = {rows:j.nos.filter(x => x.it).map(x => [x.no, x.it.name, x.it.cost, x.it.shop, x.it.date, x.it.st]), voids:j.nos.filter(x => x.st === "欠番").map(x => x.no), part:1}; } ls.set("tana-sheet", SH); IX = null; })(),
     ];
   for(const r of await Promise.allSettled(A)) if(r.status === "rejected") err = r.reason.code || String(r.reason.message || r.reason);
   if(share && !live() && !err) try{ await join(); }catch(e){ err = e.code || "error"; }
@@ -253,7 +253,7 @@ const X = {
   fin(){ const D = diff(), w = [D.n < D.racks.length ? `まだ終わっていない棚が ${D.racks.length - D.n}か所` : "", D.un ? `未処理が ${D.un}点` : "", D.all && D.far.length ? `どの棚にも無い在庫が ${D.far.length}点` : ""].filter(Boolean); ask("棚卸しを終わります", (w.length ? `<b style="color:var(--danger)">${w.join("、")}あります。</b><br>` : "") + "棚卸表を残して終わります。終わったあとは、この回に読み足せません。", "終わる", () => named(() => { const t = table(D), m = M(); for(let i = 0, k = 0; i < t.length; i += 20000) put("f|" + k++, t.slice(i, i + 20000)); put("m", {...m, end:Date.now(), endBy:who(), z:{un:D.un, ok:D.ok, cost:D.cost, lost:D.lost.length}}); save(); aud([[C.id, JSON.stringify(M()), Date.now()]]); draw(); toast("棚卸しを終わりました"); })); },
   async old(b){ const id = b.dataset.id, m = AUD.find(x => x.id === id).m; let G = C && C.id === id ? E : null; if(!G) try{ const j = await kan("tana", {a:id, since:0}); G = new Map(j.L.map(x => [x[0], [JSON.parse(x[1])]])); }catch(_){ return toast("読み込めませんでした。電波のある所でもう一度押してください"); } let t = "", k = 0; while(G.has("f|" + k)) t += G.get("f|" + k++)[0]; csv(t, m.name); }
 };
-function bulk(L){ const m = new Map(L.map(x => [key(x[0]), x])); L = [...m.values()]; const n = a => L.filter(x => x[1] === a).length; ask(`${L.length}点をまとめて処理します`, [[n("この棚に入れた"), "登録されていない商品を、読んだ棚に入れる"], [n("移した"), "別の棚の記録を、読んだ棚に直す"], [n("売れた物として外した"), "売却済みの商品を、棚の記録から外す"]].filter(x => x[0]).map(x => `${x[1]}：<b>${x[0]}点</b>`).join("<br>") + "<br>それ以外の物は残るので、1点ずつ選んでください。", "処理する", () => named(() => { hold = 1; try{ L.forEach(x => act(...x)); }finally{ hold = 0; } put_("tana-ops", OQ); put_("tana-stock", SK); flush(); draw(); toast(`${L.length}点を処理しました`); })); }
+function bulk(L){ const m = new Map(L.map(x => [key(x[0]), x])); L = [...m.values()]; const n = a => L.filter(x => x[1] === a).length; ask(`${L.length}点をまとめて処理します`, [[n("この棚に入れた"), "登録されていない商品を、読んだ棚に入れる"], [n("移した"), "別の棚の記録を、読んだ棚に直す"], [n("売れた物として外した"), "売却済みの商品を、棚の記録から外す"]].filter(x => x[0]).map(x => `${x[1]}：<b>${x[0]}点</b>`).join("<br>") + "<br>それ以外の物は残るので、1点ずつ選んでください。", "処理する", () => named(() => { hold = 1; try{ L.forEach(x => act(...x)); }finally{ hold = 0; } put_("tana-ops", OQ); ls.set("tana-stock", SK); flush(); draw(); toast(`${L.length}点を処理しました`); })); }
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if(b && X[b.dataset.a]) X[b.dataset.a](b); }); document.addEventListener("keydown", e => { if(e.key === "Enter" && e.target.id === "no" && !e.isComposing) X.typed(); });
 $("#back").onclick = () => history.back(); addEventListener("popstate", () => { if(scanOn) stopScan(); $("#page").hidden = true; cur = ""; open = ""; draw(); });
 $("#sync").onclick = load; tabs("tana-tab", "rack", () => { open = ""; if(typeof IX !== "undefined") draw(); });
