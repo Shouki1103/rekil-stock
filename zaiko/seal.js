@@ -14,7 +14,7 @@
   /* 番号の一覧：前に読んだ分をすぐ使い、裏で最新にする */
   let NO = null, SAME = null, sameOf = null, st0 = 0, ld = null, lok = null, ng = ""; const index = L => { const m = new Map(); L.forEach(x => { const k = K(x[1], x[2], x[3], x[4]); m.has(k) ? m.get(k).push(x[0]) : m.set(k, [x[0]]); }); return m; };
   { const c = lj("tana-sheet"); if(c && c.rows && !c.part) NO = index(c.rows); }
-  const nums = () => ld || (Date.now() - st0 < 60000 ? Promise.resolve() : ld = api("stock", {}, 60000).then(j => { NO = index(j.rows); st0 = Date.now(); ng = ""; }, e => { ng = e.code; }).then(() => { ld = null; fill(); }));
+  const nums = () => ld || (Date.now() - st0 < 60000 ? Promise.resolve() : ld = api("stock", {}, 60000).then(j => { NO = index(j.rows); st0 = Date.now(); ng = ""; }, e => { ng = e.code; }).then(() => { ld = null; fill(); const d = document.querySelector(".item.open .ex"), r = d && find(d.closest(".item").dataset.k); if(r) prep(r); }));
   const same = r => { if(sameOf !== rows){ sameOf = rows; SAME = new Map(); rows.forEach(x => { const k = kr(x); SAME.set(k, (SAME.get(k) || 0) + 1); }); } return SAME.get(kr(r)) || 1; };
   let lt = 0; const lists = () => { if(Date.now() - lt < 60000) return; lt = Date.now(); (async () => { await js("../lib/share.js?v=1", () => window.RekilShare); await js("../mercari/link.js?v=2026-12-28-ac", () => window.MLINK); await js("../lib/listing.js?v=3", () => window.RekilListing); lok = await RekilListing.load(); fill(); })().catch(() => { lok = false; lt = 0; fill(); }); };
   const OLD = no => !/^[RT]\d{5,}$/.test(no), find = k => rows.find(r => `${r.no}|${r.name}` === k), md = d => d ? `${+d.slice(5, 7)}/${+d.slice(8, 10)}` : "";
@@ -30,26 +30,35 @@
     return bt + (ng && !NO ? `<p class="xm r">${esc(msg(ng))}</p>` : "") + `<h4>出品ページ</h4>` + (L.length ? links(L, r) : wait ? "" : '<p class="xm">管理番号がまだ無いので、出品ページと結び付いていません。シールを出すと、結び付けられます。</p>' + maybe(r)); }
   /* 開いている商品の中だけを書く */
   function fill(){ const d = document.querySelector(".item.open .ex"); if(!d) return; const r = find(d.closest(".item").dataset.k); if(!r) return; const h = html(r); if(d._h !== h) d.innerHTML = d._h = h; }
-  window.rekilEx = () => { fill(); if(document.querySelector(".item.open .ex")){ nums(); lists(); } };
+  window.rekilEx = () => { fill(); const d = document.querySelector(".item.open .ex"); if(d){ const r = find(d.closest(".item").dataset.k); if(r) prep(r); nums(); lists(); } };
 
   let busy = 0, last = null; window.rekilCanReload = () => !busy && $("#xs").hidden;
   document.body.insertAdjacentHTML("beforeend", '<div id="xs" hidden><div class="xbox" role="dialog" aria-modal="true"></div></div>');
   const sheet = h => { const s = $("#xs"); s.firstChild.innerHTML = h; s.hidden = false; }, close = () => { $("#xs").hidden = true; };
   const op = p => { const k = JSON.stringify(p), o = lj("zaiko-op"), v = o && o.k === k && Date.now() - o.at < 18e5 ? o.op : rnd(); try{ localStorage.setItem("zaiko-op", JSON.stringify({k, op:v, at:Date.now()})); }catch(_){} return v; }, opEnd = () => { try{ localStorage.removeItem("zaiko-op"); }catch(_){} };
-  async function seal(b){ if(busy) return; const r = find(b.closest(".item").dataset.k), no = b.dataset.seal, t = b.innerHTML; if(!r) return; busy = 1; b.disabled = true; b.textContent = "シールを作っています…";
-    try{ await Promise.all([js("../lib/qrcode.js", () => window.qrcode), js("../shuppin/brand.js?v=2026-12-28-3", () => window.BRANDEN)]); await js("../lib/label.js?v=2026-12-28-6", () => window.RekilLabel); const LB = RekilLabel; let x;
-      if(no && OLD(no)) x = {no, it:{name:r.name, cost:r.cost, shop:r.src, date:day(r.buy), note:r.memo}, old:1};              // 昔の番号：台帳に無いので、その番号のままシールだけ作る
-      else if(no) x = (await api("print", {nos:[no]})).items[0];
-      else{ let w = [{row:+r.no + 4, sig:[String(r.name).trim(), r.cost, String(r.src).trim(), day(r.buy), String(r.memo || "").trim()].join("|")}]; let j;
-        const go = () => api("assign", {rows:w, op:op(w), print:1});
-        try{ try{ j = await go(); }catch(e){ if(e.code !== "not_found") throw e;                                             // 備考の書き方だけ違う時：名前・仕入値・仕入先・仕入日が同じ1点だけなら、その行に付ける
-          const f = (await api("find", {q:r.name})).rows.filter(x => K(x.name, x.cost, x.shop, x.date) === kr(r)); if(f.length !== 1) throw e; w = [{row:f[0].row, sig:f[0].sig}]; j = await go(); } }catch(e){ if(e.code !== "network" && !/lock|timed/i.test(e.code)) opEnd(); throw e; } opEnd(); x = j.items && j.items[0]; if(!x) throw fail("not_found"); const k = kr(r); if(!NO) NO = new Map(); if(!(NO.get(k) || []).includes(x.no)) NO.set(k, [...(NO.get(k) || []), x.no]); }
-      const cs = [LB.draw(LB.content(x.no, x.it, x.over))]; last = {x, cs, new:!no};
-      sheet(`<h3>${esc(x.no)} のシール</h3><p class="xm">${x.was ? "前にも印刷した番号です。古いシールは、はがして捨ててください。<br>" : ""}印刷画面で「62×29mm」「倍率100%」を選び、「プリント」を押してください。</p><div id="xp"></div><button class="xb" data-x="again" type="button">印刷画面をもう一度出す</button><button class="xb g" data-x="share" type="button">ブラザーのアプリで印刷（共有）</button><div class="xg">${x.old ? "" : '<button class="xb g" data-x="ng" type="button">印刷できなかった</button>'}<button class="xb g" data-x="close" type="button">できた・閉じる</button></div>`); $("#xp").append(cs[0]); setTimeout(() => LB.print(cs), 60); }
+  /* 押したら待たせない（2026-12-29 代表「押したら直ぐに出力」）：部品は詳細を開いた時に先に読んでおく。番号のある商品は、その場でシールを作って印刷画面を先に出し、
+     「印刷した」の記録は裏で送る（失敗しても3回まで送り直す）。番号の無い商品だけは、番号をもらうまで待つ（番号のだぶり防止。勝手に先取りしない） */
+  let libs = null; const ready = () => libs || (libs = Promise.all([js("../lib/qrcode.js", () => window.qrcode), js("../shuppin/brand.js?v=2026-12-28-3", () => window.BRANDEN)]).then(() => js("../lib/label.js?v=2026-12-28-6", () => window.RekilLabel)).catch(e => { libs = null; throw e; }));
+  const INFO = new Map(), info = no => { if(!INFO.has(no)) INFO.set(no, api("get", {no}).then(j => { INFO.get(no).v = j.item; }).catch(() => INFO.delete(no))); return INFO.get(no); };   // 手直しした文字（over）・前に印刷した日
+  function prep(r){ ready().catch(() => {}); const L = (NO && NO.get(kr(r))) || []; L.slice(0, 5).forEach(no => { if(!OLD(no)) info(no); }); }
+  const rowIt = r => ({name:r.name, cost:r.cost, shop:r.src, date:day(r.buy), note:r.memo});
+  function show(x, extra){ const LB = RekilLabel, cs = [LB.draw(LB.content(x.no, x.it, x.over))]; last = {x, cs, rec:null};
+    sheet(`<h3>${esc(x.no)} のシール</h3><p class="xm"><span id="xw">${x.was ? WAS : ""}</span>印刷画面で「62×29mm」「倍率100%」を選び、「プリント」を押してください。</p><div id="xp"></div><button class="xb" data-x="again" type="button">印刷画面をもう一度出す</button><button class="xb g" data-x="share" type="button">ブラザーのアプリで印刷（共有）</button><div class="xg">${x.old ? "" : '<button class="xb g" data-x="ng" type="button">印刷できなかった</button>'}<button class="xb g" data-x="close" type="button">できた・閉じる</button></div>`); $("#xp").append(cs[0]); LB.print(cs); return last; }
+  const WAS = "前にも印刷した番号です。古いシールは、はがして捨ててください。<br>";
+  async function record(o){ for(let i = 0; i < 3; i++) try{ const y = (await api("print", {nos:[o.x.no]})).items[0]; o.x.was = y.was; INFO.delete(o.x.no); if(last === o && y.was && !$("#xs").hidden) $("#xw").innerHTML = WAS; return true; }catch(e){ if(e.code !== "network" && !/lock|timed/i.test(e.code)){ toast(msg(e.code)); return false; } await new Promise(k => setTimeout(k, 1500 * (i + 1))); }
+    toast(`${o.x.no} の「印刷した」の記録を送れませんでした。シールはそのまま使えます`); return false; }
+  async function seal(b){ if(busy) return; const r = find(b.closest(".item").dataset.k), no = b.dataset.seal, t = b.innerHTML; if(!r) return;
+    if(no && window.RekilLabel){ const f = INFO.get(no), v = f && f.v; const o = show({no, it:rowIt(r), over:v ? v.over : null, was:v ? v.pAt : "", old:OLD(no)}); if(!o.x.old) o.rec = record(o); return; }
+    busy = 1; b.disabled = true; b.textContent = no ? "シールを作っています…" : "番号を付けています…（数秒）";
+    try{ await ready(); if(no){ const o = show({no, it:rowIt(r), over:null, was:"", old:OLD(no)}); if(!o.x.old) o.rec = record(o); return; }
+      let w = [{row:+r.no + 4, sig:[String(r.name).trim(), r.cost, String(r.src).trim(), day(r.buy), String(r.memo || "").trim()].join("|")}], j, x; const go = () => api("assign", {rows:w, op:op(w), print:1});
+      try{ try{ j = await go(); }catch(e){ if(e.code !== "not_found") throw e;                                             // 備考の書き方だけ違う時：名前・仕入値・仕入先・仕入日が同じ1点だけなら、その行に付ける
+        const f = (await api("find", {q:r.name})).rows.filter(x => K(x.name, x.cost, x.shop, x.date) === kr(r)); if(f.length !== 1) throw e; w = [{row:f[0].row, sig:f[0].sig}]; j = await go(); } }catch(e){ if(e.code !== "network" && !/lock|timed/i.test(e.code)) opEnd(); throw e; }
+      opEnd(); x = j.items && j.items[0]; if(!x) throw fail("not_found"); const k = kr(r); if(!NO) NO = new Map(); if(!(NO.get(k) || []).includes(x.no)) NO.set(k, [...(NO.get(k) || []), x.no]); show(x); }
     catch(e){ toast(msg(e.code || "load")); }finally{ busy = 0; b.disabled = false; b.innerHTML = t; fill(); } }
   document.addEventListener("click", async e => { const b = e.target.closest("[data-seal]"); if(b) return seal(b); const q = e.target.closest("[data-near]"); if(q){ near = kr(find(q.closest(".item").dataset.k)); return fill(); } if(e.target.id === "xs") return close(); const a = e.target.closest("[data-x]"); if(!a || !last) return; const LB = RekilLabel;
     if(a.dataset.x === "close") close(); else if(a.dataset.x === "again") LB.print(last.cs);
     else if(a.dataset.x === "share") try{ const f = await LB.pdf(last.cs, last.x.no); if(navigator.canShare && navigator.canShare({files:[f]})) await navigator.share({files:[f]}); else{ const l = document.createElement("a"); l.href = URL.createObjectURL(f); l.download = f.name; l.click(); } }catch(e){ if(e.name !== "AbortError") toast(e.name === "NotAllowedError" ? "もう一度押してください" : "共有できませんでした"); }
-    else if(a.dataset.x === "ng"){ a.disabled = true; try{ await api("unprint", {items:[{no:last.x.no, was:last.x.was || ""}]}); close(); toast("番号はそのままです。同じボタンで出し直せます"); }catch(e){ a.disabled = false; toast(msg(e.code)); } } });
+    else if(a.dataset.x === "ng"){ a.disabled = true; try{ if(last.rec) await last.rec; await api("unprint", {items:[{no:last.x.no, was:last.x.was || ""}]}); close(); toast("番号はそのままです。同じボタンで出し直せます"); }catch(e){ a.disabled = false; toast(msg(e.code)); } } });
   rekilEx();
 })();

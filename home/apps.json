@@ -414,7 +414,7 @@
   },
   {
    "id": "kanri",
-   "name": "番号の発行・管理",
+   "name": "番号発行",
    "url": "../kanri/",
    "icon": "../kanri/icon-180.png",
    "badge": "kanri"
