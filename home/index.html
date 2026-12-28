@@ -114,6 +114,15 @@ a.app:hover{background:#ffffff10}
 #links{columns:2 440px;column-gap:20px}#links>*{break-inside:avoid}
 #fsheet .box{width:min(560px,100%)}
 }
+/* まとめたアプリを選ぶ画面：大きいアイコンで浮き上がる */
+#fsheet .box{width:min(380px,100%);padding:16px 16px 22px;border-radius:24px;animation:fup .16s ease-out}
+@keyframes fup{from{transform:scale(.86);opacity:.3}to{transform:none;opacity:1}}
+.fh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}#fsheet .fh h4{margin:0;font-size:18px}
+#fclose{width:40px;height:40px;border-radius:20px;border:1px solid var(--line);background:none;color:var(--fg);font-size:16px}
+#fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 8px}
+#fgrid .app img,#fgrid .app .ph{width:76px;height:76px;border-radius:18px}
+#fgrid .app span.n{font-size:13px!important;white-space:normal;line-height:1.35;max-width:100%}
+#fgrid .badge{left:calc(50% + 22px)}
 </style>
 </head>
 <body>
@@ -148,10 +157,10 @@ a.app:hover{background:#ffffff10}
 </main>
 <div id="oldprint"></div>
 <div id="oldsheet" hidden><div class="box" id="oldbox"></div></div>
-<div id="fsheet" hidden><div class="box"><h4 id="fname"></h4><div class="grid" id="fgrid"></div></div></div>
+<div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-28-10-matome";
+const APP_VERSION = "2026-12-28-11-erabu";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -195,9 +204,8 @@ async function pushName(id, name){ nmHold = Date.now() + 2*60e3;
   toast("ほかの端末への保存に失敗しました。この端末には保存済みです", 4000); }
 const allApps = () => { const m = {}, own = isOwner(); CATALOG.groups.forEach(g=>g.apps.forEach(a=>{ if(a.owner && !own) return; m[a.id]={...a, orig:a.name, name:NAMES[a.id]||a.name, g:g.name}; })); return m; };
 const subApps = () => { const m = {}; (CATALOG.folderApps||[]).forEach(a=>m[a.id]=a); return m; };
-/* まとめたアプリ（tabs）：押すと最後に使った画面が開き、上のタブ（lib/tabs.js）で切り替える。中の並びは apps.json の tabs。件数は同じ種類を二重に数えない（2026-12-28） */
+/* まとめたアプリ（tabs）：押すと中のアプリが大きく出て選ぶ（eBayフォルダと同じ。2026-12-28 代表「ブロックタッチでアップされてそこからアプリ選択」）。開いた後は上のタブ（lib/tabs.js）で切り替える。中の並びは apps.json の tabs。件数は同じ種類を二重に数えない（2026-12-28） */
 const kids = a => (a.folder || a.tabs || []).map(id=>subApps()[id]).filter(c=>c && (!c.owner || isOwner()));
-const tabUrl = a => { const L = kids(a); let t = ""; try{ t = localStorage.getItem("rekil-tab-"+a.id) || ""; }catch(_){} return ((L.find(c=>c.id===t) || L[0] || a).url); };
 const tileBadge = a => (a.folder || a.tabs) ? [...new Set(kids(a).map(c=>c.badge).filter(Boolean))].reduce((s,b)=>s + (+badges[b] || 0), 0) || "" : (a.badge && badges[a.badge] ? badges[a.badge] : "");
 /* アイコンをくっきり表示：画面の細かさに合わせて 64/128/512px を出し分け（PCで縮小のぼやけを防ぐ） */
 const iconSrc = u => { u = u||"x"; if(!/icon-180\.png$/.test(u) || /^https?:/.test(u)) return `src="${esc(u)}"`; const b = u.replace(/icon-180\.png$/,""); return `src="${esc(b)}icon-128.png" srcset="${esc(b)}icon-64.png 1x, ${esc(b)}icon-128.png 2x, ${esc(b)}icon-512.png 4x"`; };
@@ -224,7 +232,7 @@ function render(){
   const A = allApps(), gs = groupsView();
   if(!editing){
     $("#groups").classList.add("cards"); $("#groups").innerHTML = gs.filter(g=>g.ids.length && g.name!==HIDDEN).map(g=>`<section class="gcard"><h3>${esc(g.name)}</h3><div class="grid">${g.ids.map(id=>{ const a = A[id];
-      return `<a class="app" href="${a.folder?"#":esc(a.tabs?tabUrl(a):a.url)}"${a.folder?` data-folder="${esc(a.id)}"`:a.tabs?` data-tabs="${esc(a.id)}"`:""}${!a.tabs && /^https?:/.test(a.url||"")?' target="_blank" rel="noopener"':''}>${tileImg(a)}<span class="badge">${tileBadge(a)}</span><span class="n"${[...a.name].length>6?` style="font-size:${[...a.name].length>7?10:10.5}px;letter-spacing:-.04em"`:""}>${esc(a.name)}</span></a>`; }).join("")}</div></section>`).join("");
+      return `<a class="app" href="${a.folder||a.tabs?"#":esc(a.url)}"${a.folder||a.tabs?` data-folder="${esc(a.id)}"`:""}${!a.tabs && /^https?:/.test(a.url||"")?' target="_blank" rel="noopener"':''}>${tileImg(a)}<span class="badge">${tileBadge(a)}</span><span class="n"${[...a.name].length>6?` style="font-size:${[...a.name].length>7?10:10.5}px;letter-spacing:-.04em"`:""}>${esc(a.name)}</span></a>`; }).join("")}</div></section>`).join("");
   }else if(!drag){
     $("#groups").classList.remove("cards");
     if(!gs.some(g=>g.name===HIDDEN)) gs.push({name:HIDDEN, ids:[]});
@@ -586,11 +594,11 @@ const SRC = {
 };
 /* フォルダ（eBayなど）：タップで中のアプリを表示 */
 document.addEventListener("click", e=>{
-  const tb = e.target.closest("a[data-tabs]"); if(tb && !editing){ const a = allApps()[tb.dataset.tabs]; if(a) tb.href = tabUrl(a); return; }
-  const f = e.target.closest("[data-folder]"); if(f){ e.preventDefault(); const a = allApps()[f.dataset.folder]; if(!a) return; const S = subApps();
-    $("#fname").textContent = a.name; $("#fgrid").innerHTML = a.folder.map(id=>S[id]).filter(Boolean).map(c=>`<a class="app" href="${esc(c.url)}"><img src="${esc(c.icon)}" alt="" onerror="this.outerHTML='<span class=ph>${esc(c.name.slice(0,1))}</span>'"><span class="badge">${c.badge && badges[c.badge] ? badges[c.badge] : ""}</span><span class="n">${esc(c.name)}</span></a>`).join("");
+  const f = e.target.closest("[data-folder]"); if(f){ e.preventDefault(); if(editing) return; const a = allApps()[f.dataset.folder]; if(!a) return;
+    $("#fname").textContent = a.name; $("#fgrid").innerHTML = kids(a).map(c=>{ const n = NAMES[c.id]||c.name; return `<a class="app" href="${esc(c.url)}"><img ${iconSrc(c.icon)} alt="" onerror="this.outerHTML='<span class=ph>${esc(n.slice(0,1))}</span>'"><span class="badge">${c.badge && badges[c.badge] ? badges[c.badge] : ""}</span><span class="n">${esc(n)}</span></a>`; }).join("");
     $("#fsheet").hidden = false; return; }
-  if(e.target.id==="fsheet") $("#fsheet").hidden = true;
+  if(e.target.id==="fsheet" || e.target.closest("#fclose")) $("#fsheet").hidden = true;
+  else if(e.target.closest("#fgrid a")) setTimeout(()=>{ $("#fsheet").hidden = true; }, 400);   /* 戻ってきたときに開いたままにしない */
 });
 /* タブ：アプリ／リンク集（ポータルとアカウント一覧をここに統合） */
 let tab = "apps"; try{ tab = localStorage.getItem("rekil-home-tab") || "apps"; }catch(_){}
@@ -1040,7 +1048,7 @@ document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==
 if(window.visualViewport){ const vv=()=>{ if(visualViewport.offsetTop>0 || window.scrollY>0){ const a=document.activeElement; if(!(a && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) window.scrollTo(0,0); } }; visualViewport.addEventListener("resize",vv); visualViewport.addEventListener("scroll",vv); }
 </script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.onclick=()=>{try{const a=document.activeElement;if(a&&a.blur)a.blur();scrollTo(0,0)}catch(_){}};b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
-<script>/* Claude相談ボタン（代表のみ）：ヘッダーの「ReKiL ホーム」と時刻の間に小さく置く */try{if(localStorage.getItem("rekil-kyuyo-pass")){const c=document.createElement("a");c.href="https://claude.ai/artifact/NLKGXfJbL6VnFzfj1eidju";c.target="_blank";c.rel="noopener";c.className="askc";c.innerHTML='💬<span class="askl">チャットで</span>指示';c.title="Claudeに相談";const h=document.querySelector("header"),k=h&&h.querySelector(".hctl");if(h&&k)h.insertBefore(c,k)}}catch(_){}</script>
+<script>/* Claude相談ボタン（代表のみ）：ヘッダーの「ReKiL ホーム」と時刻の間に小さく置く */try{if(localStorage.getItem("rekil-kyuyo-pass")){const c=document.createElement("a");c.href="https://claude.ai/new";c.target="_blank";c.rel="noopener";c.className="askc";c.innerHTML='💬<span class="askl">チャットで</span>指示';c.title="Claudeに相談";const h=document.querySelector("header"),k=h&&h.querySelector(".hctl");if(h&&k)h.insertBefore(c,k)}}catch(_){}</script>
 <script src="../shuppin/auc.js?v=2026-12-26-no" defer></script>
 <script src="../mercari/link.js?v=2026-12-26-no" defer></script>
 <script src="../lib/live.js?v=1" defer></script>
