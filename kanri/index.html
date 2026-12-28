@@ -70,6 +70,8 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 
 .rp{flex:0 0 auto;margin-left:10px;min-width:76px;min-height:44px}
 .zd{display:flex;align-items:center;gap:10px;margin:10px 0}.zd input{flex:1;margin:0}
+.lks{margin:10px 0}.lks h2{font-size:15px;margin:0 0 6px}.lk{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}.lk a{flex:1;min-width:0;display:block;color:inherit;text-decoration:none;padding:10px 0;min-height:52px}.lk b,.lk small{display:block;overflow-wrap:anywhere}.lk b em{font-style:normal;color:var(--accent)}.lk small{opacity:.75;margin-top:2px}.lk .btn{flex:0 0 auto;min-width:56px}.lk i{font-style:normal;color:var(--accent);font-size:20px;padding:0 4px}
+.pk{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;padding:8px 0;min-height:64px;cursor:pointer}.pk img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:var(--line);flex:0 0 auto}.pk span{flex:1;min-width:0}.pk b,.pk small{display:block}.pk b{font-weight:600}.pk small{opacity:.75}
 </style>
 </head>
 <body>
@@ -125,8 +127,9 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <script src="../lib/photo.js?v=1"></script>
 <script src="../lib/qrscan.js?v=1"></script><script src="../lib/qrtype.js?v=1"></script>
 <script src="../lib/share.js?v=1"></script>
+<script src="../mercari/link.js?v=2026-12-28-ac"></script><script src="../lib/listing.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-28-qr6-utsu";
+const APP_VERSION = "2026-12-28-qr7-page";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -283,7 +286,7 @@ $("#fq").oninput = drawFind;
 const go = no => { const h = "#n=" + encodeURIComponent(no); if(location.hash === h) show(no); else location.hash = h; };
 async function show(no){
   curNo = no; const p = $("#page"); p.hidden = false; $("#pT").textContent = no; const c = S.nos.find(x => x.no === no); if(!cur || cur.no !== no){ cur = null; if(c){ cur = {...c, ph:[], rows:c.it ? [{...c.it}] : [], hist:[], order:null, half:1}; page(); } else $("#pB").innerHTML = '<div class="empty">読み込み中…</div>'; }
-  try{ const j = await api("get", {no}); if(curNo !== no) return; cur = j.item; page(); extra(no); }catch(e){ if(curNo !== no) return; $("#pB").innerHTML = `<div class="note">${esc(msg(e.code))}${/pass/.test(e.code) ? '<br><button class="btn p" data-a="pass" type="button">暗証番号を入れる</button>' : '<br><button class="btn" data-a="open" data-no="' + esc(no) + '" type="button">もう一度読む</button>'}</div>`; }
+  try{ const j = await api("get", {no}); if(curNo !== no) return; cur = j.item; page(); extra(no); }catch(e){ if(curNo !== no) return; $("#pB").innerHTML = `<div class="note">${esc(msg(e.code))}${/pass/.test(e.code) ? '<br><button class="btn p" data-a="pass" type="button">暗証番号を入れる</button>' : '<br><button class="btn" data-a="open" data-no="' + esc(no) + '" type="button">もう一度読む</button>'}</div><div class="card lks" id="lks" hidden></div>`; pages(); }
 }
 /* 持ち出し中の印（2026-12-28 代表）。共有の行 __mochi。棚マップの「持ち出し」と同じデータ */
 const MOCHI = window.RekilShare ? RekilShare("__mochi", {onChange: () => $$("[data-mochi]").forEach(b => b.textContent = mochiT(b.dataset.mochi))}) : null;
@@ -291,22 +294,34 @@ const mochiT = no => { const m = MOCHI && MOCHI.get(no); return m ? `棚に戻�
 document.addEventListener("click", e => { const b = e.target.closest("[data-mochi]"); if(!b || !MOCHI) return; const no = b.dataset.mochi; if(MOCHI.get(no)){ MOCHI.del(no); toast("棚に戻しました"); return; } const why = prompt("何のために持ち出しますか？（撮影・リペア・確認 など）", "撮影"); if(why == null) return; let w = ""; try{ w = localStorage.getItem("rekil-who") || ""; }catch(_){} if(!w){ w = prompt("名前", "") || ""; try{ if(w) localStorage.setItem("rekil-who", w); }catch(_){} } MOCHI.put(no, {n:b.dataset.nm, why:why.trim() || "持ち出し", who:w, at:Date.now()}); toast("持ち出し中にしました"); });
 function page(){
   const x = cur, i = x.it, r = i && x.rows.find(y => y.row === i.row) || {}, sold = r.st === "売却済み", kv = (k, v) => v ? `<dt>${k}</dt><dd>${v}</dd>` : "", led = x.st !== "旧番号";
-  $("#pB").innerHTML = `${x.st === "欠番" ? '<div class="note">使わないことにした番号です。</div>' : ""}${x.rows.length > 1 && !led ? '<div class="note">この番号の商品が複数あります。下の一覧も見てください。</div>' : ""}<h1>${esc(i ? i.name : x.st === "未登録" ? "商品とまだ結び付いていません" : "シートに商品がありません")}</h1><div class="pg" id="phs"></div>
-  ${x.st === "未登録" ? '<button class="btn p wide big" data-a="link" type="button">商品と結び付ける</button>' : ""}${i ? `<div class="card" style="margin-top:10px"><dl class="kv" style="margin:0">${kv("状態", `<span class="tag ${sold ? "" : "g"}">${esc(r.st || i.st)}</span>`)}<dt>棚</dt><dd id="rk">確認中…</dd>${kv("仕入先", esc(i.shop))}${kv("仕入日", esc((i.date || "").replace(/-/g, "/")))}${kv("仕入値", yen(i.cost))}${kv("備考", esc(i.note))}${x.order ? kv("注文番号", esc(x.order.no)) : ""}${sold ? kv("売却日", esc((r.sold || "").replace(/-/g, "/"))) + kv("販売先", esc(r.to)) + kv("売値", yen(r.sale)) + kv("利益", yen(r.profit)) : ""}<dt id="lkT" hidden>出品ページ</dt><dd id="lk" hidden></dd></dl></div>` : ""}
+  $("#pB").innerHTML = `${x.st === "欠番" ? '<div class="note">使わないことにした番号です。</div>' : ""}${x.rows.length > 1 && !led ? '<div class="note">この番号の商品が複数あります。下の一覧も見てください。</div>' : ""}<h1>${esc(i ? i.name : x.st === "未登録" ? "商品とまだ結び付いていません" : "シートに商品がありません")}</h1><div class="card lks" id="lks" hidden></div><div class="pg" id="phs"></div>
+  ${x.st === "未登録" ? '<button class="btn p wide big" data-a="link" type="button">商品と結び付ける</button>' : ""}${i ? `<div class="card" style="margin-top:10px"><dl class="kv" style="margin:0">${kv("状態", `<span class="tag ${sold ? "" : "g"}">${esc(r.st || i.st)}</span>`)}<dt>棚</dt><dd id="rk">確認中…</dd>${kv("仕入先", esc(i.shop))}${kv("仕入日", esc((i.date || "").replace(/-/g, "/")))}${kv("仕入値", yen(i.cost))}${kv("備考", esc(i.note))}${x.order ? kv("注文番号", esc(x.order.no)) : ""}${sold ? kv("売却日", esc((r.sold || "").replace(/-/g, "/"))) + kv("販売先", esc(r.to)) + kv("売値", yen(r.sale)) + kv("利益", yen(r.profit)) : ""}</dl></div>` : ""}
   <div class="nx" id="pc"></div><p class="muted" style="text-align:center">${x.pAt ? `${dt(x.pAt)}　${esc(x.pBy)}が印刷` : led ? "まだ印刷していません" : "昔の番号"}</p>
   ${x.st === "欠番" ? "" : `<div class="acts"><button class="btn p" data-a="rep" type="button">${x.pAt || !led ? "再発行" : "印刷"}</button><button class="btn" data-a="edit" type="button" ${i && led && !x.half ? "" : "disabled"}>直して再発行</button>${led ? '<button class="btn" data-a="photo" type="button">写真を追加</button>' : ""}${i && led && i.st === "出品中" ? '<button class="btn" data-a="toP" type="button" ${x.half ? "disabled" : ""}>私物に変える</button>' : ""}${!i && led ? '<button class="btn d" data-a="void" type="button" ${x.half ? "disabled" : ""}>この番号は使わない</button>' : ""}</div>`}
   ${i && x.st !== "欠番" && !sold ? `<div class="acts"><a class="btn" style="display:flex;align-items:center;justify-content:center;text-decoration:none" href="../saisun/#qr=${encodeURIComponent(x.no)}">採寸する</a><button class="btn" data-mochi="${esc(x.no)}" data-nm="${esc(i.name)}" type="button">${mochiT(x.no)}</button></div>` : ""}
   ${x.rows.length > 1 ? `<details open><summary>この番号の行　${x.rows.length}行</summary><div>${x.rows.map(y => `<p class="was">${esc(y.st)}　${esc(y.name)}　${yen(y.cost).replace(/^-/, "−")}</p>`).join("")}</div></details>` : ""}
   <details><summary>この番号の記録　${x.hist.length}件</summary><div>${x.hist.map(h => `<p class="was">${dt(h.at)}　${esc(h.by)}　${esc(h.act)}<br><span class="muted">${esc(h.t)}</span></p>`).join("") || '<p class="muted">まだありません</p>'}</div></details>`;
-  $("#pc").append(LB.draw(LB.content(x.no, i, x.over))); photos();
+  $("#pc").append(LB.draw(LB.content(x.no, i, x.over))); photos(); pages();
 }
-/* 棚はReKiL Stock、eBayの出品ページは teko/extra.json から（登録がある物だけ） */
+/* 棚はReKiL Stock から */
 async function extra(no){
   const rk = v => { const e = $("#rk"); if(e && curNo === no) e.textContent = v; }, of = j => { const v = (j && j.items || []).find(x => String(x.no).toUpperCase() === no.toUpperCase()); return v ? v.rack + (v.soldAt ? "（売れた商品として記録）" : "") : "棚に入っていません"; }, c = ls.get("rekil-cache", null); if(c) rk(of(c));
   if(DEMO) return rk("お試し版では出ません"); let sp = ""; try{ sp = localStorage.getItem("rekil-pass") || getPass(PK); }catch(_){}
   fetch(`${window.KANRI_TEST || STOCK_API}?action=list&pass=${encodeURIComponent(sp)}&t=${Date.now()}`).then(r => r.json()).then(j => { if(j.ok) rk(of(j)); else if(!c) rk("ReKiL Stockを一度開くと出ます"); }).catch(() => { if(!c) rk("今は確認できません"); });
-  getJSON("../teko/extra.json").then(j => { const id = Object.keys(j.items || {}).find(k => String(j.items[k].no).toUpperCase() === no.toUpperCase()), d = $("#lk"); if(id && d && curNo === no){ $("#lkT").hidden = d.hidden = false; d.innerHTML = `<a href="https://www.ebay.com/itm/${esc(id)}" target="_blank" rel="noopener">eBay</a>`; } }).catch(() => {});
 }
+/* どこに出品しているか（2026-12-28 代表）。集め方は lib/listing.js の1か所。番号を開いた時に最新を読み、読めた物から出す */
+const LG = window.RekilListing, SITE = {eb:"eBay", mc:"メルカリ"};
+if(LG && !DEMO){ LG.on(() => { if(curNo && !$("#page").hidden) pages(); if($("#kL")) pickDraw(); }); LG.start(); }
+function pages(){ const d = $("#lks"), no = curNo; if(!d || !LG || DEMO || !no) return; if(pages.no !== no){ pages.no = no; LG.refresh(); }
+  const r = LG.find(no), ymd = t => (t || "").slice(5).replace("-", "/"), h = r.pages.map(x => `<div class="lk"><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer"><b><em>${esc(x.site)}</em>　${x.on === true ? "出品中" : x.on === false ? "出品中の一覧にありません" : "出品ページ"}${x.price ? "　" + esc(x.price) : ""}</b><small>${esc(x.title || x.id)}${x.on === false ? "<br>売れた・終了した・まだ一覧に入っていない、のどれかです" : ""}${x.at ? `（${esc(ymd(x.at))} 時点）` : ""}</small></a>${x.own ? `<button class="btn" data-a="pgDel" data-s="${x.s}" data-id="${esc(x.id)}" type="button">外す</button>` : ""}<i aria-hidden="true">›</i></div>`).join("")
+    + r.auc.map(x => `<div class="lk"><a href="../shuppin/"><b><em>${esc(x.name)}</em>　${esc(x.st)}</b><small>${x.date ? esc(x.date.replace(/-/g, "/")) + " 開催" : ""}（出品データ）</small></a><i aria-hidden="true">›</i></div>`).join("");
+  d.hidden = false; const H = `<h2>出品先</h2>${h || '<p class="muted" style="margin:0 0 8px">まだ結び付いている出品ページがありません。</p>'}<button class="btn wide" data-a="pgAdd" type="button">＋ 出品ページを結び付ける</button>`; if(d._h !== H) d.innerHTML = d._h = H; }
+let pickL = []; const ac = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC");   /* Chloé と Chloe を同じに */
+function pickPage(){ const c = cur && cur.it ? LB.content(cur.no, cur.it) : {brand:""}; sheet(`<h2>${esc(curNo)} の出品ページ</h2><p class="muted">eBay・メルカリの出品中から選びます。商品ページのURLを貼っても入ります。</p><input id="kq" type="search" placeholder="商品名・ブランド・色、またはURL" autocomplete="off" value="${esc(c.brand || "")}"><div class="chips" id="kS">${[["", "すべて"], ["eb", "eBay"], ["mc", "メルカリ"]].map(x => `<button data-k="${x[0]}" type="button">${x[1]}</button>`).join("")}</div><div id="kL"></div><button class="btn wide" data-a="close" type="button">閉じる</button>`);
+  pickPage.s = ""; pickDraw(); LG.lists(); $("#kq").oninput = pickDraw; $("#kS").onclick = e => { const b = e.target.closest("[data-k]"); if(b){ pickPage.s = b.dataset.k; pickDraw(); } }; }
+function pickDraw(){ const q = $("#kq").value.trim(), u = LG.parse(q); $$("#kS button").forEach(b => b.classList.toggle("on", b.dataset.k === pickPage.s));
+  const all = u ? LG.search((t, id) => id === u.id).slice(0, 1) : LG.search(t => hit(ac(q), ac(t))).filter(x => !pickPage.s || x.s === pickPage.s); pickL = u && !all.length ? [u] : all.slice(0, 40);
+  $("#kL").innerHTML = pickL.map((x, i) => `<button class="pk" data-a="pgPick" data-i="${i}" type="button">${x.s !== "etc" && LG.thumb(x) ? `<img src="${esc(LG.thumb(x))}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<span><b>${esc(x.t || (u ? "このURLを結び付ける" : ""))}</b><small>${esc(SITE[x.s] || x.id)}${x.p ? "　" + (x.s === "eb" ? "$" : "¥") + Number(x.p).toLocaleString() : ""}</small></span></button>`).join("") + (all.length > 40 ? `<p class="muted">ほか${all.length - 40}件。色や形を足すと絞れます。</p>` : "") || '<div class="empty">見つかりません。英語（eBay）・日本語（メルカリ）の両方で試すか、URLを貼ってください。</div>'; }
 const TH = new Map(), FU = new Map();
 async function photos(){ const x = cur, P = x.ph || [], d = $("#phs"); d.innerHTML = P.map(p => `<img alt="商品の写真" data-f="${esc(p.f)}" src="${FU.get(p.f) || TH.get(p.f) || ""}">`).join(""); if(!P.length) return;
   const w = P.map(p => p.f).filter(f => !TH.has(f)); if(w.length) try{ const j = await api("thumbs", {fids:w}); Object.entries(j.thumbs).forEach(([k, v]) => TH.set(k, v)); }catch(_){}
@@ -338,6 +353,9 @@ const askWho = () => new Promise((ok, ng) => { sheet(`<h2>使う人の名前</h2
 $("#sh").onclick = e => { if(e.target.id === "sh" && !busy && !$("#sb input") && !$("#sb [data-w]")) close(); };
 function prints(b, L){ const w = L.filter(x => !x.no), nos = L.filter(x => x.no).map(x => x.no); run(b, async () => { if(!w.length) return out(nos); const j = await once("assign", {rows:w.map(r => ({row:r.row, sig:r.sig})), also:nos, print:1}); await out(nos.concat(j.nos), "", j.items); }); }
 const AC = {
+  pgAdd(){ if(!LG.ready()){ LG.start(); return toast("出品データを確認中です。少し待ってからもう一度押してください"); } pickPage(); },
+  pgPick(b){ const x = pickL[+b.dataset.i], no = curNo; if(!x) return; const o = LG.other(no, x); if(o && !confirm(`この出品ページは ${o} に結び付いています。${no} に付け替えますか？`)) return; if(o) LG.del(o, x); LG.add(no, x); close(); pages(); toast("出品ページを結び付けました"); },
+  pgDel(b){ const no = curNo; if(!confirm("この出品ページの結び付けを外しますか？出品は消えません。")) return; LG.del(no, {s:b.dataset.s, id:b.dataset.id}); pages(); },
   allOff(){ const T = todo(), on = T.some(x => !off.has(key(x))); off.clear(); if(on) T.forEach(x => off.add(key(x))); draw(); },
   reset(){ localStorage.removeItem("kanri-demo"); location.reload(); },
   pass(){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(v && v.trim()){ try{ localStorage.setItem(PK, v.trim()); }catch(_){} err = ""; load(); if(curNo) show(curNo); } },

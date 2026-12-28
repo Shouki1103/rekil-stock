@@ -38,6 +38,6 @@ function merge(items, rows){ const by = {}, d9 = r => r.date || "9999";
     v.name = (act && act.x.name) || r.name; v.lot = r.lot;
     if(act) out[act.k] = v; else out.push(v); });
   return out; }
-root.MLINK = {mid, pick, merge};
+root.MLINK = {mid, pick, merge, AC};
 if(typeof module !== "undefined") module.exports = root.MLINK;
 })(typeof window !== "undefined" ? window : globalThis);
