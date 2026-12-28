@@ -211,8 +211,8 @@ AUC.push(
   Object.assign({id: "revauc", name: "リバオク", hp: "リバオク"}, NOXL),
   Object.assign({id: "trefac", name: "トレファク", hp: "トレファク"}, NOXL),
   /* ヤフオク（2026-12-25 代表）：1つの出品に何点か入れるまとめ出品がある。yurl（出品ページのURL）か yname（出品名）が同じ商品＝同じ出品 */
-  Object.assign({}, NOXL, {id: "yahoo", name: "ヤフオク", hp: "ヤフオク", yahoo: true, fields: ["yurl", "rank", "model", "acc", "damage", "kanri"],
-    note: "終了日ごとに1つのリストを作り、商品を1点ずつ入れます。まとめ出品は、同じ「出品名」か「出品ページのURL」を入れた商品が1つの出品にまとまります。メルカリのリンクを入れると「メルカリ再出品」にも出品ごとに並びます。"})
+  Object.assign({}, NOXL, {id: "yahoo", name: "ヤフオク", hp: "ヤフオク", yahoo: true, noPrice: true, noName: true, fields: ["yurl", "kanri"], pdfHide: ["rank", "accdmg"],   /* 指値・商品名・出品名・ランク・型番・付属品・ダメージの欄は出さない（2026-12-28 代表） */
+    note: "終了日ごとに1つのリストを作り、商品を1点ずつ入れます。まとめ出品は、同じ「出品ページのURL」を入れた商品が1つの出品にまとまります。メルカリのリンクを入れると「メルカリ再出品」にも出品ごとに並びます。"})
 );
 function XLd(iso){ const t = Date.parse(iso + "T00:00:00Z"); return Math.round(t/864e5) + 25569; }
 
