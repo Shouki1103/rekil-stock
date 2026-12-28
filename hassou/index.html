@@ -58,9 +58,9 @@ a{color:var(--accent)}
 
 </main>
 <script src="../lib/qrscan.js?v=1"></script>
-<script src="../lib/scanui.js?v=1"></script>
+<script src="../lib/qrtype.js?v=1"></script><script src="../lib/scanui.js?v=2"></script>
 <script>
-const APP_VERSION = "2026-12-28-qr1";
+const APP_VERSION = "2026-12-28-qr2-utsu";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -106,7 +106,7 @@ function render(){
 }
 /* 発送前のQR照合（2026-12-28 代表）：売れた商品の行と、手に取った商品のQR（管理番号）が同じ物かを、商品名・仕入値・仕入先で確かめる。違えば赤で止める */
 const same = (x, i) => x.name===i.name && x.cost===i.cost && x.src===i.shop;
-function scan(x){ RekilScanUI.open({title: x ? "この商品ですか？" : "発送する商品のQRを読む", hint: x ? `${x.no} ${x.name}` : "売れた商品かどうかを確かめます", onClose: render, onCode: async no => { const i = await RekilScanUI.item(no); if(!i || !i.name) return {ok:false, t:`${no} は商品と結び付いていない番号です`}; const L = list();
+function scan(x){ RekilScanUI.open({title: x ? "この商品ですか？" : "発送する商品のQRを読む", hint: x ? `${x.no} ${x.name}` : "売れた商品かどうかを確かめます", numOnly: !!x, onClose: render, onCode: async no => { const i = await RekilScanUI.item(no); if(!i || !i.name) return {ok:false, t:`${no} は商品と結び付いていない番号です`}; const L = list();
   if(x){ if(same(x,i)){ chk[x.key] = today(); ls.set("hassou-chk", chk); return {ok:true, t:`照合OK\n${no} ${i.name}`}; } return {ok:false, t:`違う商品です。発送しないでください\n\n売れた商品：${x.name}\n手元の商品：${i.name}（${no}）`}; }
   const h = L.filter(y=>same(y,i)), y = h.find(y=>!chk[y.key]) || h[0]; if(y){ chk[y.key] = today(); ls.set("hassou-chk", chk); return {ok:true, t:`売れた商品です（${y.ch}・${md(y.sold)}）\n${no} ${i.name}`}; } return {ok:false, t:`売れた一覧にない商品です。発送しないでください\n${no} ${i.name}\n状態：${i.st||"不明"}`}; }}); }
 $("#qr").addEventListener("click", ()=>scan(null));

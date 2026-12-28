@@ -59,7 +59,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 .pb h1{font-size:19px;line-height:1.4;margin:4px 0 10px;overflow-wrap:anywhere}.kv{display:grid;grid-template-columns:92px 1fr;gap:8px 10px;font-size:15px}.kv dt{color:var(--muted)}.kv dd{margin:0;overflow-wrap:anywhere}
 .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}.btn.d{color:var(--danger)}.pg{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}.pg img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:8px;display:block}
 .sheet .box h2{font-size:17px;margin:0 0 8px}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ed{border:1px solid var(--line);border-radius:12px;padding:4px 12px 12px;margin-bottom:10px}.need{color:var(--danger);font-size:14px;margin-top:8px}.was{font-size:14px;margin:4px 0}.who{display:flex;gap:8px;flex-wrap:wrap}
-.scan{position:fixed;inset:0;z-index:80;background:#000}.scan video{width:100%;height:100%;object-fit:cover}.scan i{position:absolute;left:50%;top:44%;width:min(66vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid var(--accent);border-radius:18px;box-shadow:0 0 0 100vmax #0007}.scan p{position:absolute;left:0;right:0;bottom:130px;text-align:center;color:#fff;font-size:16px;padding:0 20px}.scan .btn{position:absolute;left:50%;bottom:calc(50px + env(safe-area-inset-bottom,0px));transform:translateX(-50%)}
+.scan .ty{position:absolute;z-index:2;left:14px;right:14px;top:calc(14px + env(safe-area-inset-top,0px))}.scan{position:fixed;inset:0;z-index:80;background:#000}.scan video{width:100%;height:100%;object-fit:cover}.scan i{position:absolute;left:50%;top:44%;width:min(66vw,300px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid var(--accent);border-radius:18px;box-shadow:0 0 0 100vmax #0007}.scan p{position:absolute;left:0;right:0;bottom:130px;text-align:center;color:#fff;font-size:16px;padding:0 20px}.scan .btn{position:absolute;left:50%;bottom:calc(50px + env(safe-area-inset-bottom,0px));transform:translateX(-50%)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}@media(max-width:420px){header{padding:12px 12px}.brand{font-size:16px;gap:7px}.hb{padding:4px 8px}}
 
 #qm,#qp{touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -115,7 +115,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <div class="bar" id="bar" hidden></div>
 <div class="page" id="page" hidden><div class="ph"><button class="btn" id="back" type="button">‹ 戻る</button><b id="pT"></b></div><div class="pb" id="pB"></div></div>
 <div class="sheet" id="sh" hidden><div class="box" id="sb" role="dialog" aria-modal="true"></div></div>
-<div class="scan" id="scan" hidden><video id="vd" playsinline muted autoplay></video><i></i><p id="sm">シールのQRを枠に入れてください</p><button class="btn" id="sx" type="button">閉じる</button></div>
+<div class="scan" id="scan" hidden><video id="vd" playsinline muted autoplay></video><i></i><div class="ty" id="sT"></div><p id="sm">シールのQRを枠に入れてください</p><button class="btn" id="sx" type="button">閉じる</button></div>
 <input id="file" type="file" accept="image/*" multiple hidden>
 <datalist id="brs"></datalist>
 <script>window.__rekilDirect = true;/* 番号の発行は送信待ちにためない（重複を防ぐため） */</script>
@@ -123,10 +123,10 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <script src="../shuppin/brand.js?v=2026-12-28-3"></script>
 <script src="../lib/label.js?v=2026-12-28-6"></script>
 <script src="../lib/photo.js?v=1"></script>
-<script src="../lib/qrscan.js?v=1"></script>
+<script src="../lib/qrscan.js?v=1"></script><script src="../lib/qrtype.js?v=1"></script>
 <script src="../lib/share.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-28-qr5";
+const APP_VERSION = "2026-12-28-qr6-utsu";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -362,12 +362,13 @@ $("#back").onclick = () => { history.length > 1 && show.in ? history.back() : (l
 function route(){ const m = location.hash.match(/^#n=(.+)$/); if(m){ show.in = !!route.ok; show(decodeURIComponent(m[1])); } else{ $("#page").hidden = true; curNo = ""; cur = null; } route.ok = 1; }
 addEventListener("hashchange", route);
 
-/* ---- カメラ ---- lib/qrscan.js（ZXing） */
+/* ---- カメラ ---- lib/qrscan.js（ZXing）。読めない時は lib/qrtype.js の欄で探す */
+let qty = null;
 async function scan(){
-  if(!navigator.mediaDevices) return toast("この端末ではカメラを使えません。スマホの標準カメラで読んでください"); RekilScan.ready().catch(() => {});
-  try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}, width:{ideal:1280}, height:{ideal:720}}, audio:false}); }catch(_){ return toast("カメラを使えませんでした"); }
-  scanOn = true; $("#sm").textContent = "シールのQRを枠に入れてください"; const v = $("#vd"); v.srcObject = stream; $("#scan").hidden = false; try{ await v.play(); }catch(_){}
-  const tick = async () => { if(!scanOn) return; const t = v.videoWidth ? await RekilScan.read(v) : ""; if(!scanOn) return;
+  RekilScan.ready().catch(() => {}); qty = qty || RekilType.mount($("#sT"), {pick:no => { stopScan(); go(no); }, list:async () => S.nos.map(x => [x.no, x.it ? x.it.name : "", x.it ? x.it.cost : "", x.it ? LB.shop(x.it.shop) : "", "", x.it ? x.it.st : x.st])}); qty.clear();
+  try{ stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}, width:{ideal:1280}, height:{ideal:720}}, audio:false}); }catch(_){ stream = null; }
+  scanOn = true; $("#sm").textContent = stream ? "シールのQRを枠に入れてください" : "カメラを使えません。上の欄に番号か商品名を打ってください"; const v = $("#vd"); v.srcObject = stream; $("#scan").hidden = false; if(stream) try{ await v.play(); }catch(_){}
+  const tick = async () => { if(!scanOn) return; const t = v.videoWidth && !qty.busy ? await RekilScan.read(v) : ""; if(!scanOn) return; if(qty.busy) return setTimeout(tick, 150);
     if(t){ const m = t.match(/\/n\/\?([^&#]+)/), k = t.match(/#rack-(.+)$/); if(m){ stopScan(); try{ navigator.vibrate && navigator.vibrate(40); }catch(_){} return go(decodeURIComponent(m[1])); } if(k){ stopScan(); location.href = "../#rack-" + k[1]; return; } $("#sm").textContent = "管理番号のQRではありません"; } setTimeout(tick, 100); }; tick();
 }
 function stopScan(){ scanOn = false; $("#scan").hidden = true; if(stream) stream.getTracks().forEach(t => t.stop()); stream = null; $("#vd").srcObject = null; }

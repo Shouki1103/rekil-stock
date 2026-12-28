@@ -8,7 +8,7 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap">
 <script src="lib/jsQR.js"></script>
-<script defer src="lib/qrscan.js?v=1"></script>
+<script defer src="lib/qrscan.js?v=1"></script><script defer src="lib/qrtype.js?v=1"></script>
 <script defer src="lib/label.js?v=2026-12-28-1"></script>
 <script src="lib/qrcode.js"></script>
 <style>
@@ -179,7 +179,7 @@ input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--li
 .mv{position:fixed;inset:0;z-index:120;background:#000c;display:flex;align-items:center;justify-content:center;padding:18px}.mv[hidden]{display:none}.mvb{background:var(--surface,#1d232a);border:2px solid var(--danger);border-radius:16px;padding:18px;width:min(440px,100%);display:flex;flex-direction:column;gap:12px}.mvb h2{margin:0;font-size:20px;line-height:1.5}.mvb p{margin:0;font-size:16px;overflow-wrap:anywhere}.mvb button{min-height:54px;font-size:17px}.mvb label{display:flex;gap:10px;align-items:center;font-size:14px}.mvb input{width:22px;height:22px;min-height:0;flex:0 0 auto}
 .scan-frame.ok{border-color:var(--ok)}
 .scan-frame.ng{border-color:var(--danger)}
-.scan-top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;
+.scan-top{position:absolute;z-index:2;left:0;right:0;top:0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;
   padding:calc(env(safe-area-inset-top,0px) + 12px) max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));background:linear-gradient(#000c,#0000)}
 .scan-rack{display:flex;flex-direction:column}
 .scan-rack b{font-family:var(--font-code);font-size:30px;line-height:1.1;color:var(--accent)}
@@ -429,6 +429,7 @@ input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--li
   <div class="scan-top">
     <div class="scan-rack"><span class="label" style="color:inherit;opacity:.75">収納先</span><b id="scanRack">未選択</b></div>
     <button type="button" class="scan-close" id="scanClose">閉じる</button>
+    <div id="scanType" style="flex:0 0 100%"></div>
   </div>
   <div class="scan-bottom">
     <div class="scan-msg" id="scanMsg" aria-live="polite">ラックのQRを枠に入れてください</div>
@@ -1396,16 +1397,19 @@ function renderScanUI(){
   $("#scanRack").textContent = scanMode==="store" ? (curRack || "未選択") : "読み取りのみ";
   $("#scanLog").innerHTML = scanSession.slice(0,30).map(x=>`<li><b>${esc(x.no)}</b><span>${esc(x.text)}</span></li>`).join("");
 }
+/* QRが読めない時に、番号・商品名・棚の番号を打って選ぶ（lib/qrtype.js）。QRを読んだのと同じ動きにする */
+let scanTy = null;
+function scanTyped(no, m){ scanLast = {t:"",at:0}; onScan(m.rack ? QR_PREFIX + no : no); }
 async function openScanner(mode){
   scanMode = mode; scanSession = []; scanUndo = []; mvAuto.clear(); scanHold = false; $("#scanUndo").hidden = true; try{ RekilScan.ready().catch(()=>{}); }catch(_){} loadKanri(); scanLast={t:"",at:0};
   try{ audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)(); audioCtx.resume && audioCtx.resume(); }catch(_){}
-  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){ openCamera(mode==="find"?"view":mode); return; }
   try{ scanStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}, width:{ideal:1280}, height:{ideal:720}}, audio:false}); }
-  catch(err){ toast("カメラを使えませんでした。写真で読み取ります"); openCamera(mode==="find"?"view":mode); return; }
+  catch(err){ scanStream = null; }
+  scanTy = scanTy || RekilType.mount($("#scanType"), {racks:()=>[...racks.keys()], extra:()=>[...items.values()].filter(v=>!v.soldAt).map(v=>[v.no, v.name||"", "", v.rack ? "棚 "+v.rack : "", "", ""]), pick:scanTyped}); scanTy.clear();
   const v=$("#scanVideo"); v.srcObject=scanStream; $("#scanner").hidden=false;
-  try{ await v.play(); }catch(_){}
+  if(scanStream) try{ await v.play(); }catch(_){}
   scanMsg(mode==="store" ? (curRack ? "商品のQRを枠に入れると、このラックに収納します（別のラックのQRで切り替え）" : "まずラックのQRを枠に入れてください")
-        : "ラックか商品のQRを枠に入れてください");
+        : "ラックか商品のQRを枠に入れてください"); if(!scanStream) scanMsg("カメラを使えません。上の欄に番号か商品名を打つか、下の「写真で読む」を押してください");
   renderScanUI(); clearTimeout(scanTimer); scanLoop();
 }
 function closeScanner(){
@@ -1421,8 +1425,8 @@ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState!
 async function scanLoop(){
   if($("#scanner").hidden) return;
   const v=$("#scanVideo"); let txt=null;
-  if(!scanHold && v.readyState>=2 && v.videoWidth) try{ txt = await RekilScan.read(v); }catch(_){}
-  if($("#scanner").hidden || scanHold) txt=null;
+  if(!scanHold && !scanTy.busy && v.readyState>=2 && v.videoWidth) try{ txt = await RekilScan.read(v); }catch(_){}
+  if($("#scanner").hidden || scanHold || scanTy.busy) txt=null;
   if(txt) onScan(txt);
   scanTimer=setTimeout(scanLoop, txt? 350 : 120);
 }
@@ -1559,7 +1563,7 @@ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState=
 /* ---------- 新しい版の自動反映 ----------
    GitHub Pagesやスマホが古い画面を覚えていても、開いたとき・画面に戻ったときに
    最新版があるか確認し、あれば自動で読み直す */
-const APP_VERSION = "2026-12-28-2";
+const APP_VERSION = "2026-12-28-3-utsu";
 async function checkUpdate(){
   try{
     const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"});
