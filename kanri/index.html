@@ -127,9 +127,9 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <script src="../lib/photo.js?v=1"></script>
 <script src="../lib/qrscan.js?v=1"></script><script src="../lib/qrtype.js?v=1"></script>
 <script src="../lib/share.js?v=1"></script>
-<script src="../mercari/link.js?v=2026-12-28-ac"></script><script src="../lib/listing.js?v=2"></script>
+<script src="../mercari/link.js?v=2026-12-28-ac"></script><script src="../lib/listing.js?v=3"></script>
 <script>
-const APP_VERSION = "2026-12-28-qr8-auto";
+const APP_VERSION = "2026-12-29-qr10";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -377,7 +377,7 @@ const AC = {
 async function legacy(){ const c = LB.draw(LB.content(cur.no, cur.it)); lastPrint = {items:[], cs:[c]}; sheet(`<h2>${esc(cur.no)} のシール</h2><div class="nx" id="pv"></div><button class="btn p wide big" data-a="again" type="button">印刷画面を出す</button><button class="btn wide" data-a="close" type="button">閉じる</button>`); lastPrint.items = [{no:cur.no}]; $("#pv").append(c); }
 document.addEventListener("click", e => { const b = e.target.closest("[data-a]"); if(b && !b.disabled) AC[b.dataset.a](b); });
 $("#back").onclick = () => { history.length > 1 && show.in ? history.back() : (location.hash = ""); };
-function route(){ const m = location.hash.match(/^#n=(.+)$/); if(m){ show.in = !!route.ok; show(decodeURIComponent(m[1])); } else{ $("#page").hidden = true; curNo = ""; cur = null; } route.ok = 1; }
+function route(){ const m = location.hash.match(/^#n=(.+)$/); if(m){ show.in = !!route.ok || /\/tanamap\//.test(document.referrer);   /* 棚マップから開いた時は、戻るで棚マップへ */ show(decodeURIComponent(m[1])); } else{ $("#page").hidden = true; curNo = ""; cur = null; } route.ok = 1; }
 addEventListener("hashchange", route);
 
 /* ---- カメラ ---- lib/qrscan.js（ZXing）。読めない時は lib/qrtype.js の欄で探す */
