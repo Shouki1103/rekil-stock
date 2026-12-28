@@ -198,8 +198,8 @@ button.sect{appearance:none;border:0;background:none;width:100%;font-family:inhe
     <div class="brand"><h1>売上入力</h1><span class="hint">業者オークションの売上入力と照合</span><span class="sync" id="sync"></span></div>
     <div class="stripe" aria-hidden="true"></div>
     <div class="sum">
-      <div class="todo"><b id="n-todo">0</b><span>俊輔の入力待ち</span></div>
-      <div class="ask"><b id="n-ask">0</b><span>祥貴の確認待ち</span></div>
+      <div class="todo"><b id="n-todo">0</b><span>俊輔が入力</span></div>
+      <div class="ask"><b id="n-ask">0</b><span>祥貴が確認</span></div>
       <div class="dn"><b id="n-done">0</b><span>今月の済み</span></div>
     </div>
     <div class="who">使う人：<button class="chip" data-who="俊輔">俊輔</button><button class="chip" data-who="祥貴">祥貴</button></div>
@@ -236,7 +236,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec";
-const APP_VERSION = "2026-12-27-gashitsu";
+const APP_VERSION = "2026-12-29-shunji";
 const CACHE = "uriage-data";
 const ST = {todo:"俊輔の入力待ち", ask:"祥貴の確認待ち", done:"済み"};
 let tasks = [];

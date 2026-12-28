@@ -162,7 +162,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-29-gyohan";
+const APP_VERSION = "2026-12-29-shunji";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -227,6 +227,7 @@ const saveLayout = gs => { layout = {groups: gs}; try{ localStorage.setItem("rek
 async function loadCatalog(){
   try{ const r = await fetch("apps.json?v="+Date.now(), {cache:"no-store"}); const j = await r.json(); if(j && j.groups){ CATALOG = j; localStorage.setItem("rekil-home-catalog", JSON.stringify(j)); render(); } }catch(_){}
 }
+addEventListener("rekil-live", () => loadCatalog());   // アプリ名・まとめ方だけの変更も、開いたまま反映（lib/live.js の合図。2026-12-29）
 const badges = JSON.parse((()=>{ try{ return localStorage.getItem("rekil-home-badges") || "{}"; }catch(_){ return "{}"; } })());
 const items = {};
 
@@ -471,7 +472,7 @@ const SRC = {
     return {n: w+c+d, items: [d ? {t:"併売：もう片方への出品・価格の変更待ち", v:`${d}件`, u:"../heibai/"} : null, w ? {t:"併売：もう片方の出品を止めてください", v:`${w}件`, u:"../heibai/"} : null, c ? {t:"併売：売れた商品の確認", v:`${c}件`, u:"../heibai/"} : null].filter(Boolean)};
   },
   seal: async () => {   /* 管理番号シールの発行依頼（2026-12-15） */
-    const j = await call("https://script.google.com/macros/s/AKfycbxlUJigxcYkQkaiJFFIUZp_qI4iUULZeaNxlSAq-EJZTxBlhmaqpW0NsBIkpx5djM6X/exec", needPass("rekil-seal-pass"));
+    const j = await call("https://script.google.com/macros/s/AKfycbxlUJigxcYkQkaiJFFIUZp_qI4iUULZeaNxlSAq-EJZTxBlhmaqpW0NsBIkpx5djM6X/exec", needPass("rekil-seal-pass")); j.items = (j.items||[]).filter(r => !String(r.id).startsWith("__"));   // __live は版のお知らせ（lib/live.js）
     const n = (j.items||[]).length;
     return {n, items: n ? [{t:"シールの発行依頼", v:`${n}件`, u:"../seal/"}] : []};
   },

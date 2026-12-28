@@ -332,7 +332,7 @@ const sealPass = () => { try{ return localStorage.getItem("rekil-seal-pass") || 
 async function sealApi(body, n = 0){
   const pass = sealPass(); if(!pass) throw new Error("passcode");
   try{ const r = await fetch(SEAL_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({pass, ...body})}); const j = await r.json();
-    if(!j.ok) throw new Error(j.error||"error"); REQ = j.items||[]; store("req", REQ); drawReq(); return j; }
+    if(!j.ok) throw new Error(j.error||"error"); REQ = (j.items||[]).filter(r => !String(r.id).startsWith("__")); store("req", REQ); drawReq(); return j; }
   catch(e){ if(/passcode/.test(e.message) || e instanceof TypeError || n >= 2 || body.action==="add") throw e; await new Promise(r=>setTimeout(r, 800*(n+1))); return sealApi(body, n+1); }
 }
 function drawReq(){
@@ -716,7 +716,7 @@ $("oShare").onclick=async()=>{
 };
 
 // 新しい版があれば自動で読み直す
-const SEAL_VERSION = "2026-12-28-1";
+const SEAL_VERSION = "2026-12-29-shunji";
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const SEAL_VERSION = "([^"]+)"/); if(m && m[1]!==SEAL_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 

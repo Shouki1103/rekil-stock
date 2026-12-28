@@ -20,6 +20,26 @@ async function fromNet(r, key, bust){
   if(res.ok && res.type === "basic"){ const cp = res.clone(); caches.open(C).then(c => c.put(key, cp)); }
   return res;
 }
+/* 送った瞬間に反映（2026-12-29 代表「変更後、瞬時に反映」）：公開（GitHub Pages）が終わるまで1分近くかかるので、
+   lib/live.js から新しい番号を知らされたら、公開が追いつくまでの間だけ、同じリポジトリの元の置き場所（raw）から出す。
+   だめなら公開側から出す。追いついたら（公開の ver.json が同じ番号以上）やめる。長くても20分でやめる */
+const ROOT = new URL("./", self.location.href).href, RAW = "https://raw.githubusercontent.com/Shouki1103/rekil-stock/", FK = ROOT + "__fast";
+const TYPE = {html:"text/html", js:"text/javascript", css:"text/css", json:"application/json", webmanifest:"application/manifest+json"};
+let fast, seen = 0;
+const setFast = async v => { fast = v; const c = await caches.open(C); return v ? c.put(FK, new Response(JSON.stringify(v))) : c.delete(FK); };
+async function getFast(){
+  if(fast === undefined){ const m = await caches.match(FK); fast = m ? await m.json() : null; }
+  if(!fast) return null; const now = Date.now();
+  if(now - fast.at > 12e5){ await setFast(null); return null; }
+  if(now - fast.at > 2e4 && now - seen > 4000){ seen = now; fetch(ROOT + "ver.json?__t=" + now, {cache:"no-store"}).then(r => r.json()).then(j => { if(fast && +j.v >= +fast.v) return setFast(null); }).catch(()=>{}); }
+  return fast;
+}
+self.addEventListener("message", e => { const v = e.data && e.data.rekilFast; if(!v || !/^[0-9a-f]{40}$/.test(v.sha)) return; e.waitUntil(setFast({v:String(v.v), sha:v.sha, at:Date.now()}).then(() => e.ports[0] && e.ports[0].postMessage(1))); });
+async function fromRaw(key, f){
+  let p = key.slice(ROOT.length); if(!p || p.endsWith("/")) p += "index.html"; const t = TYPE[(p.match(/\.(\w+)$/) || [])[1]]; if(!t) throw 0;
+  const res = await fetch(RAW + f.sha + "/" + p, {credentials:"omit"}); if(!res.ok) throw 0;
+  const out = new Response(await res.blob(), {status:200, headers:{"Content-Type":t + "; charset=utf-8"}}), cp = out.clone(); caches.open(C).then(c => c.put(key, cp)); return out;
+}
 const cached = (r, key) => caches.match(key).then(m => m || caches.match(r, {ignoreSearch:true}));
 self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url);
@@ -29,7 +49,8 @@ self.addEventListener("fetch", e => {
   if(!media){   // 画面・スクリプト・データ：ネット優先（遅いときだけ保存分）
     e.respondWith(new Promise(resolve => {
       let done = false;
-      const net = fromNet(r, key, true);
+      const isVer = key === ROOT + "ver.json", live = isVer || !key.startsWith(ROOT) ? Promise.resolve(null) : getFast().catch(() => null);
+      const net = live.then(f => f ? fromRaw(key, f).catch(() => fromNet(r, key, true)) : fromNet(r, key, true));
       const t = setTimeout(() => cached(r, key).then(m => { if(m && !done){ done = true; resolve(m); } }), 2500);
       net.then(res => { if(!done){ done = true; clearTimeout(t); resolve(res); } })
          .catch(() => cached(r, key).then(m => { if(!done){ done = true; clearTimeout(t); resolve(m || caches.match(new URL("./", r.url).href).then(x => x || Response.error())); } }));

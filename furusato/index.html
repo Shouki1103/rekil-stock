@@ -65,7 +65,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
  <div class="res"><span id="rYear"></span><b class="big" id="rMax">—</b><span>自己負担2,000円で寄付できる上限の目安</span>
   <div class="two"><div><span>今年の寄付済み</span><b id="rDone">0円</b></div><div><span id="rLeftL">あと寄付できる目安</span><b id="rLeft">—</b></div></div></div>
  <div id="warns"></div>
- <div class="seg"><button type="button" data-mode="easy">年収から計算（かんたん）</button><button type="button" data-mode="exact">住民税の通知書から（正確）</button></div>
+ <div class="seg"><button type="button" data-mode="easy">年収から計算</button><button type="button" data-mode="exact">住民税の通知書から</button></div>
  <form id="f" class="card">
   <div data-m="easy">
    <label class="f">対象の年</label><select name="year"></select>
@@ -95,7 +95,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </section>
 </main>
 <script>
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-29-shunji";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
