@@ -23,7 +23,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .top{display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px}
 .brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
-.sync{font-size:12px;color:var(--muted);background:none;border:0;font:inherit;font-size:12px;cursor:pointer}
+.sync{min-height:36px;padding:0 4px;font-size:12px;color:var(--muted);background:none;border:0;font:inherit;font-size:12px;cursor:pointer}
 #q{width:100%;margin-top:8px;font:inherit;font-size:16px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg)}
 .chips{display:flex;gap:6px;overflow-x:auto;margin-top:8px;scrollbar-width:none}
 .chips button{flex:0 0 auto;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:13px}
@@ -85,7 +85,7 @@ h3{font-size:13px;color:var(--muted);margin:14px 2px 6px}
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（apps-script.gs を参照） */
 const API_URL = "https://script.google.com/macros/s/AKfycbxq9RSHVDsyDiHoez1KoahKkNq0VXZrAIZeRdjxSE0qxBLs86nlVV3X8Z5RpBxSd4nCpA/exec";
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-29-minaoshi";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let pass = ""; try{ pass = localStorage.getItem("rekil-account-pass") || ""; }catch(_){}

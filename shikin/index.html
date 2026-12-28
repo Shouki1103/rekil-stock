@@ -24,7 +24,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px}
 .brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
 .brand small{font-size:11px;color:var(--muted);font-weight:700;border:1px solid var(--line);border-radius:6px;padding:0 6px}
-.sync{color:var(--muted);background:none;border:0;font:inherit;font-size:12px;cursor:pointer}
+.sync{min-height:36px;padding:0 4px;color:var(--muted);background:none;border:0;font:inherit;font-size:12px;cursor:pointer}
 .tabs{display:flex;gap:6px;margin-top:8px}
 .tabs button{flex:1;padding:7px 0;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:14px;font-weight:700}
 .tabs button.on{border-color:var(--accent);color:var(--accent)}
@@ -170,7 +170,7 @@ function alerts(fc, data){
 }
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（apps-script.gs を参照） */
 const API_URL = "https://script.google.com/macros/s/AKfycbwPEnxv2qxf7SGJ54_wfUQzZMecvQfv0EMmmatYxsqfmzIg1Utms_VCCayMEOSlZkWECA/exec";
-const APP_VERSION = "2026-12-28-1";
+const APP_VERSION = "2026-12-29-minaoshi";
 const PASS_KEY = "rekil-bank-pass";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

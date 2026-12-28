@@ -60,7 +60,7 @@ a{color:var(--accent)}
 
 </main>
 <script>
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-29-minaoshi";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -88,7 +88,7 @@ function render(){
   $("#ttl").textContent = `${y}年${m}月`;
   let h = [..."日月火水木金土"].map((w,i)=>`<div style="text-align:center;font-size:11px;color:${i===0?"var(--danger)":i===6?"#6aa7ff":"var(--muted)"}">${w}</div>`).join("") + "<div></div>".repeat(first);
   for(let d=1; d<=n; d++){ const ds = `${cur}-${String(d).padStart(2,"0")}`, L = on(ds), monthly = L.filter(x=>x.k.dow==null), left = monthly.filter(x=>!DONE[x.key]).length;
-    h += `<button type="button" data-d="${ds}" style="font:inherit;min-height:52px;border-radius:8px;border:1px solid ${ds===sel?"var(--accent)":"var(--line)"};background:${ds===t?"#2a2216":"var(--surface)"};color:var(--fg);padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px"><span style="font-size:13px">${d}</span>${monthly.length?`<span class="tag ${left?(ds<t?"r":"a"):"g"}" style="font-size:10px;padding:0 5px">${left?left:"✓"}</span>`:""}</button>`; }
+    h += `<button type="button" data-d="${ds}" style="font:inherit;min-height:52px;border-radius:8px;border:1px solid ${ds===sel?"var(--accent)":"var(--line)"};background:${ds===t?"#2a2216":"var(--surface)"};color:var(--fg);padding:3px;display:flex;flex-direction:column;align-items:center;gap:2px"><span style="font-size:13px">${d}</span>${monthly.length?`<span class="tag ${left?(ds<t?"r":"a"):"g"}" style="font-size:12px;padding:0 6px">${left?left:"✓"}</span>`:""}</button>`; }
   $("#cal").innerHTML = h;
   const L = on(sel);
   $("#dayT").textContent = `${md(sel)} の作業`;

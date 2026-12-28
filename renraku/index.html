@@ -23,7 +23,7 @@ header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var
 .brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px;white-space:nowrap}
 .brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
 .who{font:inherit;font-size:13px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}
-.sync{font-size:12px;color:var(--muted);background:none;border:0;font:inherit;font-size:12px;white-space:nowrap}
+.sync{min-height:36px;padding:0 4px;font-size:12px;color:var(--muted);background:none;border:0;font:inherit;font-size:12px;white-space:nowrap}
 .tabs{display:grid;grid-template-columns:1fr 1fr;margin-top:8px}
 .tabs button{font:inherit;font-weight:700;background:none;border:0;color:var(--muted);padding:10px 4px 12px;border-bottom:3px solid transparent}
 .tabs button.on{color:var(--fg);border-bottom-color:var(--accent)}
@@ -105,7 +105,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（apps-script.gs を参照） */
 const API_URL = "https://script.google.com/macros/s/AKfycbxGqX3SpjyG9EOeR-JoCY5vGO3zIRFtJe1PUDgZB956ux8e3UlxX4cesXzXdWY7qahBpw/exec";
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-29-minaoshi";
 const MEMBERS = ["祥貴","俊輔","真由美"];
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

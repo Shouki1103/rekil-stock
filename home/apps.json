@@ -226,12 +226,6 @@
      "icon": "../lounge/icon-180.png"
     },
     {
-     "id": "search",
-     "name": "横断検索",
-     "url": "../search/",
-     "icon": "../search/icon-180.png"
-    },
-    {
      "id": "keihi",
      "name": "経費レシート",
      "url": "../keihi/",

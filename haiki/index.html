@@ -67,7 +67,7 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);out
 .sect{display:flex;align-items:center;gap:8px;margin:24px 0 10px;font-weight:700;font-size:14px;color:var(--muted)}
 .sect::after{content:"";flex:1;height:1px;background:var(--line)}
 button.sect{appearance:none;border:0;background:none;width:100%;font-family:inherit;cursor:pointer;padding:6px 0;text-align:left}
-.caret{font-size:10px;transition:transform .15s}
+.caret{font-size:12px;transition:transform .15s}
 .sect[aria-expanded="true"] .caret{transform:rotate(90deg)}
 .count{font-family:var(--f-num);font-size:12px;background:var(--chip);border-radius:10px;padding:0 8px}
 .empty{color:var(--muted);font-size:14px;padding:18px;border:1px dashed var(--line);border-radius:10px;text-align:center}
@@ -85,7 +85,7 @@ button.sect{appearance:none;border:0;background:none;width:100%;font-family:inhe
 .ph{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--chip);border:1px solid var(--line)}
 .ph img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in}
 .ph .del{position:absolute;top:4px;right:4px;width:28px;height:28px;border-radius:14px;border:0;background:#000b;color:#fff;font-size:16px;cursor:pointer;line-height:1}
-.ph .new{position:absolute;left:4px;bottom:4px;font-size:10px;background:var(--acc);color:var(--acc-ink);border-radius:4px;padding:0 5px;font-weight:700}
+.ph .new{position:absolute;left:4px;bottom:4px;font-size:11px;background:var(--acc);color:var(--acc-ink);border-radius:4px;padding:0 5px;font-weight:700}
 .add{aspect-ratio:1;border:1px dashed var(--muted);border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted);font-size:12px;cursor:pointer;gap:2px}
 .add b{font-size:26px;line-height:1;color:var(--ink)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
@@ -165,7 +165,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbxkxy7ZrqL9cnVaCq6ROX0OMRfYMeDVoYT7C_U-H1D2ENsS3nax-hfNFT7dDMOsItiHTQ/exec";
-const APP_VERSION = "2026-12-27-gashitsu";
+const APP_VERSION = "2026-12-29-minaoshi";
 const CACHE = "haiki-data";
 const REASONS = ["破損", "汚れ・シミ", "劣化（ベタつき・剥がれ）", "カビ・臭い", "偽物の疑い", "修理不可", "売れ残り", "紛失"];
 const LOST = "紛失"; /* 紛失は写真が撮れないので、理由に「紛失」があれば写真なしでも登録済みにする */
@@ -178,7 +178,7 @@ try{ const c = JSON.parse(localStorage.getItem(CACHE)||"null"); if(c) items = c.
 let busy = 0, online = false;
 class ApiError extends Error{ constructor(c){ super(c); this.code = c; } }
 function keep(){ try{ localStorage.setItem(CACHE, JSON.stringify({items})); }catch(_){} }
-function sync(){ const el=$("#sync"); const q = Q.length ? `送信待ち ${Q.length}件` : ""; if(el) el.textContent = (!API_URL?"未設定":q?q:busy?"更新中…":online?"接続済み":"未接続")+"  ver "+APP_VERSION.slice(5); }
+function sync(){ const el=$("#sync"); const q = Q.length ? `送信待ち ${Q.length}件` : ""; if(el) el.textContent = (!API_URL?"未設定":q?q:busy?"更新中…":online?"接続済み":"未接続"); }
 async function api(action, params={}){
   if(!API_URL) throw new ApiError("no_api");
   busy++; sync();

@@ -83,7 +83,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </head>
 <body>
 <script>/* rekil-common */</script>
-<header><div class="brand"><i></i>メルカリ値下げ・再出品</div><div class="muted" id="sync"></div></header>
+<header><div class="brand"><i></i>メルカリ値下げ・再出品</div><div class="muted" id="sync" style="white-space:nowrap"></div></header>
 <main>
 <div class="warn" id="setup" hidden>データ側（Apps Script）の設定待ちです。設定が終わると送れるようになります。</div>
 <nav class="nt"><button data-t="ne" class="on">値下げ予約</button><button data-t="re">再出品</button><button data-t="hi">依頼の状況<span id="hiB"></span></button></nav>
@@ -93,7 +93,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <label class="f" for="at">予約時刻<span>空にすると「今すぐ」</span></label>
   <input type="time" id="at" step="60">
   <div class="pick" id="atPick"><button data-v="18:00">金 18:00</button><button data-v="07:00">日 07:00</button><button data-v="05:00">月 05:00</button><button data-v="22:00">月 22:00（削除）</button><button data-v="">今すぐ</button></div>
-  <div id="saleBox">
+  <div id="saleBox" style="margin-top:12px">
     <label class="f" for="sale">セール名<span>自分で入力するか、下から選ぶ</span></label><input id="sale" autocomplete="off" placeholder="例：年末感謝セール">
     <div class="pick" id="presetPick"></div>
     <p class="hint" id="usedHint" hidden>前に使ったセール名</p><div class="pick" id="salePick"></div>
@@ -122,7 +122,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <input id="passIn" type="password" inputmode="numeric" autocomplete="current-password" placeholder="暗証番号"><button class="btn p" id="lockGo" type="submit" style="min-height:48px">開く</button></form></div>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-16-y4";
+const APP_VERSION = "2026-12-29-minaoshi";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -158,7 +158,7 @@ $(".nt").addEventListener("click", e=>{ const b = e.target.closest("button"); if
 async function api(action, extra={}){
   if(!API_URL) throw new Error("no_api");
   let j; try{ j = await gas(API_URL, {action, pass, ...extra}); }catch(e){ if(e.message==="passcode"){ showLock(); } throw e.message==="Failed to fetch" ? new Error("network") : e; }
-  rows = j.rows || []; tday = j.today || today(); ls.set("nesage-rows", rows.slice(0,60)); renderAll(); $("#sync").innerHTML = window.RekilDate ? RekilDate.html()+" 更新" : "更新 "+nowHM(); return j;
+  rows = j.rows || []; tday = j.today || today(); ls.set("nesage-rows", rows.slice(0,60)); renderAll(); $("#sync").innerHTML = window.RekilDate ? RekilDate.html() : "更新 "+nowHM(); return j;
 }
 function showLock(){ $("#lock").hidden = false; $("#lockMsg").textContent = pass ? "暗証番号が違います。もう一度入力してください。" : "社内の暗証番号を入力してください（ReKiL Stockと同じ番号）。"; setTimeout(()=>$("#passIn").focus(), 100); }
 $("#lockForm").addEventListener("submit", async e=>{ e.preventDefault(); pass = $("#passIn").value.trim(); if(!pass) return; $("#lockGo").disabled = true;

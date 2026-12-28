@@ -23,7 +23,7 @@ header{position:relative;flex:0 0 auto;z-index:5;background:var(--steel);padding
 .askc{margin:0 auto;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;font-weight:700;color:#0d1014;background:#6aa8ff;border-radius:14px;padding:4px 8px;letter-spacing:-.03em;text-decoration:none;line-height:1.2;flex:0 0 auto}
 @media (max-width:420px){.askc .askl{display:none}.askc{padding:4px 9px}}
 .brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
-.sync{font-size:12px;color:var(--muted);background:none;border:0;cursor:pointer;font:inherit;font-size:12px}
+.sync{min-height:34px;font-size:12px;color:var(--muted);background:none;border:0;cursor:pointer;font:inherit;font-size:12px}
 main{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 612px)/2)) calc(24px + env(safe-area-inset-bottom,0px))}
 .wlseg{display:flex;gap:6px;margin:2px 0 6px}.wlseg button{font:inherit;font-size:12px;min-height:28px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--muted);padding:0 10px}.wlseg button.on{background:var(--fg);color:#14181d;border-color:var(--fg);font-weight:700}
 .wlc{font-size:12px;color:var(--muted);font-weight:700;margin:8px 0 2px;display:flex;justify-content:space-between}.wlc:first-child{margin-top:0}
@@ -85,7 +85,6 @@ header.t2 .brand{font-size:14px}header.t2 .brand i{display:none}header.t0 .brand
 @media (max-width:380px){header{padding-left:10px;padding-right:10px;gap:6px}#sync,#sync .tm{font-size:10.5px}.hctl{gap:4px}#edit{padding-left:7px;padding-right:7px}}
 details.lg summary .gctl{display:flex;gap:4px;margin-left:auto;margin-right:8px}details.lg summary .gctl button{font:inherit;font-size:12px;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;cursor:pointer}details.lg summary h2 small{font-weight:400;color:var(--muted);font-size:12px;margin-left:6px}
 .kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:6px}.kpis a{min-width:0;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 8px;text-decoration:none;color:var(--fg)}.kpis span{display:block;font-size:10.5px;color:var(--muted);white-space:nowrap}.kpis b{display:block;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}.kpis b.neg{color:var(--danger)}
-.qbox{display:flex;gap:6px;margin-bottom:6px}.qbox input{flex:1;font:inherit;font-size:16px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 12px}
 .news{display:block;font-size:12px;color:var(--muted);text-decoration:none;padding:2px 2px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.news b{color:var(--accent);font-weight:700;margin-right:6px}
 .warnline{font-size:12px;color:var(--muted);padding:6px 0 0;border-top:1px solid var(--line);margin-top:4px}
 /* PCで開いたとき（横幅900px以上）はPC向けの配置：左に今日やること等、右にグループごとのカードでアプリを並べる */
@@ -134,7 +133,6 @@ a.app:hover{background:#ffffff10}
 <main>
  <div id="vApps">
   <div class="side">
-  <form class="qbox" id="qf" action="../search/"><input name="q" type="search" placeholder="全アプリから探す（管理番号・ブランド）" autocomplete="off"></form>
   <div class="kpis" id="kpis" hidden></div>
   <a class="news" id="news" href="../koushin/" hidden></a>
   <a class="pickbar" id="pickbar" href="../#pickup" hidden></a>
@@ -162,7 +160,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-29-teishi";
+const APP_VERSION = "2026-12-29-minaoshi";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);

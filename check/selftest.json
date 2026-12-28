@@ -268,12 +268,6 @@
    "errors": []
   },
   {
-   "app": "search",
-   "title": "横断検索",
-   "ok": true,
-   "errors": []
-  },
-  {
    "app": "seisan",
    "title": "業販記帳",
    "ok": true,
