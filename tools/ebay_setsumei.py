@@ -19,9 +19,12 @@ import sys, os, json, html, subprocess, datetime, openpyxl
 REQ_ARGS = [x for x in sys.argv[1:] if x.startswith('--requested=')]
 # --memo=YYMM:文章  … その月の「決算・税務で気をつける点」に出す個別の注意（STATE に残る。文章を空にすると消える）
 # --note=注文番号:文章 … 全額返金などで対象外になった注文の説明（「後から対応したもの」に出す）
+# --hoten=YYMM|受取日|注文番号|商品名|USD|円|内容|TKC … eBayから受け取った補填金（TKC は「登録済み（伝票○・借方/貸方）」か「未登録」）。
+#   説明PDFに「eBayから受け取った補填金」の表で載る。STATE に残り、同じ注文番号をもう一度渡すと上書き（USD を空にすると消える）
+HOTEN_ARGS = [x[8:] for x in sys.argv[1:] if x.startswith('--hoten=')]
 MEMO_ARGS = [x[7:] for x in sys.argv[1:] if x.startswith('--memo=')]
 NOTE_ARGS = [x[7:] for x in sys.argv[1:] if x.startswith('--note=')]
-a = [x for x in sys.argv[1:] if x != '--init' and not x.startswith(('--requested=', '--memo=', '--note='))]
+a = [x for x in sys.argv[1:] if x != '--init' and not x.startswith(('--requested=', '--memo=', '--note=', '--hoten='))]
 INIT = '--init' in sys.argv
 OUT, RUN, STATE = a[0], a[1], a[2]
 MONTHS = a[3:]
@@ -40,6 +43,11 @@ for x in MEMO_ARGS:
     else: memo.pop(m_, None)
 for x in NOTE_ARGS:
     o_, t_ = x.split(':', 1); note[o_] = t_
+hoten = st.get('hoten', {})
+for x in HOTEN_ARGS:
+    f_ = (x.split('|') + [''] * 8)[:8]
+    if f_[4].strip(): hoten[f_[2]] = dict(zip(('month', 'date', 'order', 'item', 'usd', 'jpy', 'why', 'tkc'), [v.strip() for v in f_]))
+    else: hoten.pop(f_[2], None)
 rowsig_prev = st.get('rowsig', {})
 
 
@@ -153,6 +161,13 @@ for m in MONTHS:
         for p in fixed_now:
             h.append(f"<tr><td>{lab(p['month'])}</td><td>{E(str(p['date']))}</td><td class=o>{E(p['order'])}</td><td>{E(p['title'])}</td><td>{E(str(p['kanri']))}</td><td class=ok>{E(p['detail'])}</td></tr>")
         h.append("</table>")
+    HT = sorted([v for v in hoten.values() if v['month'] == m], key=lambda v: v['date'])
+    if HT:
+        h.append(f"<h2>eBayから受け取った補填金（{len(HT)}件・合計 {sum(float(v['usd'].replace(',', '')) for v in HT):,.2f} USD／{sum(int(v['jpy'].replace(',', '') or 0) for v in HT):,}円）</h2>"
+                 "<div class=m>返品された商品の破損などに対してeBayから受け取ったお金です。商品の売上には入れていません。</div>"
+                 "<table class=wr><tr><th>受取日</th><th>注文番号</th><th>商品</th><th>USD</th><th>円</th><th>内容</th><th>TKC</th></tr>"
+                 + ''.join(f"<tr><td>{E(v['date'])}</td><td class=o>{E(v['order'])}</td><td>{E(v['item'])}</td><td class=n>{float(v['usd'].replace(',', '')):,.2f}</td><td class=n>{int(v['jpy'].replace(',', '') or 0):,}</td><td>{E(v['why'])}</td><td class={'ok' if v['tkc'].startswith('登録済み') else 'w'}>{E(v['tkc'] or '未登録')}</td></tr>" for v in HT)
+                 + "</table>")
     HS = json.load(open(f'{OUT}/hosoku.json')) if os.path.exists(f'{OUT}/hosoku.json') else {}
     if m in HS:
         x = HS[m]
@@ -191,5 +206,5 @@ for m in MONTHS:
                     f'--print-to-pdf={OUT}/{m}_eBay資料のご説明.pdf', 'file://' + os.path.abspath(hp)], capture_output=True, timeout=120)
     os.remove(hp)
 
-json.dump({'pending': now_pending, 'resolved': resolved, 'rowsig': rowsig, 'requested': requested, 'memo': memo, 'note': note, 'updated': RUN}, open(STATE, 'w'), ensure_ascii=False)
+json.dump({'pending': now_pending, 'resolved': resolved, 'rowsig': rowsig, 'requested': requested, 'memo': memo, 'note': note, 'hoten': hoten, 'updated': RUN}, open(STATE, 'w'), ensure_ascii=False)
 print(json.dumps({'changed': changed, 'resolved': len(new_res), 'pending': len(now_pending)}, ensure_ascii=False))
