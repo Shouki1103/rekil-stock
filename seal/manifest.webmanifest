@@ -1,6 +1,6 @@
 {
-  "name": "ReKiL 文字シール",
-  "short_name": "文字シール",
+  "name": "ReKiL シール発行",
+  "short_name": "シール発行",
   "description": "好きな文字・昔の番号を入れて枚数を選び、ラベルプリンターで1枚ずつ発行するアプリ",
   "lang": "ja",
   "start_url": "./",

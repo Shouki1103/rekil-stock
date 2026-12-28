@@ -1,6 +1,6 @@
 {
- "name": "メルカリ写真依頼",
- "short_name": "メルカリ写真",
+ "name": "メル下書依頼",
+ "short_name": "メル下書依頼",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",

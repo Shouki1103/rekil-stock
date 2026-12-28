@@ -73,7 +73,7 @@ main{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 <div class="sheet" id="sh" hidden><div class="box" id="shb"></div></div>
 <script src="../lib/live.js?v=1" defer></script>
 <script>
-const APP_VERSION = "2026-12-26-7";
+const APP_VERSION = "2026-12-29-asa";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -107,7 +107,9 @@ const brandOf=t=>{ const w=(t||"").trim().split(/\s+/), a=(w[0]||"").toUpperCase
 const num = v => { const n = parseFloat(String(v).normalize("NFKC").replace(/[^\d.]/g,"")); return n > 0 ? n : null; };
 const memo = s => { try{ const j = JSON.parse(s && s.memo || ""); if(j && typeof j === "object" && j.p) return {m:j.m||"", p:j.p||{}, r:j.r||{}}; }catch(_){} return {m:s && s.memo || "", p:{}, r:{}}; };
 const jst = v => { v = String(v||""); if(/^\d{4}-\d\d-\d\dT.*Z$/.test(v)){ const t = new Date(Date.parse(v)+9*36e5).toISOString(); return t.slice(0,10)+" "+t.slice(11,16); } return v; };
-const stepsOpen = () => !C ? [] : C.steps.filter(s => /テコ入れ/.test(s.step) && !/完了|不要/.test(s.status)).map(s => ({s, c:C.campaigns.find(c => c.id === s.campaign_id) || {id:s.campaign_id, name:s.campaign_id}})).filter(x => !jst(x.c.start_jst) || jst(x.c.start_jst) > new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace("T"," ")).sort((a,b) => jst(a.c.start_jst).localeCompare(jst(b.c.start_jst)));
+/* 毎月の「月初売変」（2026-12-29 代表「セールやキャンペーン以外に、毎月月初に動きが悪いのを売変」）：進捗の行のキャンペーンIDが「月初売変 2027年1月」の形。3日前から出し、その月が終わるまで残す */
+const mon = s => { const m = /^月初売変 (\d{4})年(\d{1,2})月/.exec(s.campaign_id||""); return m ? `${m[1]}-${m[2].padStart(2,"0")}` : ""; }, monOn = s => { const m = mon(s); return !m || (today().slice(0,7) <= m && new Date(Date.now()+(9+72)*36e5).toISOString().slice(0,7) >= m); };
+const stepsOpen = () => !C ? [] : C.steps.filter(s => /テコ入れ/.test(s.step) && !/完了|不要/.test(s.status) && monOn(s)).map(s => ({s, c:C.campaigns.find(c => c.id === s.campaign_id) || {id:s.campaign_id, name:s.campaign_id}})).filter(x => !jst(x.c.start_jst) || jst(x.c.start_jst) > new Date(Date.now()+9*36e5).toISOString().slice(0,16).replace("T"," ")).sort((a,b) => jst(a.c.start_jst || a.s.due).localeCompare(jst(b.c.start_jst || b.s.due)));
 const step = () => { const o = stepsOpen(); return o.find(x => x.s.sid === cur) || o[0] || null; };
 const prices = () => { const st = step(); if(!st) return {}; const p = {...memo(st.s).p}, d = dirty[st.s.sid] || {}; for(const k in d) d[k] == null ? delete p[k] : p[k] = d[k]; return p; };
 const minP = () => { const st = step(); return st ? (num(/^[\d.,$\s]+$/.test(String(st.c.min_price_usd)) ? st.c.min_price_usd : "") || 0) : 0; };
@@ -127,9 +129,9 @@ function foot(){ const c = live().length, cn = $(".cc.on [data-n]"); $("#n").tex
   $("#sv").textContent = !st ? "" : !pass ? "暗証番号が未入力です（この端末に保存中）" : wait ? "保存中…" : "保存しました"; }
 function render(){ const st = step(), op = stepsOpen(), P = prices();
   $("#cp").className = op.length && C ? "cps" : "card";
-  $("#cp").innerHTML = !C ? (pass ? "読み込み中…" : lockHtml()) : !st ? "<b>これから始まるキャンペーンはありません</b><p class='muted' style='margin:4px 0 0'>申し込むと、ここにキャンペーンごとに出ます。下の一覧は見るだけです。</p>" :
+  $("#cp").innerHTML = !C ? (pass ? "読み込み中…" : lockHtml()) : !st ? "<b>今は売変の予定がありません</b><p class='muted' style='margin:4px 0 0'>毎月の月初（3日前から）と、キャンペーンに申し込んだ時に、ここに出ます。下の一覧は見るだけです。</p>" :
     op.map(x => { const m = memo(x.s), d = dirty[x.s.sid]||{}, P2 = {...m.p}; for(const k in d) d[k] == null ? delete P2[k] : P2[k] = d[k]; const t = jst(x.c.start_jst), n = Math.round((Date.parse(t.slice(0,10)) - Date.parse(today()))/864e5), z = Object.keys(m.r).length, lo = num(/^[\d.,$\s]+$/.test(String(x.c.min_price_usd)) ? x.c.min_price_usd : "");
-      return `<button type="button" class="cc${x.s.sid===st.s.sid?" on":""}" data-c="${esc(x.s.sid)}"><b>${esc(x.c.name)}</b><span>${t?esc(md(t.slice(0,10)))+" "+esc(t.slice(11))+" 開始":""}${t?(n>0?`・あと${n}日`:"・今日"):""}</span><span>入力 <i data-n style="font-style:normal">${x.s.sid===st.s.sid?live().length:Object.keys(P2).length}</i>点${z?`・変更済み ${z}点`:""}${lo?`・$${lo}以上が対象`:""}</span></button>`; }).join("");
+      return `<button type="button" class="cc${x.s.sid===st.s.sid?" on":""}" data-c="${esc(x.s.sid)}"><b>${esc(x.c.name)}</b><span>${mon(x.s)?"毎月の値段見直し・動きが悪い商品":""}${t?esc(md(t.slice(0,10)))+" "+esc(t.slice(11))+" 開始":""}${t?(n>0?`・あと${n}日`:"・今日"):""}</span><span>入力 <i data-n style="font-style:normal">${x.s.sid===st.s.sid?live().length:Object.keys(P2).length}</i>点${z?`・変更済み ${z}点`:""}${lo?`・$${lo}以上が対象`:""}</span></button>`; }).join("");
   $$("[data-f]").forEach(b => b.classList.toggle("on", b.dataset.f === F));
   const q = $("#q").value.normalize("NFKC").trim().toLowerCase().split(/\s+/).filter(Boolean), R = st ? memo(st.s).r : {}; L = items();
   const V = L.filter(o => (!F || (F==="in") === !!P[o.id]) && q.every(w => (o.t+" "+brandOf(o.t)+" "+(o.no||"")+" "+o.id).toLowerCase().includes(w)));
@@ -167,7 +169,7 @@ document.addEventListener("click", async e => { const t = e.target;
   const cc = t.closest("[data-c]"); if(cc){ cur = cc.dataset.c; ls.set("teko-cur",cur); F = ""; render(); return; }
   if(t.id === "sh" || t.closest("[data-x]")){ $("#sh").hidden = true; return; }
   if(t.closest("[data-cp]")){ try{ await navigator.clipboard.writeText(listText()); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } return; }
-  if(t.id === "how") return sheet(`<h3 style="margin-top:0">使い方</h3><ol style="padding-left:1.4em;line-height:1.8;margin:0 0 12px"><li>下げたい商品だけ「変更後価格」に金額を入れます。空の商品は変えません。</li><li>終わったら、eBayにログインしたPCのClaudeに「売変やって」と送ります。入力した商品だけ、出品を止めてから、新しい価格で類似出品します（商品番号は変わり、ウォッチは消えます）。</li><li>変更後の価格が最低オファー以下になる商品は、最低オファーを変更後の価格−5ドルにします。</li></ol><p class="muted">対象は、ウォッチ5未満、または「カートに入れている人」の表示がない商品です。入力は自動で保存され、ほかの端末でも続きができます。</p><button class="btn" data-x style="width:100%">閉じる</button>`);
+  if(t.id === "how") return sheet(`<h3 style="margin-top:0">使い方</h3><ol style="padding-left:1.4em;line-height:1.8;margin:0 0 12px"><li>下げたい商品だけ「変更後価格」に金額を入れます。空の商品は変えません。</li><li>売変は、毎月の月初と、キャンペーンの開始前に行います。上のカードで切り替えます。</li><li>終わったら、eBayにログインしたPCのClaudeに「売変やって」と送ります。入力した商品だけ、出品を止めてから、新しい価格で類似出品します（商品番号は変わり、ウォッチは消えます）。</li><li>変更後の価格が最低オファー以下になる商品は、最低オファーを変更後の価格−5ドルにします。</li></ol><p class="muted">対象は、ウォッチ5未満、または「カートに入れている人」の表示がない商品です。入力は自動で保存され、ほかの端末でも続きができます。</p><button class="btn" data-x style="width:100%">閉じる</button>`);
   if(t.id === "go"){ const n = live().length; if(!n) return toast("まだ入力がありません"); sheet(`<h3 style="margin-top:0">${n}点を入力しました</h3><p style="line-height:1.8;margin:0 0 12px">eBayにログインしたPCのClaudeに<b>「売変やって」</b>と送ってください。入力した商品だけ、出品を止めてから、新しい価格で類似出品します。空欄の商品は何もしません。</p><button class="btn p" data-cp style="width:100%;margin-bottom:8px">入力した内容をコピー</button><button class="btn" data-x style="width:100%">閉じる</button>`); } });
 const listText = () => { const P = prices(); return "売変やって\n" + items().filter(o => P[o.id]).map(o => `${o.no||"-"}\t${o.id}\t$${o.p}→$${P[o.id]}\t${brandOf(o.t)}`).join("\n"); };
 function sheet(h){ $("#shb").innerHTML = h; $("#sh").hidden = false; }

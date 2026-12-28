@@ -945,5 +945,109 @@
   "時計",
   "カメラ",
   "アクセサリー"
+ ],
+ "sites": [
+  {
+   "c": "バッグ・革小物",
+   "n": "革製品の手入れ完全ガイド（おたからや）",
+   "u": "https://www.otakaraya.jp/contents/brand/leather-product-care/",
+   "m": "頻度・道具・やってはいけないこと"
+  },
+  {
+   "c": "バッグ・革小物",
+   "n": "革のバッグと財布のお手入れ（フォッシル公式）",
+   "u": "https://www.fossil.com/ja-jp/fossil%E5%85%AC%E5%BC%8F%E3%83%96%E3%83%AD%E3%82%B0/how-to/%E9%9D%A9%E3%81%AE%E3%81%8A%E6%89%8B%E5%85%A5%E3%82%8C/",
+   "m": "目立たない所で試す手順から"
+  },
+  {
+   "c": "バッグ・革小物",
+   "n": "防水スプレーの使い方（KOMEHYO）",
+   "u": "https://komehyo.jp/komeru/917",
+   "m": "革製品にかける手順"
+  },
+  {
+   "c": "バッグ・革小物",
+   "n": "革バッグのお手入れ・カビの対処（キナリノ）",
+   "u": "https://kinarino.jp/cat6/27517",
+   "m": "保管中のカビ・ひび割れ"
+  },
+  {
+   "c": "バッグ・革小物",
+   "n": "スムース・エナメルなど素材別（キナリノ）",
+   "u": "https://kinarino.jp/cat1/6173",
+   "m": "素材ごとの違い"
+  },
+  {
+   "c": "バッグ・革小物",
+   "n": "内側のベタつきは張り替え（Oggi）",
+   "u": "https://oggi.jp/4607",
+   "m": "自分で直せない時の目安"
+  },
+  {
+   "c": "時計",
+   "n": "日ごろのお手入れ（セイコー公式）",
+   "u": "https://www.seikowatches.com/jp-ja/customerservice/operation_care/care_watch",
+   "m": "裏ぶた・バンドの汚れ、消毒"
+  },
+  {
+   "c": "時計",
+   "n": "お手入れ（グランドセイコー公式）",
+   "u": "https://www.grand-seiko.com/jp-ja/support/care",
+   "m": "部位・素材ごと"
+  },
+  {
+   "c": "時計",
+   "n": "金属バンドの洗い方（カシオ公式）",
+   "u": "https://www.casio.com/jp/support/watches/content/wearing-and-caring/metal-composite/",
+   "m": "中性洗剤での洗い方と乾かし方"
+  },
+  {
+   "c": "カメラ",
+   "n": "セルフメンテナンス 一眼レフ（キヤノン公式・動画）",
+   "u": "https://canon.jp/support/repair-index/maintenance/self",
+   "m": "カメラとレンズの清掃"
+  },
+  {
+   "c": "カメラ",
+   "n": "セルフメンテナンス ミラーレス（キヤノン公式・動画）",
+   "u": "https://canon.jp/support/repair-index/maintenance/self-ml",
+   "m": "保管のしかたも"
+  },
+  {
+   "c": "カメラ",
+   "n": "カメラとレンズのお手入れ（ニコン公式）",
+   "u": "https://onlinemanual.nikonimglib.com/z8/ja/caring_for_the_camera_372.html",
+   "m": "使ってはいけない薬品"
+  },
+  {
+   "c": "カメラ",
+   "n": "カメラの簡単お手入れ（ソニー公式）",
+   "u": "https://www.sony.jp/support/ichigan/movie/setup/cleaning_word.html",
+   "m": "ブロアー・クロスの順番"
+  },
+  {
+   "c": "アクセサリー",
+   "n": "シルバーアクセサリーのお手入れ（KOMEHYO）",
+   "u": "https://komehyo.jp/komeru/938",
+   "m": "いぶし加工・石つきの注意"
+  },
+  {
+   "c": "アクセサリー",
+   "n": "シルバーの黒ずみの落とし方（おたからや）",
+   "u": "https://www.otakaraya.jp/contents/gold-platinum/silver/silver-darkening/",
+   "m": "原因と保管方法"
+  },
+  {
+   "c": "アクセサリー",
+   "n": "アクセサリーの洗浄（おたからや）",
+   "u": "https://www.otakaraya.jp/contents/brand/accessory-clean/",
+   "m": "素材・石ごとの注意"
+  },
+  {
+   "c": "アクセサリー",
+   "n": "黒ずみの理由とお手入れ（FASHIONSNAP）",
+   "u": "https://www.fashionsnap.com/article/jewelry-care/",
+   "m": "彫金のプロの解説"
+  }
  ]
 }

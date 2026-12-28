@@ -50,7 +50,7 @@ a{color:var(--accent)}
 <body>
 <script>/* rekil-common */</script>
 <header><div class="brand"><i></i>お手入れ・リペア</div><div></div></header>
-<nav class="tabs"><button type="button" data-tab="steps">作業手順</button><button type="button" data-tab="mat">素材辞典</button><button type="button" data-tab="guide">リペア資料</button></nav>
+<nav class="tabs"><button type="button" data-tab="steps">作業手順</button><button type="button" data-tab="mat">素材辞典</button><button type="button" data-tab="guide">資料</button><button type="button" data-tab="site">参考サイト</button></nav>
 <main>
 
 <input id="q" type="search" placeholder="作業名・素材・道具で探す（例：風防、レンズ、コバ）" autocomplete="off" style="margin-bottom:8px">
@@ -58,11 +58,12 @@ a{color:var(--accent)}
 <section data-view="steps"><div id="steps"></div></section>
 <section data-view="mat" hidden><div id="mat"></div></section>
 <section data-view="guide" hidden><p class="muted">説明書の「資料」と同じPDFです。</p><div id="guide"></div></section>
+<section data-view="site" hidden><div id="site"></div></section>
 <p class="muted" id="note"></p>
 
 </main>
 <script>
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2026-12-29-asa";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -95,6 +96,7 @@ function render(){
     <h3 style="color:var(--danger)">やってはいけないこと</h3>${ul(s.ng)}${g?`<p><a href="../manual/${esc(g.pdf)}">資料：${esc(g.name)}（PDF）›</a></p>`:""}</details>`; }).join("") || '<div class="empty">見つかりませんでした</div>';
   $("#mat").innerHTML = D.materials.filter(hit).map(m=>`<div class="card"><b>${ccat?"":`<span class="ctg">${esc(m.cat||"バッグ・革小物")}</span>`}${esc(m.name)}</b><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px"><div><span class="tag g">OK</span>${ul(m.ok,"font-size:13px")}</div><div><span class="tag r">NG</span>${ul(m.ng,"font-size:13px")}</div></div>${m.memo?`<p class="muted" style="margin:6px 0 0">${esc(m.memo)}</p>`:""}</div>`).join("") || '<div class="empty">見つかりませんでした</div>';
   $("#guide").innerHTML = G.filter(g=>g.category==="リペア" || g.category==="クリーニング").filter(hit).map(g=>`<a class="card" style="display:block;text-decoration:none;color:inherit" href="../manual/${esc(g.pdf)}"><b>${esc(g.name)}</b><small class="muted" style="display:block">${esc(g.what||"")}</small></a>`).join("") || '<div class="empty">資料はまだありません</div>';
+  const sg = {}; (D.sites||[]).filter(x=>(!ccat||x.c===ccat)&&hit(x)).forEach(x=>(sg[x.c]=sg[x.c]||[]).push(x)); $("#site").innerHTML = '<p class="muted">押すとサイトが開きます。</p>' + (Object.entries(sg).map(([c,l])=>`<h3>${esc(c)}</h3>`+l.map(x=>`<a class="card" style="display:block;text-decoration:none;color:inherit" href="${esc(x.u)}" target="_blank" rel="noopener"><b style="display:block">${esc(x.n)} ↗</b><small class="muted" style="display:block;overflow-wrap:anywhere">${esc(x.m)}<br>${esc(x.u.length>60?x.u.slice(0,58)+"…":x.u)}</small></a>`).join("")).join("") || '<div class="empty">見つかりませんでした</div>');
   $("#note").textContent = D.note || "";
 }
 $("#q").oninput = render;

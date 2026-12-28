@@ -162,7 +162,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-29-shunji";
+const APP_VERSION = "2026-12-29-shita";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -420,7 +420,7 @@ async function flushHaiki(){
     }
   }finally{ haikiFlushing = false; try{ localStorage.removeItem("haiki-q-lock"); }catch(_){} }
 }
-const SRC_NAME = {stock:"在庫（ピックアップ待ち）", tenken:"記帳チェック", seisan:"業販記帳", tanamap:"棚マップ", okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メルカリ写真依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"文字シール", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号", tana:"棚卸", jimusho:"事務所でやること"};
+const SRC_NAME = {stock:"在庫（ピックアップ待ち）", tenken:"記帳チェック", seisan:"業販記帳", tanamap:"棚マップ", okurijo:"送り状控え", henpin:"出品・返品・外注", shitami:"下見・指値", irai:"eBay出品依頼", uriage:"売上入力", haiki:"廃棄記録", mercari:"メルカリ再出品", mshashin:"メル下書依頼", nesage:"メルカリ値下げ", shikin:"資金繰り", shuppin:"出品データ", seal:"シール発行", nittou:"出張日当", heibai:"併売管理", shibutsu:"私物管理", kanri:"管理番号", tana:"棚卸", jimusho:"事務所でやること"};
 const failed = [];
 const SHIBUTSU_API = "https://script.google.com/macros/s/AKfycbyAACkur2y6PHWVb6J0mRaYLkTxLhOmGGm_Fy5MUAVO_xS22SfEZpm-m9ddByMDEHYxgQ/exec";   /* 私物管理のApps Script（shibutsu/apps-script.gs）のURL。shibutsu/index.html の API_URL と同じもの */
 const KANRI_API = "https://script.google.com/macros/s/AKfycbzFOlFNG6GzhCh6r3Q7SHSGjC40sjmlzISUAzzqDYIkajPfYLlCwwHne_UGqcta04wBpw/exec";   /* 管理番号のApps Script（kanri/apps-script.gs）。kanri/index.html の API_URL と同じもの */
@@ -516,10 +516,10 @@ const SRC = {
     if(al) items.push({t:"入札リマインダーのセット", v:`${al}件`, u:"../shitami/"});
     return {n: n+q+al, items};
   },
-  mshashin: async () => {   /* メルカリ写真依頼（2026-12-23） */
+  mshashin: async () => {   /* メル下書依頼（旧メルカリ写真依頼。2026-12-23） */
     const j = await call("https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec", needPass("rekil-irai-pass"), "mcList");
     const c = f => (j.jobs||[]).filter(x=>f.includes(x.status)).length, a = c(["pending","working"]), b = c(["error"]);
-    return {n:a+b, items:[...(a?[{t:"メルカリ写真依頼の未処理", v:`${a}件`, u:"../mshashin/"}]:[]), ...(b?[{t:"メルカリ写真依頼の確認が必要", v:`${b}件`, u:"../mshashin/"}]:[])]};
+    return {n:a+b, items:[...(a?[{t:"メル下書依頼の未処理", v:`${a}件`, u:"../mshashin/"}]:[]), ...(b?[{t:"メル下書依頼の確認が必要", v:`${b}件`, u:"../mshashin/"}]:[])]};
   },
   irai: async () => {
     const j = await call("https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec", needPass("rekil-irai-pass"));

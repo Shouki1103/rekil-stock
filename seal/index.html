@@ -6,12 +6,12 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="文字シール">
+<meta name="apple-mobile-web-app-title" content="シール発行">
 <meta name="theme-color" content="#0d1014">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<title>ReKiL 文字シール</title>
+<title>ReKiL シール発行</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap" media="print" onload="this.media=\'all\'">
 <script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
@@ -150,8 +150,8 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 <script>/* rekil-common */</script>
 
 <header>
-  <h1><i></i>文字シール</h1>
-  <span>好きな文字・昔の番号のシール用です。新しい管理番号は「番号発行」で出します</span><a href="../portal/" style="margin-left:auto;font-size:12px;color:var(--acc);text-decoration:none">ポータル ›</a>
+  <h1><i></i>シール発行</h1>
+  <span>好きな文字・昔の番号のシール用です。新しい管理番号は「管理番号」で出します</span><a href="../portal/" style="margin-left:auto;font-size:12px;color:var(--acc);text-decoration:none">ポータル ›</a>
 </header>
 
 <div class="card" id="cReq" style="margin:0 0 12px">
@@ -716,7 +716,7 @@ $("oShare").onclick=async()=>{
 };
 
 // 新しい版があれば自動で読み直す
-const SEAL_VERSION = "2026-12-29-shunji";
+const SEAL_VERSION = "2026-12-29-asa";
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const SEAL_VERSION = "([^"]+)"/); if(m && m[1]!==SEAL_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 
