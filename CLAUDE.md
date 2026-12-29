@@ -478,7 +478,7 @@
 - 共通部品：lib/share.js（RekilZaiko・RekilShare・RekilKicho）、lib/tenken.js（記帳チェック・返金・買っていい上限の計算）、lib/shiire-pdf.js（請求書の仕入側の読み取り）、lib/scanui.js（QRを続けて読む画面）、lib/ngsozai.js（eBayの素材の決まり）、lib/photocheck.js（写真のぼけ・暗さ）。計算を画面側に作り直さない。
 - 共有の行は「ReKiL 出品データ」シート（1q8VQpCiC3a3_kQE5APNlxsGI5AGczCeIKjCyD9fLn6U）の「リスト」の id「__seisan」「__tenken」「__mochi」。H列のJSONは {id, auction:"cfg", status:"cfg", recs:[{id, upd（更新時刻ms）, …, del}]}。1セル5万字まで。
 - 仕入の記帳は仕入記帳アプリの addMany を使う。cid は「s＋仕入先＋箱番＋番号」で決めて、二重に入らないようにする。**返事がない時に自動で送り直さない。**
-- 売上の書き込みと湿度は seisan/apps-script.gs。デプロイしたURLを lib/share.js の RekilKicho に入れると使えるようになる（空の間は「準備待ち」と出る）。行番号では書かず、商品名・仕入値・仕入先・仕入日が全部同じ「出品中」の行だけを書き換える。
+- 売上の書き込みと湿度は seisan/apps-script.gs。2026-12-29 接続済み（Apps Script「ReKiL 記帳の手伝い」、shouki110329。直したら「デプロイを管理」→ 新バージョン。URLは lib/share.js の RekilKicho）。湿度は SwitchBot の鍵がまだ。sell・humid は lib/offline.js の送信待ちにためない（DIRECT）。行番号では書かず、商品名・仕入値・仕入先・仕入日が全部同じ「出品中」の行だけを書き換える。
 - 請求書の読み取りを直したら、実物のPDFで「請求書の合計＝読めた合計」になることを確かめる。金額・氏名の入ったPDFや商品リストをリポジトリに置かない（公開のため）。
 - 出品データの商品の rno（管理番号）・z（シートの行の見分け）は、QRで追加した時に付く。消さない。
 
