@@ -15,6 +15,7 @@
               box・logo・waku は、回した後の写真での位置を書く
   "box":[左,上,右,下]（0〜1）… 先にその範囲だけに切り取る
   "logo":[左,上,右,下]（0〜1）… ロゴ・刻印の文字を囲む範囲を書くと、文字が横幅の約7割になる正方形に寄せて切り取る（2026-12-23 代表）
+  "tag":[左,上,右,下]（0〜1）… 内タグの外枠全体を書くと、タグの四辺・縫い目まで全部入る大きさで切り取る。文字に寄せない（2026-12-29 代表）。内タグに logo は使わない
   "how":"u2net" … 欠けるときの別の方式／"how":"waku","waku":[左,上,右,下] … 商品を囲む枠の中から切り抜く／"how":"shiro" … 白抜き済みの写真
 どの方式でも欠ける・背景が残るときは、その商品は「確認が必要」にする（欠けた写真を下書きに入れない）。
 色・傷・汚れは直さない。
@@ -32,6 +33,13 @@ def logo_box(size, t):
     w, h = size; tw, th = (t[2]-t[0])*w, (t[3]-t[1])*h; s = min(max(tw/0.68, th/0.68), w, h)
     x = min(max((t[0]+t[2])/2*w-s/2, 0), w-s); y = min(max((t[1]+t[3])/2*h-s/2, 0), h-s)
     return [x/w, y/h, (x+s)/w, (y+s)/h]
+
+def tag_box(size, t):
+    """内タグの外枠 t から、タグ全体（四辺・縫い目まで）が入る範囲を返す。タグが写真の短い辺より長いときは、切らずに長方形のまま残す"""
+    w, h = size; tw, th = (t[2]-t[0])*w, (t[3]-t[1])*h; s = max(tw, th)/0.9; bw, bh = min(s, w), min(s, h)
+    if min(t[0], t[1], 1-t[2], 1-t[3]) <= 0.002: print("注意：内タグが写真の端で切れているかもしれません。元の写真を確かめてください")
+    x = min(max((t[0]+t[2])/2*w-bw/2, 0), w-bw); y = min(max((t[1]+t[3])/2*h-bh/2, 0), h-bh)
+    return [x/w, y/h, (x+bw)/w, (y+bh)/h]
 
 def kaiten(im, d, nokosu):
     """d度、時計回りに回す。傾き直し（90の倍数以外）は、背景を残す写真なら四隅の空きが出ないように内側で切り、白抜きする写真なら全体を残す"""
@@ -52,7 +60,7 @@ def load(it, nokosu=True):
         except ImageCms.PyCMSError: pass
     if im.mode in ("RGBA", "LA", "P"):
         im = im.convert("RGBA"); bg = Image.new("RGBA", im.size, "white"); bg.alpha_composite(im); im = bg
-    im = kaiten(im.convert("RGB"), it.get("rot", 0), nokosu); b = logo_box(im.size, it["logo"]) if it.get("logo") else it.get("box")
+    im = kaiten(im.convert("RGB"), it.get("rot", 0), nokosu); b = logo_box(im.size, it["logo"]) if it.get("logo") else tag_box(im.size, it["tag"]) if it.get("tag") else it.get("box")
     if b: w, h = im.size; im = im.crop((int(b[0]*w), int(b[1]*h), int(b[2]*w), int(b[3]*h)))
     return im
 
