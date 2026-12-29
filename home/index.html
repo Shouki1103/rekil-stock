@@ -160,7 +160,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-29-jidou";
+const APP_VERSION = "2026-12-29-kanri-on";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -448,7 +448,7 @@ const SRC = {
   },
   kanri: async () => {   /* 管理番号：シールの出し忘れ・商品と結び付いていない番号・確認（2026-12-28） */
     if(!KANRI_API) return {n:0, items:[]};
-    const j = await call(KANRI_API, needPass("rekil-kanri-pass"), "count"), L = [["管理番号：シールをまだ出していない商品", j.unprinted], ["管理番号：商品と結び付いていない番号", j.unlinked], ["管理番号：確認してください", j.check]].filter(x=>x[1]);
+    const j = await call(KANRI_API, needPass("rekil-kanri-pass"), "count"), L = [["管理番号：シールをまだ出していない商品", j.unprinted], ["管理番号：商品と結び付いていない番号", j.unlinked], ["管理番号：番号待ちのオンライン仕入・確認", j.check]].filter(x=>x[1]);
     return {n: L.reduce((a,x)=>a+x[1],0), items: L.map(x=>({t:x[0], v:`${x[1]}件`, u:"../kanri/"}))};
   },
   shibutsu: async () => {   /* 私物管理：処理済みになっていない私物の購入（代表のみ。2026-12-27） */
