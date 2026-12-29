@@ -4,7 +4,8 @@
  * 2. 左の歯車「プロジェクトの設定」→「スクリプト プロパティ」に PASSCODE = 社内の暗証番号（ほかのアプリと同じ）を追加
  * 3. 関数の選択で setup を選んで「実行」→ Googleの許可（スプレッドシート・ドライブ・Gmailを読む）。ここから【練習】が始まる
  * 4. 「デプロイ」→「新しいデプロイ」→ ウェブアプリ／実行：自分／アクセス：全員 → URLを kanri/index.html の API_URL に入れる
- * 5. 代表が「開始」と言ったら start を実行（練習の記録を切り離し、R10001 から本番。ここで初めて商品リストに書く）
+ * 5. 本番は GO の日（2026-12-29 代表「1月1日仕入から本番で」）。その日の0時を過ぎた最初の見張り（tick）が自動で切り替える。
+ *    練習の記録を切り離して R10001 から。番号を自動で付けるのは、仕入日が GO 以降の商品だけ
  *
  * 【練習】（LIVE が "1" でない間は必ず練習。2026-12-28 代表「開始というまではスプレッドシートに管理番号付与されないように」）
  *   商品リストとGmailは本物を読むが、商品リスト・私物シートには1文字も書かない。番号は T10001〜。
@@ -16,6 +17,7 @@
  *   F列は空のマスにしか書かない。行は番号か「内容（sig）」で探し直してから書く（ほかの人が行を足すと行の位置が動くため）。
  */
 const SS_ID = "1Q7bbCB5SuTXzHFlastxGbBy0nHyGYcdyMAm2hmxRIyY";
+const GO = "2027-01-01";                                   // 本番を始める日。仕入日もこの日から
 const LIST = "商品リスト", PRIV = "私物", FIRST = 10001, MAXN = 100;
 const ONLINE = /(オンライン|EC)$/;
 const T = {
@@ -40,20 +42,24 @@ function real_(){ if(!live_()) throw new Error("practice_no_write"); }
 /* 練習を始める（もう始まっていれば何もしない）。直近3日の記帳は、試せるように「まだ出していない商品」に出す */
 function setup(){
   data_(); folder_(); if(live_() || (props_().getProperty("START") && /^h/.test(String((tabRows_("base")[0] || [""])[0])))){ Logger.log("もう準備できています"); return; }
-  begin_(ymd_(new Date(Date.now() - 3 * 864e5))); mail_(); Logger.log("練習を始めました。スプレッドシートには書きません。データ：" + data_().getUrl());
+  begin_(ymd_(new Date(Date.now() - 3 * 864e5))); resume(); mail_(); Logger.log("練習を始めました。スプレッドシートには書きません。データ：" + data_().getUrl());
 }
-/* 本番開始：練習の記録とは別の新しいデータにして、R10001 から始める。今ある行は「前からある」として覚える */
-function start(){
-  const P = props_(), lock = LockService.getScriptLock(); if(live_()) throw new Error("もう始まっています"); lock.waitLock(30000);
-  try{
+/* 本番開始：練習の記録とは別の新しいデータにして、R10001 から始める。GO より前の仕入の行は「前からある」として覚える。
+   GO の日を過ぎたら tick が自動で呼ぶ。途中で止まっても、次の tick が続きから行う */
+function due_(){ return live_() ? !props_().getProperty("START") : ymd_(new Date()) >= GO; }
+function go_(){
+  const P = props_(); if(!due_()) throw new Error(live_() ? "もう始まっています" : GO + " より前なので始めません");
+  if(!live_()){
     if(P.getProperty("DATA_ID")) data_().rename("ReKiL 管理番号 データ（練習・使わない）");
-    ["DATA_ID","LAST","START"].forEach(k => P.deleteProperty(k)); DS = null; CacheService.getScriptCache().remove("seen"); P.setProperty("LIVE", "1"); LV = null; RC = null; begin_("");
-  }finally{ lock.releaseLock(); }
+    ["DATA_ID","LAST","START"].forEach(k => P.deleteProperty(k)); DS = null; CacheService.getScriptCache().remove("seen"); P.setProperty("LIVE", "1"); LV = null; RC = null;
+  }
+  begin_(GO); bump_();
 }
-/* 今ある番号なしの行を覚え（from 以降の仕入日の行は除く）、5分ごとの見張りを入れる */
+function start(){ const lock = LockService.getScriptLock(); lock.waitLock(30000); try{ go_(); }finally{ lock.releaseLock(); } resume(); }
+/* 今ある番号なしの行を覚える（from 以降の仕入日の行は除く） */
 function begin_(from){
   const L = rows_().filter(r => !r.no && !(from && r.date >= from)).map(r => [hash_(r.sig)]), s = tab_("base"); s.getRange(2, 1, Math.max(1, s.getMaxRows() - 1), 1).clearContent(); if(L.length) s.getRange(2, 1, L.length, 1).setValues(L);
-  props_().setProperty("START", ymd_(new Date())); resume();
+  props_().setProperty("START", ymd_(new Date()));
 }
 /* 見張りを止める（番号の記録は消さない。もう一度動かすときは resume） */
 function stop(){ ScriptApp.getProjectTriggers().forEach(t => { if(["tick","edited"].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t); }); }
@@ -64,7 +70,7 @@ function edited(e){
   const g = e && e.range; if(!g || g.getSheet().getName() !== LIST) return; const c1 = g.getColumn(), c2 = c1 + g.getNumColumns() - 1, r1 = Math.max(4, g.getRow()), n = Math.min(300, g.getRow() + g.getNumRows() - r1);
   if(n < 1 || c1 > 8 || c2 < 2) return; bump_(); if(!props_().getProperty("START")) return;
   if(c2 < 2 || c1 > 5 && c1 !== 8 || (g.getNumRows() === 1 && c1 === c2 && e.oldValue !== undefined && e.oldValue !== "")) return;
-  const read = () => g.getSheet().getRange(r1, 1, n, 8).getValues().map((v, i) => row_(v, r1 + i)).filter(r => !r.no && full_row_(r) && !ONLINE.test(r.shop)); if(!read().length) return;
+  const read = () => g.getSheet().getRange(r1, 1, n, 8).getValues().map((v, i) => row_(v, r1 + i)).filter(r => !r.no && full_row_(r) && !ONLINE.test(r.shop) && !(live_() && r.date < GO)); if(!read().length) return;
   const lock = LockService.getScriptLock(); if(!lock.tryLock(20000)) return;                  // 取れなくても5分ごとの見張りが付ける
   try{
     const old = {}; tabRows_("base").forEach(v => old[v[0]] = 1); const R = live_() ? null : rows_();
@@ -78,8 +84,8 @@ function bump_(){ props_().setProperty("REV", String(Date.now())); }
 function rev_(){ return props_().getProperty("REV") || ""; }
 function tick(){
   const lock = LockService.getScriptLock(); if(!lock.tryLock(5000)) return;
-  const t = Date.now(); let n = 0, m = 0, k = 0;
-  try{ n = auto_(false); m = Date.now(); if(new Date().getMinutes() % 15 < 5) k = mail_(); }finally{ lock.releaseLock(); }
+  const t = Date.now(); let n = 0, m = 0, k = 0, g = 0;
+  try{ if(due_()){ go_(); g = 1; } n = auto_(false); m = Date.now(); if(g || new Date().getMinutes() % 15 < 5) k = mail_(); }finally{ lock.releaseLock(); }
   if(n || k) bump_();
   Logger.log("番号 " + n + "件 " + (m - t) + "ms／メール " + (Date.now() - m) + "ms");
 }
@@ -244,7 +250,7 @@ function full_row_(r){ return !!(r.name && r.shop && r.date && r.cost > 0 && r.s
 function plan_(R){
   const start = props_().getProperty("START"); if(!start) return {go:[], ask:[]};
   const old = {}; tabRows_("base").forEach(v => old[v[0]] = (old[v[0]] || 0) + 1);
-  const from = ymd_(new Date(new Date(start + "T00:00:00+09:00").getTime() - 21 * 864e5)), neg = {}; R.forEach(r => { if(r.cost < 0) neg[r.name + "|" + -r.cost] = 1; });
+  const back = ymd_(new Date(new Date(start + "T00:00:00+09:00").getTime() - 21 * 864e5)), from = live_() && back < GO ? GO : back, neg = {}; R.forEach(r => { if(r.cost < 0) neg[r.name + "|" + -r.cost] = 1; });
   const go = [], ask = [];
   R.forEach(r => {
     if(r.no) return; const h = hash_(r.sig); if(old[h] > 0){ old[h]--; return; }
@@ -281,7 +287,7 @@ function issues_(R, N){
 function list_(){
   const rv = rev_();                                        // 読み始める前の印（読んでいる間の変更を取りこぼさない）
   const R = rows_(), N = nos_(), m = by_(R), ph = photos_(), P = plan_(R);
-  return {next:head_() + (last_(N) + 1), started:live_(), ren:!live_(),
+  return {next:head_() + (last_(N) + 1), started:live_(), ren:!live_(), go:GO,
     nos:N.slice(-1500).map(x => item_(x, m[x.no], ph[x.no])), wait:P.go.map(base2_), ask:P.ask.map(r => Object.assign(base2_(r), {why:r.why})), bad:issues_(R, N),
     arr:arr_().filter(a => a.st === "待ち"), at:now_(), rev:rv};
 }
@@ -402,11 +408,13 @@ function mail_(){
     parse_(shop, String(m.getSubject()), String(m.getPlainBody()), m.getDate()).forEach(x => {
       const a = A.filter(y => y.id === x.id)[0];
       if(x.st === "欠品"){ if(a && (a.st === "注文" || a.st === "待ち")){ if(a.i) setArr_(a, {st:"欠品"}); a.st = "欠品"; } return; }
-      if(a){ if(a.st === "注文" && x.st === "待ち"){ const st = dup_(R, used, a) ? "記帳済み" : "待ち"; if(a.i) setArr_(a, {st:st, sent:x.sent, track:x.track}); Object.assign(a, {st:st, sent:x.sent, track:x.track}); n++; } return; }
-      if(x.st === "待ち" && dup_(R, used, x)) x.st = "記帳済み"; A.push(x); add.push(x); n++; });
+      if(a){ if(a.st === "注文" && x.st === "待ち"){ const st = early_(a) || (dup_(R, used, a) ? "記帳済み" : "待ち"); if(a.i) setArr_(a, {st:st, sent:x.sent, track:x.track}); Object.assign(a, {st:st, sent:x.sent, track:x.track}); n++; } return; }
+      if(x.st === "待ち") x.st = early_(x) || (dup_(R, used, x) ? "記帳済み" : "待ち"); A.push(x); add.push(x); n++; });
   });
   add_("arr", add.map(x => [x.id, x.shop, x.order, x.name, x.price, x.cost, x.date, x.sent || "", x.code || "", x.track || "", x.st, "", "", ""])); add_("mail", done); return n;
 }
+/* 本番では、GO より前に買った商品は届く予定に出さない（今までどおり日曜に番号なしで記帳する） */
+function early_(x){ return live_() && x.date < GO ? "開始前" : ""; }
 /* もうシートに記帳してある商品（仕入先・仕入値が同じで、仕入日が3日以内の行）は、届く予定に出さない */
 function dup_(R, used, x){ const r = R.filter(y => y.shop === x.shop && y.cost === x.cost && y.date && Math.abs(new Date(y.date) - new Date(x.date)) <= 3 * 864e5 && !used[y.row])[0]; if(r) used[r.row] = 1; return !!r; }
 function yen_(s){ return Number(String(s || "").replace(/[^\d]/g, "")) || 0; }

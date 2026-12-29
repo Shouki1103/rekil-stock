@@ -131,7 +131,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <script src="../lib/share.js?v=1"></script>
 <script src="../mercari/link.js?v=2026-12-28-ac"></script><script src="../lib/listing.js?v=3"></script>
 <script>
-const APP_VERSION = "2026-12-29-made";
+const APP_VERSION = "2026-12-29-go";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -194,7 +194,7 @@ async function load(full){
   try{ const j = await api(full ? "refresh" : "list"); S = j; delete S.ok; err = ""; keep(); draw(); }catch(e){ err = e.code; }finally{ loading = 0; $("#sync").textContent = "↻ 最新"; note(); }
 }
 function keep(){ if(DEMO) return; ls.set("kanri-list", {...S, nos:S.nos.slice(-300)}); const m = {}; S.nos.forEach(x => { if(x.it) m[x.no] = [x.it.name, x.it.st]; else m[x.no] = ["", x.st]; }); ls.set("kanri-names", m); }
-function note(){ const n = $("#note"); n.hidden = !DEMO && !err && S.started !== false; if(n.hidden) return; if(DEMO && !err){ n.innerHTML = '<b>お試し版</b>：商品は見本です。番号はTで始まり、この端末の中だけで動きます。スプレッドシートには入りません。<br><button class="btn" data-a="reset" type="button">最初からやり直す</button>'; return; } n.innerHTML = err ? esc(msg(err)) + (/pass/.test(err) ? '<br><button class="btn p" data-a="pass" type="button">暗証番号を入れる</button>' : "") : "<b>練習中</b>：本物の記帳と発送メールを読んでいます。番号はTで始まり、スプレッドシートには何も書き込みません。練習のシールは、終わったら捨ててください。"; }
+function note(){ const n = $("#note"); n.hidden = !DEMO && !err && S.started !== false; if(n.hidden) return; if(DEMO && !err){ n.innerHTML = '<b>お試し版</b>：商品は見本です。番号はTで始まり、この端末の中だけで動きます。スプレッドシートには入りません。<br><button class="btn" data-a="reset" type="button">最初からやり直す</button>'; return; } n.innerHTML = err ? esc(msg(err)) + (/pass/.test(err) ? '<br><button class="btn p" data-a="pass" type="button">暗証番号を入れる</button>' : "") : "<b>練習中</b>：本物の記帳と発送メールを読んでいます。番号はTで始まり、スプレッドシートには何も書き込みません。練習のシールは、終わったら捨ててください。" + (S.go ? `<br><b>${+S.go.slice(5, 7)}月${+S.go.slice(8)}日の仕入から本番</b>です。その日になると自動で切り替わり、番号は R10001 から始まります。` : ""); }
 
 /* ---- 発行タブ ---- */
 const LI = (a, b, s, o = "", c = "") => `<button class="li" type="button" ${a}>${c}<span class="t"><b>${b}</b><small>${s}</small></span>${o}</button>`;
