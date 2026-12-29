@@ -100,6 +100,7 @@ function rekilAggSheet_(ss) {
 
 /** 1回だけ実行：シート2枚と色付けを作る（何回実行しても同じ形になる） */
 function rekilTenkenSetup() {
+  rekilPagesUpdate(); // 先に「出品ページ」を作る（無いと長期在庫の数式が #REF! になる）
   const ss = SpreadsheetApp.getActive(), list = ss.getSheetByName('商品リスト');
   const make = function (name, at, rows, cols, color) {
     let sh = ss.getSheetByName(name);
@@ -161,5 +162,4 @@ function rekilTenkenSetup() {
       .setRanges(x.cols.map(function (k) { return list.getRange(k.replace(':', '4:') + last); })).build();
   })));
   updateSalesDetail();
-  rekilPagesUpdate();
 }
