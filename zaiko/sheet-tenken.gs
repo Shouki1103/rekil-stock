@@ -124,9 +124,9 @@ function rekilTenkenSetup() {
 
   const o = make(OLD_SHEET, 4, 4000, 9, '#F6B26B'), L = "'商品リスト'!";
   o.getRange('A1').setValue('長期在庫（出品中で60日以上たった商品）').setFontSize(14).setFontWeight('bold');
-  o.getRange('A2:E2').setValues([['表示', '60日以上すべて', '', '並び順', '日数が長い順']]).setFontWeight('bold');
+  o.getRange('A2:E2').setValues([['表示', 'すべて（60日以上）', '', '並び順', '日数が長い順']]).setFontWeight('bold');
   const pick = function (a) { return SpreadsheetApp.newDataValidation().requireValueInList(a, true).setAllowInvalid(false).build(); };
-  o.getRange('B2').setDataValidation(pick(['60日以上すべて', '180日以上', '90〜179日', '60〜89日'])).setBackground('#FFFFCC');
+  o.getRange('B2').setDataValidation(pick(['すべて（60日以上）', '180日以上', '90〜179日', '60〜89日'])).setBackground('#FFFFCC');
   o.getRange('E2').setDataValidation(pick(['日数が長い順', '仕入値が高い順'])).setBackground('#FFFFCC');
   o.getRange('A3:D3').setValues([['日数', '点数', '仕入値の合計', '目安']]); head(o.getRange('A3:D3'));
   [['180日以上', 180, 0, '業販に出す', '#F4CCCC'], ['90〜179日', 90, 180, '大きめに値下げ', '#FCE5CD'], ['60〜89日', 60, 90, '値下げ', '#FFF2CC']].forEach(function (x, i) {
