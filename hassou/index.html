@@ -58,9 +58,9 @@ a{color:var(--accent)}
 
 </main>
 <script src="../lib/qrscan.js?v=3"></script>
-<script src="../lib/qrtype.js?v=1"></script><script src="../lib/scanui.js?v=4"></script><script src="../lib/share.js?v=1"></script><script src="../lib/sold.js?v=1"></script><script src="../lib/label.js?v=2026-12-29-barcode"></script><script src="seal.js?v=2"></script>
+<script src="../lib/qrtype.js?v=1"></script><script src="../lib/scanui.js?v=4"></script><script src="../lib/share.js?v=1"></script><script src="../lib/sold.js?v=1"></script><script src="../lib/label.js?v=2026-12-29-barcode"></script><script src="seal.js?v=3"></script>
 <script>
-const APP_VERSION = "2026-12-29-barcode";
+const APP_VERSION = "2026-12-29-bango";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -105,7 +105,7 @@ function render(){
   $("#fil").innerHTML = [`<button data-f="" class="${!fil?"on":""}">すべて（${L.length}）</button>`, ...chs.map(c=>`<button data-f="${esc(c)}" class="${fil===c?"on":""}">${esc(c)}（${L.filter(x=>x.ch===c).length}）</button>`)].join("");
   const v = L.filter(x=>!fil || x.ch===fil);
   $("#list").innerHTML = v.slice(0, more).map(x=>{ const late = x.due < t, td = x.due===t;
-    return `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="t" style="flex:1"><b>${esc(x.no)} ${esc(x.name)}</b><small class="muted" style="display:block">${esc(x.ch)}・${md(x.sold)}売却${x.price?"・"+esc(x.price):""}${x.url?` <a style="white-space:nowrap" href="${esc(x.url)}" target="_blank" rel="noopener">開く ↗</a>`:""}</small>
+    return `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="t" style="flex:1"><b>${x.mail?"":"No."}${esc(x.no)} ${esc(x.name)}</b><small class="muted" style="display:block">${esc(x.ch)}・${md(x.sold)}売却${x.price?"・"+esc(x.price):""}${x.url?` <a style="white-space:nowrap" href="${esc(x.url)}" target="_blank" rel="noopener">開く ↗</a>`:""}</small>
     <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap"><span class="tag ${late?"r":td?"a":""}">期限 ${md(x.due)}${late?" 超過":td?" 今日":""}</span>${x.rack?`<span class="tag g">ラック ${esc(x.rack)}</span>`:x.picked?'<span class="tag">棚から出し済み</span>':'<span class="tag">ラック未登録</span>'}</div></div>
     <div style="display:grid;gap:6px;flex:0 0 auto"><button class="btn ${isChk(x.key)?"":"p"}" data-chk="${esc(x.key)}" type="button"${x.mail&&!x.rn?" disabled":""}>${isChk(x.key)?"照合OK":"照合"}</button><button class="btn" data-ship="${esc(x.key)}" type="button">発送済み</button></div>${/メルカリ/.test(x.ch)?`<button class="btn ${HS.ok(x.key)?"":"p"}" data-seal="${esc(x.key)}" type="button" style="flex:1 0 100%">${HS.ok(x.key)?"発送シール 確認OK":HS.has(x.key)?"発送シール（貼ったあとの確認がまだ）":"発送シールを出す"}</button>`:""}</div>`; }).join("") + (v.length > more ? `<button class="btn" data-more type="button" style="width:100%">もっと見る（残り${v.length-more}件）</button>` : "") || '<div class="empty">発送待ちはありません</div>';
   /* 併売ガードが自動で発送済みにした物（3日分。間違いなら戻せる） */
