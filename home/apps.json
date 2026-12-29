@@ -52,6 +52,7 @@
      "tabs": [
       "rieki",
       "psa",
+      "toreka",
       "kaidoki"
      ],
      "url": "https://shouki1103.github.io/rekil-rieki/",
@@ -411,6 +412,12 @@
    "name": "利益計算",
    "url": "https://shouki1103.github.io/rekil-rieki/",
    "icon": "https://shouki1103.github.io/rekil-rieki/icon180.png"
+  },
+  {
+   "id": "toreka",
+   "name": "トレカ手帳",
+   "url": "../toreka/",
+   "icon": "../toreka/icon-180.png"
   },
   {
    "id": "psa",

@@ -60,20 +60,21 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .ft{position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--surface);border-top:1px solid var(--line);padding:9px max(14px,calc((100% - 640px)/2)) calc(9px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:10px}.ft div{flex:1;font-size:13px;line-height:1.45}.ft b{font-size:16px}
 #big{position:fixed;inset:0;z-index:80;background:#000e;display:flex;align-items:center;justify-content:center}#big[hidden]{display:none}#big img{max-width:100%;max-height:100%}
 main{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
+.hd{color:var(--ok);font-weight:700}
 </style>
 </head>
 <body>
 <script>/* rekil-common */</script>
 <header><div class="brand"><i></i>eBay売変</div><button class="hb" id="how" type="button">使い方</button></header>
 <main><div class="card" id="cp"></div>
-<div class="tp"><input id="q" type="search" placeholder="検索（管理番号・ブランド・型番）" autocomplete="off"><div class="chips" style="margin:8px 0 2px"><button data-f="">すべて</button><button data-f="in">入力した</button><button data-f="no">まだ</button></div></div>
+<div class="tp"><input id="q" type="search" placeholder="検索（管理番号・ブランド・型番）" autocomplete="off"><div class="chips" style="margin:8px 0 2px"><button data-f="">すべて</button><button data-f="in">入力した</button><button data-f="no">まだ</button><button data-f="hold">様子見</button></div></div>
 <p class="muted" id="inf" style="margin:4px 2px 8px"></p><div id="list"></div></main>
 <div class="ft"><div><b id="n">0点</b> 入力済み<br><span class="muted" id="sv"></span></div><button class="btn p" id="go" type="button">入力完了</button></div>
 <div id="big" hidden><img alt=""></div>
 <div class="sheet" id="sh" hidden><div class="box" id="shb"></div></div>
 <script src="../lib/live.js?v=1" defer></script>
 <script>
-const APP_VERSION = "2026-12-29-asa";
+const APP_VERSION = "2026-12-29-yosu";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -97,7 +98,7 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
    入力した価格は eBay販促管理のデータ（進捗の「テコ入れ」の行のメモ）に {"m":元のメモ,"p":{商品番号:価格},"r":{商品番号:結果}} の形で保存する。
    押した瞬間に端末へ保存し、裏で1つずつ送る。送る直前に最新を読み、この端末で変えた商品だけを重ねる（ほかの端末の入力を消さない） */
 const API = "https://script.google.com/macros/s/AKfycby3F-MYmPDbMyj3CC4sR2WC2KwtC73femnvFT4XG67PgCpaQjw9Z5Dp6qRk_KgknGrc/exec";
-let pass = getPass("rekil-campaign-pass","rekil-shitami-pass"), D = ls.get("teko-data",null), X = ls.get("teko-extra",{items:{}}), C = ls.get("teko-camp",null), SO = ls.get("teko-sold",[]);
+let pass = getPass("rekil-campaign-pass","rekil-shitami-pass"), D = ls.get("teko-data",null), X = ls.get("teko-extra",{items:{}}), C = ls.get("teko-camp",null), PV = ls.get("teko-prev",{}), SO = ls.get("teko-sold",[]);
 let cur = ls.get("teko-cur",""), F = "", dirty = ls.get("teko-dirty",{}), sending = false, timer = 0, tries = 0;
 /* ブランド名の判定は ebaylist と同じ */
 const BR={GOYARD:"GOYARD",CHRISTIAN:"Dior",DIOR:"Dior",LOUIS:"Louis Vuitton",BOTTEGA:"Bottega Veneta",CHANEL:"CHANEL",CHLOE:"Chloe",GUCCI:"GUCCI",FENDI:"FENDI",LOEWE:"LOEWE",MARC:"Marc Jacobs",BALENCIAGA:"BALENCIAGA",PRADA:"PRADA",HERMES:"HERMES",CELINE:"CELINE"};
@@ -113,11 +114,14 @@ const stepsOpen = () => !C ? [] : C.steps.filter(s => /テコ入れ/.test(s.step
 const step = () => { const o = stepsOpen(); return o.find(x => x.s.sid === cur) || o[0] || null; };
 const prices = () => { const st = step(); if(!st) return {}; const p = {...memo(st.s).p}, d = dirty[st.s.sid] || {}; for(const k in d) d[k] == null ? delete p[k] : p[k] = d[k]; return p; };
 const minP = () => { const st = step(); return st ? (num(/^[\d.,$\s]+$/.test(String(st.c.min_price_usd)) ? st.c.min_price_usd : "") || 0) : 0; };
+/* 様子見（2026-12-29 代表「ウォッチが多かったのに、30日で再出品すると0に戻って対象になってしまう」）：
+   出品から7日未満はまだ判断できない。再出品から14日未満で、前の出品（同じ写真）のウォッチが5以上なら反応の良い商品。どちらも対象から外し、「様子見」で見られるようにする。tools/ebay_teko.py の hold() と同じ決まり */
+const hold = o => { const n = Math.floor((Date.parse(today()) - Date.parse(o.s))/864e5); if(!(n >= 0)) return ""; const w = (PV[o.id]||[0])[0]; return n < 14 && w >= 5 ? `再出品から${n}日・前はウォッチ${w}` : n < 7 ? `出品から${n}日` : ""; };
 /* 出品中だけにする：一覧は在庫1以上の出品だけ。さらに、一覧を取ったあとに売れた商品（sold.json）も外す。
    キャンペーンに最低価格があるときは、その価格以上の商品だけ（クーポンの対象）を出す */
 function items(){ if(!D) return []; const e = X.items || {}, day = String(D.updated).slice(0,10), SOLD = new Set(SO.filter(x => x[1] >= day).map(x => x[0]));
   return D.items.map(a => { const o = {}; D.f.forEach((k,i) => o[k] = a[i]); return {...o, ...(e[o.id]||{})}; })
-    .filter(o => !SOLD.has(o.id) && o.p >= minP()).filter(o => (o.lw = o.w < 5, o.nc = o.cart === "なし", o.lw || o.nc)).sort((a,b) => (b.lw&&b.nc) - (a.lw&&a.nc) || a.w - b.w || a.v - b.v || String(a.s).localeCompare(b.s)); }
+    .filter(o => !SOLD.has(o.id) && o.p >= minP()).filter(o => (o.lw = o.w < 5, o.nc = o.cart === "なし", o.hd = hold(o), o.lw || o.nc)).sort((a,b) => (b.lw&&b.nc) - (a.lw&&a.nc) || a.w - b.w || a.v - b.v || String(a.s).localeCompare(b.s)); }
 function msg(o, v){ if(!v) return ["",""]; /* 未入力のときは何も出さない */ const lo = minP(), t = [];
   if(v === +o.p) return ["今の価格と同じなので、この商品は何もしません",""]; if(v > o.p) return ["今の価格より高いです。値下げになりません","w"]; if(lo && v < lo) t.push(`$${lo}を下回るので、クーポンの対象から外れます`);
   if(v < o.p*0.7) t.push(`${Math.round((1-v/o.p)*100)}%の値下げです。金額を確かめてください`); const w = t.length ? "w" : "";
@@ -134,13 +138,13 @@ function render(){ const st = step(), op = stepsOpen(), P = prices();
       return `<button type="button" class="cc${x.s.sid===st.s.sid?" on":""}" data-c="${esc(x.s.sid)}"><b>${esc(x.c.name)}</b><span>${mon(x.s)?"毎月の値段見直し・動きが悪い商品":""}${t?esc(md(t.slice(0,10)))+" "+esc(t.slice(11))+" 開始":""}${t?(n>0?`・あと${n}日`:"・今日"):""}</span><span>入力 <i data-n style="font-style:normal">${x.s.sid===st.s.sid?live().length:Object.keys(P2).length}</i>点${z?`・変更済み ${z}点`:""}${lo?`・$${lo}以上が対象`:""}</span></button>`; }).join("");
   $$("[data-f]").forEach(b => b.classList.toggle("on", b.dataset.f === F));
   const q = $("#q").value.normalize("NFKC").trim().toLowerCase().split(/\s+/).filter(Boolean), R = st ? memo(st.s).r : {}; L = items();
-  const V = L.filter(o => (!F || (F==="in") === !!P[o.id]) && q.every(w => (o.t+" "+brandOf(o.t)+" "+(o.no||"")+" "+o.id).toLowerCase().includes(w)));
-  $("#inf").textContent = D ? `${V.length}点（対象 ${L.length}点）・出品中のみ・データ ${D.updated}${Date.now() - Date.parse(D.updated.replace(" ","T")+":00+09:00") > 36*36e5 ? "（古いです。PCのClaudeに「売変リスト作って」と送ると最新になります）" : ""}` : "";
+  const V = L.filter(o => (F==="hold" ? o.hd : !o.hd || P[o.id]) && (!F || F==="hold" || (F==="in") === !!P[o.id]) && q.every(w => (o.t+" "+brandOf(o.t)+" "+(o.no||"")+" "+o.id).toLowerCase().includes(w)));
+  $("#inf").textContent = D ? `${V.length}点（対象 ${L.filter(o => !o.hd).length}点・様子見 ${L.filter(o => o.hd).length}点）・出品中のみ・データ ${D.updated}${Date.now() - Date.parse(D.updated.replace(" ","T")+":00+09:00") > 36*36e5 ? "（古いです。PCのClaudeに「売変リスト作って」と送ると最新になります）" : ""}` : "";
   $("#list").innerHTML = V.map(o => { const v = P[o.id] || "", [t,w] = msg(o,v), dis = st ? "" : " disabled";
     const ct = o.nc ? "・<b>カートなし</b>" : /^あり/.test(o.cart||"") ? "・カート" + esc((o.cart.match(/\d+/)||[""])[0]) + "人" : "";
     return `<div class="card it${v?" on":""}" data-id="${esc(o.id)}"><div class="tpw">${o.img?`<img class="ph" loading="lazy" decoding="async" src="https://i.ebayimg.com/images/g/${esc(o.img)}/s-l300.jpg" alt="${esc(o.t)}">`:"<div class='ph'></div>"}<div>
     <p class="br">${esc(brandOf(o.t))}</p><p class="no${o.no?"":" x"}">Item No. ${o.no?"<b>"+esc(o.no)+"</b>":"未取得"}</p>
-    <p class="st">ウォッチ ${o.lw?`<b>${+o.w}</b>`:+o.w}・ビュー ${+o.v}${ct}${R[o.id]?`<br><span class="ok">${esc(R[o.id])}</span>`:""}</p><a class="lk" href="https://www.ebay.com/itm/${esc(o.id)}" target="_blank" rel="noopener">商品ページ ↗</a></div></div>
+    <p class="st">ウォッチ ${o.lw?`<b>${+o.w}</b>`:+o.w}・ビュー ${+o.v}${ct}${o.hd?`<br><b class="hd">様子見：${esc(o.hd)}</b>`:""}${R[o.id]?`<br><span class="ok">${esc(R[o.id])}</span>`:""}</p><a class="lk" href="https://www.ebay.com/itm/${esc(o.id)}" target="_blank" rel="noopener">商品ページ ↗</a></div></div>
     <div class="pr"><b>$${(+o.p).toLocaleString("en-US")}</b><span>→</span><div class="pf"><i>$</i><input inputmode="decimal" enterkeyhint="done" autocomplete="off" aria-label="変更後価格" placeholder="変更後の価格" value="${esc(v)}"${dis}></div></div>
     <div class="qk">${[["-10","−10"],["-30","−30"],["-50","−50"],["%","−10%"],["x","消す"]].map(([k,l])=>`<button class="btn" type="button" data-k="${k}"${dis}>${l}</button>`).join("")}</div>
     <p class="ms ${w}">${esc(t)}</p></div>`; }).join("") || `<div class="empty">${D?"該当する商品はありません":"読み込み中…"}</div>`;
@@ -158,7 +162,7 @@ async function push(){ if(sending || !pass) return foot(); const sid = Object.ke
   }catch(e){ if(++tries === 3) toast("まだ送れていません。この端末には残っているので、あとで自動で送り直します"); }
   sending = false; foot(); clearTimeout(timer); if(Object.keys(dirty).length && pass) timer = setTimeout(push, ok ? 300 : Math.min(60000, 1500 * 2 ** tries)); }
 const typing = () => document.activeElement && document.activeElement.closest && document.activeElement.closest("input,select");
-async function load(){ try{ const [d,x] = await Promise.all([getJSON("../ebaylist/data.json"), getJSON("extra.json").catch(()=>X), getJSON("../ebaylist/sold.json").then(j => { const a = j.f.indexOf("id"), b = j.f.indexOf("s"); SO = j.items.map(i => [i[a], i[b]]).slice(0,200); ls.set("teko-sold",SO); }).catch(()=>{})]); D = d; X = x; ls.set("teko-data",d); ls.set("teko-extra",x); }catch(_){}
+async function load(){ try{ const [d,x] = await Promise.all([getJSON("../ebaylist/data.json"), getJSON("extra.json").catch(()=>X), getJSON("../ebaylist/sold.json").then(j => { const a = j.f.indexOf("id"), b = j.f.indexOf("s"); SO = j.items.map(i => [i[a], i[b]]).slice(0,200); ls.set("teko-sold",SO); }).catch(()=>{}), getJSON("prev.json").then(j => { PV = j.items||{}; ls.set("teko-prev",PV); }).catch(()=>{})]); D = d; X = x; ls.set("teko-data",d); ls.set("teko-extra",x); }catch(_){}
   if(pass && !sending) try{ await call({action:"list"}); }catch(_){} if(!typing()) render(); push(); }
 document.addEventListener("input", e => { if(e.target.id === "q") return render(); const el = e.target.closest(".it"); if(!el) return; const o = L.find(x => x.id === el.dataset.id), v = num(e.target.value); paint(el,o,v); setP(o.id, v); });
 document.addEventListener("submit", async e => { e.preventDefault(); if(e.target.id !== "lk") return; pass = $("#pw").value.trim(); if(!pass) return; try{ await call({action:"list"}); try{ localStorage.setItem("rekil-campaign-pass", pass); }catch(_){} render(); push(); }catch(x){ if(x.message !== "passcode") toast("つながりませんでした。電波を確かめてください"); } });
@@ -169,7 +173,7 @@ document.addEventListener("click", async e => { const t = e.target;
   const cc = t.closest("[data-c]"); if(cc){ cur = cc.dataset.c; ls.set("teko-cur",cur); F = ""; render(); return; }
   if(t.id === "sh" || t.closest("[data-x]")){ $("#sh").hidden = true; return; }
   if(t.closest("[data-cp]")){ try{ await navigator.clipboard.writeText(listText()); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } return; }
-  if(t.id === "how") return sheet(`<h3 style="margin-top:0">使い方</h3><ol style="padding-left:1.4em;line-height:1.8;margin:0 0 12px"><li>下げたい商品だけ「変更後価格」に金額を入れます。空の商品は変えません。</li><li>売変は、毎月の月初と、キャンペーンの開始前に行います。上のカードで切り替えます。</li><li>終わったら、eBayにログインしたPCのClaudeに「売変やって」と送ります。入力した商品だけ、出品を止めてから、新しい価格で類似出品します（商品番号は変わり、ウォッチは消えます）。</li><li>変更後の価格が最低オファー以下になる商品は、最低オファーを変更後の価格−5ドルにします。</li></ol><p class="muted">対象は、ウォッチ5未満、または「カートに入れている人」の表示がない商品です。入力は自動で保存され、ほかの端末でも続きができます。</p><button class="btn" data-x style="width:100%">閉じる</button>`);
+  if(t.id === "how") return sheet(`<h3 style="margin-top:0">使い方</h3><ol style="padding-left:1.4em;line-height:1.8;margin:0 0 12px"><li>下げたい商品だけ「変更後価格」に金額を入れます。空の商品は変えません。</li><li>売変は、毎月の月初と、キャンペーンの開始前に行います。上のカードで切り替えます。</li><li>終わったら、eBayにログインしたPCのClaudeに「売変やって」と送ります。入力した商品だけ、出品を止めてから、新しい価格で類似出品します（商品番号は変わり、ウォッチは消えます）。</li><li>変更後の価格が最低オファー以下になる商品は、最低オファーを変更後の価格−5ドルにします。</li></ol><p class="muted">出してから7日たっていない商品と、再出品から14日以内で前のウォッチが5以上あった商品は「様子見」に入り、対象から外れます。</p><p class="muted">対象は、ウォッチ5未満、または「カートに入れている人」の表示がない商品です。入力は自動で保存され、ほかの端末でも続きができます。</p><button class="btn" data-x style="width:100%">閉じる</button>`);
   if(t.id === "go"){ const n = live().length; if(!n) return toast("まだ入力がありません"); sheet(`<h3 style="margin-top:0">${n}点を入力しました</h3><p style="line-height:1.8;margin:0 0 12px">eBayにログインしたPCのClaudeに<b>「売変やって」</b>と送ってください。入力した商品だけ、出品を止めてから、新しい価格で類似出品します。空欄の商品は何もしません。</p><button class="btn p" data-cp style="width:100%;margin-bottom:8px">入力した内容をコピー</button><button class="btn" data-x style="width:100%">閉じる</button>`); } });
 const listText = () => { const P = prices(); return "売変やって\n" + items().filter(o => P[o.id]).map(o => `${o.no||"-"}\t${o.id}\t$${o.p}→$${P[o.id]}\t${brandOf(o.t)}`).join("\n"); };
 function sheet(h){ $("#shb").innerHTML = h; $("#sh").hidden = false; }
