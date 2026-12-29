@@ -83,7 +83,7 @@ window.RekilPhoto = (() => {
     try{
       const rep = o.rep || {}, tsuika = o.tsuika || [], hazusu = (o.hazusu || []).map(String), key = o.order.map(x => String(x[0])), kinds = o.order.map(x => x[1]);
       if(!window.RekilBrand) throw Error("先に tools/ebay_brand.js を実行してください");
-      const yoko = o.order.filter(x => /持ち手|ハンドル/.test(x[1] || "") && x[2] !== "本体が下").map(x => x[0]);
+      const yoko = o.order.filter(x => /持ち手|もち手|取っ手|ハンドル|上部/.test(x[1] || "") && x[2] !== "本体が下").map(x => x[0]);
       if(yoko.length) throw Error("持ち手の写真（" + yoko.join("・") + "）が、本体が下・持ち手の輪が上になっているか大きく見て確かめ、order の3つ目に \"本体が下\" と書いてください。違う向きなら直した写真に差し替えます");
       const ng = o.shitei ? [] : checkOrder(kinds, o.item); if(ng.length) throw Error("順番：" + ng.join("／"));
       for(let i = 0; i < 20 && !ids().length; i++) await W(1000);

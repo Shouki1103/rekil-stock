@@ -225,12 +225,24 @@ def ichiran(out, files):
         d.rectangle((x+4, y+4, x+58, y+46), fill="black"); d.text((x+12, y+5), str(i+1), fill="white", font=f)
     cv.save(out, quality=85); print(out, n, "枚")
 
+MOCHITE = ("持ち手", "もち手", "取っ手", "ハンドル", "ストラップ", "上部")
+def mochite_ichiran(plan, outs, od):
+    """持ち手の写真だけを大きく並べた _mochite.jpg を作る。motite の書き間違いを目で見つけるため（2026-12-29 代表「今後も同じことないように」）"""
+    ps = [(n, p) for n, (it, p) in enumerate(zip(plan, outs), 1) if any(w in it["nani"] for w in MOCHITE)]
+    if not ps: return
+    T = 800; cv = Image.new("RGB", (T*min(2, len(ps)), T*(-(-len(ps)//2))), "#777"); d = ImageDraw.Draw(cv); f = ImageFont.load_default(60)
+    for i, (n, p) in enumerate(ps):
+        im = Image.open(p); im.thumbnail((T-12, T-12)); x, y = (i % 2)*T, (i//2)*T; cv.paste(im, (x+(T-im.width)//2, y+(T-im.height)//2))
+        d.rectangle((x+6, y+6, x+96, y+80), fill="black"); d.text((x+18, y+8), str(n), fill="white", font=f)
+    q = os.path.join(od, "_mochite.jpg"); cv.save(q, quality=88)
+    print("必ず開いて見る：", q, "（全部「本体が下・持ち手の輪が上」か。違えば motite を直してやり直す。違うまま下書きに入れない）")
+
 MOTITE = {"下": 0, "左": 270, "右": 90, "上": 180, "なし": 0}
 def motite(plan, key):
     """持ち手の写真の向きを必ずそろえる（2026-12-29 代表）。本体のある側（motite）から回す角度を決める。書き忘れは止める"""
     for n, it in enumerate(plan, 1):
         if not it.get("nani"): raise SystemExit(f'{n}枚目に "nani"（何の写真か。正面・側面・底・角・内側・持ち手・ストラップ など）を書いてください')
-        te = any(w in it["nani"] for w in ("持ち手", "ハンドル", "ストラップ"))
+        te = any(w in it["nani"] for w in MOCHITE)
         if it.get("srcs"): it["srcs"] = [{"src": s} if isinstance(s, str) else s for s in it["srcs"]]
         for s in it.get("srcs") or [it]:
             m = s.get("motite")
@@ -260,5 +272,5 @@ def main():
             elif k == "sonomama": im = center_square(im)
             else: raise SystemExit("kind が違います: "+k)
         p = os.path.join(os.path.abspath(od), f"{code}_{i:02d}.jpg"); save(im, p); outs.append(p); print(p, im.size, k)
-    ichiran(os.path.join(od, "_kakunin.jpg"), outs)
+    ichiran(os.path.join(od, "_kakunin.jpg"), outs); mochite_ichiran(plan, outs, od)
 if __name__ == "__main__": main()
