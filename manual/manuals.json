@@ -1728,6 +1728,24 @@
    "pdf": "guides/psa-teishutsu.pdf"
   },
   {
+   "id": "pokeca-chishiki",
+   "category": "トレカ",
+   "name": "ポケモンカードの見分け方まとめ",
+   "what": "初版（旧裏のマークなし・1 EDITION・英語版）、エラーカードの一覧と値段の付き方、PSA10を取るための見方と出すかどうかの計算、偽物・偽PSAケースの見分け方、仕入のときのチェック。",
+   "source": "PSA公式の基準とトレカ専門サイトなど（資料の最後に一覧）",
+   "added": "2026-12-29",
+   "pdf": "guides/pokeca-chishiki.pdf"
+  },
+  {
+   "id": "onepiece-card-chishiki",
+   "category": "トレカ",
+   "name": "ワンピースカードの見分け方まとめ",
+   "what": "コミパラ・SP・パラレルの見分け方、初版と再版の話（日本語版・英語版）、エラーカードと公式の訂正一覧、PSA10を取るための見方、偽物の見分け方、仕入のときのチェック。",
+   "source": "PSA公式の基準とトレカ専門サイトなど（資料の最後に一覧）",
+   "added": "2026-12-29",
+   "pdf": "guides/onepiece-card-chishiki.pdf"
+  },
+  {
    "id": "mercari-tool",
    "category": "メルカリ",
    "name": "メルカリ フリマサイト自動化ツールの操作マニュアル",
