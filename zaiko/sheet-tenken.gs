@@ -11,35 +11,35 @@
  */
 const AGG_SHEET = '売上集計', CHECK_SHEET = '入力チェック', OLD_SHEET = '長期在庫';
 const AGG_F = String.raw`=ARRAYFORMULA(QUERY(LET(
-st,TRIM('商品リスト'!H3:H),dn,IFERROR(VALUE('商品リスト'!I3:I),0),
-sa,IFERROR(VALUE('商品リスト'!J3:J),0),co,IFERROR(VALUE('商品リスト'!C3:C),0),fe,IFERROR(VALUE('商品リスト'!M3:M),0),sh,IFERROR(VALUE('商品リスト'!N3:N),0),
-sg,IF(st="売却済み",1,IF(st="返品",-1,0)),
-v,REGEXREPLACE(TRIM(REGEXREPLACE('商品リスト'!K3:K&"","【.*?】","")),"^エコ$","エコリング"),
-key,IF((sg<>0)*(dn>0)*(v<>""),TEXT(dn,"yy/m")&"_"&v,""),
-{key,sg*sa,sg*co,sg*fe,sg*sh,sg*(sa-co-fe-sh),sg*IF(sa<0,-1,1)}),
+v_st,TRIM('商品リスト'!H3:H),v_dn,IFERROR(VALUE('商品リスト'!I3:I),0),
+v_sa,IFERROR(VALUE('商品リスト'!J3:J),0),v_co,IFERROR(VALUE('商品リスト'!C3:C),0),v_fe,IFERROR(VALUE('商品リスト'!M3:M),0),v_sh,IFERROR(VALUE('商品リスト'!N3:N),0),
+v_sg,IF(v_st="売却済み",1,IF(v_st="返品",-1,0)),
+v_v,REGEXREPLACE(TRIM(REGEXREPLACE('商品リスト'!K3:K&"","【.*?】","")),"^エコ$","エコリング"),
+v_key,IF((v_sg<>0)*(v_dn>0)*(v_v<>""),TEXT(v_dn,"yy/m")&"_"&v_v,""),
+{v_key,v_sg*v_sa,v_sg*v_co,v_sg*v_fe,v_sg*v_sh,v_sg*(v_sa-v_co-v_fe-v_sh),v_sg*IF(v_sa<0,-1,1)}),
 "select Col1,sum(Col2),sum(Col3),sum(Col4),sum(Col5),sum(Col6),sum(Col7) where Col1<>'' group by Col1 label sum(Col2) '売上',sum(Col3) '仕入値',sum(Col4) '手数料',sum(Col5) '送料',sum(Col6) '粗利',sum(Col7) '販売個数'",0))`;
 const CHECK_F = String.raw`=ARRAYFORMULA(LET(
-D,FILTER({ROW('商品リスト'!B4:B),'商品リスト'!B4:N},'商品リスト'!B4:B&'商品リスト'!J4:J<>""),
-r,INDEX(D,,1),b,INDEX(D,,2),c,INDEX(D,,3),s,INDEX(D,,4),e,INDEX(D,,5),g,INDEX(D,,7),h,INDEX(D,,8),i,INDEX(D,,9),j,INDEX(D,,10),k,INDEX(D,,11)&"",m,INDEX(D,,13),
-cn,IFERROR(VALUE(c),0),jn,IFERROR(VALUE(j),0),mn,IFERROR(VALUE(m),0),nn,IFERROR(VALUE(INDEX(D,,14)),0),en,IF(ISNUMBER(e),e,0),dn,IF(ISNUMBER(i),i,0),sd,(h="売却済み")*1,
-t1,IF(sd*(dn>0)*(en>0)*(dn<en),"売却日が仕入日より前／",""),
-t2,IF(((e<>"")*(en=0))+((i<>"")*(dn=0))+(en>TODAY()+1)+(dn>TODAY()+1),"日付が先の日付か、文字になっている／",""),
-t3,IF(sd*(cn>0)*(jn>0)*(dn>=TODAY()-90)*((jn>=20000)*(jn>=cn*15)+(cn>=3000)*(jn<=cn*0.2)),"売上の桁が違うかも（仕入値の"&TEXT(jn/IF(cn=0,1,cn),"0.0")&"倍）／",""),
-t4,IF(sd*(jn>0)*(mn=0)*(REGEXMATCH(k,"^(メルカリ|ラクマ|eBay|ヤフオク|ヤフフリマ|Yahoo!フリマ|エコリング|エコ【|オークネット|アプレ|モノバンク|JWA|コメ兵$|コメ兵【アパレル|JBA)")+(k="JDS")*(dn>=DATE(2027,1,1))),"手数料が空欄か0／",""),
-t5,IF(sd*(jn>0)*(mn>0)*((k="メルカリ")*((mn<jn*0.045)+(mn>jn*0.11+1)+(mn=nn)*(ABS(mn-jn*0.1)>1))+(k="eBay")*(mn>jn*0.4)),"手数料の金額がおかしいかも（売上の"&TEXT(mn/IF(jn=0,1,jn),"0.0%")&"）／",""),
-t6,IF(sd*((i="")+(k="")+(j="")*(k<>"廃棄")),"売却日・売上・販売先のどれかが空欄／",""),
-nk,IF(cn<0,b&"|"&-cn&"|"&s,""),
-ky,IF((en>=TODAY()-30)*(cn>0),b&"|"&cn&"|"&s&"|"&en,""),
-t7,IF(ky="","",IF((XMATCH(ky,ky,0,1)<>XMATCH(ky,ky,0,-1))*ISNA(XMATCH(b&"|"&cn&"|"&s,nk)),"同じ商品が二重に記帳されているかも／","")),
-t,IF(REGEXMATCH(g&"","確認済"),"",REGEXREPLACE(t1&t2&t3&t4&t5&t6&t7,"／$","")),
-IFERROR(SORT(FILTER({r,t,b,c,s,e,i,j,k,m,g},t<>""),1,FALSE),"直すところはありません")))`;
+v_dat,FILTER({ROW('商品リスト'!B4:B),'商品リスト'!B4:N},'商品リスト'!B4:B&'商品リスト'!J4:J<>""),
+v_r,INDEX(v_dat,,1),v_b,INDEX(v_dat,,2),v_c,INDEX(v_dat,,3),v_s,INDEX(v_dat,,4),v_e,INDEX(v_dat,,5),v_g,INDEX(v_dat,,7),v_h,INDEX(v_dat,,8),v_i,INDEX(v_dat,,9),v_j,INDEX(v_dat,,10),v_k,INDEX(v_dat,,11)&"",v_m,INDEX(v_dat,,13),
+v_cn,IFERROR(VALUE(v_c),0),v_jn,IFERROR(VALUE(v_j),0),v_mn,IFERROR(VALUE(v_m),0),v_nn,IFERROR(VALUE(INDEX(v_dat,,14)),0),v_en,IF(ISNUMBER(v_e),v_e,0),v_dn,IF(ISNUMBER(v_i),v_i,0),v_sd,(v_h="売却済み")*1,
+v_t1,IF(v_sd*(v_dn>0)*(v_en>0)*(v_dn<v_en),"売却日が仕入日より前／",""),
+v_t2,IF(((v_e<>"")*(v_en=0))+((v_i<>"")*(v_dn=0))+(v_en>TODAY()+1)+(v_dn>TODAY()+1),"日付が先の日付か、文字になっている／",""),
+v_t3,IF(v_sd*(v_cn>0)*(v_jn>0)*(v_dn>=TODAY()-90)*((v_jn>=20000)*(v_jn>=v_cn*15)+(v_cn>=3000)*(v_jn<=v_cn*0.2)),"売上の桁が違うかも（仕入値の"&TEXT(v_jn/IF(v_cn=0,1,v_cn),"0.0")&"倍）／",""),
+v_t4,IF(v_sd*(v_jn>0)*(v_mn=0)*(REGEXMATCH(v_k,"^(メルカリ|ラクマ|eBay|ヤフオク|ヤフフリマ|Yahoo!フリマ|エコリング|エコ【|オークネット|アプレ|モノバンク|JWA|コメ兵$|コメ兵【アパレル|JBA)")+(v_k="JDS")*(v_dn>=DATE(2027,1,1))),"手数料が空欄か0／",""),
+v_t5,IF(v_sd*(v_jn>0)*(v_mn>0)*((v_k="メルカリ")*((v_mn<v_jn*0.045)+(v_mn>v_jn*0.11+1)+(v_mn=v_nn)*(ABS(v_mn-v_jn*0.1)>1))+(v_k="eBay")*(v_mn>v_jn*0.4)),"手数料の金額がおかしいかも（売上の"&TEXT(v_mn/IF(v_jn=0,1,v_jn),"0.0%")&"）／",""),
+v_t6,IF(v_sd*((v_i="")+(v_k="")+(v_j="")*(v_k<>"廃棄")),"売却日・売上・販売先のどれかが空欄／",""),
+v_nk,IF(v_cn<0,v_b&"|"&-v_cn&"|"&v_s,""),
+v_ky,IF((v_en>=TODAY()-30)*(v_cn>0),v_b&"|"&v_cn&"|"&v_s&"|"&v_en,""),
+v_t7,IF(v_ky="","",IF((XMATCH(v_ky,v_ky,0,1)<>XMATCH(v_ky,v_ky,0,-1))*ISNA(XMATCH(v_b&"|"&v_cn&"|"&v_s,v_nk)),"同じ商品が二重に記帳されているかも／","")),
+v_t,IF(REGEXMATCH(v_g&"","確認済"),"",REGEXREPLACE(v_t1&v_t2&v_t3&v_t4&v_t5&v_t6&v_t7,"／$","")),
+IFERROR(SORT(FILTER({v_r,v_t,v_b,v_c,v_s,v_e,v_i,v_j,v_k,v_m,v_g},v_t<>""),1,FALSE),"直すところはありません")))`;
 const OLD_F = String.raw`=ARRAYFORMULA(LET(
-lo,IF(LEFT($B$2,3)="180",180,IF(LEFT($B$2,2)="90",90,60)),hi,IF(LEFT($B$2,2)="60",90,IF(LEFT($B$2,2)="90",180,99999)),
-e,'商品リスト'!E4:E,ds,IF(ISNUMBER(e),TODAY()-e,-1),
-D,FILTER({ds,'商品リスト'!B4:F,'商品リスト'!G4:G,ROW(e)},'商品リスト'!H4:H="出品中",ds>=lo,ds<hi),
-S,SORT(D,IF($E$2="仕入値が高い順",3,1),FALSE,1,FALSE),
-d,INDEX(S,,1),
-IFERROR({d,IF(d>=180,"業販に出す",IF(d>=90,"大きめに値下げ","値下げ")),INDEX(S,,2),INDEX(S,,3),INDEX(S,,4),INDEX(S,,5),INDEX(S,,6),INDEX(S,,7),INDEX(S,,8)},"当てはまる在庫はありません")))`;
+v_lo,IF(LEFT($B$2,3)="180",180,IF(LEFT($B$2,2)="90",90,60)),v_hi,IF(LEFT($B$2,2)="60",90,IF(LEFT($B$2,2)="90",180,99999)),
+v_e,'商品リスト'!E4:E,v_ds,IF(ISNUMBER(v_e),TODAY()-v_e,-1),
+v_dat,FILTER({v_ds,'商品リスト'!B4:F,'商品リスト'!G4:G,ROW(v_e)},'商品リスト'!H4:H="出品中",v_ds>=v_lo,v_ds<v_hi),
+v_srt,SORT(v_dat,IF($E$2="仕入値が高い順",3,1),FALSE,1,FALSE),
+v_d,INDEX(v_srt,,1),
+IFERROR({v_d,IF(v_d>=180,"業販に出す",IF(v_d>=90,"大きめに値下げ","値下げ")),INDEX(v_srt,,2),INDEX(v_srt,,3),INDEX(v_srt,,4),INDEX(v_srt,,5),INDEX(v_srt,,6),INDEX(v_srt,,7),INDEX(v_srt,,8)},"当てはまる在庫はありません")))`;
 const CHECK_RULES = [
   {cols: ["E:E", "I:I"], bg: "#F49999", f: String.raw`=AND($H4="売却済み",ISNUMBER($I4),ISNUMBER($E4),$I4<$E4,NOT(REGEXMATCH($G4&"","確認済")))`},
   {cols: ["E:E", "I:I"], bg: "#F49999", f: String.raw`=AND(E4<>"",OR(NOT(ISNUMBER(E4)),N(E4)>TODAY()+1),NOT(REGEXMATCH($G4&"","確認済")))`},
