@@ -14,7 +14,7 @@
   "rot":90 … 時計回りに回して正しい向きにする（90・180・270 は画素を並べ替えるだけで劣化なし。傾きは "rot":3 や "rot":-2 のように書く）。左右反転はしない。
               box・logo・waku は、回した後の写真での位置を書く
   "nani":"持ち手" … 何の写真か。**全部の写真に必ず書く**（正面・背面・側面・底・角・内側・持ち手・ストラップ・ロゴ など）
-  "motite":"左" … 持ち手・ストラップの写真に必ず書く。元の写真でバッグ本体がある側（下・左・右・上。ストラップだけなら「なし」）。
+  "motite":"左" … **本体が写る写真（全体・正面・背面・斜め・側面・持ち手・ストラップ）に必ず書く**。横倒しで撮った全体の写真も回る。元の写真でバッグ本体がある側（下・左・右・上。ストラップだけなら「なし」）。
               自動で「本体が下・持ち手の輪が上」に回る（rot は書かない。少しの傾き直しは "katamuki":3）。1枚だけの写真も、コラージュの中の1枚ずつも同じ（2026-12-29 代表）
   "box":[左,上,右,下]（0〜1）… 先にその範囲だけに切り取る
   "logo":[左,上,右,下]（0〜1）… ロゴ・刻印の文字を囲む範囲を書くと、文字が横幅の約7割になる正方形に寄せて切り取る（2026-12-23 代表）
@@ -188,29 +188,30 @@ def wakeru(im, p):
         k += 1
 
 MOCHITE = ("持ち手", "もち手", "取っ手", "ハンドル", "ストラップ", "上部")
+MUKI = MOCHITE+("全体", "正面", "背面", "斜め", "側面", "サイド")      # 本体が写る写真は全部、本体（底）が下（2026-12-29 代表「これも2枚目の向き」。Diorのバッグの全体写真が横倒しだった）
 def mochite_ichiran(plan, outs, od):
-    """持ち手の写真だけを大きく並べた _mochite.jpg を作る。motite の書き間違いを目で見つけるため（2026-12-29 代表「今後も同じことないように」）"""
-    ps = [(n, p) for n, (it, p) in enumerate(zip(plan, outs), 1) if any(w in it["nani"] for w in MOCHITE)]
+    """持ち手・全体・側面の写真だけを大きく並べた _mochite.jpg を作る。motite の書き間違いを目で見つけるため（2026-12-29 代表「今後も同じことないように」）"""
+    ps = [(n, p) for n, (it, p) in enumerate(zip(plan, outs), 1) if any(w in it["nani"] for w in MUKI)]
     if not ps: return
     T = 800; cv = Image.new("RGB", (T*min(2, len(ps)), T*(-(-len(ps)//2))), "#777"); d = ImageDraw.Draw(cv); f = ImageFont.load_default(60)
     for i, (n, p) in enumerate(ps):
         im = Image.open(p); im.thumbnail((T-12, T-12)); x, y = (i % 2)*T, (i//2)*T; cv.paste(im, (x+(T-im.width)//2, y+(T-im.height)//2))
         d.rectangle((x+6, y+6, x+96, y+80), fill="black"); d.text((x+18, y+8), str(n), fill="white", font=f)
     q = os.path.join(od, "_mochite.jpg"); cv.save(q, quality=88)
-    print("必ず開いて見る：", q, "（全部「本体が下・持ち手の輪が上」か。違えば motite を直してやり直す。違うまま下書きに入れない）")
+    print("必ず開いて見る：", q, "（全部「本体の底が下・持ち手やストラップが上」か。ロゴの文字も読める向きか。違えば motite を直してやり直す。違うまま下書きに入れない）")
 
 MOTITE = {"下": 0, "左": 270, "右": 90, "上": 180, "なし": 0}
 def motite(plan, key):
     """持ち手の写真の向きを必ずそろえる（2026-12-29 代表）。本体のある側（motite）から回す角度を決める。書き忘れは止める"""
     for n, it in enumerate(plan, 1):
         if not it.get("nani"): raise SystemExit(f'{n}枚目に "nani"（何の写真か。正面・側面・底・角・内側・持ち手・ストラップ など）を書いてください')
-        te = any(w in it["nani"] for w in MOCHITE)
+        te = any(w in it["nani"] for w in MUKI)
         if it.get("srcs"): it["srcs"] = [{"src": s} if isinstance(s, str) else s for s in it["srcs"]]
         for s in it.get("srcs") or [it]:
             m = s.get("motite")
             if m is None and not te: continue
-            if m not in MOTITE: raise SystemExit(f'{n}枚目（{it["nani"]}）に "motite" を書いてください：元の写真でバッグ本体がある側（下・左・右・上）。ストラップだけなら「なし」')
-            if m == "なし" and "ストラップ" not in it["nani"]: raise SystemExit(f'{n}枚目：持ち手の写真の motite は 下・左・右・上 のどれかです')
+            if m not in MOTITE: raise SystemExit(f'{n}枚目（{it["nani"]}）に "motite" を書いてください：元の写真でバッグ本体・底がある側（下・左・右・上。そのままで正しければ「下」）。ストラップだけ・靴なら「なし」')
+            if m == "なし" and not any(w in it["nani"] for w in ("ストラップ", "靴")): raise SystemExit(f'{n}枚目（{it["nani"]}）の motite は 下・左・右・上 のどれかです')
             if m != "なし": s[key] = MOTITE[m]+(s.get("katamuki") or 0); print(f'   {n}枚目 {it["nani"]}：本体が{m} → 時計回りに{MOTITE[m]}度（本体が下・持ち手が上）')
 
 def main():
