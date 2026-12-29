@@ -5,7 +5,7 @@
 import json, os, re, subprocess
 D = os.path.dirname(os.path.abspath(__file__)); SRC = os.path.join(D, "guides", "src")
 m = json.load(open(os.path.join(D, "manuals.json"), encoding="utf-8"))
-for CAT, APP in (("eBay", "ebaymanual"), ("トレカ", "toreka")):
+for CAT, APP in (("eBay", "ebaymanual"), ("トレカ", "toreka"), ("スニダン", None)):  # None＝PDFだけ
     out = []
     for g in m["guides"]:
         if not g.get("category", "").startswith(CAT): continue
@@ -18,6 +18,7 @@ for CAT, APP in (("eBay", "ebaymanual"), ("トレカ", "toreka")):
             p = re.split(r"<h2[^>]*>(.*?)</h2>", b, flags=re.S)
             x["sections"] = [{"t": p[i], "h": re.sub(r' style="[^"]*"', "", p[i + 1]).strip()} for i in range(1, len(p), 2)]
         out.append(x)
+    if not APP: print("pdf", [x["id"] for x in out]); continue
     os.makedirs(os.path.join(D, "..", APP), exist_ok=True)
     json.dump({"updated": m["updated"], "items": out}, open(os.path.join(D, "..", APP, "data.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print("ok", [(x["id"], len(x.get("sections", []))) for x in out])
