@@ -33,6 +33,6 @@
   function go(){ const A = []; rows().forEach(r => r.P.forEach(p => { const k = p.s + "-" + p.id; if(!rec(p.s, p.id) && on[k]) A.push([k, {s:p.s, i:p.id, no:no(r.it), name:[r.it.brand, r.it.name || r.it.material].filter(Boolean).join(" "), lid:L.id, auc:aOf(L.auction).name, date:L.date || "", st:"req", at:Date.now()}]); })); if(!A.length) return;
     if(!confirm(`${A.length}件の出品を止める依頼を出します。\nメルカリは「公開停止」、eBayは「出品終了」になります（消えません）。`)) return; link(); A.forEach(([k, v]) => TS.put(k, v)); toast(`${A.length}件の停止を依頼しました`); draw(); if(cur === L) render(); }
   function close(){ if(box) box.remove(); box = null; }
-  window.__teishiPaint = () => { try{ if(cur && !document.querySelector("#tb:not([hidden])") && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); }catch(_){} };
+  window.__teishiPaint = () => { try{ if(!document.querySelector("#tb:not([hidden])") && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render(); }catch(_){} };
   window.TEISHI = {open, ready, st, btn:l => { const R = (l.items || []).flatMap(it => [["mc", mcOf(it)], ["eb", ebOf(it)]].filter(x => x[1]).map(x => st(...x))), q = R.filter(x => x === "req").length, e = R.filter(x => x === "err").length, d = R.filter(x => x === "done").length; return `<button class="btn" data-act="teishi">🛑 出品を止める${e ? `（できず${e}）` : q ? `（依頼中${q}）` : d ? `（停止済み${d}）` : ""}</button>`; }};
 })();
