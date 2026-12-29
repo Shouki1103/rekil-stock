@@ -121,7 +121,7 @@ a.app:hover{background:#ffffff10}
 #fgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 8px}
 #fgrid .app img,#fgrid .app .ph{width:76px;height:76px;border-radius:18px}
 #fgrid .app span.n{font-size:13px!important;white-space:normal;line-height:1.35;max-width:100%}
-.pickbar{display:flex;align-items:center;gap:8px;background:#f2a541;color:#14181d;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-weight:700;font-size:14px;line-height:1.35;text-decoration:none}.pickbar[hidden]{display:none}.pickbar span{flex:1;min-width:0;text-wrap:balance}.pickbar small{display:block;font-weight:500;font-size:12px}.pickbar b{font-size:20px;white-space:nowrap}
+.pickbar{display:flex;align-items:center;gap:8px;background:#f2a541;color:#14181d;border-radius:12px;padding:10px 14px;margin:0 0 10px;font-weight:700;font-size:14px;line-height:1.35;text-decoration:none}.pickbar[hidden]{display:none}.pickbar span{flex:1;min-width:0;white-space:nowrap;font-size:min(15px,3.55vw);letter-spacing:-.03em}.pickbar small{display:block;font-weight:500;font-size:12px;letter-spacing:0;overflow:hidden;text-overflow:ellipsis}.pickbar b{font-size:18px;white-space:nowrap;flex:none}
 #fgrid .badge{left:calc(50% + 22px)}
 </style>
 </head>
@@ -160,7 +160,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-29-kanri-on";
+const APP_VERSION = "2026-12-29-kazu";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -246,7 +246,7 @@ function render(){
   setTimeout(fitHeader, 0); $("#edit").innerHTML = !isOwner() ? "🔒<span class=\"wide\"> 並べ替え</span>" : editing ? "完了" : "並べ替え<span class=\"wide\">・非表示</span>";
   $("#edit").setAttribute("aria-label", isOwner() ? "並べ替え" : "代表ログイン");
   const list = Object.values(items).flat();
-  { const n = list.reduce((s,x)=>s+(parseInt(x.v)||1),0); $("#todoTitle").innerHTML = list.length ? `未対応（${n}件）` : "未対応（なし）"; }
+  $("#todoTitle").textContent = list.length ? `未対応（${list.length}件）` : "未対応（なし）";   // 商品の点数を足さず、項目ごとに1件と数える（2026-12-29 代表）
   $("#todoList").innerHTML = (list.length ? list.map(x=>`<a href="${esc(x.u)}"><span>${esc(x.t)}</span><b>${esc(x.v)}</b></a>`).join("") : '<span class="ok">未対応はありません</span>')
     + (typeof failed!=="undefined" && failed.length ? `<div class="warnline">確認できなかったアプリ：${failed.map(esc).join("、")}<br><button type="button" class="sync" id="setPass" style="border:1px solid var(--line);border-radius:8px;padding:4px 10px;margin-top:6px">社内の暗証番号を入れる</button></div>` : "");
 }
@@ -432,7 +432,7 @@ const SRC = {
     try{ j = await (await fetch(`https://script.google.com/macros/s/AKfycbzwTUZUpd0aYiLI5TuDZIOhoCMeDIqYnCm-82wXHCvs23T10T_d3noiPD1T9Bl_63X64w/exec?action=list&pass=${encodeURIComponent(needPass("rekil-pass"))}&t=${Date.now()}`, {signal:ac.signal})).json(); }finally{ clearTimeout(tm); } if(!j.ok) throw new Error(j.error||"error");
     const [L] = await Promise.all([shLists(), lib1("../lib/sold.js?v=1")]), P = RekilSold.pending(L, j.items||[]), c = {}; P.forEach(e=>{ const k = e.site||"その他"; c[k] = (c[k]||0)+1; }); const s = Object.keys(c).map(k=>`${k}${c[k]}`).join("・");
     try{ localStorage.setItem("rekil-home-pick", JSON.stringify({n:P.length, s})); }catch(_){} pickBar({n:P.length, s});
-    return {n:P.length, items:P.length ? [{t:`売れた商品をピックアップしてください（${s}）`, v:`${P.length}点`, u:"../#pickup"}] : []};
+    return {n:P.length, items:P.length ? [{t:"売れた商品をピックアップしてください", v:`${P.length}点`, u:"../#pickup"}] : []};
   },
   tenken: async () => {   /* 記帳チェック：直したい記帳（空欄・日付の逆転・桁違い）。計算は lib/tenken.js の1か所 */
     const R = await shared("__tenken"); for(let i=0; i<40 && !ZK; i++) await new Promise(r=>setTimeout(r,500)); if(!ZK || !ZK.result) return {n:0, items:[]};

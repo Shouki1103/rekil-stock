@@ -81,7 +81,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <label class="f">eBayの販売価格（$）</label><input name="pe" data-cur="e" inputmode="decimal" placeholder="例：520">
   <label class="f">商品名の一部を入れると、出品中の一覧から番号を選べます</label><input id="pick" placeholder="例：Speedy 30"><div id="picks"></div>
   <label class="f">商品名（分かりやすい名前。空でもOK）</label><input name="name" placeholder="例：LV スピーディ30">
-  <label class="f">管理番号（あれば）</label><input name="code">
+  <label class="f" data-cd hidden>管理番号（メルカリもeBayも同じ番号）</label><input name="code" data-cd hidden>
   <p style="margin:12px 0 0;display:flex;gap:8px"><button class="btn" type="button" id="cancel" hidden>やめる</button><button class="btn p" type="submit" style="flex:1">保存する</button></p>
  </form>
 </section>
@@ -90,7 +90,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script src="../lib/fastsave.js"></script>
 <script src="../lib/live.js?v=1" defer></script>
 <script>
-const APP_VERSION = "2026-12-29-teishi";
+const APP_VERSION = "2026-12-29-bango";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -169,11 +169,15 @@ $("#sync").onclick = () => { if(pass() && err!=="暗証番号が違います"){ 
 /* 一覧を取り込んだ後に売れた物（__sold）・業者に出すために止めた物（__teishi）を外し、メルカリの新しい出品（__pagesmc の new-mc）を足す（2026-12-29 代表「自動で最新データが反映されるように」。表示だけで、保存しない） */
 let OV = ls.get("heibai-ov", {out:[], mc:[]});
 const tOf = d => d&&d.updated ? Date.parse(d.updated.replace(" ","T")+":00+09:00") : 0, outOf = (k, d) => { const t = tOf(d); return new Set(OV.out.filter(x=>x[0]===k && x[2]>=t-36e5).map(x=>x[1])); };
-function over(L){ const g = id => L.find(l=>l.id===id)||{}, r = id => (g(id).recs||[]).filter(x=>!x.del), nw = ((r("__pagesmc").find(x=>x.id==="new-mc")||{}).m)||{}, min = Date.now()-60*864e5;
+function over(L){ const g = id => L.find(l=>l.id===id)||{}, r = id => (g(id).recs||[]).filter(x=>!x.del), nw = ((r("__pagesmc").find(x=>x.id==="new-mc")||{}).m)||{}, min = Date.now()-60*864e5, mp = (id, k) => ((r(id).find(x=>x.id===k)||{}).m)||{};
+  NO = {m:{...mp("__pagesmc","auto-mc")}, e:{...mp("__pageseb","auto-eb")}, n:NO.n+1}; r("__pages").forEach(x=>(x.L||[]).forEach(p=>{ const k = p.s==="mc"?"m":p.s==="eb"?"e":""; if(k && x.no && !NO[k][p.id]) NO[k][p.id] = x.no; }));
+  { const s = Object.keys(NO.m).length+"|"+Object.keys(NO.e).length; if(s!==over.s){ over.s = s; sig = sigL = ""; render(); } }
   const o = {out:[...r("__sold").filter(x=>x.l && x.at>min).map(x=>[x.s==="eb"?"e":"m", String(x.l), x.at]), ...r("__teishi").filter(x=>x.st==="done" && !x.re).map(x=>[x.s==="eb"?"e":"m", String(x.i), x.doneAt||x.upd])], mc:Object.entries(nw).map(([i,v])=>[i, v[0], v[1], v[2]])};
   if(JSON.stringify(o)!==JSON.stringify(OV)){ OV = o; ls.set("heibai-ov", o); index(); sigL = ""; render(); } }
 const ebItems = () => (G=>((EB&&EB.items)||[]).filter(x=>!G.has(String(x[0]))))(outOf("e", EB)).map(x=>({k:"e", e:String(x[0]), no:String(x[0]), t:x[1], p:x[2], s:x[5], img:x[6]}));
 const mcItems = () => (G=>{ const A = (MC&&MC.items)||[], H = new Set(A.map(x=>String(x[0]))), d = MC ? MC.updated.slice(0,10) : "9"; return OV.mc.filter(x=>x[3]>=d && !H.has(x[0])).concat(A).filter(x=>!G.has(String(x[0]))); })(outOf("m", MC)).map(x=>({k:"m", m:String(x[0]), no:String(x[0]), t:x[1], p:x[2]}));
+/* 管理番号は入れてもらわない。出品ページに書いてある番号（毎日の予定タスクが読む __pagesmc・__pageseb と、結び付けた __pages）を使い、もう片方にも同じ番号で出す（2026-12-29 代表） */
+let NO = {m:{}, e:{}, n:0}; const autoNo = (m, e) => String((m && NO.m[m]) || (e && NO.e[e]) || "").trim(), codeOf = t => t.code || autoNo(t.m, t.e), same = (a, b) => (N=>N(a)===N(b))(v=>String(v).normalize("NFKC").toUpperCase().replace(/\s+/g,""));
 const OTHER = {m:"e", e:"m"}, UPD = {e:()=>EB&&EB.updated, m:()=>MC&&MC.updated};
 let IT = {e:new Map(), m:new Map()};
 const IMGS = 'loading="lazy" alt="" style="width:56px;height:56px;object-fit:cover;border-radius:8px;flex:0 0 auto;background:#2a313a"';
@@ -182,7 +186,7 @@ const imgM = m => m ? `<img src="https://static.mercdn.net/thumb/item/webp/${esc
 /* 小さい写真が無いときだけ元の写真に切り替え、それも無ければ消す */
 document.addEventListener("error", e=>{ const i = e.target; if(i.tagName!=="IMG") return; if(i.dataset.m){ i.src = `https://static.mercdn.net/item/detail/orig/photos/${i.dataset.m}_1.jpg`; delete i.dataset.m; } else i.style.visibility = "hidden"; }, true);
 const photo = t => { const x = IT.e.get(t.e); return x && x.img ? imgE(x.img) : imgM(t.m); };
-const hit = (t, q) => !q || q.normalize("NFKC").toLowerCase().split(/\s+/).every(w=>[t.name,t.code,t.m,t.e,t.et,t.mt,t.t].join(" ").normalize("NFKC").toLowerCase().includes(w));
+const hit = (t, q) => !q || q.normalize("NFKC").toLowerCase().split(/\s+/).every(w=>[t.name,codeOf(t),t.m,t.e,t.et,t.mt,t.t].join(" ").normalize("NFKC").toLowerCase().includes(w));
 const title = t => t.name||t.mt||t.et||t.m||t.e;
 const link = (t, k) => t[k] ? `<a href="${k==="m"?mUrl(t):eUrl(t)}" target="_blank" rel="noopener">${SITE[k]}</a>` : SITE[k];
 /* 商品ページへワンタッチで飛ぶボタン（2026-12-27 代表）。番号が無い側は「未出品」と出す */
@@ -205,17 +209,17 @@ function card(t){ const w = isWait(t), o = OTHER[t.sold], n = need(t), id = `dat
       + ["m","e"].filter(k=>t[k]).map(k=>`<button class="btn" data-a="${k}" ${id}>${SITE[k]}で売れた</button>`).join("")
       + (t.chk ? `<button class="btn" data-a="ok" ${id}>この商品ではない</button>` : "") + (n ? "" : `<button class="btn" data-a="edit" ${id}>直す</button>`) + `<button class="btn" data-a="del" ${id}>${n?"取りやめ":"削除"}</button>`; }
   return `<div class="card"${w?' style="border-color:var(--danger)"':""}><div style="display:flex;gap:10px">${photo(t)}<div style="flex:1"><b>${esc(title(t))}</b> ${tag}
-   <small class="muted" style="display:block">${t.code?"管理番号 "+esc(t.code)+"<br>":""}メルカリ ${money("m",t.pm)} ・ eBay ${money("e",t.pe)}${t.sold?`<br>売れた：<b>${SITE[t.sold]}</b> ${esc(t.soldAt||"")}（${esc(t.soldBy||"")}）`:""}${t.stopAt?`<br>止めた：<b>${SITE[o]||""}</b> ${esc(t.stopAt)}${t.stopBy?`（${esc(t.stopBy)}）`:""}`:""}${warn(t)?`<br>${esc(warn(t))}`:""}</small>${todo.map(x=>`<div style="font-size:14px;margin-top:4px">・${x}</div>`).join("")}</div></div>${opens(t)}
+   <small class="muted" style="display:block">${codeOf(t)?"管理番号 "+esc(codeOf(t))+(need(t)?`（${SITE[need(t)]}にも同じ番号で出します）`:"")+"<br>":""}メルカリ ${money("m",t.pm)} ・ eBay ${money("e",t.pe)}${t.sold?`<br>売れた：<b>${SITE[t.sold]}</b> ${esc(t.soldAt||"")}（${esc(t.soldBy||"")}）`:""}${t.stopAt?`<br>止めた：<b>${SITE[o]||""}</b> ${esc(t.stopAt)}${t.stopBy?`（${esc(t.stopBy)}）`:""}`:""}${warn(t)?`<br>${esc(warn(t))}`:""}</small>${todo.map(x=>`<div style="font-size:14px;margin-top:4px">・${x}</div>`).join("")}</div></div>${opens(t)}
    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">${btn}</div></div>`; }
 
 /* 出品中の一覧の1行。チェックを入れると、その場で両方の金額を入れられる */
 const curLabel = k => k==="m" ? "メルカリの価格（円）" : "eBayの価格（$）";
 const conv = x => !FXR || !x.p ? "" : x.k==="e" ? `今の${usd(x.p)}は 約${(Math.round(x.p*FXR/100)*100).toLocaleString("ja-JP")}円（為替だけの目安。送料・手数料は入っていません）` : `今の${yen(x.p)}は 約${usd(Math.round(x.p/FXR))}（為替だけの目安。送料・手数料は入っていません）`;
-function rowHtml(x, used){ const key = x.k+":"+x.no, s = SEL[key], o = OTHER[x.k];
+function rowHtml(x, used){ x = {...x, c:autoNo(x.m, x.e)}; const key = x.k+":"+x.no, s = SEL[key], o = OTHER[x.k];
   const inp = k => `<div><label class="f">${curLabel(k)}${k===x.k?"・今":"・新規"}</label><input data-f="p${k}" data-cur="${k}" inputmode="${k==="m"?"numeric":"decimal"}" value="${esc(s["p"+k])}" placeholder="${k==="m"?"例：78,000":"例：520"}"></div>`;
   return `<div class="card${s?" on":""}" data-row="${key}"><div style="display:flex;gap:10px">${x.k==="e"?imgE(x.img):imgM(x.m)}<div style="flex:1"><b style="font-size:13px;font-weight:600">${esc(x.t)}</b> ${used?'<span class="tag g">併売に登録済み</span>':isNew(x)?'<span class="tag a">新しい出品</span>':""}<small class="muted" style="display:block">${money(x.k,x.p)} ・ ${x.no}</small></div><a class="btn" style="align-self:center;flex:0 0 auto;text-decoration:none;font-size:13px;padding:8px 10px" href="${x.k==="m"?mUrl(x):eUrl(x)}" target="_blank" rel="noopener" aria-label="${SITE[x.k]}の商品ページを開く">開く ↗</a></div>
   ${used?"":`<label class="ck"><input type="checkbox" data-ck${s?" checked":""}>${SITE[o]}でも売る</label>`}
-  ${s?`<div class="px">${inp(x.k)}${inp(o)}<div class="w muted">${conv(x)}</div><div class="w"><label class="f">もう${SITE[o]}に出しているとき：商品名で探すか、番号・URLを入れる（まだなら空のまま）</label><input data-f="ot" value="${esc(s.ot||"")}" placeholder="${o==="m"?"例：スピーディ30":"例：Speedy 30"}"><div class="muted" data-li>${esc(linkInfo(o,s.ot))}</div><div data-lp></div></div><div class="w"><label class="f">管理番号（あれば。写真依頼とつなぐために使います）</label><input data-f="code" value="${esc(s.code)}"></div></div>`:""}</div>`; }
+  ${s?`<div class="px">${inp(x.k)}${inp(o)}<div class="w muted">${conv(x)}</div><div class="w"><label class="f">もう${SITE[o]}に出しているとき：商品名で探すか、番号・URLを入れる（まだなら空のまま）</label><input data-f="ot" value="${esc(s.ot||"")}" placeholder="${o==="m"?"例：スピーディ30":"例：Speedy 30"}"><div class="muted" data-li>${esc(linkInfo(o,s.ot))}</div><div data-lp></div></div><div class="w muted">管理番号：${x.c?`${esc(x.c)}（${SITE[o]}にも同じ番号で出します）`:`${SITE[x.k]}の説明文にある番号を、${SITE[o]}にも使います`}</div></div>`:""}</div>`; }
 /* 出品日が7日以内（eBayの一覧だけに日付がある） */
 const isNew = x => x.s && Date.now()-Date.parse(x.s) < 8*864e5;
 const noOf = (k, v) => k==="m" ? mOf(v) : eOf(v);
@@ -256,8 +260,9 @@ $("#selGo").onclick = () => {
     if(dupOf(k==="m"?no:"", k==="e"?no:"")){ delete SEL[key]; return; }
     const ot = String(s.ot||"").trim(), on = noOf(o, ot), xo = on ? IT[o].get(on) : null, dl = !!on && (dupOf(o==="m"?on:"", o==="e"?on:"") || add.some(t=>t[o]===on)), ng = !!ot && (!on || dl);
     if(!x || !okP("m", pm) || !okP("e", pe) || ng){ bad.push([key, x, pm, pe, ng, dl]); return; }
-    const P = {m:pm, e:pe};
-    add.push(slim({id:rid(), at:nowS(), na:nowS(), kind:"both", code:s.code.trim(), [k]:no, [k+"t"]:x.t, [k+"p"]:x.p, ...(on ? {[o]:on, [o+"t"]:xo?xo.t:"", [o+"p"]:xo?xo.p:""} : {}), pm, pe, pc:(+x.p!==P[k] ? k : "")+(xo && +xo.p!==P[o] ? o : ""), upd:Date.now()})); });
+    const P = {m:pm, e:pe}, cm = NO.m[k==="m"?no:on], ce = NO.e[k==="e"?no:on];
+    if(on && cm && ce && !same(cm, ce) && !confirm(`管理番号が違います。\nメルカリ：${cm}\neBay：${ce}\n\n別の商品かもしれません。このままつなぎますか？`)){ bad.push([key, x, pm, pe, true, false]); return; }
+    add.push(slim({id:rid(), at:nowS(), na:nowS(), kind:"both", code:autoNo(k==="m"?no:on, k==="e"?no:on), [k]:no, [k+"t"]:x.t, [k+"p"]:x.p, ...(on ? {[o]:on, [o+"t"]:xo?xo.t:"", [o+"p"]:xo?xo.p:""} : {}), pm, pe, pc:(+x.p!==P[k] ? k : "")+(xo && +xo.p!==P[o] ? o : ""), upd:Date.now()})); });
   if(bad.length){ const [key, x, pm, pe, ng, dl] = bad[0]; if(!x){ delete SEL[key]; keepSel(); alert(`${key.slice(2)} は出品中の一覧から無くなっていたので、チェックをはずしました。もう一度「登録する」を押してください。`); return; }
     if(view!==key[0]) go(key[0]); let c = $(`[data-row="${key}"]`); if(!c){ $("#q"+key[0].toUpperCase()).value = key.slice(2); sigL=""; render(); c = $(`[data-row="${key}"]`); }
     [["m",pm],["e",pe]].forEach(([k,n])=>c.querySelector(`[data-f=p${k}]`).classList.toggle("ng", !okP(k,n))); c.querySelector("[data-f=ot]").classList.toggle("ng", ng); c.scrollIntoView({block:"center"});
@@ -266,7 +271,7 @@ $("#selGo").onclick = () => {
   if(!fits(add)){ alert("登録がいっぱいです。停止済みの商品を削除するか、数を減らしてから登録してください。"); return; }
   T.push(...add); SEL = {}; keepSel(); keep(); stat = add.some(isPrep) ? "prep" : "live"; ls.set("heibai-stat", stat); saver.save({id:ROW_ID}); go("both"); toast(`${add.length}件を登録しました`); };
 function form(t){ const f = $("#f").elements; editId = t&&t.id||""; $("#fT").textContent = editId ? "登録を直す" : "番号を入れて登録"; $("#cancel").hidden = !editId;
-  f.m.value = t&&t.m||""; f.e.value = t&&t.e||""; f.pm.value = fmt("m", t&&t.pm); f.pe.value = fmt("e", t&&t.pe); f.name.value = t&&t.name||""; f.code.value = t&&t.code||""; $("#pick").value=""; $("#picks").innerHTML=""; }
+  f.m.value = t&&t.m||""; f.e.value = t&&t.e||""; f.pm.value = fmt("m", t&&t.pm); f.pe.value = fmt("e", t&&t.pe); f.name.value = t&&t.name||""; f.code.value = t&&codeOf(t)||""; $$("[data-cd]").forEach(x=>x.hidden = !editId); $("#pick").value=""; $("#picks").innerHTML=""; }
 const go = v => document.querySelector(`[data-tab="${v}"]`).click();
 $("#cancel").onclick = () => { form(); go("both"); };
 $("#pick").oninput = e => { const q = e.target.value.trim(); $("#picks").innerHTML = q.length<2 ? "" : [...ebItems(), ...mcItems()].filter(x=>hit(x,q)).slice(0,16).map(x=>`<div class="row" data-pick="${x.k}:${x.no}" style="cursor:pointer">${x.k==="e"?imgE(x.img):imgM(x.m)}<div class="t"><b>${esc(x.t)}</b><small>${SITE[x.k]} ${money(x.k,x.p)} ・ ${x.no}</small></div></div>`).join("") || '<p class="muted">見つかりません。番号を直接入れてください</p>'; };
@@ -277,7 +282,7 @@ $("#f").onsubmit = ev => { ev.preventDefault(); const f = ev.target.elements, m 
   if(!okP("m", pm)){ toast("メルカリの価格を入れてください（300円以上）"); return; }
   if(!okP("e", pe)){ toast("eBayの価格を入れてください"); return; }
   const dup = dupOf(m, e, editId); if(dup){ toast("もう登録されています："+title(dup)); return; }
-  const old = T.find(t=>t.id===editId)||{}, xm = IT.m.get(m), xe = IT.e.get(e), o = {kind:"both", m, e, pm, pe, name:f.name.value.trim(), code:f.code.value.trim(), chk:""};
+  const old = T.find(t=>t.id===editId)||{}, xm = IT.m.get(m), xe = IT.e.get(e), o = {kind:"both", m, e, pm, pe, name:f.name.value.trim(), code:f.code.value.trim() || autoNo(m, e), chk:""};
   if(m!==(old.m||"") || e!==(old.e||"")) o.na = nowS();
   /* その側の今の価格（一覧にあればそれ、無ければ前の登録値）と違うときだけ「価格の変更待ち」にする。番号を入れたばかりの側は、その価格で出した物とみなす */
   const side = (k, no, p, x) => { const same = no && no===old[k], cur = x ? +x.p : same ? +old["p"+k] : 0; o[k+"t"] = x ? x.t : same ? old[k+"t"] : ""; o[k+"p"] = x ? x.p : same ? old[k+"p"] : "";
