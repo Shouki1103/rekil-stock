@@ -13,6 +13,9 @@
   srcs の中身は "a.jpg" でも {"src":"a.jpg","box":…,"how":…} でもよい
   "rot":90 … 時計回りに回して正しい向きにする（90・180・270 は画素を並べ替えるだけで劣化なし。傾きは "rot":3 や "rot":-2 のように書く）。左右反転はしない。
               box・logo・waku は、回した後の写真での位置を書く
+  "nani":"持ち手" … 何の写真か。**全部の写真に必ず書く**（正面・背面・側面・底・角・内側・持ち手・ストラップ・ロゴ など）
+  "motite":"左" … 持ち手・ストラップの写真に必ず書く。元の写真でバッグ本体がある側（下・左・右・上。ストラップだけなら「なし」）。
+              自動で「本体が下・持ち手の輪が上」に回る（rot は書かない。少しの傾き直しは "katamuki":3）。1枚だけの写真も、コラージュの中の1枚ずつも同じ（2026-12-29 代表）
   "box":[左,上,右,下]（0〜1）… 先にその範囲だけに切り取る
   "logo":[左,上,右,下]（0〜1）… ロゴ・刻印の文字を囲む範囲を書くと、文字が横幅の約7割になる正方形に寄せて切り取る（2026-12-23 代表）
   "tag":[左,上,右,下]（0〜1）… 内タグの外枠全体を書くと、タグの四辺・縫い目まで全部入る大きさで切り取る。文字に寄せない（2026-12-29 代表）。内タグに logo は使わない
@@ -184,12 +187,26 @@ def wakeru(im, p):
         for q in ps: os.remove(q)
         k += 1
 
+MOTITE = {"下": 0, "左": 270, "右": 90, "上": 180, "なし": 0}
+def motite(plan, key):
+    """持ち手の写真の向きを必ずそろえる（2026-12-29 代表）。本体のある側（motite）から回す角度を決める。書き忘れは止める"""
+    for n, it in enumerate(plan, 1):
+        if not it.get("nani"): raise SystemExit(f'{n}枚目に "nani"（何の写真か。正面・側面・底・角・内側・持ち手・ストラップ など）を書いてください')
+        te = any(w in it["nani"] for w in ("持ち手", "ハンドル", "ストラップ"))
+        if it.get("srcs"): it["srcs"] = [{"src": s} if isinstance(s, str) else s for s in it["srcs"]]
+        for s in it.get("srcs") or [it]:
+            m = s.get("motite")
+            if m is None and not te: continue
+            if m not in MOTITE: raise SystemExit(f'{n}枚目（{it["nani"]}）に "motite" を書いてください：元の写真でバッグ本体がある側（下・左・右・上）。ストラップだけなら「なし」')
+            if m == "なし" and "ストラップ" not in it["nani"]: raise SystemExit(f'{n}枚目：持ち手の写真の motite は 下・左・右・上 のどれかです')
+            if m != "なし": s[key] = MOTITE[m]+(s.get("katamuki") or 0); print(f'   {n}枚目 {it["nani"]}：本体が{m} → 時計回りに{MOTITE[m]}度（本体が下・持ち手が上）')
+
 def main():
     if len(sys.argv) < 4: raise SystemExit(__doc__)
     if sys.argv[1] == "ichiran": return ichiran(sys.argv[2], sys.argv[3:])
     plan, od, code = json.load(open(sys.argv[2])), os.path.abspath(sys.argv[3]), sys.argv[4]
     if not 1 <= len(plan) <= 20: raise SystemExit("メルカリの写真は1〜20枚にしてください")
-    os.makedirs(od, exist_ok=True); outs = []
+    motite(plan, "rot"); os.makedirs(od, exist_ok=True); outs = []
     F = {"yori": lambda i: nuki(i, True), "nuki": nuki, "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
     for i, it in enumerate(plan, 1):
         if it["kind"] not in F: raise SystemExit("kind が違います: "+it["kind"])

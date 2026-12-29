@@ -26,6 +26,9 @@
   向き：スマホが記録した向きは自動で直る。それでも横向き・逆さま・傾いて見える写真は "kaiten":時計回りの角度 を付ける（90・180・270 は画質がまったく落ちない。
      傾きは 3 や -2.5 など小さい角度。背景を残す写真は、回してできた角の余白が出ないよう内側を切り取る）。左右が逆に写って文字が読めない写真は "hanten":true
      コラージュの写真も {"src":"a.jpg","kaiten":90} の形で1枚ずつ直せる。box・waku・ten・moji の位置は、向きを直した後の写真で数える
+  "nani":"持ち手" … 何の写真か。**全部の写真に必ず書く**（正面・背面・側面・底・角・内側・持ち手・ストラップ・ロゴ など）
+  "motite":"左" … 持ち手・ストラップの写真に必ず書く。元の写真でバッグ本体がある側（下・左・右・上。ストラップだけなら「なし」）。
+              自動で「本体が下・持ち手の輪が上」に回る（kaiten は書かない。少しの傾き直しは "katamuki":3）。1枚だけの写真も、コラージュの中の1枚ずつも同じ（2026-12-29 代表）
   どの写真にも "box":[左,上,右,下]（0〜1の割合）を付けると、先にその範囲だけに切り取る
 色・傷・汚れは直さない。小さい写真を引き伸ばさない。
 画質は絶対に落とさない（2026-12-23 代表「元のままで」）：縮めない（切り取った大きさのまま）・JPEGは最高に近い画質で保存。コラージュだけは1枚が大きくなりすぎるので最大4096px。
@@ -222,12 +225,26 @@ def ichiran(out, files):
         d.rectangle((x+4, y+4, x+58, y+46), fill="black"); d.text((x+12, y+5), str(i+1), fill="white", font=f)
     cv.save(out, quality=85); print(out, n, "枚")
 
+MOTITE = {"下": 0, "左": 270, "右": 90, "上": 180, "なし": 0}
+def motite(plan, key):
+    """持ち手の写真の向きを必ずそろえる（2026-12-29 代表）。本体のある側（motite）から回す角度を決める。書き忘れは止める"""
+    for n, it in enumerate(plan, 1):
+        if not it.get("nani"): raise SystemExit(f'{n}枚目に "nani"（何の写真か。正面・側面・底・角・内側・持ち手・ストラップ など）を書いてください')
+        te = any(w in it["nani"] for w in ("持ち手", "ハンドル", "ストラップ"))
+        if it.get("srcs"): it["srcs"] = [{"src": s} if isinstance(s, str) else s for s in it["srcs"]]
+        for s in it.get("srcs") or [it]:
+            m = s.get("motite")
+            if m is None and not te: continue
+            if m not in MOTITE: raise SystemExit(f'{n}枚目（{it["nani"]}）に "motite" を書いてください：元の写真でバッグ本体がある側（下・左・右・上）。ストラップだけなら「なし」')
+            if m == "なし" and "ストラップ" not in it["nani"]: raise SystemExit(f'{n}枚目：持ち手の写真の motite は 下・左・右・上 のどれかです')
+            if m != "なし": s[key] = MOTITE[m]+(s.get("katamuki") or 0); print(f'   {n}枚目 {it["nani"]}：本体が{m} → 時計回りに{MOTITE[m]}度（本体が下・持ち手が上）')
+
 def main():
     if len(sys.argv) < 4: raise SystemExit(__doc__)
     if sys.argv[1] == "ichiran": return ichiran(sys.argv[2], sys.argv[3:])
     plan, od, code = json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4]
     if not 1 <= len(plan) <= 24: raise SystemExit("eBayに入る写真は24枚までです。加工後が1〜24枚になるようにまとめてください")
-    os.makedirs(od, exist_ok=True); outs = []
+    motite(plan, "kaiten"); os.makedirs(od, exist_ok=True); outs = []
     for i, it in enumerate(plan, 1):
         k = it["kind"]
         if k == "kado": im = kado(it["srcs"], it.get("sukima"))
