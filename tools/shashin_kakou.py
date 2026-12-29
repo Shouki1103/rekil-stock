@@ -14,6 +14,7 @@
   {"src":"a.jpg","kind":"shiro"}    白抜き済みの写真を正方形に切り取るだけ
   {"src":"a.jpg","kind":"sonomama"} 背景を残して正方形に切り取る（内側・ロゴ・シリアル・傷）
   {"src":"a.jpg","kind":"tag","tag":[左,上,右,下]}  内タグ（ブランド名・made in・シリアルの付いた革や布のタグ）。tag＝タグの外枠全体（0〜1）。
+     内側のシリアルシールは "tag" の代わりに "seal":[左,上,右,下]（シールの外枠）。まわりの革も見えるよう、シールが約55%の大きさになる
      タグの四辺・縫い目まで全部入る大きさで切り取る。文字に寄せない（2026-12-29 代表「アップしすぎ」）。内タグに logo は使わない
   {"src":"a.jpg","kind":"logo","moji":[左,上,右,下]}  ブランドロゴ・刻印のアップ。moji＝ロゴの文字全体を囲む枠（0〜1の割合、®や made in ○○ も含む）。
      文字が幅の約7割になるまで寄って正方形に切り取る（2026-12-23 代表の見本どおり）。背景はそのまま。小さいときだけ1200pxまで拡大する
@@ -79,9 +80,9 @@ def logo(im, moji):
     im = im.crop((x, y, x+s, y+s)); o = min(MAX, max(s, 1200))
     return im.resize((o, o), Image.LANCZOS) if o != s else im
 
-def tag_box(size, t):
+def tag_box(size, t, wari=0.9):
     """内タグの外枠 t から、タグ全体（四辺・縫い目まで）が入る範囲を返す。タグが写真の短い辺より長いときは、切らずに長方形のまま残す"""
-    w, h = size; tw, th = (t[2]-t[0])*w, (t[3]-t[1])*h; s = max(tw, th)/0.9; bw, bh = min(s, w), min(s, h)
+    w, h = size; tw, th = (t[2]-t[0])*w, (t[3]-t[1])*h; s = max(tw, th)/wari; bw, bh = min(s, w), min(s, h)
     if min(t[0], t[1], 1-t[2], 1-t[3]) <= 0.002: print("注意：内タグが写真の端で切れているかもしれません。元の写真を確かめてください")
     x = min(max((t[0]+t[2])/2*w-bw/2, 0), w-bw); y = min(max((t[1]+t[3])/2*h-bh/2, 0), h-bh)
     return [x/w, y/h, (x+bw)/w, (y+bh)/h]
@@ -237,8 +238,8 @@ def main():
             elif k == "shiro": im = place(im, white_mask(im), False)
             elif k == "logo": im = logo(im, it.get("moji"))
             elif k == "tag":
-                if not it.get("tag"): raise SystemExit("tag（内タグの外枠）を指定してください")
-                a = tag_box(im.size, it["tag"]); im = im.crop((int(a[0]*im.width), int(a[1]*im.height), round(a[2]*im.width), round(a[3]*im.height)))
+                if not (it.get("tag") or it.get("seal")): raise SystemExit("tag（内タグの外枠）か seal（内側シールの外枠）を指定してください")
+                a = (tag_box(im.size, it["seal"], 0.55) if it.get("seal") else tag_box(im.size, it["tag"])); im = im.crop((int(a[0]*im.width), int(a[1]*im.height), round(a[2]*im.width), round(a[3]*im.height)))
             elif k == "sonomama": im = center_square(im)
             else: raise SystemExit("kind が違います: "+k)
         p = os.path.join(os.path.abspath(od), f"{code}_{i:02d}.jpg"); save(im, p); outs.append(p); print(p, im.size, k)
