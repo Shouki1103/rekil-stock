@@ -263,6 +263,8 @@ const yahooId = u => { const m = /auction\/([a-z]?\d{8,12})/i.exec(S(u).normaliz
 function yahooGroups(items){ const byName = {}; items.forEach(it => { const id = yahooId(it.yurl), n = S(it.yname); if(id && n && !byName[n]) byName[n] = id; });
   const nameOf = {}; items.forEach(it => { const n = S(it.yname), id = yahooId(it.yurl) || byName[n] || ""; if(id && n && !nameOf[id]) nameOf[id] = n; });
   return items.map((it, i) => { const n = S(it.yname), id = yahooId(it.yurl) || byName[n] || ""; return {key: id || (n ? "n:" + n : "i:" + i), id, name: n || nameOf[id] || ""}; }); }
+/* ヤフオクの番号（2026-12-29 代表「これ別々の出品だからね」）：出品ごとに 1 から。g＝何番目の出品、k＝その中の何点目、c＝その出品の点数、f＝その出品の最初の商品 */
+function yahooNos(items){ const gs = yahooGroups(items), O = new Map(); const R = gs.map((x, i) => { let o = O.get(x.key); if(!o) O.set(x.key, o = {g: O.size + 1, c: 0, f: i}); return {...x, o, g: o.g, f: o.f, k: ++o.c}; }); return R.map(({o, ...x}) => ({...x, c: o.c})); }
 /* ---- 開催日と再出品日を「回」に分ける（2026-12-25 代表「25の不落札は流れにして再出品へ、27の不落札は戻りに。別日で売上入力するから分けて」） ----
    商品の res＝今の結果（sold/back/relist）、rd＝その結果が出た回の日付（無ければ1回目）。res=relist・rd=12/25 なら「12/25に流れて、次の回へ」。
    ある回に出ている商品＝1回目は全部、2回目からは前の回で流れた商品だけ（前の回で落札・戻りになった商品は入らない） */
@@ -293,6 +295,6 @@ function moveRound(L, from, to, dry){
   L.relist = relist; lost.forEach(it => { it.res = "back"; });
   if(has){ its.forEach(it => { if(S(it.rd) === from) it.rd = to; }); if(L.relistDone) L.relistDone = L.relistDone.map(d => d === from ? to : d); L.relistOld = [...new Set([...(L.relistOld || []), from])]; }
   return {toBack: lost.length}; }
-const API = {noOf, pinRows, isRow, moveRound, rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+const API = {noOf, pinRows, isRow, moveRound, rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, yahooNos, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);
