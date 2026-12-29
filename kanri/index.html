@@ -73,6 +73,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 .zd{display:flex;align-items:center;gap:10px;margin:10px 0}.zd input{flex:1;margin:0}
 .lks{margin:10px 0}.lks h2{font-size:15px;margin:0 0 6px}.lk{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}.lk a{flex:1;min-width:0;display:block;color:inherit;text-decoration:none;padding:10px 0;min-height:52px}.lk b,.lk small{display:block;overflow-wrap:anywhere}.lk b em{font-style:normal;color:var(--accent)}.lk small{opacity:.75;margin-top:2px}.lk .btn{flex:0 0 auto;min-width:56px}.lk i{font-style:normal;color:var(--accent);font-size:20px;padding:0 4px}
 .pk{display:flex;width:100%;gap:10px;align-items:center;text-align:left;background:none;border:0;border-top:1px solid var(--line);color:inherit;font:inherit;padding:8px 0;min-height:64px;cursor:pointer}.pk img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:var(--line);flex:0 0 auto}.pk span{flex:1;min-width:0}.pk b,.pk small{display:block}.pk b{font-weight:600}.pk small{opacity:.75}
+[data-a="oGo"]:disabled{opacity:.4}
 </style>
 </head>
 <body>
@@ -127,7 +128,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <script src="../lib/share.js?v=1"></script>
 <script src="../mercari/link.js?v=2026-12-28-ac"></script><script src="../lib/listing.js?v=3"></script>
 <script>
-const APP_VERSION = "2026-12-29-online";
+const APP_VERSION = "2026-12-29-henpin";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -247,13 +248,13 @@ async function out(nos, why, got){
 async function reprint(no, x, b){ x = x || S.nos.find(y => y.no === no); if(!x || !x.pAt) return run(b, () => out([no]));
   ask(`⚠ ${esc(no)} は発行済みです`, `${x.it ? `<b>${esc(x.it.name)}</b><br>` : ""}${dt(x.pAt)} に ${esc(x.pBy || "")} が印刷しました。<br>同じ番号のシールがもう1枚出ます。古いシールは、はがして捨ててください。`, "同じ番号で出し直す", () => run(null, () => out([no], "を出し直しました"))); }
 
-/* ---- オンライン仕入 ---- 日曜に記帳したあと、サイトごとに番号をまとめて出す（2026-12-29 代表）。番号は仕入日の順。チェックを外した物（返品など）には付けない */
-let oSite = ""; const oOff = new Set(), oKey = r => r.row + r.sig, isOn = r => r.why === "オンライン";
+/* ---- オンライン仕入 ---- 日曜に記帳したあと、サイトごとに番号をまとめて出す（2026-12-29 代表）。番号は仕入日の順。✓は最初は付いていない。手元の商品を見て✓を付けた物だけに番号が付く（返品する物に絶対に付けないため。2026-12-29 代表「絶対ないように」。最初から✓を付けた形・「全部選ぶ」に戻さない） */
+let oSite = ""; const oKey = r => r.row + r.sig, oDay = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10), oS = ls.get("kanri-on", null), oOn = new Set(oS && oS.d === oDay() ? oS.k : []), isOn = r => r.why === "オンライン";
 const sites = () => { const m = new Map(); S.ask.filter(isOn).forEach(r => { if(!m.has(r.shop)) m.set(r.shop, []); m.get(r.shop).push(r); }); return [...m].map(([k, L]) => [k, L.sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : a.row - b.row)]).sort((a, b) => b[1].length - a[1].length); };
-const oPick = k => (sites().find(x => x[0] === k) || [0, []])[1].filter(r => !oOff.has(oKey(r))).slice(0, 100);
+const oPick = k => (sites().find(x => x[0] === k) || [0, []])[1].filter(r => oOn.has(oKey(r))).slice(0, 100);
 function drawOn(){
   const A = sites(); $("#nArr").textContent = A.reduce((n, x) => n + x[1].length, 0) || "";
-  $("#nL").innerHTML = A.map(([k, L]) => { const o = oSite === k, n = oPick(k).length, d = [L[0].date, L[L.length - 1].date].map(x => x.slice(5).replace("-", "/")); return `<div class="card"><button class="hd" data-a="oOpen" data-s="${esc(k)}" type="button" aria-expanded="${o}"><span>${esc(LB.shop(k))}　<b>${L.length}点</b><small class="muted" style="display:block;font-weight:400">仕入日 ${d[0] === d[1] ? d[0] : d.join("〜")}</small></span><i>${o ? "▲ 閉じる" : "▼ 開く"}</i></button>${o ? `${L.length > 1 ? `<button class="btn sm" data-a="oAll" type="button">${n ? "全部外す" : "全部選ぶ"}</button>` : ""}<div>${L.map(r => `<div class="tr"><button class="tt" data-a="oSel" data-k="${esc(oKey(r))}" aria-pressed="${!oOff.has(oKey(r))}" type="button" style="display:flex;align-items:center;gap:10px"><span class="ck">✓</span><span style="flex:1;min-width:0"><b>${esc(r.name)}</b><small>${esc(r.date.slice(5).replace("-", "/"))}　${yen(r.cost)}</small></span></button></div>`).join("")}</div><p class="muted">返品する物は、✓を外すと番号が付きません。</p><button class="btn p wide big" data-a="oGo" type="button"${n ? "" : " disabled"}>${n}点の番号を付けて印刷</button>${L.length > 100 ? '<p class="muted">1回に100点までです。残りは続けて出せます。</p>' : ""}` : ""}</div>`; }).join("") || '<div class="empty">番号を待っている商品はありません。<br>記帳すると、ここに並びます。</div>';
+  $("#nL").innerHTML = A.map(([k, L]) => { const o = oSite === k, n = oPick(k).length, d = [L[0].date, L[L.length - 1].date].map(x => x.slice(5).replace("-", "/")); return `<div class="card"><button class="hd" data-a="oOpen" data-s="${esc(k)}" type="button" aria-expanded="${o}"><span>${esc(LB.shop(k))}　<b>${L.length}点</b><small class="muted" style="display:block;font-weight:400">仕入日 ${d[0] === d[1] ? d[0] : d.join("〜")}</small></span><i>${o ? "▲ 閉じる" : "▼ 開く"}</i></button>${o ? `<p class="muted">手元の商品を見ながら、番号を付ける物だけ押して✓を付けてください。</p><div>${L.map(r => `<div class="tr"><button class="tt" data-a="oSel" data-k="${esc(oKey(r))}" aria-pressed="${oOn.has(oKey(r))}" type="button" style="display:flex;align-items:center;gap:10px"><span class="ck">✓</span><span style="flex:1;min-width:0"><b>${esc(r.name)}</b><small>${esc(r.date.slice(5).replace("-", "/"))}　${yen(r.cost)}</small></span></button></div>`).join("")}</div><p class="muted">✓の無い物には番号が付きません。返品する物は✓を付けずに残し、Claudeに「返品：商品名」と送ると、記帳から外します。</p><button class="btn p wide big" data-a="oGo" type="button"${n ? "" : " disabled"}>${n ? `${n}点の番号を付けて印刷` : "✓を付けると印刷できます"}</button>${L.length > 100 ? '<p class="muted">1回に100点までです。残りは続けて出せます。</p>' : ""}` : ""}</div>`; }).join("") || '<div class="empty">番号を待っている商品はありません。<br>記帳すると、ここに並びます。</div>';
 }
 
 /* ---- さがす ---- */
@@ -339,8 +340,9 @@ const AC = {
   reset(){ localStorage.removeItem("kanri-demo"); location.reload(); },
   pass(){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(v && v.trim()){ try{ localStorage.setItem(PK, v.trim()); }catch(_){} err = ""; load(); if(curNo) show(curNo); } },
   pick(b){ const k = b.dataset.k; off.has(k) ? off.delete(k) : off.add(k); draw(); },
-  oOpen(b){ oSite = oSite === b.dataset.s ? "" : b.dataset.s; drawOn(); }, oSel(b){ const k = b.dataset.k; oOff.has(k) ? oOff.delete(k) : oOff.add(k); drawOn(); },
-  oAll(){ const L = sites().find(x => x[0] === oSite)[1], n = oPick(oSite).length; L.forEach(r => n ? oOff.add(oKey(r)) : oOff.delete(oKey(r))); drawOn(); }, oGo(b){ prints(b, oPick(oSite)); },
+  oOpen(b){ oSite = oSite === b.dataset.s ? "" : b.dataset.s; drawOn(); }, oSel(b){ const k = b.dataset.k; oOn.has(k) ? oOn.delete(k) : oOn.add(k); ls.set("kanri-on", {d:oDay(), k:[...oOn]}); drawOn(); },
+  oGo(){ const P = oPick(oSite), k = new Set(P.map(oKey)), N = sites().find(x => x[0] === oSite)[1].filter(r => !k.has(oKey(r))), li = L => L.map(r => `・${esc(r.name)}　${yen(r.cost)}`).join("<br>"); if(!P.length) return;
+    ask(`${P.length}点に番号を付けます`, `<b>返品する物は入っていませんか？</b><br>${li(P)}${N.length ? `<br><br><b>番号を付けない物　${N.length}点</b><br>${li(N)}` : ""}`, "返品は無い・印刷する", () => prints(null, P)); },
   tOpen(){ tOpen = !tOpen; tKey = ""; draw(); }, tOne(b){ tKey = tKey === b.dataset.k ? "" : b.dataset.k; draw(); }, tPrint(b){ const x = todo().find(y => key(y) === b.dataset.k); if(x) prints(b, [x]); },
   printAll(b){ prints(b, todo().filter(x => !off.has(key(x))).slice(0, 100)); },
   open(b){ go(b.dataset.no); }, re(b){ reprint(b.dataset.no, null, b); }, same(b){ run(b, async () => { await api("same", {no:b.dataset.no}); await load(); }); },
