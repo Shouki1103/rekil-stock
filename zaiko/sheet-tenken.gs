@@ -37,7 +37,7 @@ const OLD_F = String.raw`=ARRAYFORMULA(LET(
 v_lo,IF(LEFT($B$2,3)="180",180,IF(LEFT($B$2,2)="90",90,60)),v_hi,IF(LEFT($B$2,2)="60",90,IF(LEFT($B$2,2)="90",180,99999)),
 v_e,'商品リスト'!E4:E,v_ds,IF(ISNUMBER(v_e),TODAY()-v_e,-1),
 v_dat,FILTER({v_ds,'商品リスト'!B4:F,'商品リスト'!G4:G,ROW(v_e)},'商品リスト'!H4:H="出品中",v_ds>=v_lo,v_ds<v_hi),
-v_srt,SORT(v_dat,IF($E$2="仕入値が高い順",3,1),FALSE,1,FALSE),
+v_srt,SORT(v_dat,IF($E$2="仕入値が高い順",INDEX(v_dat,,3),INDEX(v_dat,,1)),FALSE),
 v_d,INDEX(v_srt,,1),
 IFNA({v_d,IF(v_d>=180,"業販に出す",IF(v_d>=90,"大きめに値下げ","値下げ")),INDEX(v_srt,,2),INDEX(v_srt,,3),INDEX(v_srt,,4),INDEX(v_srt,,5),INDEX(v_srt,,6),INDEX(v_srt,,7),INDEX(v_srt,,8)},"当てはまる在庫はありません")))`;
 const CHECK_RULES = [
