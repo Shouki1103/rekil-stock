@@ -51,16 +51,16 @@ a{color:var(--accent)}
 
 <main>
 
-<button class="btn p" id="qr" type="button" style="width:100%;min-height:50px;font-size:16px;margin-bottom:8px">📷 QRで照合（発送前）</button><div class="chips" id="fil"></div>
+<button class="btn p" id="qr" type="button" style="width:100%;min-height:50px;font-size:16px;margin-bottom:8px">📷 QRで照合（発送前）</button><button class="btn" id="qrs" type="button" style="width:100%;min-height:46px;margin-bottom:8px">📦 貼った発送シールの中身を確認</button><div class="chips" id="fil"></div>
 <p class="muted" id="st"></p>
 <div id="list"></div><details id="auto" hidden style="margin:10px 0"><summary style="min-height:36px;cursor:pointer"></summary><div id="autoL"></div></details>
 <p class="muted">メルカリ・eBayは、支払いが済むと数分で自動で入ります（期限は取引の発送期限）。ほかの販路は、在庫/売上管理シートで「売却済み」になった直近14日分です。「発送済み」は全員の端末に反映されます。発送通知をした物は、併売ガード（1.3.0以上）が動いているPCがあれば自動で外れます。</p>
 
 </main>
-<script src="../lib/qrscan.js?v=1"></script>
-<script src="../lib/qrtype.js?v=1"></script><script src="../lib/scanui.js?v=2"></script><script src="../lib/share.js?v=1"></script><script src="../lib/sold.js?v=1"></script>
+<script src="../lib/qrscan.js?v=2"></script>
+<script src="../lib/qrtype.js?v=1"></script><script src="../lib/scanui.js?v=3"></script><script src="../lib/share.js?v=1"></script><script src="../lib/sold.js?v=1"></script><script src="../lib/label.js?v=2026-12-29-hassou"></script><script src="seal.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-29-jidou";
+const APP_VERSION = "2026-12-29-hassouseal";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -75,7 +75,7 @@ async function gas(url, body){ const r = await fetch(url, {method:"POST", header
 async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
 function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
   document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
-async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION && !document.querySelector("dialog[open]")) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 
 
@@ -92,7 +92,7 @@ const isDone = k => { const r = SH.get(k); return r ? !!r.d : !!shipped[k]; }, i
 /* メルカリ・eBay：売れて支払いが済んだメールの見張りが入れる __sold から（12/29〜。それより前と、ほかの販路はシートから） */
 function mailList(rack){ const L = SH.lists() || [], X = new Set(((L.find(l=>l.id==="__soldx")||{}).recs||[]).filter(r=>r.done).map(r=>r.id)), y = +today().slice(0,4), mo = +today().slice(5,7);
   return RekilSold.pending(L.filter(l=>l.id!=="__soldx"), []).filter(e=>e.rec && e.at > Date.now()-14*864e5).map(e=>{ const sold = new Date(e.at+9*36e5).toISOString().slice(0,10), m = /(\d+)\/(\d+)/.exec(e.due), due = m ? `${+m[1] < mo-6 ? y+1 : y}-${m[1].padStart(2,"0")}-${m[2].padStart(2,"0")}` : addD(sold,3), s = rack[e.no];
-    return {mail:1, no:e.no||"番号なし", rn:e.no, name:e.name, ch:e.site, sold, due, rack:s && !s.soldAt ? s.rack : "", picked:X.has(e.key) || !!(s && s.soldAt), key:e.key, url:e.order||e.url, price:e.price}; }); }
+    return {mail:1, no:e.no||"番号なし", rn:e.no, name:e.name, ch:e.site, sold, due, rack:s && !s.soldAt ? s.rack : "", picked:X.has(e.key) || !!(s && s.soldAt), key:e.key, url:e.order||e.url, price:e.price, img:e.img}; }); }
 function list(){
   const t = today(), from = addD(t,-14), rack = {};
   if(S && S.items) S.items.forEach(v=>{ if(v.no) rack[String(v.no).trim()] = v; });
@@ -105,9 +105,9 @@ function render(){
   $("#fil").innerHTML = [`<button data-f="" class="${!fil?"on":""}">すべて（${L.length}）</button>`, ...chs.map(c=>`<button data-f="${esc(c)}" class="${fil===c?"on":""}">${esc(c)}（${L.filter(x=>x.ch===c).length}）</button>`)].join("");
   const v = L.filter(x=>!fil || x.ch===fil);
   $("#list").innerHTML = v.slice(0, more).map(x=>{ const late = x.due < t, td = x.due===t;
-    return `<div class="card" style="display:flex;gap:10px;align-items:center"><div class="t" style="flex:1"><b>${esc(x.no)} ${esc(x.name)}</b><small class="muted" style="display:block">${esc(x.ch)}・${md(x.sold)}売却${x.price?"・"+esc(x.price):""}${x.url?` <a style="white-space:nowrap" href="${esc(x.url)}" target="_blank" rel="noopener">開く ↗</a>`:""}</small>
+    return `<div class="card" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="t" style="flex:1"><b>${esc(x.no)} ${esc(x.name)}</b><small class="muted" style="display:block">${esc(x.ch)}・${md(x.sold)}売却${x.price?"・"+esc(x.price):""}${x.url?` <a style="white-space:nowrap" href="${esc(x.url)}" target="_blank" rel="noopener">開く ↗</a>`:""}</small>
     <div style="margin-top:4px;display:flex;gap:6px;flex-wrap:wrap"><span class="tag ${late?"r":td?"a":""}">期限 ${md(x.due)}${late?" 超過":td?" 今日":""}</span>${x.rack?`<span class="tag g">ラック ${esc(x.rack)}</span>`:x.picked?'<span class="tag">棚から出し済み</span>':'<span class="tag">ラック未登録</span>'}</div></div>
-    <div style="display:grid;gap:6px;flex:0 0 auto"><button class="btn ${isChk(x.key)?"":"p"}" data-chk="${esc(x.key)}" type="button"${x.mail&&!x.rn?" disabled":""}>${isChk(x.key)?"照合OK":"照合"}</button><button class="btn" data-ship="${esc(x.key)}" type="button">発送済み</button></div></div>`; }).join("") + (v.length > more ? `<button class="btn" data-more type="button" style="width:100%">もっと見る（残り${v.length-more}件）</button>` : "") || '<div class="empty">発送待ちはありません</div>';
+    <div style="display:grid;gap:6px;flex:0 0 auto"><button class="btn ${isChk(x.key)?"":"p"}" data-chk="${esc(x.key)}" type="button"${x.mail&&!x.rn?" disabled":""}>${isChk(x.key)?"照合OK":"照合"}</button><button class="btn" data-ship="${esc(x.key)}" type="button">発送済み</button></div>${/メルカリ/.test(x.ch)?`<button class="btn ${HS.ok(x.key)?"":"p"}" data-seal="${esc(x.key)}" type="button" style="flex:1 0 100%">${HS.ok(x.key)?"発送シール 確認OK":HS.has(x.key)?"発送シール（貼ったあとの確認がまだ）":"発送シールを出す"}</button>`:""}</div>`; }).join("") + (v.length > more ? `<button class="btn" data-more type="button" style="width:100%">もっと見る（残り${v.length-more}件）</button>` : "") || '<div class="empty">発送待ちはありません</div>';
   /* 併売ガードが自動で発送済みにした物（3日分。間違いなら戻せる） */
   const A = SH.all().filter(r=>r.by==="自動" && r.d && r.d>=addD(t,-3)), SN = {}; (SH.lists()||[]).filter(l=>l.id==="__sold").forEach(l=>(l.recs||[]).forEach(r=>SN[r.id]=r));
   $("#auto").hidden = !A.length; if(A.length){ $("#auto summary").textContent = `自動で発送済みにした商品（${A.length}件）`; $("#autoL").innerHTML = A.sort((a,b)=>b.upd-a.upd).map(r=>{ const x = SN[r.id]||{}; return `<div class="card" style="display:flex;gap:10px;align-items:center"><div style="flex:1;min-width:0"><b>${esc(x.t||r.id)}</b><small class="muted" style="display:block">${x.s==="mc"?"メルカリ":"eBay"}・${md(r.d)}発送</small></div><button class="btn" data-back="${esc(r.id)}" type="button">戻す</button></div>`; }).join(""); }
@@ -119,10 +119,14 @@ function scan(x){ RekilScanUI.open({title: x ? "この商品ですか？" : "発
   if(x){ if(same(x,i,no)){ mark(x.key,{c:today()}); return {ok:true, t:`照合OK\n${no} ${i.name}`}; } return {ok:false, t:`違う商品です。発送しないでください\n\n売れた商品：${x.name}\n手元の商品：${i.name}（${no}）`}; }
   const h = L.filter(y=>same(y,i,no)), y = h.find(y=>!isChk(y.key)) || h[0]; if(y){ mark(y.key,{c:today()}); return {ok:true, t:`売れた商品です（${y.ch}・${md(y.sold)}）\n${no} ${i.name}`}; } return {ok:false, t:`売れた一覧にない商品です。発送しないでください\n${no} ${i.name}\n状態：${i.st||"不明"}`}; }}); }
 $("#qr").addEventListener("click", ()=>scan(null));
+/* メルカリの発送シール（2026-12-29 代表「テレコ発送をなくしたい」）。くわしくは seal.js の先頭 */
+const HS = HassouSeal({list, same, mark:k=>mark(k,{c:today()}), render, today, esc, toast});
+$("#qrs").addEventListener("click", ()=>HS.check());
 document.addEventListener("click", e=>{
+  const sl = e.target.closest("[data-seal]"); if(sl){ const x = list().find(x=>x.key===sl.dataset.seal); if(x) HS.open(x); return; }
   const c = e.target.closest("[data-chk]"); if(c){ const x = list().find(x=>x.key===c.dataset.chk); if(x) scan(x); return; }
   const f = e.target.closest("[data-f]"); if(f){ fil = f.dataset.f; render(); }
-  const s = e.target.closest("[data-ship]"); if(s){ if(!isChk(s.dataset.ship) && !confirm("まだQRで照合していません。このまま発送済みにしますか？\n（QRシールの無い商品はそのままで大丈夫です）")) return; mark(s.dataset.ship,{d:today()}); last = s.dataset.ship; render(); toast("発送済みにしました"); }
+  const s = e.target.closest("[data-ship]"); if(s){ if(HS.has(s.dataset.ship) && !HS.ok(s.dataset.ship)){ if(!confirm("貼った発送シールの確認がまだです。取り違えのおそれがあります。\nこのまま発送済みにしますか？")) return; } else if(!isChk(s.dataset.ship) && !confirm("まだQRで照合していません。このまま発送済みにしますか？\n（QRシールの無い商品はそのままで大丈夫です）")) return; mark(s.dataset.ship,{d:today()}); last = s.dataset.ship; render(); toast("発送済みにしました"); }
   const bk = e.target.closest("[data-back]"); if(bk){ mark(bk.dataset.back,{d:"",by:""}); render(); toast("発送待ちに戻しました"); return; }
   if(e.target.closest("[data-more]")){ more += 60; render(); return; }
   if(e.target.closest("[data-undo]") && last){ mark(last,{d:""}); last = ""; render(); toast("発送待ちに戻しました"); }
