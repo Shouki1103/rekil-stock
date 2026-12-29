@@ -41,7 +41,7 @@ v_srt,SORT(v_dat,IF($E$2="仕入値が高い順",INDEX(v_dat,,3),INDEX(v_dat,,1)
 v_d,INDEX(v_srt,,1),
 v_key,INDEX(v_srt,,2)&"|"&INDEX(v_srt,,3)&"|"&INDEX(v_srt,,4)&"|"&TEXT(INDEX(v_srt,,5),"yyyymmdd"),
 v_pg,IFNA(VLOOKUP(v_key,'出品ページ'!$A:$F,{2,3,4,5,6},FALSE),""),
-IFNA({INDEX(v_pg,,1),v_d,IF(v_d>=180,"業販に出す",IF(v_d>=90,"大きめに値下げ","値下げ")),INDEX(v_srt,,2),INDEX(v_pg,,4),INDEX(v_srt,,3),INDEX(v_srt,,4),INDEX(v_srt,,5),INDEX(v_pg,,5),INDEX(v_pg,,3),INDEX(v_srt,,6),INDEX(v_srt,,7),INDEX(v_srt,,8),INDEX(v_pg,,2)},{"","当てはまる在庫はありません","","","","","","","","","","","",""})))`;
+IFNA({INDEX(v_pg,,1),v_d,IF(v_d>=180,"業販に出す",IF(v_d>=90,"大きめに値下げ","値下げ")),INDEX(v_srt,,2),INDEX(v_pg,,4),INDEX(v_srt,,3),INDEX(v_srt,,4),INDEX(v_srt,,5),INDEX(v_pg,,5),INDEX(v_pg,,3),INDEX(v_srt,,6),INDEX(v_srt,,7),INDEX(v_srt,,8),INDEX(v_pg,,2)},"当てはまる在庫はありません")))`;
 const CHECK_RULES = [
   {cols: ["E:E", "I:I"], bg: "#F49999", f: String.raw`=AND($H4="売却済み",ISNUMBER($I4),ISNUMBER($E4),$I4<$E4,NOT(REGEXMATCH($G4&"","確認済")))`},
   {cols: ["E:E", "I:I"], bg: "#F49999", f: String.raw`=AND(E4<>"",OR(NOT(ISNUMBER(E4)),N(E4)>TODAY()+1),NOT(REGEXMATCH($G4&"","確認済")))`},
