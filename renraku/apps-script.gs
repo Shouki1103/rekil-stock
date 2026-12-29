@@ -17,7 +17,8 @@ const P = PropertiesService.getScriptProperties();
 function doPost(e){
   let p = {}; try{ p = JSON.parse(e.postData.contents || "{}"); }catch(_){}
   // LINE からの通知（グループに招待・メッセージ）→ 通知先グループを登録
-  if(p.events){ (p.events||[]).forEach(ev=>{ const s = ev.source||{}; if(s.type==="group" && s.groupId) P.setProperty("LINE_GROUP_ID", s.groupId); }); return out({ok:true}); }
+  if(p.events){ (p.events||[]).forEach(ev=>{ const s = ev.source||{}; if(s.type==="group" && s.groupId) P.setProperty("LINE_GROUP_ID", s.groupId); if(s.type==="user"){ try{ ebayLine_(ev); }catch(_){} } }); return out({ok:true}); }
+  if(/^ebay/.test(p.action||"")) return out(ebayApi_(p)); // eBay翻訳からの呼び出し
   const pass = P.getProperty("PASSCODE");
   if(!pass) return out({ok:false, error:"passcode_not_set"});
   if(String(p.pass||"") !== String(pass)) return out({ok:false, error:"passcode"});
@@ -60,3 +61,54 @@ function line(text){
   try{ UrlFetchApp.fetch("https://api.line.me/v2/bot/message/push", {method:"post", contentType:"application/json", headers:{Authorization:"Bearer "+token}, payload: JSON.stringify({to, messages:[{type:"text", text: String(text).slice(0,4900)}]}), muteHttpExceptions:true}); }catch(_){}
 }
 function out(o){ return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ---------- eBayのメッセージをLINEで知らせる・LINEの返信をバイヤーへ送る（2026/12/29） ----------
+ * eBay翻訳 →（ebayPush）→ 代表のLINE（1対1）。そのお知らせに「リプライ」すると → eBay翻訳の reply → バイヤー
+ * 登録：ebayLineCode を実行して出た番号を、LINEの「ReKiL 連絡」に「eBay登録 123456」の形で送る
+ * eBay翻訳とつなぐ：ebayPairOpen を実行 → 10分以内に eBay翻訳の lineSetup を実行 */
+function ebayPairOpen(){ P.setProperty("EB_PAIR_UNTIL", String(Date.now()+10*60*1000)); Logger.log("10分以内に eBay翻訳 の lineSetup を実行してください"); }
+function ebayLineCode(){ const c = String(100000+Math.floor(Math.random()*900000)); P.setProperties({EB_CODE:c, EB_CODE_UNTIL:String(Date.now()+24*3600*1000), EB_TRY:"0"}); Logger.log("LINEで送る文字：eBay登録 "+c); }
+function ebayApi_(p){
+  if(p.action === "ebayPair"){
+    if(Date.now() > Number(P.getProperty("EB_PAIR_UNTIL")||0)) return {ok:false, error:"pair_closed"};
+    if(String(p.key||"").length < 30 || !/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(p.url||"")) return {ok:false, error:"pair_bad"};
+    P.setProperties({EB_KEY:String(p.key), EB_URL:p.url}); P.deleteProperty("EB_PAIR_UNTIL"); return {ok:true};
+  }
+  const key = P.getProperty("EB_KEY"); if(!key || String(p.key||"") !== key) return {ok:false, error:"key"};
+  if(p.action === "ebayPush"){
+    const uid = P.getProperty("EB_UID"); if(!uid) return {ok:false, error:"no_user"};
+    const r = lineApi_("push", {to:uid, messages:[{type:"text", text:String(p.text||"").slice(0,4900)}]});
+    if(!r.ok) return {ok:false, error:"line_"+r.code};
+    const id = (((r.body||{}).sentMessages||[])[0]||{}).id;
+    if(id && p.orig) P.setProperty("ebm_"+id, JSON.stringify({o:String(p.orig), b:String(p.buyer||""), t:Date.now()}));
+    ebayClean_(); return {ok:true};
+  }
+  return {ok:false, error:"action"};
+}
+function ebayLine_(ev){
+  const m = ev.message||{}, uid = (ev.source||{}).userId||"", text = String(m.text||"").trim();
+  if(ev.type !== "message" || !uid) return;
+  const say = t => lineApi_("reply", {replyToken:ev.replyToken, messages:[{type:"text", text:String(t).slice(0,4900)}]});
+  const reg = text.normalize("NFKC").match(/^ebay\s*登録\s*(\d{6})$/i);
+  if(reg){
+    const n = Number(P.getProperty("EB_TRY")||0)+1; P.setProperty("EB_TRY", String(n));
+    if(n > 5 || !P.getProperty("EB_CODE") || Date.now() > Number(P.getProperty("EB_CODE_UNTIL")||0) || reg[1] !== P.getProperty("EB_CODE")){ say("登録の番号が違うか、期限が切れています。"); return; }
+    P.setProperty("EB_UID", uid); P.deleteProperty("EB_CODE");
+    say("登録しました。eBayで自動返信できなかったメッセージを、ここにお知らせします。\n\n返事をするときは、お知らせを長押し →「リプライ」で日本語を送ってください。翻訳してバイヤーへ送ります。"); return;
+  }
+  if(uid !== P.getProperty("EB_UID")) return;
+  if(!m.id || P.getProperty("ebd_"+m.id)) return; // 同じ返信を2回送らない
+  P.setProperty("ebd_"+m.id, String(Date.now()));
+  if(m.type !== "text"){ if(m.quotedMessageId || m.type === "image") say("文字だけ送れます。写真やスタンプはバイヤーに届きません。"); return; }
+  if(!m.quotedMessageId){ say("まだ送っていません。どのバイヤーへの返事か分かるように、お知らせを長押し →「リプライ」で送ってください。"); return; }
+  const hit = P.getProperty("ebm_"+m.quotedMessageId);
+  if(!hit){ say("まだ送っていません。eBayのメッセージのお知らせにリプライしてください（30日より古いものには返信できません）。"); return; }
+  const h = JSON.parse(hit); let r = {};
+  try{ r = JSON.parse(UrlFetchApp.fetch(P.getProperty("EB_URL"), {method:"post", contentType:"application/json", payload:JSON.stringify({key:P.getProperty("EB_KEY"), action:"reply", id:m.id, orig:h.o, text}), muteHttpExceptions:true}).getContentText()); }catch(e){ r = {ok:false, error:"返事を確認できませんでした。eBayの画面で、送られたか確かめてください"}; }
+  say(r.ok ? `✅ ${h.b} さんへ送りました${r.test ? "（テスト：実際には送っていません）" : ""}\n\n${r.out||""}` : `⚠️ ${h.b} さんへ送れていません\n理由：${r.error||"不明"}${r.link ? "\n\n下のリンクから、この文章を貼り付けて送ってください\n"+r.link+"\n\n"+(r.out||"") : ""}`);
+}
+function ebayClean_(){ const now = Date.now(), all = P.getProperties(); Object.keys(all).forEach(k=>{ let t = 0; if(k.indexOf("ebd_")===0) t = Number(all[k]); else if(k.indexOf("ebm_")===0){ try{ t = JSON.parse(all[k]).t; }catch(_){} } else return; if(now-t > 30*24*3600*1000) P.deleteProperty(k); }); }
+function lineApi_(kind, payload){
+  try{ const r = UrlFetchApp.fetch("https://api.line.me/v2/bot/message/"+kind, {method:"post", contentType:"application/json", headers:{Authorization:"Bearer "+P.getProperty("LINE_TOKEN")}, payload:JSON.stringify(payload), muteHttpExceptions:true});
+    let b = {}; try{ b = JSON.parse(r.getContentText()); }catch(_){} return {ok:r.getResponseCode()===200, code:r.getResponseCode(), body:b}; }catch(e){ return {ok:false, code:"net"}; }
+}
