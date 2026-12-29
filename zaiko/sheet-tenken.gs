@@ -32,14 +32,14 @@ v_nk,IF(v_cn<0,v_b&"|"&-v_cn&"|"&v_s,""),
 v_ky,IF((v_en>=TODAY()-30)*(v_cn>0),v_b&"|"&v_cn&"|"&v_s&"|"&v_en,""),
 v_t7,IF(v_ky="","",IF((XMATCH(v_ky,v_ky,0,1)<>XMATCH(v_ky,v_ky,0,-1))*ISNA(XMATCH(v_b&"|"&v_cn&"|"&v_s,v_nk)),"同じ商品が二重に記帳されているかも／","")),
 v_t,IF(REGEXMATCH(v_g&"","確認済"),"",REGEXREPLACE(v_t1&v_t2&v_t3&v_t4&v_t5&v_t6&v_t7,"／$","")),
-IFERROR(SORT(FILTER({v_r,v_t,v_b,v_c,v_s,v_e,v_i,v_j,v_k,v_m,v_g},v_t<>""),1,FALSE),"直すところはありません")))`;
+IFNA(SORT(FILTER({v_r,v_t,v_b,v_c,v_s,v_e,v_i,v_j,v_k,v_m,v_g},v_t<>""),1,FALSE),"直すところはありません")))`;
 const OLD_F = String.raw`=ARRAYFORMULA(LET(
 v_lo,IF(LEFT($B$2,3)="180",180,IF(LEFT($B$2,2)="90",90,60)),v_hi,IF(LEFT($B$2,2)="60",90,IF(LEFT($B$2,2)="90",180,99999)),
 v_e,'商品リスト'!E4:E,v_ds,IF(ISNUMBER(v_e),TODAY()-v_e,-1),
 v_dat,FILTER({v_ds,'商品リスト'!B4:F,'商品リスト'!G4:G,ROW(v_e)},'商品リスト'!H4:H="出品中",v_ds>=v_lo,v_ds<v_hi),
 v_srt,SORT(v_dat,IF($E$2="仕入値が高い順",3,1),FALSE,1,FALSE),
 v_d,INDEX(v_srt,,1),
-IFERROR({v_d,IF(v_d>=180,"業販に出す",IF(v_d>=90,"大きめに値下げ","値下げ")),INDEX(v_srt,,2),INDEX(v_srt,,3),INDEX(v_srt,,4),INDEX(v_srt,,5),INDEX(v_srt,,6),INDEX(v_srt,,7),INDEX(v_srt,,8)},"当てはまる在庫はありません")))`;
+IFNA({v_d,IF(v_d>=180,"業販に出す",IF(v_d>=90,"大きめに値下げ","値下げ")),INDEX(v_srt,,2),INDEX(v_srt,,3),INDEX(v_srt,,4),INDEX(v_srt,,5),INDEX(v_srt,,6),INDEX(v_srt,,7),INDEX(v_srt,,8)},"当てはまる在庫はありません")))`;
 const CHECK_RULES = [
   {cols: ["E:E", "I:I"], bg: "#F49999", f: String.raw`=AND($H4="売却済み",ISNUMBER($I4),ISNUMBER($E4),$I4<$E4,NOT(REGEXMATCH($G4&"","確認済")))`},
   {cols: ["E:E", "I:I"], bg: "#F49999", f: String.raw`=AND(E4<>"",OR(NOT(ISNUMBER(E4)),N(E4)>TODAY()+1),NOT(REGEXMATCH($G4&"","確認済")))`},
