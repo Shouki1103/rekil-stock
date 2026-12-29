@@ -1,6 +1,6 @@
 {
- "at": "2026-12-28 16:07",
- "total": 69,
+ "at": "2026-12-29 10:43",
+ "total": 67,
  "ng": 0,
  "apps": [
   {
@@ -120,6 +120,12 @@
   {
    "app": "irai",
    "title": "eBay出品依頼",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "app": "jimusho",
+   "title": "事務所でやること",
    "ok": true,
    "errors": []
   },
@@ -257,7 +263,7 @@
   },
   {
    "app": "seal",
-   "title": "ReKiL 管理番号シール",
+   "title": "ReKiL シール発行",
    "ok": true,
    "errors": []
   },
@@ -399,5 +405,74 @@
    "ok": true,
    "errors": []
   }
- ]
+ ],
+ "sheets": [
+  {
+   "name": "在庫/売上管理シート",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "電子書類 自動保存ルール",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "送り状控え",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "出品・返品・外注",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "下見",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "eBay出品依頼",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "売上入力",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "廃棄記録",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "メルカリ再出品",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "採寸",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "仕入ルート帳",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "アカウント一覧",
+   "ok": true,
+   "error": ""
+  },
+  {
+   "name": "ReKiL給与",
+   "ok": true,
+   "error": ""
+  }
+ ],
+ "pages_ok": true,
+ "pages_note": "直接は開けず（この環境の通信制限）。GitHub Pagesの公開処理は成功（2026-12-29 01:10 UTC）"
 }
