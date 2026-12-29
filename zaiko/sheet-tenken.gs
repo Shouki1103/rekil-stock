@@ -36,10 +36,12 @@ IFNA(SORT(FILTER({v_r,v_t,v_b,v_c,v_s,v_e,v_i,v_j,v_k,v_m,v_g},v_t<>""),1,FALSE)
 const OLD_F = String.raw`=ARRAYFORMULA(LET(
 v_lo,IF(LEFT($B$2,3)="180",180,IF(LEFT($B$2,2)="90",90,60)),v_hi,IF(LEFT($B$2,2)="60",90,IF(LEFT($B$2,2)="90",180,99999)),
 v_e,'商品リスト'!E4:E,v_ds,IF(ISNUMBER(v_e),TODAY()-v_e,-1),
-v_dat,FILTER({v_ds,'商品リスト'!B4:F,'商品リスト'!G4:G,ROW(v_e)},'商品リスト'!H4:H="出品中",v_ds>=v_lo,v_ds<v_hi),
+v_dat,FILTER({v_ds,'商品リスト'!B4:G,ROW(v_e)},'商品リスト'!H4:H="出品中",v_ds>=v_lo,v_ds<v_hi),
 v_srt,SORT(v_dat,IF($E$2="仕入値が高い順",INDEX(v_dat,,3),INDEX(v_dat,,1)),FALSE),
 v_d,INDEX(v_srt,,1),
-IFNA({v_d,IF(v_d>=180,"業販に出す",IF(v_d>=90,"大きめに値下げ","値下げ")),INDEX(v_srt,,2),INDEX(v_srt,,3),INDEX(v_srt,,4),INDEX(v_srt,,5),INDEX(v_srt,,6),INDEX(v_srt,,7),INDEX(v_srt,,8)},"当てはまる在庫はありません")))`;
+v_key,INDEX(v_srt,,2)&"|"&INDEX(v_srt,,3)&"|"&INDEX(v_srt,,4)&"|"&TEXT(INDEX(v_srt,,5),"yyyymmdd"),
+v_pg,IFNA(VLOOKUP(v_key,'出品ページ'!$A:$F,{2,3,4,5,6},FALSE),""),
+IFNA({INDEX(v_pg,,1),v_d,IF(v_d>=180,"業販に出す",IF(v_d>=90,"大きめに値下げ","値下げ")),INDEX(v_srt,,2),INDEX(v_pg,,4),INDEX(v_srt,,3),INDEX(v_srt,,4),INDEX(v_srt,,5),INDEX(v_pg,,5),INDEX(v_pg,,3),INDEX(v_srt,,6),INDEX(v_srt,,7),INDEX(v_srt,,8),INDEX(v_pg,,2)},{"","当てはまる在庫はありません","","","","","","","","","","","",""})))`;
 const CHECK_RULES = [
   {cols: ["E:E", "I:I"], bg: "#F49999", f: String.raw`=AND($H4="売却済み",ISNUMBER($I4),ISNUMBER($E4),$I4<$E4,NOT(REGEXMATCH($G4&"","確認済")))`},
   {cols: ["E:E", "I:I"], bg: "#F49999", f: String.raw`=AND(E4<>"",OR(NOT(ISNUMBER(E4)),N(E4)>TODAY()+1),NOT(REGEXMATCH($G4&"","確認済")))`},
@@ -104,7 +106,7 @@ function rekilTenkenSetup() {
     if (!sh) sh = ss.insertSheet(name, at);
     if (sh.getMaxRows() < rows) sh.insertRowsAfter(sh.getMaxRows(), rows - sh.getMaxRows());
     if (sh.getMaxColumns() > cols) sh.deleteColumns(cols + 1, sh.getMaxColumns() - cols);
-    sh.clear(); sh.setTabColor(color);
+    sh.clear(); sh.getDataRange().clearDataValidations(); if (sh.getMaxColumns() < cols) sh.insertColumnsAfter(sh.getMaxColumns(), cols - sh.getMaxColumns()); sh.setTabColor(color);
     return sh;
   };
   const head = function (r) { r.setBackground('#1F4E78').setFontColor('#FFFFFF').setFontWeight('bold').setHorizontalAlignment('center'); };
@@ -122,8 +124,10 @@ function rekilTenkenSetup() {
   [55, 290, 330, 85, 170, 95, 95, 85, 110, 80, 220].forEach(function (w, i) { c.setColumnWidth(i + 1, w); });
   c.setFrozenRows(4);
 
-  const o = make(OLD_SHEET, 4, 4000, 9, '#F6B26B'), L = "'商品リスト'!";
+  const o = make(OLD_SHEET, 4, 4000, 15, '#F6B26B'), L = "'商品リスト'!";
   o.getRange('A1').setValue('長期在庫（出品中で60日以上たった商品）').setFontSize(14).setFontWeight('bold');
+  o.getRange('F1').setValue('商品ページ：青い文字を押すと開きます。「たぶん」は商品名だけで見つけた物なので、開いて確かめてください。').setFontColor('#666666');
+  o.getRange('B2').clearDataValidations(); o.getRange('E2').clearDataValidations();
   o.getRange('A2:E2').setValues([['表示', 'すべて（60日以上）', '', '並び順', '日数が長い順']]).setFontWeight('bold');
   const pick = function (a) { return SpreadsheetApp.newDataValidation().requireValueInList(a, true).setAllowInvalid(false).build(); };
   o.getRange('B2').setDataValidation(pick(['すべて（60日以上）', '180日以上', '90〜179日', '60〜89日'])).setBackground('#FFFFCC');
@@ -134,13 +138,15 @@ function rekilTenkenSetup() {
     o.getRange(4 + i, 1, 1, 4).setValues([[x[0], '=COUNTIFS(' + w + ')', '=SUMIFS(' + L + 'C4:C,' + w + ')', x[3]]]).setBackground(x[4]);
   });
   o.getRange('B4:B6').setNumberFormat('#,##0"点"'); o.getRange('C4:C6').setNumberFormat('#,##0"円"');
-  o.getRange('A8:I8').setValues([['日数', '候補', '商品名', '仕入値', '仕入先', '仕入日', '管理番号', '備考', '行']]); head(o.getRange('A8:I8'));
-  o.getRange('A9').setFormula(OLD_F);
-  o.getRange('A9:A').setNumberFormat('0"日"'); o.getRange('D9:D').setNumberFormat('#,##0'); o.getRange('F9:F').setNumberFormat('yyyy/mm/dd'); o.getRange('I9:I').setNumberFormat('0');
+  o.getRange('A8:O8').setValues([['商品ページ', '販売先', '日数', '候補', '商品名', '販売価格', '仕入値', '仕入先', '仕入日', '確かさ', '出品名', '管理番号', '備考', '行', 'URL']]); head(o.getRange('A8:O8'));
+  o.getRange('B9').setFormula(OLD_F);
+  o.getRange('A9').setFormula('=ARRAYFORMULA(IF(LEFT(O9:O,4)="http",HYPERLINK(O9:O,IF(B9:B="メルカリで探す","探す","開く")),""))');
+  o.getRange('A9:A').setHorizontalAlignment('center').setFontColor('#1155CC').setFontLine('underline');
+  o.getRange('C9:C').setNumberFormat('0"日"'); o.getRange('F9:F').setHorizontalAlignment('right'); o.getRange('G9:G').setNumberFormat('#,##0'); o.getRange('I9:I').setNumberFormat('yyyy/mm/dd'); o.getRange('N9:N').setNumberFormat('0');
   o.setConditionalFormatRules([[180, '#F4CCCC'], [90, '#FCE5CD'], [60, '#FFF2CC']].map(function (x) {
-    return SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(ISNUMBER($A9),$A9>=' + x[0] + ')').setBackground(x[1]).setRanges([o.getRange('A9:B4000')]).build();
-  }));
-  [95, 130, 360, 110, 180, 95, 90, 180, 60].forEach(function (w, i) { o.setColumnWidth(i + 1, w); });
+    return SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=AND(ISNUMBER($C9),$C9>=' + x[0] + ')').setBackground(x[1]).setRanges([o.getRange('C9:D4000')]).build();
+  }).concat([SpreadsheetApp.newConditionalFormatRule().whenFormulaSatisfied('=$J9="たぶん"').setFontColor('#B45F06').setRanges([o.getRange('J9:K4000')]).build()]));
+  [95, 150, 110, 120, 330, 85, 85, 160, 95, 105, 330, 80, 180, 55, 260].forEach(function (w, i) { o.setColumnWidth(i + 1, w); });
   o.setFrozenRows(8);
 
   // 商品リストの色付け：前からある決まりは残し、このファイルの決まりだけ入れ直す。範囲はシートの一番下まで
@@ -155,4 +161,5 @@ function rekilTenkenSetup() {
       .setRanges(x.cols.map(function (k) { return list.getRange(k.replace(':', '4:') + last); })).build();
   })));
   updateSalesDetail();
+  rekilPagesUpdate();
 }
