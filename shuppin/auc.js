@@ -225,6 +225,7 @@ const AUC = [
 ];
 /* Googleドライブの保存先（仕入/各業者/出品依頼）とファイル名（今までの名前の付け方に合わせる）。c=作成日YYMMDD、k=開催日YYMMDD */
 const DRIVE = {
+  trefac:    {folder: "1IYMis6a7-73ubQTlpiziCALs2ejnKGfD", name: (c, k) => `${c}_${k}トレファク出品申請書`},
   revauc:    {folder: "17sg025h8e6N8f-TkGUfp3Ine2D-J9w7H", name: (c, k) => `${c}_${k}リバオク出品リスト`},
   jds:       {folder: "1VScobgV7uaOpzYEpQCAD2G4928magMIC", name: (c, k) => `${c}_${k}新宿開催分JDS出品依頼書`},
   jds_osaka: {folder: "1VScobgV7uaOpzYEpQCAD2G4928magMIC", name: (c, k) => `${c}_${k}大阪開催分JDS出品依頼書`},
@@ -312,13 +313,20 @@ AUC.push(
         const cells = {A: no, B: revaKana(it.brand), C: join(it.line, nm.model), D: nm.shape, E: S(it.material), F: S(it.color), G: S(it.model), H: S(it.serial), I: S(it.damage), J: S(it.acc).split(/[\/／、,，・\s]+/).filter(Boolean).join("　"),
           K: it.betten ? "別展" : "", L: p === "" ? "" : Math.floor(p * 7 / 10), M: p, N: S(it.rank), S: no};
         for(const [c, v] of Object.entries(cells)) sh.set(c + r, v); } } },
-  /* トレファクオークション（ブランド）。公式ガイドライン（2026-04-01改定）と出品申請書の説明から（2026-12-30 代表）。様式が入るまで noXl */
-  Object.assign({}, NOXL, {id: "trefac", name: "トレファク", hp: "トレファク", pinNo: true,
+  /* トレファクオークション（ブランド）。公式ガイドライン（2026-04-01改定）と出品申請書の説明から（2026-12-30 代表）。様式は tpl/trefac.xlsx（公式の「ブランドオークション出品申請書」そのまま。番号1〜105）。
+     商品名の欄＝ブランド＋商品名＋型番。返却希望＝再出品日があれば×（翌月にもう一度出す）、無ければ〇。当社用欄は書かない */
+  { id: "trefac", name: "トレファク", hp: "トレファク", pinNo: true, file: "tpl/trefac.xlsx", ext: "xlsx", sheet: "出品申請書", first: 22, max: 105, noLabel: "番号",
+    clear: [["出品申請書", "B", "K", 22, 126]],
     fields: ["rank", "model", "acc", "damage", "start", "kanri"],
+    tableOrder: ["brand", "name", "model", "acc", "damage", "rank", "start", "price", "kanri"], tableLabel: {name: "商品名", damage: "備考", rank: "程度ランク"},
+    mail: "", subject: L => `${md(L.date)} トレファクオークション（ブランド） 出品申請書`,
+    send: {url: "https://www.tf-auction.com/reservation/exhibit/send?place=2", label: "トレファクの出品申請ページを開く", how: "「ブランド」のタブで箱数と商品点数を入れ、この申請書を選んで「申請する」を押してください。承認メールが届いたら、印刷した申請書を同梱して発送します。"},
+    head: (sh, L) => { sh.set("H3", `【　${ymdJa(today())}　】`); sh.set("A5", "【2549　合同会社ReKiL】"); sh.set("E5", "【櫻井　祥貴】"); sh.set("I5", "【090-7515-0197】"); },
+    row: (it, i, L) => ({ B: join(it.brand, it.name, it.model), F: S(it.acc).split(/[\/／、,，・\s]+/).filter(Boolean).join("/") || "無し", G: S(it.damage), H: S(it.rank), I: num(it.start), J: num(it.price), K: (L.relist || []).length ? "×" : "〇" }),
     ranks: [["A","未使用品・新品と遜色ない美品"],["AB","使用感が少ない中古品"],["B","中程度の使用感・ダメージ"],["BC","著しい使用感・ダメージ"],["C","著しいダメージ・動作不良など通常使用できない"]],
     relist: {max: 1, text: "トレファクは不落札の再出品が翌月の開催1回だけできます（出品は合計2回まで）。再出品するときは翌月の開催日を入れてください。"},
-    note: "トレファク（ブランド）の出品の流れ：毎月第1月曜10時開始。①開催日の10日前までに、サイトの「出品予約 → 発送予約 → ブランド」で箱数・点数を入れ、出品申請書を送る（商品の到着も10日前まで）→②事務局の承認メールが来てから発送（日曜着は不可・申請書を同梱・送料は自社負担・返送は着払い）→③申請書の番号と商品が分かるようにする。セット商品は「財布○点セット」と書いて1つにまとめて梱包。スタート金額・指値は空なら事務局が決める。保留交渉・売り切り交渉は無し。時計は動作確認をして、できないものは備考に「動作保証なし」か「ジャンク品」。",
-    links: [{url: "https://www.tf-auction.com/reservation/exhibit/send?place=2", label: "📝 トレファクの出品申請ページを開く"}, {url: "https://www.tf-auction.com/guideline/brand", label: "📄 トレファクの出品ルール（公式）"}]}),
+    note: "トレファク（ブランド）の出品の流れ：毎月第1月曜10時開始。①開催日の10日前までに、サイトの「出品予約 → 発送予約 → ブランド」で箱数・点数を入れ、出品申請書を送る（商品の到着も10日前まで）→②事務局の承認メールが来てから発送（日曜着は不可・申請書を同梱・送料は自社負担・返送は着払い）→③申請書の番号と商品が分かるようにする。セット商品は「財布○点セット」と書いて1つにまとめて梱包。スタート金額・指値は空なら事務局が決める。保留交渉・売り切り交渉は無し。Excelの返却希望は、再出品日を入れたリストは「×」、無ければ「〇」になります。時計は動作確認をして、できないものは備考に「動作保証なし」か「ジャンク品」。",
+    links: [{url: "https://www.tf-auction.com/reservation/exhibit/send?place=2", label: "📝 トレファクの出品申請ページを開く"}, {url: "https://www.tf-auction.com/guideline/brand", label: "📄 トレファクの出品ルール（公式）"}] },
   /* ヤフオク（2026-12-25 代表）：1つの出品に何点か入れるまとめ出品がある。yurl（出品ページのURL）か yname（出品名）が同じ商品＝同じ出品 */
   Object.assign({}, NOXL, {id: "yahoo", name: "ヤフオク", hp: "ヤフオク", yahoo: true, noPrice: true, noName: true, fields: ["yurl", "kanri"], pdfHide: ["rank", "accdmg"],   /* 指値・商品名・出品名・ランク・型番・付属品・ダメージの欄は出さない（2026-12-28 代表） */
     note: "終了日ごとに1つのリストを作り、商品を1点ずつ入れます。まとめ出品は、同じ「出品ページのURL」を入れた商品が1つの出品にまとまります。メルカリのリンクを入れると「メルカリ再出品」にも出品ごとに並びます。"})
@@ -375,6 +383,7 @@ function check(L, items){
     const nr = items.filter(i => !S(i.rank)).length; if(nr) w.push(`商品ランクが空の商品が${nr}件あります（リバオクは全項目の記入が必要）`);
     w.push("Excelの「適格請求書発行事業者の登録番号」は空欄です。送る前に手で入れてください（番号がないと出品できません）"); }
   if(a.id === "trefac"){ const o = items.filter(i => num(i.start) !== "" && num(i.price) !== "" && num(i.start) > num(i.price)).length; if(o) w.push(`スタート金額が指値より高い商品が${o}件あります`);
+    const nr = items.filter(i => !S(i.rank)).length; if(nr) w.push(`程度ランクが空の商品が${nr}件あります`);
     const d = L.date && new Date(L.date + "T00:00:00"); if(d && (d.getDay() !== 1 || d.getDate() > 7)) w.push("開催日が第1月曜ではありません（トレファクのブランドは毎月第1月曜）"); }
   if(a.max && items.length > a.max) w.push(`この雛形は${a.max}点までです`);
   return w;
