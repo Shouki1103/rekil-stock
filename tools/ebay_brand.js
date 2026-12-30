@@ -6,7 +6,7 @@
    読むだけで、項目は書き換えない。
    2026-12-26 代表「何回も言ってるけど同じミスする、どうにかして」（4回目）で追加：
      ・このファイルを実行した時点で、ブランドが違う間は保存・出品ボタンを押しても止まる（Claude が JS で click しても止まる）。外す方法は作らない。直してから押す。
-     ・下書き一覧の画面で RekilBrand.audit() … 全部の下書きの Brand を1件ずつ読む（保存後にくずれたものを見つける）。進み具合と結果は RekilBrand.au。 */
+     ・下書きの編集画面で RekilBrand.audit() … 全部の下書きの Brand を1件ずつ読む（保存後にくずれたものを見つける）。進み具合と結果は RekilBrand.au。 */
 window.RekilBrand = (() => {
   const norm = s => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
   /* アプリの表記 → eBayの候補の表記（どちらでも正しい） */
@@ -143,16 +143,20 @@ window.RekilBrand = (() => {
   const au = {st: "", n: 0, all: 0, ng: [], unknown: [], fail: []};
   const audit = async () => {
     if(au.st === "作業中") return au;
-    /* 題名は「…リンク。題名」の形で出る（2026-12-30 実際の画面46件で確認） */
-    const rows = [...document.querySelectorAll("tr")].map(tr => ({a: [...tr.querySelectorAll("a")].find(a => /draft_?id=/i.test(a.href)), x: tr.innerText})).filter(x => x.a).map(x => ({href: x.a.href, t: ((x.x.match(/リンク。([^\n\t]+)/) || [])[1] || (x.x.match(/[^\n\t]{25,}/) || [""])[0]).trim()}));
+    /* 下書き一覧の画面では eBay がこのファイルの読み込みを止める（CSP。2026-12-30 確認）。編集画面で実行すれば、一覧を裏で読んで全件を確かめる */
+    const pick = d => [...d.querySelectorAll('a[href*="draft_id="],a[href*="draftId="]')].map(a => new URL(a.getAttribute("href"), location.origin).href);
+    let hrefs = pick(document);
+    if(!hrefs.length) try{ hrefs = pick(new DOMParser().parseFromString(await (await fetch("/sh/lst/drafts?limit=200", {credentials: "include"})).text(), "text/html")); }catch(e){}
+    const rows = [...new Map(hrefs.map(h => [(h.match(/draft_?id=(\d+)/i) || [])[1], h])).values()].map(href => ({href, t: ""}));
     Object.assign(au, {st: "作業中", n: 0, all: rows.length, ng: [], unknown: [], fail: []});
-    if(!rows.length){ au.st = "止まりました：下書きの一覧を読めません（下書き一覧の画面で実行する）"; return au; }
+    if(!rows.length){ au.st = "止まりました：下書きの一覧を読めません（下書きの編集画面で実行する。ログインも確かめる）"; return au; }
     const at = (h, k) => { const m = h.match(new RegExp(`"attributes\\.${k}","value":\\[([^\\]]*)`)); if(!m) return null; const v = m[1].match(/"((?:[^"\\]|\\.)*)"/); try{ return v ? JSON.parse(`"${v[1]}"`) : ""; }catch(e){ return v[1]; } };
     for(const x of rows){
       try{
         const res = await fetch(x.href, {credentials: "include"});
         if(!res.ok || /signin/.test(res.url)){ au.st = "止まりました：eBayが読み込みを断りました（ログインを確かめて、時間をおいてからやり直す）"; return au; }
         const h = await res.text(), b = at(h, "Brand"), m = at(h, "MPN") || "";
+        x.t = (() => { const q = h.match(/"title","value":"((?:[^"\\]|\\.)*)"/); try{ return q ? JSON.parse(`"${q[1]}"`) : ""; }catch(e){ return ""; } })();
         if(b === null || !x.t) au.fail.push({...x, msg: "読めませんでした"});
         else { const j = judge(x.t, b, m); const o = others(k => at(h, k)); if(j.st !== "ok" || o.length) au[j.st === "unknown" ? "unknown" : "ng"].push({...x, brand: b, mpn: m, msg: [j.st === "ok" ? "" : j.msg, ...o].filter(Boolean).join("／")}); }
       }catch(e){ au.fail.push({...x, msg: "読めませんでした"}); }
