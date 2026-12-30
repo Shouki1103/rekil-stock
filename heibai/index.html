@@ -88,7 +88,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script src="../lib/fastsave.js"></script>
 <script src="../lib/live.js?v=1" defer></script>
 <script>
-const APP_VERSION = "2026-12-29-irai";
+const APP_VERSION = "2026-12-30-senyo";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -230,7 +230,7 @@ function lists(){ if(document.activeElement && document.activeElement.closest(".
     if(view!==k) return;
     const u = used(k), F = A.filter(x=>hit(x, $("#q"+K).value.trim())), up = UPD[k]();
     $("#sum"+K).textContent = A.length ? `${SITE[k]}に出品中 ${A.length.toLocaleString("ja-JP")}件（うち併売 ${A.filter(x=>u.has(x.no)).length}件）・${up} 時点。${SITE[OTHER[k]]}にも出す商品にチェックを入れてください` : k==="e" ? "eBayの一覧を読み込んでいます…" : MC ? "" : "メルカリの一覧を読み込んでいます…";
-    $("#rows"+K).innerHTML = F.slice(0,n).map(x=>rowHtml(x, u.has(x.no))).join("") + (F.length>n ? `<button class="btn" data-more="${k}" type="button" style="width:100%">もっと見る（残り${F.length-n}件）</button>` : "") || (A.length ? '<div class="empty">見つかりません</div>' : k==="m" && MC ? '<div class="empty">メルカリの一覧は、まだ読み込んでいません。<br>メルカリにログイン済みのPCで、ChromeのClaudeパネルに<br>「併売のメルカリ一覧を更新して」と送ると、ここに並びます。<br>急ぎの商品は「＋ 登録」から番号で登録できます。</div>' : "");
+    $("#rows"+K).innerHTML = F.slice(0,n).map(x=>rowHtml(x, u.has(x.no))).join("") + (F.length>n ? `<button class="btn" data-more="${k}" type="button" style="width:100%">もっと見る（残り${F.length-n}件）</button>` : "") || (A.length ? '<div class="empty">見つかりません</div>' : k==="m" && MC ? '<div class="empty">メルカリの一覧は、まだ読み込んでいません。<br><b>ツール専用PCから依頼してください</b><br><span style="color:var(--danger)">（※垢BANするため）</span><br>ChromeのClaudeパネルに<br>「併売のメルカリ一覧を更新して」と送ると、ここに並びます。<br>急ぎの商品は「＋ 登録」から番号で登録できます。</div>' : "");
   }); return true; }
 let sig = "", sigL = "";
 function render(){
@@ -269,7 +269,7 @@ $("#selGo").onclick = () => {
   if(!fits(add)){ alert("登録がいっぱいです。停止済みの商品を削除するか、数を減らしてから登録してください。"); return; }
   T.push(...add); SEL = {}; keepSel(); keep(); stat = add.some(isPrep) ? "prep" : "live"; ls.set("heibai-stat", stat); saver.save({id:ROW_ID}); go("both"); const q = add.filter(need).length; if(q) asked(q); else toast(`${add.length}件を登録しました`); };
 /* 依頼したあとの案内。アプリからはClaudeを動かせないので、送る言葉をコピーできるようにする */
-function asked(n){ const d = document.createElement("div"); d.className = "sheet"; d.innerHTML = `<div class="box"><h3 style="margin-top:0">${n}件の下書きを依頼しました</h3><p style="line-height:1.8;margin:0 0 12px">eBayとメルカリにログイン済みのPCで、ChromeのClaudeに<b>「併売の下書きやって」</b>と送ると、追加項目も入れて下書きに保存します。<b>出品はしません。</b>金額は下書きで決めてください。</p><button class="btn p" type="button" data-cp style="width:100%;margin-bottom:8px">送る言葉をコピー</button><button class="btn" type="button" data-x style="width:100%">閉じる</button></div>`;
+function asked(n){ const d = document.createElement("div"); d.className = "sheet"; d.innerHTML = `<div class="box"><h3 style="margin-top:0">${n}件の下書きを依頼しました</h3><p style="line-height:1.8;margin:0 0 12px"><b>ツール専用PCから依頼してください</b><br><span style="color:var(--danger)">（※垢BANするため）</span><br>ChromeのClaudeに<b>「併売の下書きやって」</b>と送ると、追加項目も入れて下書きに保存します。<b>出品はしません。</b>金額は下書きで決めてください。</p><button class="btn p" type="button" data-cp style="width:100%;margin-bottom:8px">送る言葉をコピー</button><button class="btn" type="button" data-x style="width:100%">閉じる</button></div>`;
   d.onclick = async e => { if(e.target.closest("[data-cp]")){ try{ await navigator.clipboard.writeText("併売の下書きやって"); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } } else if(e.target===d || e.target.closest("[data-x]")) d.remove(); }; document.body.append(d); }
 function form(t){ const f = $("#f").elements; editId = t&&t.id||""; $("#fT").textContent = editId ? "登録を直す" : "番号を入れて登録"; $("#cancel").hidden = !editId;
   f.m.value = t&&t.m||""; f.e.value = t&&t.e||""; f.name.value = t&&t.name||""; f.code.value = t&&codeOf(t)||""; $$("[data-cd]").forEach(x=>x.hidden = !editId); $("#pick").value=""; $("#picks").innerHTML=""; }

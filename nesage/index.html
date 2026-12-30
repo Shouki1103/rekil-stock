@@ -116,13 +116,13 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div class="row" style="border:0;padding-top:0"><span class="t muted" id="hiAt"></span><button class="btn" id="reload">更新</button></div>
   <div id="hiList"><div class="empty">読み込み中…</div></div>
 </section>
-<p class="muted" style="margin-top:14px">依頼を送ったら、PCのClaudeデスクトップアプリで「メルカリの依頼中を処理して」と送ってください。Claudeがその場でPCを操作して作業します（作業中はPCとデスクトップアプリを開いたままに）。</p>
+<p style="margin:14px 0 4px;font-size:14px"><b>ツール専用PCから依頼してください</b><br><span style="color:var(--danger)">（※垢BANするため）</span></p><p class="muted" style="margin-top:0">依頼を送ったら、ツール専用PCのClaudeデスクトップアプリで「メルカリの依頼中を処理して」と送ってください。Claudeがその場でPCを操作して作業します（作業中はPCとデスクトップアプリを開いたままに）。</p>
 </main>
 <div id="lock" hidden><form id="lockForm"><h1 style="font-size:20px;margin:0">メルカリ値下げ・再出品</h1><p class="muted" id="lockMsg">社内の暗証番号を入力してください（ReKiL Stockと同じ番号）。</p>
 <input id="passIn" type="password" inputmode="numeric" autocomplete="current-password" placeholder="暗証番号"><button class="btn p" id="lockGo" type="submit" style="min-height:48px">開く</button></form></div>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-29-minaoshi";
+const APP_VERSION = "2026-12-30-senyo";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -205,10 +205,10 @@ $("#reRows").addEventListener("input", e=>{ const t = e.target;
 $("#reRows").addEventListener("click", e=>{ const i = e.target.dataset.del; if(i==null) return; reItems.splice(i,1); if(!reItems.length) reItems.push({u:"",price:""}); renderRe(); });
 $("#reAdd").addEventListener("click", ()=>{ const L = left(); if(filled().length >= L || reItems.length >= L){ msg("#reMsg","ng",LIMIT_MSG); return; } reItems.push({u:"",price:""}); renderRe(); const us = $$("#reRows .u"); us[us.length-1].focus(); });
 $("#reGo").addEventListener("click", async ()=>{ const f = filled(); if(f.length > left()){ msg("#reMsg","ng",LIMIT_MSG); return; }
-  const ok = await send({kind:"再出品", at:"", items: f.map(x=>({m:mOf(x.u), url:x.u, price:+x.price}))}, "#reMsg", "#reGo"); if(ok){ reItems = [{u:"",price:""}]; renderRe(); msg("#reMsg","ok","送信しました。PCのClaudeデスクトップアプリで「メルカリの依頼中を処理して」と送ってください。"); } });
+  const ok = await send({kind:"再出品", at:"", items: f.map(x=>({m:mOf(x.u), url:x.u, price:+x.price}))}, "#reMsg", "#reGo"); if(ok){ reItems = [{u:"",price:""}]; renderRe(); msg("#reMsg","ok","送信しました。ツール専用PC（※垢BANするため）のClaudeデスクトップアプリで「メルカリの依頼中を処理して」と送ってください。"); } });
 /* 送信 */
 async function send(req, mid, bid){ if(busy) return false; busy = true; $(bid).disabled = true; msg(mid, "wn", "送信しています…");
-  try{ await api("add", {req}); msg(mid, "ok", "送信しました。PCのClaudeデスクトップアプリで「メルカリの依頼中を処理して」と送ってください。\n終わるとスマホ通知で知らせます。状況は「依頼の状況」で見られます。"); return true; }
+  try{ await api("add", {req}); msg(mid, "ok", "送信しました。ツール専用PC（※垢BANするため）のClaudeデスクトップアプリで「メルカリの依頼中を処理して」と送ってください。\n終わるとスマホ通知で知らせます。状況は「依頼の状況」で見られます。"); return true; }
   catch(e){ const c = e.message; msg(mid, "ng", c==="limit" ? LIMIT_MSG : c==="network" ? "通信できませんでした。電波の良い場所でもう一度送ってください。" : c==="no_api" ? "データ側の設定待ちです。" : "送れませんでした（"+c+"）"); return false; }
   finally{ busy = false; $(bid).disabled = false; checkRe(); } }
 /* 依頼の状況 */
