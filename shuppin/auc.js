@@ -82,10 +82,25 @@ function primeBrand(b){
 /* リバオク：どのシートに入れるか・商品名の最後の形（トートバッグなど）を「形状」の列へ・ブランドはカタカナ */
 const REVA_BAG = /バッグ|BAG|トート|ショルダー|リュック|バックパック|ポシェット/i;
 const REVA_KOMONO = /財布|ウォレット|ポルトフォイユ|ポルトモネ|ジッピー|コインケース|小銭入れ|札入れ|カードケース|名刺入れ|パスケース|定期入れ|キーケース|キーホルダー|キーリング|チャーム|手帳|アジェンダ|シガレット|ポーチ|サングラス|メガネ|眼鏡|ベルト|ストール|マフラー|スカーフ|ネックレス|ペンダント|ブレスレット|バングル|指輪|(?<![ァ-ヺー])リング|ピアス|イヤリング|ブローチ|小物/;
-const revaSheet = it => it.betten ? "別展バッグ" : REVA_KOMONO.test(S(it.name)) && !REVA_BAG.test(S(it.name)) ? "財布・小物" : "バッグ";
+const revaSheet = it => it.betten ? "betten" : REVA_KOMONO.test(S(it.name)) && !REVA_BAG.test(S(it.name)) ? "komono" : "bag";
 const REVA_SHAPE = /^(.*?)[\s　]*((?:[2-4２-４]\s?WAY\s*)?(?:(?:トート|ショルダー|ハンド|ボストン|ボディ|ウエスト|クラッチ|セカンド|ビジネス|メッセンジャー|ワンショルダー|クロスボディ|バケット)?バッグ|リュックサック|リュック|バックパック|ブリーフケース)|(?:二つ折り|三つ折り|ラウンドファスナー)?(?:長|コンパクト)?財布|コインケース|カードケース|名刺入れ|パスケース|キーケース|ポーチ|マフラー|ストール|スカーフ|ベルト|ネックレス|ブレスレット)$/i;
 const revaName = v => { const m = REVA_SHAPE.exec(S(v)); return m ? {model: S(m[1]), shape: S(m[2])} : {model: S(v), shape: ""}; };
-const revaKana = b => { const B = root.BRANDEN || (typeof require !== "undefined" ? require("./brand.js") : null), k = S(b).toLowerCase(), m = B && B.MAP.find(x => x[0].toLowerCase() === k); return m && m[1] ? m[1].replace(/・/g, "") : S(b); };
+const revaKana = b => { const B = root.BRANDEN || (typeof require !== "undefined" ? require("./brand.js") : null), z = v => S(v).normalize("NFKC").toLowerCase().replace(/[\s.]/g, ""), k = z(b), m = B && B.MAP.find(x => z(x[0]) === k); return m && m[1] ? m[1].replace(/・/g, "") : S(b); };
+/* 「ラムスキン GD金具」→ 素材と金具に分ける */
+const revaKanagu = v => { const t = S(v).split(/[\s　・\/／、,]+/).filter(Boolean); return [t.filter(x => !/金具/.test(x)).join("　"), t.filter(x => /金具/.test(x)).join("　")]; };
+const accSp = v => S(v).split(/[\/／、,，・\s]+/).filter(Boolean).join("　");
+/* リバオクの3つの大会で同じところ */
+const REVA_NOTE = "リバオクの出品の流れ：①電話（03-6434-1078）・LINE・メールで、大会日と点数・箱数（1箱10点まで）を予約 → ②この出品リスト（Excel）を送る → ③商品に「仮番」と同じ番号のタグかメモを付け、元払いで発送 → ④番号（LOT）が決まるとリストが届くので、間違いがないか確かめる。";
+const REVA_END = "年末年始などは締切が変わるので、公式の出品方法で確かめてください。落札見込み1万円以上の商品だけ、指値も1万円から。スタート価格は商品ごとに入れます（20万円以上は1万円単位、20万円未満は千円単位。空ならExcelも空）。ブランドはExcelではカタカナになります。ダメージ・足りない付属品は必ず書いてください（書いていないと後交渉の対象）。不落札は1点1,100円（税込）と返送料がかかり、次の大会への再出品は大会の翌日までに申し込みます。";
+const reva = o => Object.assign({ hp: "リバオク", ext: "xlsx", first: 8, max: 60, pinNo: true, noLabel: "仮番", formLabel: true, reva: true,
+  clear: Object.values(o.sheets).map(n => [n, "A", "P", 8, 67]), ranks: ["N", "S", "A", "B", "C"].map(r => [r, ""]),
+  mail: "brauc@staygold-sg.com", subject: L => `${md(L.date)} リバオク ${o.taikai} 委託出品リスト（合同会社ReKiL）`,
+  send: {line: true, how: "メール（brauc@staygold-sg.com）か、公式LINEで送ってください。リストと商品は、どちらも到着締切までに届くようにします。"},
+  links: [{url: "https://reva-auc.com/how-to-sell/", label: "📄 リバオク出品方法（公式）"}], splitAlways: true,
+  split: async (book, sh0, L, items) => { const ps = posOf(items), n = {}, d = L.date && new Date(L.date + "T00:00:00");
+    for(const [k, name] of Object.entries(o.sheets)){ const sh = await book.sheet(name); sh.clear("T", "T", 8, 67); sh.set(o.co, "合同会社ReKiL"); if(d) sh.set(o.dates ? o.dates[k] : o.date, `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}　${o.taikai}`); }
+    for(const j of items.map((_, i) => i).sort((x, y) => ps[x] - ps[y])){ const k = o.pick(items[j]), r = 8 + (n[k] = (n[k] ?? -1) + 1), sh = await book.sheet(o.sheets[k]);
+      for(const [c, v] of Object.entries(o.cells(items[j], ps[j] + 1, k))) sh.set(c + r, v); } } }, o, {note: REVA_NOTE + o.note + REVA_END});
 /* モノバンクの中分類（カテゴリー中分類リスト。ブランドオークションで使うもの）。「カテゴリー>中分類」 */
 const MONO_CATS = [["バッグ・ポーチ", ["バッグ・ポーチ"]],
   ["財布・小物類", ["財布","コインケース","シガレットケース","キーケース・キーリング","手帳カバー","カードケース・名刺入れ","トラベルケース","ストラップ","その他"]],
@@ -236,7 +251,9 @@ const AUC = [
 /* Googleドライブの保存先（仕入/各業者/出品依頼）とファイル名（今までの名前の付け方に合わせる）。c=作成日YYMMDD、k=開催日YYMMDD */
 const DRIVE = {
   trefac:    {folder: "1IYMis6a7-73ubQTlpiziCALs2ejnKGfD", name: (c, k) => `${c}_${k}トレファク出品申請書`},
-  revauc:    {folder: "17sg025h8e6N8f-TkGUfp3Ine2D-J9w7H", name: (c, k) => `${c}_${k}リバオク出品リスト`},
+  revauc:    {folder: "17sg025h8e6N8f-TkGUfp3Ine2D-J9w7H", name: (c, k) => `${c}_${k}リバオク出品リスト（バッグ）`},
+  revauc_tokei:   {folder: "17sg025h8e6N8f-TkGUfp3Ine2D-J9w7H", name: (c, k) => `${c}_${k}リバオク出品リスト（時計）`},
+  revauc_jewelry: {folder: "17sg025h8e6N8f-TkGUfp3Ine2D-J9w7H", name: (c, k) => `${c}_${k}リバオク出品リスト（ジュエリー）`},
   jds:       {folder: "1VScobgV7uaOpzYEpQCAD2G4928magMIC", name: (c, k) => `${c}_${k}新宿開催分JDS出品依頼書`},
   jds_osaka: {folder: "1VScobgV7uaOpzYEpQCAD2G4928magMIC", name: (c, k) => `${c}_${k}大阪開催分JDS出品依頼書`},
   jwa:       {folder: "19sIuSbSESyBjJfzl0816OBCZJreoTUJh", name: (c, k) => `${c}_${k}JWA出品リスト`},
@@ -332,26 +349,33 @@ AUC.push(
       {t: "🏢 金沢会場（宝石・時計・バッグ）", u: ["https://www.brandauction.jp/upload_file?id=2477", "⬇ 出品表（金沢会場）"], p: ["ライブとは会費が別。会員かどうか確認してから使う", "開催：毎月7日（宝石）・8日（時計）・9日（バッグ）", "受付：毎月11日〜月末の3日前", "申込：公式LINEか電話 076-292-0057", "出品表：金沢用 → kanazawa@brandauction.jp。印刷して荷物にも入れる", "送り先：発送先「JBA【金沢会場】」（4F。ライブの5Fとは別）。午前指定で送る", "タグは表と裏の両方に書く", "指値：5万円から", "服・靴・帽子・手袋などの衣料品、割れ物、香水は出せない（エルメス・シャネル・ルイヴィトンのスカーフ・ツイリー・マフラーは出せる）"]}],
     links: [{url: "https://www.brandauction.jp/calender.php", label: "📅 開催日・到着期限"},
       {url: "https://www.brandauction.jp/process_html/live.html", label: "📄 出品までの流れ（公式）"}]},
-  /* リバオク（2026-12-30 代表「マニュアルから確認して」）：バッグ大会の委託出品リスト。元の雛形は事務局のメール（2025-04-20）の物で、送り先の住所だけ今の品川に直し、行を60点まで広げた。
-     別展・バッグ・財布小物の3シートに自動で分ける。仮番＝アプリの No.（商品に付けるタグの番号）。シートをまたいでも重ならない。商品を外しても繰り上げない（pinNo） */
-  { id: "revauc", name: "リバオク", hp: "リバオク", file: "tpl/revauc.xlsx", ext: "xlsx", sheet: "【出品リスト】バッグ", first: 8, max: 60, pinNo: true, noLabel: "仮番",
-    clear: ["【出品リスト】別展バッグ", "【出品リスト】バッグ", "【出品リスト】財布・小物"].flatMap(n => [[n, "A", "S", 8, 67]]),
-    fields: ["model", "color", "material", "serial", "rank", "acc", "damage", "betten", "kanri"],
-    tableLabel: {name: "ライン名・モデル名", model: "型番/刻印", material: "素材・金具", rank: "商品ランク", damage: "状態（ダメージ）", betten: "別展"},
-    ranks: [["N", ""], ["S", ""], ["A", ""], ["B", ""], ["C", ""]],
-    betten: "別展を希望する（落札見込みがAランク10万円以上、または15万円以上が目安）",
-    mail: "brauc@staygold-sg.com", subject: L => `${md(L.date)} リバオク バッグ大会 委託出品リスト（合同会社ReKiL）`,
-    send: {line: true, how: "メール（brauc@staygold-sg.com）か、公式LINEで送ってください。リストと商品は、どちらも到着締切までに届くようにします。"},
-    links: [{url: "https://reva-auc.com/how-to-sell/", label: "📄 リバオク出品方法（公式）"}],
-    note: "リバオクの出品の流れ：①電話（03-6434-1078）・LINE・メールで、大会日と点数・箱数（1箱10点まで）を予約 → ②この出品リスト（Excel）を送る → ③商品に「仮番」と同じ番号のタグかメモを付け、元払いで発送。締切はバッグの前半大会（13日）が予約＝前月末・到着＝2日、後半大会（27日）が予約＝14日・到着＝16日（年末年始などは変わるので、公式の出品方法で確認）。落札見込み1万円以上の商品だけ、指値も1万円から。ブランドはExcelではカタカナになります。スタート価格は、公式の記入例と同じ「指値の7割」が自動で入ります。別展・バッグ・財布小物のシートには自動で分かれます。ダメージ・補修・メーカー外の加工は必ず書いてください（書かないと返品の対象）。不落札は1点1,100円（税込）と返送料がかかり、次の大会への再出品は大会の翌日までに申し込みます。時計・ジュエリーの大会は別のExcelなので、このリストでは出せません。",
-    head: (sh, L) => { sh.set("C2", "合同会社ReKiL"); if(L.date){ const d = new Date(L.date + "T00:00:00"); sh.set("F4", `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}　バッグ大会`); } },
-    splitAlways: true,
-    split: async (book, sh0, L, items) => { const a = AUC.find(x => x.id === "revauc"), ps = posOf(items), n = {};
-      for(const [name] of a.clear) a.head(await book.sheet(name), L);
-      for(const j of items.map((_, i) => i).sort((x, y) => ps[x] - ps[y])){ const it = items[j], name = "【出品リスト】" + revaSheet(it), r = a.first + (n[name] = (n[name] ?? -1) + 1), sh = await book.sheet(name), no = ps[j] + 1, nm = revaName(it.name), p = num(it.price);
-        const cells = {A: no, B: revaKana(it.brand), C: join(it.line, nm.model), D: nm.shape, E: S(it.material), F: S(it.color), G: S(it.model), H: S(it.serial), I: S(it.damage), J: S(it.acc).split(/[\/／、,，・\s]+/).filter(Boolean).join("　"),
-          K: it.betten ? "別展" : "", L: p === "" ? "" : Math.floor(p * 7 / 10), M: p, N: S(it.rank), S: no};
-        for(const [c, v] of Object.entries(cells)) sh.set(c + r, v); } } },
+  /* リバオク（2026-12-30 代表「マニュアルから確認して」「これ3種類送っておく」）：雛形は公式の最新版3つ（バッグ・時計・ジュエリー）。行だけ60点まで広げた。
+     仮番＝アプリの No.（商品に付けるタグの番号）。シートが分かれても重ならない。商品を外しても繰り上げない（pinNo）。
+     スタート価格は商品ごとに入れる。入れなければ空のまま（ジュエリーの記入例に「入力がない場合は事務局側で決めます」）。Claudeやアプリで勝手に計算して入れない */
+  reva({ id: "revauc", name: "リバオク【バッグ】", taikai: "バッグ大会", file: "tpl/revauc.xlsx", sheet: "【出品リスト】バッグ ", date: "G4", co: "C2", inv: "B5",
+    sheets: {betten: "【出品リスト】別展", bag: "【出品リスト】バッグ ", komono: "【出品リスト】財布・小物"}, pick: revaSheet,
+    fields: ["model", "color", "material", "serial", "rank", "acc", "damage", "start", "betten", "kanri"],
+    tableLabel: {name: "ライン名・モデル名", model: "型番/刻印", color: "色", material: "素材・金具", rank: "商品ランク", damage: "状態（ダメージ）", start: "スタート価格", betten: "別展"},
+    betten: "別展を希望する（指値15万円以上の美品が目安）",
+    note: "バッグ・財布・小物の大会です。締切は、13日の大会が予約＝前月末・到着＝2日、27日の大会が予約＝14日・到着＝16日。別展・バッグ・財布小物のシートには自動で分かれます。素材の欄に「ラムスキン GD金具」のように書くと、金具だけ「金具」の列に入ります。",
+    cells: (it, no) => { const nm = revaName(it.name), [mt, kg] = revaKanagu(it.material);
+      return {A: no, B: revaKana(it.brand), C: join(it.line, nm.model), D: nm.shape, E: S(it.color), F: mt, G: kg, H: S(it.model), I: S(it.serial), J: S(it.damage), K: accSp(it.acc), L: it.betten ? "【別展】" : "", M: num(it.start), N: num(it.price), O: S(it.rank), T: no}; } }),
+  reva({ id: "revauc_tokei", name: "リバオク【時計】", taikai: "時計大会", file: "tpl/revauc_tokei.xlsx", sheet: "【出品リスト】時計", date: "H4", co: "C2", inv: "B5",
+    sheets: {t: "【出品リスト】時計"}, pick: () => "t",
+    fields: ["model", "color", "material", "serial", "rank", "acc", "damage", "start", "kanri"],
+    tableLabel: {name: "モデル名", color: "文字盤色", material: "素材/駆動", rank: "商品ランク", damage: "備考（瑕疵など）", start: "スタート価格"},
+    note: "時計の大会です。締切は、12日の大会が予約＝前月28日・到着＝2日、26日の大会が予約＝12日・到着＝16日（リストの案内の日付。公式サイトでは予約が前月末・14日）。素材/駆動は「SS/AT」のように書きます。ロレックスはシリアルを英字も数字も全部、付属品に保証書の日付も書きます。電池切れ・不動・社外部品・修理歴は必ず備考に書いてください。",
+    cells: (it, no) => ({A: no, B: revaKana(it.brand), C: join(it.line, it.name), D: S(it.model), E: S(it.color), F: S(it.material), G: S(it.serial), H: accSp(it.acc), I: num(it.start), J: num(it.price), K: S(it.rank), L: S(it.damage)}) }),
+  reva({ id: "revauc_jewelry", name: "リバオク【ジュエリー】", taikai: "ジュエリー大会", file: "tpl/revauc_jewelry.xlsx", sheet: "【出品リスト】ブランドジュエリー", co: "C3", brandOpt: true,
+    sheets: {b: "【出品リスト】ブランドジュエリー", n: "【出品リスト】ノーブランドジュエリー"}, pick: it => S(it.brand) ? "b" : "n",
+    dates: {b: "K4", n: "G4"},
+    fields: ["shape", "line", "material", "color", "weight", "size", "serial", "rank", "acc", "damage", "start", "kanri"],
+    tableOrder: ["brand", "name", "shape", "line", "material", "color", "weight", "size", "serial", "acc", "start", "price", "rank", "damage", "kanri"],
+    tableLabel: {brand: "ブランド", name: "モデル名／石種", shape: "アイテム", line: "補足", material: "金性", color: "石目", weight: "重量", size: "サイズ", rank: "商品ランク", damage: "備考", start: "スタート価格"},
+    itemHint: "ブランドが空の商品は「ノーブランド」のシートに入ります。そのときは商品名の欄に石種（ダイヤ・色石など）を入れてください。",
+    note: "ジュエリーの大会です。毎月3日で、締切は予約＝前月21日・到着＝前月23日。ブランドを入れた商品は「ブランド」、空の商品は「ノーブランド」のシートに自動で分かれます。重量は必ず入れてください。色石の種類が分からないときは「色石」と書きます。金性・石目を保証できないときは備考に書いてください。",
+    cells: (it, no, k) => k === "b" ? {A: no, B: revaKana(it.brand), C: S(it.name), D: S(it.shape), E: S(it.line), F: S(it.material), G: S(it.color), H: S(it.weight), I: S(it.size), J: S(it.serial), K: accSp(it.acc), L: num(it.start), M: num(it.price), N: S(it.rank), O: S(it.damage)}
+      : {A: no, B: S(it.name), C: S(it.shape), D: S(it.material), E: S(it.color), F: S(it.weight), G: accSp(it.acc), H: num(it.start), I: num(it.price), J: S(it.rank), K: join(it.line, it.size && "サイズ" + S(it.size), it.damage)} }),
   /* トレファクオークション（ブランド）。公式ガイドライン（2026-04-01改定）と出品申請書の説明から（2026-12-30 代表）。様式は tpl/trefac.xlsx（公式の「ブランドオークション出品申請書」そのまま。番号1〜105）。
      商品名の欄＝ブランド＋商品名＋型番。返却希望＝再出品日があれば×（翌月にもう一度出す）、無ければ〇。当社用欄は書かない */
   { id: "trefac", name: "トレファク", hp: "トレファク", pinNo: true, file: "tpl/trefac.xlsx", ext: "xlsx", sheet: "出品申請書", first: 22, max: 105, noLabel: "番号",
@@ -400,7 +424,7 @@ function check(L, items){
   const np = items.filter(i => num(i.price) === "").length; if(np && !a.noXl) w.push(`指値が空の商品が${np}件あります`);
   if(a.aucnet){ const nu = items.filter(i => !S(i.uke)).length; if(nu && items.length && L.status === "toroku") w.push(`オークネットの受付番号が未入力の商品が${nu}件あります`);
     const nl = items.filter(i => !S(i.line) || !S(i.shape)).length; if(nl) w.push(`ライン/タイプか形状が空の商品が${nl}件あります`); }
-  const nb = items.filter(i => !S(i.brand)).length; if(nb && !a.noBrand) w.push(`ブランドが空の商品が${nb}件あります`);
+  const nb = items.filter(i => !S(i.brand)).length; if(nb && !a.noBrand && !a.brandOpt) w.push(`ブランドが空の商品が${nb}件あります`);
   if(a.tracking && !S(L.tracking)) w.push(a.id.startsWith("eco") ? "追跡番号がまだ入っていません（Excelの追跡番号欄は空欄で作るので、手で入れてください）" : "配送業者の追跡番号が入っていません（必須）");
   if(canFix(a) && items.length){ const sl = assign(L, items), list = boxList(L.boxes).map(bvOf(L));
     const nb = sl.filter(x => x.box === "").length; if(list.length && nb) w.push(`箱番が足りません（${nb}点に箱番が付いていません。箱番を追加してください）`);
@@ -418,9 +442,15 @@ function check(L, items){
   if(a.id === "jwa"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < 50000).length; if(lo) w.push(`指値が50,000円未満の商品が${lo}件あります（JWAは50,000円以上が目安）`); }
   if(a.id === "penguin"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < (penCat(i) === PEN_CATS[3] ? 10000 : 50000)).length; if(lo) w.push(`指値がペンギンの下限より低い商品が${lo}件あります（バッグ・財布／時計／ジュエリーは50,000円以上、アパレル・シューズは10,000円以上）`); }
   if(a.id === "prime"){ const o = items.filter(i => S(i.brand) && primeBrand(i.brand).other).map(i => S(i.brand)); if(o.length) w.push(`プライムの一覧にないブランドは「その他」で出します：${[...new Set(o)].join("・")}`); }
-  if(a.id === "revauc"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < 10000).length; if(lo) w.push(`指値が10,000円未満の商品が${lo}件あります（リバオクは10,000円から）`);
-    const nr = items.filter(i => !S(i.rank)).length; if(nr) w.push(`商品ランクが空の商品が${nr}件あります（リバオクは全項目の記入が必要）`);
-    w.push("Excelの「適格請求書発行事業者の登録番号」は空欄です。送る前に手で入れてください（番号がないと出品できません）"); }
+  if(a.reva && items.length){ const cnt = (f, t) => { const n = items.filter(f).length; if(n) w.push(t.replace("○", n)); };
+    cnt(i => num(i.price) !== "" && num(i.price) < 10000, "指値が10,000円未満の商品が○件あります（リバオクは10,000円から）");
+    cnt(i => !S(i.rank), "商品ランクが空の商品が○件あります（リバオクは全項目の記入が必要）");
+    cnt(i => num(i.start) === "", a.id === "revauc_jewelry" ? "スタート価格が空の商品が○件あります（空のままなら事務局が決めます）" : "スタート価格が空の商品が○件あります（リバオクは全項目の記入が必要）");
+    cnt(i => num(i.start) !== "" && num(i.price) !== "" && num(i.start) > num(i.price), "スタート価格が指値より高い商品が○件あります");
+    cnt(i => { const p = num(i.start); return p !== "" && p % (p >= 200000 ? 10000 : 1000); }, "スタート価格の単位が合わない商品が○件あります（20万円以上は1万円単位、20万円未満は千円単位）");
+    const en = [...new Set(items.map(i => revaKana(i.brand)).filter(b => /[A-Za-z]/.test(b)))]; if(en.length) w.push(`カタカナに直せないブランドがあります：${en.join("・")}（リバオクはカタカナで記入。Excelで直してください）`);
+    if(a.id === "revauc_jewelry") cnt(i => !S(i.weight), "重量が空の商品が○件あります（ジュエリーは必須）");
+    if(a.inv) w.push("Excelの「適格請求書発行事業者の登録番号」は空欄です。送る前に手で入れてください（番号がないと出品できません）"); }
   if(a.id === "trefac"){ const o = items.filter(i => num(i.start) !== "" && num(i.price) !== "" && num(i.start) > num(i.price)).length; if(o) w.push(`スタート金額が指値より高い商品が${o}件あります`);
     const nr = items.filter(i => !S(i.rank)).length; if(nr) w.push(`程度ランクが空の商品が${nr}件あります`);
     const d = L.date && new Date(L.date + "T00:00:00"); if(d && (d.getDay() !== 1 || d.getDate() > 7)) w.push("開催日が第1月曜ではありません（トレファクのブランドは毎月第1月曜）"); }

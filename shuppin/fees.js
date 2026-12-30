@@ -148,6 +148,8 @@ const FEES = {
   }
 };
 FEES.jds_osaka = FEES.jds;
+FEES.revauc_tokei = Object.assign({}, FEES.revauc, {head: "時計 1％（売れなかったら1,100円）", calc: p => R(p, .01), calcNote: "時計1％で計算"});
+FEES.revauc_jewelry = Object.assign({}, FEES.revauc, {head: "ジュエリー 3％（売れなかったら1,100円）", calcNote: "ジュエリー3％で計算"});
 const CHECKED = "2026-12-09";
 /* 1リスト分の目安（指値で全部売れたとき）。null＝計算できない */
 function estimate(id, prices){
