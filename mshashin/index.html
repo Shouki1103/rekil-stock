@@ -80,14 +80,14 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <div id="pckHost"></div><div class="need" id="need" role="alert" hidden></div><button class="btn p full" id="send" type="button">写真依頼する</button>
  </div>
 </section>
-<section data-view="todo"><div class="card"><div style="font-size:14px"><b>いつものメルカリ用PC</b>のChromeのClaudeパネルに、この文を送ってください。<div class="err">※ほかのPCでは、メルカリにログインしないでください（BANのおそれ）</div></div><button class="btn p full" id="copy" type="button">「メル下書依頼（メルカリ写真依頼）の未処理分やって」をコピー</button></div><div class="selb" id="selb" hidden></div><div class="lst" id="L-todo"></div></section>
+<section data-view="todo"><div class="card"><div style="font-size:14px"><b>ツール専用PCから依頼してください</b><div class="err">（※垢BANするため）</div></div><button class="btn p full" id="copy" type="button">「メル下書依頼（メルカリ写真依頼）の未処理分やって」をコピー</button></div><div class="selb" id="selb" hidden></div><div class="lst" id="L-todo"></div></section>
 <section data-view="err"><div class="lst" id="L-err"></div></section>
 <section data-view="done"><button class="btn" id="cleanAll" type="button" style="width:100%;margin-bottom:8px">完了した商品の写真をまとめて削除</button><div class="lst" id="L-done"></div></section>
 </main>
 <div class="sheet" id="ed" role="dialog" aria-modal="true" hidden><div class="box"><b id="edT"></b><label class="f" for="edH">ブランド名（必須）</label><input id="edH" autocomplete="off"><label class="f">カテゴリー（必須）</label><div class="chips cat" id="edC"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div><div class="need" id="edNeed" role="alert" hidden></div><div class="acts"><button class="btn p" type="button" id="edOk">保存</button><button class="btn" type="button" id="edNo">閉じる</button></div></div></div>
 <script src="../lib/samune.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-30-samune";
+const APP_VERSION = "2026-12-30-senyo";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
