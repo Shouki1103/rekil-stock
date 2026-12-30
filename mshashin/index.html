@@ -72,6 +72,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
   <input id="file" type="file" accept="image/*" multiple hidden>
   <div class="blk"><div class="bh2"><b>1枚ずつ載せる写真</b><span class="muted" id="cnt"></span></div>
    <button class="pick" type="button" data-pick="s" id="pickS">＋ 写真を選ぶ</button><div class="pg" id="pg"></div></div>
+  <div id="smn"></div>
   <div id="blocks"></div>
   <div class="cap" id="cap" hidden></div>
   <div class="ordn" id="ordn"></div>
@@ -84,8 +85,9 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <section data-view="done"><button class="btn" id="cleanAll" type="button" style="width:100%;margin-bottom:8px">完了した商品の写真をまとめて削除</button><div class="lst" id="L-done"></div></section>
 </main>
 <div class="sheet" id="ed" role="dialog" aria-modal="true" hidden><div class="box"><b id="edT"></b><label class="f" for="edH">ブランド名（必須）</label><input id="edH" autocomplete="off"><label class="f">カテゴリー（必須）</label><div class="chips cat" id="edC"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div><div class="need" id="edNeed" role="alert" hidden></div><div class="acts"><button class="btn p" type="button" id="edOk">保存</button><button class="btn" type="button" id="edNo">閉じる</button></div></div></div>
+<script src="../lib/samune.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-29-shita";
+const APP_VERSION = "2026-12-30-samune";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -150,7 +152,7 @@ const b64 = b => new Promise((ok, ng) => { const r = new FileReader(); r.onload 
 async function thin(t){ if(!t || t.length < 14000) return t; try{ const i = new Image(); i.src = t; await i.decode(); const c = document.createElement("canvas"); c.width = c.height = 200; const x = c.getContext("2d"); x.imageSmoothingQuality = "high"; x.drawImage(i, 0, 0, 200, 200); return c.toDataURL("image/jpeg", .7); }catch(_){ return t.length < 40000 ? t : ""; } }
 let pumping = false;
 /* 写真を選んでいる途中・送信中・入力途中は、更新の読み直しを待つ */
-window.rekilCanReload = () => !(pics.length || blocks.length || pumping || acting || sel || edId || ["code","hint","memo"].some(k => $("#"+k).value));
+window.rekilCanReload = () => !(pics.length || blocks.length || smn || pumping || acting || sel || edId || ["code","hint","memo"].some(k => $("#"+k).value));
 async function pump(){
   if(pumping) return; pumping = true;
   try{
@@ -196,11 +198,17 @@ async function make(){ if(making) return; making = true;
 /* 元のファイルのまま。JPEG・PNG・WebP 以外（HEICなど）だけ、同じ大きさのJPEGに直す */
 const asIs = f => /^image\/(jpeg|png|webp)$/.test(f.type) ? Promise.resolve(f) : shrink(f, true);
 function newPhoto(f){ const p = {n:"p" + String(++seq).padStart(3,"0") + newId().slice(0,4), th:"", file:f, blob:null};
-  p.small = shrink(f, false).then(t => { p.th = t; $$(`[data-n="${p.n}"]`).forEach(d => { d.querySelector("img").src = t; d.classList.remove("ld"); }); return t; });
+  p.small = shrink(f, false).then(t => { p.th = t; if(smn) drawSm(); $$(`[data-n="${p.n}"]`).forEach(d => { d.querySelector("img").src = t; d.classList.remove("ld"); }); return t; });
   p.big = p.small.then(() => asIs(f)).then(b => { p.blob = b; p.file = null; return b; }); p.big.catch(() => {});
-  p.small.catch(() => { const a = [pics, ...blocks].find(a => a.includes(p)); if(!a) return; a.splice(a.indexOf(p), 1); drawPics(); bad++; showMsg(`${bad}枚は読み込めませんでした（PCのHEIC形式など）。JPEGで選び直してください。`); });
+  p.small.catch(() => { const a = [pics, ...blocks, smOnly].find(a => a.includes(p)); if(!a) return; a.splice(a.indexOf(p), 1); drawPics(); bad++; showMsg(`${bad}枚は読み込めませんでした（PCのHEIC形式など）。JPEGで選び直してください。`); });
   return p; }
 let bad = 0;
+/* サムネ（アップ付きの1枚目。lib/samune.js）：smn＝{b,u,x,y,s}（b・u は写真の n）、smOnly＝サムネだけに使う写真。送るときは名前の頭に t を付け、メモに〔サムネ〕を付ける。あれば必ず1枚目 */
+let smn = null, smOnly = [];
+const smAll = () => [...pics, ...blocks.flat(), ...smOnly];
+function setSm(v){ smn = v; if(v) blocks.forEach(b => { if(b.slot === 1) b.slot = 0; }); drawPics(); }
+function drawSm(){ if(smn){ const has = n => smAll().some(p => p.n === n); if(smn.b && !has(smn.b)) smn.b = ""; if(smn.u && !has(smn.u)) smn.u = ""; } smOnly = smn ? smOnly.filter(p => p.n === smn.b || p.n === smn.u) : [];
+  $("#smn").replaceChildren(RekilSamune.box({v:smn, edit:true, list:smAll().map(p => ({k:p.n, src:p.th})), change:setSm, note:"靴は、ブランド名とサイズ（日本のcm）の文字も自動で入ります。サイズが分かる写真も入れてください。", upload:s => { pickTo = "t" + s; addTo = null; $("#file").click(); }})); }
 function addFiles(files, onto, max, blk){
   const list = [...files].filter(f => f.size <= 35e6), room = Math.max(0, max - onto.length), over = Math.max(0, list.length - room); bad = 0;
   if(window.RekilPhotoCheck && (onto === pics || blocks.includes(onto))) RekilPhotoCheck.add(list.slice(0, room), {host:"#pckHost", min:6, start:!total()});
@@ -209,18 +217,19 @@ function addFiles(files, onto, max, blk){
   if(over) showMsg(blk ? `コラージュは1ブロック4枚までです。${over}枚は入れていません。「コラージュを追加」で別のブロックに入れてください。` : `40枚を超えた${over}枚は入れていません。`);
 }
 /* メルカリの下書きに入るのは20枚まで。コラージュは1ブロック＝1枚で数える */
-const LIM = 20, outN = () => pics.length + blocks.filter(b => b.length).length, overT = n => `写真が${n}枚で、${n - LIM}枚オーバーしています。規定内の枚数（${LIM}枚まで）にしてください`;
-const BMAX = 4, total = () => pics.length + blocks.reduce((n, b) => n + b.length, 0);
+const LIM = 20, outN = () => pics.length + blocks.filter(b => b.length).length + (RekilSamune.ok(smn) ? 1 : 0), overT = n => `写真が${n}枚で、${n - LIM}枚オーバーしています。規定内の枚数（${LIM}枚まで）にしてください`;
+const BMAX = 4, total = () => pics.length + smOnly.length + blocks.reduce((n, b) => n + b.length, 0);
 /* 順番：コラージュは b.slot＝何枚目に入れるか（0＝おまかせ）。ord＝写真をタップした順で、コラージュが使っていない番号を前から付ける。ブロックの b.ord＝コラージュの中の並び。外した物は描くときに抜く */
 const POS = {2:["左","右"], 3:["上","左下","右下"], 4:["左上","右上","左下","右下"]};
 const cells = (a, k) => a.map((p, i) => `<div data-o="${k}:${i}" data-n="${p.n}"${p.th ? "" : ' class="ld"'}><img alt=""${p.th ? ` src="${p.th}"` : ""}><span class="no" hidden></span><button type="button" data-x="${k}:${i}" aria-label="この写真を外す">×</button></div>`).join("");
-const slots = () => { const used = blocks.filter(b => b.length && b.slot).map(b => b.slot), out = []; for(let n = 1; out.length < ord.length; n++) if(!used.includes(n)) out.push(n); return out; };
+const slots = () => { const used = (smn ? [1] : []).concat(blocks.filter(b => b.length && b.slot).map(b => b.slot)), out = []; for(let n = 1; out.length < ord.length; n++) if(!used.includes(n)) out.push(n); return out; };
 const tapOrd = (o, x) => { const i = o.indexOf(x); if(i < 0) o.push(x); else o.splice(i, 1); drawNo(); };
 function drawPics(){
   ord = ord.filter(x => pics.includes(x)); blocks.forEach(b => { b.ord = (b.ord || []).filter(x => b.includes(x)); });
   $("#cnt").textContent = (pics.length ? `${pics.length}枚` : "");
   $("#pg").innerHTML = cells(pics, "s");
-  $("#blocks").innerHTML = blocks.map((b, k) => `<div class="blk c"><div class="bh2"><b>コラージュ ${k+1}</b><span class="muted">${b.length}枚</span><button class="btn d" type="button" data-bdel="${k}">外す</button></div><label class="at">このコラージュを入れる場所<select data-at="${k}"${b.slot ? ' class="on"' : ""}><option value="0">おまかせ</option>${Array.from({length:20}, (_, i) => i + 1).map(n => `<option value="${n}"${b.slot === n ? " selected" : ""}${blocks.some(x => x !== b && x.slot === n) ? " disabled" : ""}>${n}枚目</option>`).join("")}</select></label>${b.length < BMAX ? `<button class="pick" type="button" data-pick="${k}">＋ 写真を選ぶ（2〜4枚）</button>` : ""}<div class="pg">${cells(b, k)}</div>${POS[b.length] ? `<div class="muted">中の並び（タップした順）：${POS[b.length].map((t, i) => `${i+1} ${t}`).join("　")}</div>` : ""}</div>`).join("");
+  $("#blocks").innerHTML = blocks.map((b, k) => `<div class="blk c"><div class="bh2"><b>コラージュ ${k+1}</b><span class="muted">${b.length}枚</span><button class="btn d" type="button" data-bdel="${k}">外す</button></div><label class="at">このコラージュを入れる場所<select data-at="${k}"${b.slot ? ' class="on"' : ""}><option value="0">おまかせ</option>${Array.from({length:20}, (_, i) => i + 1).map(n => `<option value="${n}"${b.slot === n ? " selected" : ""}${smn && n === 1 || blocks.some(x => x !== b && x.slot === n) ? " disabled" : ""}>${n}枚目</option>`).join("")}</select></label>${b.length < BMAX ? `<button class="pick" type="button" data-pick="${k}">＋ 写真を選ぶ（2〜4枚）</button>` : ""}<div class="pg">${cells(b, k)}</div>${POS[b.length] ? `<div class="muted">中の並び（タップした順）：${POS[b.length].map((t, i) => `${i+1} ${t}`).join("　")}</div>` : ""}</div>`).join("");
+  drawSm();
   const n = outN(), c = $("#cap"); c.hidden = !n; c.classList.toggle("over", n > LIM); c.textContent = n > LIM ? overT(n) : `下書きに入る写真：${n} / ${LIM}枚`;
   if(n && n <= LIM) fixed($("#pickS"), "#need");
   else if(n > LIM && $("#pickS").classList.contains("ng")) $("#need").textContent = $("#need").textContent.replace(/・写真.*/, "・" + overT(n));
@@ -235,6 +244,7 @@ function drawNo(){
 $("#file").addEventListener("change", e => { const fs = [...e.target.files]; e.target.value = ""; showMsg("");
   if(addTo){ const j = jobs.find(x => x.id === addTo); addTo = null; if(!j) return; const n = outOf(j) + fs.length; if(n > LIM){ showMsg(`${j.code}：${overT(n)}。写真は足していません。`); return; } const more = []; addFiles(fs, more, MAX - (+j.count || 0));
     if(more.length) queue({id:j.id, code:j.code, hint:j.hint, memo:j.memo, rank:j.rank, thumb:j.thumb, more:true}, more.map(p => [p.n, p])); return; }
+  if(pickTo[0] === "t"){ if(!fs.length || !smn) return; if(fs[0].size > 35e6 || total() >= MAX){ showMsg("この写真は入れられませんでした（1枚35MB・1商品40枚まで）。"); return; } const p = newPhoto(fs[0]); smOnly.push(p); setSm({...smn, [pickTo[1]]:p.n}); return; }
   const b = pickTo === "s" ? null : blocks[+pickTo]; if(pickTo !== "s" && !b) return;
   addFiles(fs, b || pics, b ? Math.min(BMAX, b.length + MAX - total()) : pics.length + MAX - total(), !!b); });
 document.addEventListener("change", e => { const t = e.target; if(t.dataset && t.dataset.at){ blocks[+t.dataset.at].slot = +t.value; drawPics(); } });
@@ -271,20 +281,22 @@ $("#send").addEventListener("click", () => {
   if(!lack("#need", [["#code", !code, "管理番号が入っていません"], ["#hint", !$("#hint").value.trim(), "ブランド名が入っていません"], ["#cat", !catOf("cat"), "カテゴリーが選択されていません"], ["#pickS", !total() || outN() > LIM, total() ? overT(outN()) : "写真が選択されていません"]])) return;
   const B = blocks.filter(b => b.length), one = blocks.findIndex(b => b.length === 1);
   if(one >= 0){ showMsg(`コラージュ ${one+1} の写真が1枚だけです。2〜4枚にするか、「1枚ずつ載せる写真」に入れてください。`); return; }
+  if(smn && !RekilSamune.ok(smn)){ showMsg("サムネの写真がまだそろっていません。①元の写真と②アップの写真を両方選ぶか、「やめる」を押してください。"); $("#smn").scrollIntoView({block:"center", behavior:"smooth"}); toast("写真が足りません"); return; }
   const dup = [...local, ...jobs.filter(x => x.status !== "done")].some(x => x.code === code);
   if(dup && !confirm(`${code} は、まだ終わっていない依頼があります。別の依頼としてもう1つ送りますか？`)) return;
   /* メモの後ろに印を付けて送る：〔順番〕＝何枚目に何を載せるか、〔中の並び〕＝コラージュの中の順（写真の名前） */
   const sl = slots(), O = [...ord.map((x, i) => [sl[i], x.n, x]), ...B.map((b, k) => [b.slot || 0, `c${k+1}`, b[0]])].filter(x => x[0]).sort((a, b) => a[0] - b[0]), I = B.map((b, k) => b.ord.length ? `c${k+1}:${b.ord.map(p => `c${k+1}${p.n}`).join(">")}` : "").filter(Boolean);
-  const j = {id:newId(), code, rank:catOf("cat"), hint:$("#hint").value.trim(), memo:$("#memo").value.trim() + (B.length ? `\n〔コラージュ〕${B.map((b, k) => `c${k+1}:${b.length}`).join(",")}` : "") + (O.length ? `\n〔順番〕${O.map(x => x[0] + "=" + x[1]).join(",")}` : "") + (I.length ? `\n〔中の並び〕${I.join(",")}` : ""), thumb:""}, ps = [...pics.map(p => [p.n, p]), ...B.flatMap((b, k) => b.map(p => [`c${k+1}${p.n}`, p]))], main = (O[0] && O[0][0] === 1 ? O[0][2] : 0) || ps[0][1];
+  const j = {id:newId(), code, rank:catOf("cat"), hint:$("#hint").value.trim(), memo:$("#memo").value.trim() + (B.length ? `\n〔コラージュ〕${B.map((b, k) => `c${k+1}:${b.length}`).join(",")}` : "") + (O.length ? `\n〔順番〕${O.map(x => x[0] + "=" + x[1]).join(",")}` : "") + (I.length ? `\n〔中の並び〕${I.join(",")}` : ""), thumb:""}, ps = [...pics.map(p => [p.n, p]), ...B.flatMap((b, k) => b.map(p => [`c${k+1}${p.n}`, p])), ...smOnly.map(p => ["t" + p.n, p])], smP = smn && smAll().find(p => p.n === smn.b), main = smP || (O[0] && O[0][0] === 1 ? O[0][2] : 0) || ps[0][1];
+  if(smn){ const nm = n => ps.find(x => x[1].n === n)[0]; j.memo += `\n〔サムネ〕b=${nm(smn.b)},u=${nm(smn.u)},x=${smn.x},y=${smn.y},s=${smn.s}`; }
   j.thumb = main.th; j.tn = ps.find(x => x[1] === main)[0];   /* 写真の名前の c1・c2… がコラージュの番号 */
-  pics = []; blocks = []; ord = []; setCat("cat", ""); ["code","hint","memo"].forEach(k => { $("#"+k).value = ""; }); drawPics();
+  pics = []; blocks = []; ord = []; smn = null; smOnly = []; RekilSamune.reset(); setCat("cat", ""); ["code","hint","memo"].forEach(k => { $("#"+k).value = ""; }); drawPics();
   toast(code + " を依頼しました。続けて次の商品を入れられます"); queue(j, ps);
 });
 
 /* ---------- 一覧 ---------- */
-const memoOf = j => String(j.memo || "").split(/〔(?:コラージュ|順番|中の並び)〕/)[0].trim(), colOf = j => { const m = String(j.memo || "").match(/〔コラージュ〕(.+)/); return [m ? "コラージュ " + m[1].split(",").map(x => x.split(":")[1] + "枚").join("・") : "", /〔順番〕|〔中の並び〕/.test(j.memo || "") ? "順番の指定あり" : ""].filter(Boolean).join("／"); };
+const memoOf = j => String(j.memo || "").split(/〔(?:コラージュ|順番|中の並び|サムネ)〕/)[0].trim(), colOf = j => { const m = String(j.memo || "").match(/〔コラージュ〕(.+)/); return [m ? "コラージュ " + m[1].split(",").map(x => x.split(":")[1] + "枚").join("・") : "", /〔サムネ〕/.test(j.memo || "") ? "サムネあり" : "", /〔順番〕|〔中の並び〕/.test(j.memo || "") ? "順番の指定あり" : ""].filter(Boolean).join("／"); };
 /* 送信済みの依頼が下書きで何枚になるか */
-const outOf = j => { const m = String(j.memo || "").match(/〔コラージュ〕(.+)/), c = m ? m[1].split(",").map(x => +x.split(":")[1] || 0) : []; return (+j.count || 0) - c.reduce((a, b) => a + b, 0) + c.length; };
+const outOf = j => { const m = String(j.memo || "").match(/〔コラージュ〕(.+)/), c = m ? m[1].split(",").map(x => +x.split(":")[1] || 0) : []; const s = String(j.memo || "").match(/〔サムネ〕b=(\w+),u=(\w+)/), x = s ? 1 - new Set(s.slice(1).filter(n => n[0] === "t")).size : 0; return (+j.count || 0) + x - c.reduce((a, b) => a + b, 0) + c.length; };
 const jst = s => { const d = new Date(s); return isNaN(d) ? "" : new Date(+d + 9*3600e3).toISOString().slice(5,16).replace("-","/").replace("T"," "); };
 /* 未処理の「選択して削除」。sel＝選んでいる依頼（null＝ふだんの画面） */
 let sel = null;
@@ -317,7 +329,7 @@ function card(j){
   const st = {pending:["a","未処理"], working:["a","作業中"], error:["r","確認が必要"], done:["g","完了"]}[j.status] || ["", j.status];
   let np = 0; try{ np = JSON.parse(j.photos || "[]").length; }catch(_){}
   const busy = local.some(l => l.id === j.id), B = (a, t, c="") => `<button class="btn ${c}" type="button" data-a="${a}" data-id="${esc(j.id)}">${t}</button>`;
-  const A = j.status === "done" ? [B("again","未処理に戻す"), np ? B("clean","写真を削除") : ""] : j.status === "error" ? [B("again","もう一度依頼","p"), B("more","写真を足す"), B("del","取り消す","d")] : j.status === "working" ? [B("again","未処理に戻す")] : [B("edit","ブランド・カテゴリー"), B("more","写真を足す"), B("del","取り消す","d")];
+  const A = j.status === "done" ? [B("again","未処理に戻す"), np ? B("clean","写真を削除") : ""] : j.status === "error" ? [/サイズ/.test(j.reason || "") ? B("size","サイズを入れる","p") : B("again","もう一度依頼","p"), B("more","写真を足す"), B("del","取り消す","d")] : j.status === "working" ? [B("again","未処理に戻す")] : [B("edit","ブランド・カテゴリー"), B("more","写真を足す"), B("del","取り消す","d")];
   if(j.status === "done" && !np) A.shift();
   const pk = sel && j.status === "pending" && !busy;
   return `<div class="card${pk ? " pk" + (sel.has(j.id) ? " sel" : "") : ""}"${pk ? ` data-pk="${esc(j.id)}" role="checkbox" aria-checked="${sel.has(j.id)}" tabindex="0"` : ""}><div class="job">${/^data:image\//.test(j.thumb) ? `<img alt="" src="${esc(j.thumb)}">` : '<div class="ni"></div>'}<div class="t"><b>${esc(j.code)}</b> <span class="tag ${st[0]}">${esc(st[1])}</span><small>${esc([j.hint, j.rank].filter(Boolean).join("・"))}</small>${j.status === "pending" && (!j.rank || !j.hint) ? `<small style="color:var(--danger)">${[j.hint ? "" : "ブランド名", j.rank ? "" : "カテゴリー"].filter(Boolean).join("と")}がまだです</small>` : ""}<small>${esc(j.count)}枚・依頼 ${jst(j.createdAt)}${j.doneAt ? "・完了 " + jst(j.doneAt) : ""}</small>${memoOf(j) ? `<small>メモ：${esc(memoOf(j))}</small>` : ""}${colOf(j) ? `<small>${esc(colOf(j))}</small>` : ""}</div></div>
@@ -346,6 +358,8 @@ document.addEventListener("click", e => { if(e.target.closest("#moreDone")){ don
   else if(!j) return;
   else if(a === "edit"){ edId = id; $("#edT").textContent = j.code; $("#edH").value = j.hint || ""; setCat("edC", j.rank || ""); $("#edNeed").hidden = true; ["#edH","#edC"].forEach(x => $(x).classList.remove("ng")); $("#ed").hidden = false; }
   else if(a === "again") act(J => J.map(x => x.id === id ? {...x, status:"pending", reason:"", doneAt:""} : x), "mcStatus", {id, status:"pending"}, "未処理に戻しました");
+  else if(a === "size"){ const v = (prompt(`${j.code} の靴のサイズを入れてください（例：22.5cm、または 36）`) || "").trim(); if(!v) return; const m = String(j.memo || ""), t = memoOf(j), memo = [t, "靴のサイズ：" + v].filter(Boolean).join("／") + m.slice(m.search(/\n?〔/) < 0 ? m.length : m.search(/\n?〔/));
+    act(J => J.map(x => x.id === id ? {...x, memo, status:"pending", reason:""} : x), "mcSave", {rec:{id, code:j.code, hint:j.hint, rank:j.rank, memo, thumb:j.thumb, photos:[]}}, "サイズを入れて、もう一度依頼しました"); }
   else if(a === "more"){ if(outOf(j) >= LIM || +j.count >= MAX){ showMsg(`${j.code}：もう${LIM}枚入っているので、足せません。`); return; } addTo = id; $("#file").click(); }
   else if(a === "del"){ if(confirm(`${j.code} の依頼を取り消しますか？送った写真も削除します。`)) act(J => J.filter(x => x.id !== id), "mcDelete", {ids:[id]}, "取り消しました"); }
   else if(a === "clean"){ if(confirm(`${j.code} の写真をドライブから削除しますか？メルカリの下書きには影響しません。`)) act(J => J.map(x => x.id === id ? {...x, photos:"[]"} : x), "mcClean", {ids:[id]}, "写真を削除しました"); }

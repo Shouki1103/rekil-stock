@@ -26,6 +26,9 @@
      底の高さをそろえて並べる（2026-12-25 代表「高さとか大きさ揃えて欲しい、左右おかしいから」）。白抜き済み・影つきの写真はそのまま使い、背景つきの写真は白抜きする（how・waku・ten も使える）。
      最後に出る「本体の高さ」が左右同じか確かめる。白っぽいバッグなどで本体を読み違えるときは、写真ごとに "hontai":[口のふち,底]（0〜1、写真の高さの割合。box・kaiten の後で数える）、左右の端が欠けるときは "yoko":[左,右]（0〜1、幅の割合）を書く。
      余白はぎりぎりまで詰める（外側1%・間は影の分だけ・持ち手は途中で切れてよい。2026-12-25 代表）
+  {"kind":"samune","nani":"サムネ","moto":{"src":"a.jpg","kind":"nuki","motite":"下"},"up":{"src":"b.jpg"},"ichi":[71,17],"ookisa":24}
+     アップ付きのサムネ（2026-12-30 代表）。**必ず計画.json の1番目**。moto＝元の写真（この形のまま、いつもの kind で加工する）、up＝丸の中に出す写真（box・moji・tag・kaiten で、見せたい所が丸の真ん中に来るように切る）。
+     ichi＝丸の中心[横,縦]、ookisa＝丸の直径（どれも写真の一辺に対する%。アプリの x・y・s をそのまま書く）。moto・up の写真は、サムネとは別にいつもの写真としても入れる（サムネだけに使う写真は除く）
   向き：スマホが記録した向きは自動で直る。それでも横向き・逆さま・傾いて見える写真は "kaiten":時計回りの角度 を付ける（90・180・270 は画質がまったく落ちない。
      傾きは 3 や -2.5 など小さい角度。背景を残す写真は、回してできた角の余白が出ないよう内側を切り取る）。左右が逆に写って文字が読めない写真は "hanten":true
      コラージュの写真も {"src":"a.jpg","kaiten":90} の形で1枚ずつ直せる。box・waku・ten・moji の位置は、向きを直した後の写真で数える
@@ -249,7 +252,7 @@ def ichiran(out, files):
     cv.save(out, quality=85); print(out, n, "枚")
 
 MOCHITE = ("持ち手", "もち手", "取っ手", "ハンドル", "ストラップ", "上部")
-MUKI = MOCHITE+("全体", "正面", "背面", "斜め", "側面", "サイド")      # 本体が写る写真は全部、本体（底）が下（2026-12-29 代表「これも2枚目の向き」。Diorのバッグの全体写真が横倒しだった）
+MUKI = MOCHITE+("サムネ", "全体", "正面", "背面", "斜め", "側面", "サイド")      # 本体が写る写真は全部、本体（底）が下（2026-12-29 代表「これも2枚目の向き」。Diorのバッグの全体写真が横倒しだった）
 def mochite_ichiran(plan, outs, od):
     """持ち手・全体・側面の写真だけを大きく並べた _mochite.jpg を作る。motite の書き間違いを目で見つけるため（2026-12-29 代表「今後も同じことないように」）"""
     ps = [(n, p) for n, (it, p) in enumerate(zip(plan, outs), 1) if any(w in it["nani"] for w in MUKI)]
@@ -262,13 +265,45 @@ def mochite_ichiran(plan, outs, od):
     print("必ず開いて見る：", q, "（全部「本体の底が下・持ち手やストラップが上」か。ロゴの文字も読める向きか。違えば motite を直してやり直す。違うまま下書きに入れない）")
 
 MOTITE = {"下": 0, "左": 270, "右": 90, "上": 180, "なし": 0}
+def samune(im, up, ichi, ookisa):
+    """元の写真 im に、アップの写真 up を丸く切り抜いて重ねる。im は縮めない・動かさない"""
+    if im.width != im.height:                                     # 正方形でなければ白を足す（切らない）
+        n = max(im.size); cv = Image.new("RGB", (n, n), "white"); cv.paste(im, ((n-im.width)//2, (n-im.height)//2)); im = cv
+    n = im.width; d = max(8, round(n*ookisa/100)); s = min(up.size); l, t = (up.width-s)//2, (up.height-s)//2
+    if s < d*0.6: print(f"注意：アップの写真が小さい（{s}px → 丸{d}px）ので、ぼやけていないか見てください")
+    up = up.crop((l, t, l+s, t+s)).resize((d, d), Image.LANCZOS)
+    m = Image.new("L", (d*4 if d < 2000 else d,)*2, 0); ImageDraw.Draw(m).ellipse((0, 0, m.width-1, m.height-1), fill=255); m = m.resize((d, d), Image.LANCZOS)
+    x, y = (min(max(round(n*v/100-d/2), 0), n-d) for v in ichi); im = im.copy(); im.paste(up, (x, y), m); return im
+
+def moji_ire(im, brand, size):
+    """靴のサムネ（メルカリだけ）：左上にブランド名、右下にサイズ。商品・丸とは重ねない。写真は縮めず、まわりの白を広げて場所を作る（2026-12-30 代表の見本 GUCCI・22.5cm）"""
+    import re
+    if not re.fullmatch(r"\d\d(\.5)?cm", size or ""): raise SystemExit("サイズは日本のcm（例 22.5cm）で書いてください。読み取れないときは「確認が必要」にする: "+str(size))
+    if not brand or not re.fullmatch(r"[A-ZÀ-Ý0-9 .&'’-]+", brand): raise SystemExit("ブランド名は英語の大文字で書いてください: "+str(brand))
+    a = np.array(im).min(2) < 235; ys, xs = np.where(a)
+    l, r, t, b = max(xs.min()-2, 0), min(xs.max()+3, im.width), max(ys.min()-2, 0), min(ys.max()+3, im.height)
+    F = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "Aleo-Bold.ttf"); w, h = r-l, b-t
+    def fit(s, bw, bh):                                            # 幅 bw・高さ bh に収まる一番大きい文字
+        f = ImageFont.truetype(F, 1000); q = f.getbbox(s); k = min(bw/(q[2]-q[0]), bh/(q[3]-q[1])); f = ImageFont.truetype(F, int(1000*k)); return f, f.getbbox(s)
+    ue, shita = 0.19, 0.13; n = int(max(w/0.98, h/(1-ue-shita))); cv = Image.new("RGB", (n, n), "white")
+    ki = im.crop((l, t, r, b)); y = int(n*ue+(n*(1-ue-shita)-h)/2); cv.paste(ki, ((n-w)//2, y)); d = ImageDraw.Draw(cv)
+    f, q = fit(brand, n*(0.60 if len(brand) <= 7 else 0.94), n*0.145); d.text((n*0.02-q[0], n*0.025-q[1]), brand, font=f, fill="black")
+    f, q = fit(size, n*0.42, n*0.09); d.text((n*0.975-q[2], n*0.975-q[3]), size, font=f, fill="black"); return cv
+
+def samune_kakunin(plan):
+    for n, it in enumerate(plan, 1):
+        if it.get("kind") != "samune": continue
+        if n != 1: raise SystemExit("サムネ（samune）は必ず計画.json の1番目に書いてください")
+        if not (it.get("moto") and it.get("up") and it.get("ichi") and it.get("ookisa")): raise SystemExit("samune には moto・up・ichi・ookisa を書いてください")
+        if it["moto"].get("kind") == "samune": raise SystemExit("moto に samune は使えません")
+
 def motite(plan, key):
     """持ち手の写真の向きを必ずそろえる（2026-12-29 代表）。本体のある側（motite）から回す角度を決める。書き忘れは止める"""
     for n, it in enumerate(plan, 1):
         if not it.get("nani"): raise SystemExit(f'{n}枚目に "nani"（何の写真か。正面・側面・底・角・内側・持ち手・ストラップ など）を書いてください')
         te = any(w in it["nani"] for w in MUKI)
         if it.get("srcs"): it["srcs"] = [{"src": s} if isinstance(s, str) else s for s in it["srcs"]]
-        for s in it.get("srcs") or [it]:
+        for s in it.get("srcs") or [it["moto"] if it.get("kind") == "samune" else it]:
             m = s.get("motite")
             if m is None and not te: continue
             if m not in MOTITE: raise SystemExit(f'{n}枚目（{it["nani"]}）に "motite" を書いてください：元の写真でバッグ本体・底がある側（下・左・右・上。そのままで正しければ「下」）。ストラップだけ・靴なら「なし」')
@@ -280,9 +315,15 @@ def main():
     if sys.argv[1] == "ichiran": return ichiran(sys.argv[2], sys.argv[3:])
     plan, od, code = json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4]
     if not 1 <= len(plan) <= 24: raise SystemExit("eBayに入る写真は24枚までです。加工後が1〜24枚になるようにまとめてください")
-    ue_jidou(plan); motite(plan, "kaiten"); os.makedirs(od, exist_ok=True); outs = []
-    for i, it in enumerate(plan, 1):
+    if any(it.get("moji_ire") for it in plan): raise SystemExit("eBayの写真に文字は入れません（eBayの写真の決まりで禁止）。moji_ire はメルカリだけです")
+    samune_kakunin(plan); ue_jidou(plan); motite(plan, "kaiten"); os.makedirs(od, exist_ok=True); outs = []
+    def kakou1(it):
         k = it["kind"]
+        if k == "samune":
+            u = it["up"]; im = load(u["src"], u.get("box"), u.get("kaiten"), u.get("hanten"))
+            if u.get("moji"): im = logo(im, u["moji"])
+            elif u.get("tag") or u.get("seal"): a = tag_box(im.size, u.get("tag") or u["seal"], 0.9 if u.get("tag") else 0.55); im = im.crop((int(a[0]*im.width), int(a[1]*im.height), round(a[2]*im.width), round(a[3]*im.height)))
+            return samune(kakou1(it["moto"]), im, it["ichi"], it["ookisa"])
         if k == "kado": im = kado(it["srcs"], it.get("sukima"))
         elif k == "sokumen": im = sokumen(it["srcs"])
         else:
@@ -298,6 +339,9 @@ def main():
                 a = (tag_box(im.size, it["seal"], 0.55) if it.get("seal") else tag_box(im.size, it["tag"])); im = im.crop((int(a[0]*im.width), int(a[1]*im.height), round(a[2]*im.width), round(a[3]*im.height)))
             elif k == "sonomama": im = center_square(im)
             else: raise SystemExit("kind が違います: "+k)
+        return im
+    for i, it in enumerate(plan, 1):
+        k = it["kind"]; im = kakou1(it)
         p = os.path.join(os.path.abspath(od), f"{code}_{i:02d}.jpg"); save(im, p); outs.append(p); print(p, im.size, k)
     ichiran(os.path.join(od, "_kakunin.jpg"), outs); mochite_ichiran(plan, outs, od)
 if __name__ == "__main__": main()

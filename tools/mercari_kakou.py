@@ -12,6 +12,10 @@
                                      本体を読み違えるときは写真ごとに "hontai":[口のふち,底]（0〜1、写真の高さの割合。box・rot の後）を書く
   {"kind":"sonomama","src":"a.jpg"}  背景を残して正方形に切り取る（着画・ロゴ・傷）
   {"kind":"kado","srcs":[2〜4枚]}    コラージュ（白いすき間・角丸。4枚＝2×2、3枚＝上1枚＋下2枚、2枚＝左右）
+  {"kind":"samune","nani":"サムネ","moto":{"src":"a.jpg","kind":"yori","motite":"下"},"up":{"src":"b.jpg"},"ichi":[71,17],"ookisa":24}
+                                     アップ付きのサムネ（2026-12-30 代表）。**必ず計画.json の1番目**。moto＝元の写真（いつもの kind で加工）、up＝丸の中に出す写真（box・logo・tag・rot で、見せたい所が丸の真ん中に来るように切る）。
+                                     ichi＝丸の中心[横,縦]・ookisa＝直径（一辺に対する%。メモの〔サムネ〕の x・y・s をそのまま書く）。
+                                     **靴は必ず** "moji_ire":["GUCCI","22.5cm"]（ブランド名の英語大文字, 日本のcm）を足す。左上にブランド名・右下にサイズが入る。cmへの直し方は tools/kutsu_size.py
   srcs の中身は "a.jpg" でも {"src":"a.jpg","box":…,"how":…} でもよい
   "rot":90 … 時計回りに回して正しい向きにする（90・180・270 は画素を並べ替えるだけで劣化なし。傾きは "rot":3 や "rot":-2 のように書く）。左右反転はしない。
               box・logo・waku は、回した後の写真での位置を書く
@@ -190,7 +194,7 @@ def wakeru(im, p):
         k += 1
 
 MOCHITE = ("持ち手", "もち手", "取っ手", "ハンドル", "ストラップ", "上部")
-MUKI = MOCHITE+("全体", "正面", "背面", "斜め", "側面", "サイド")      # 本体が写る写真は全部、本体（底）が下（2026-12-29 代表「これも2枚目の向き」。Diorのバッグの全体写真が横倒しだった）
+MUKI = MOCHITE+("サムネ", "全体", "正面", "背面", "斜め", "側面", "サイド")      # 本体が写る写真は全部、本体（底）が下（2026-12-29 代表「これも2枚目の向き」。Diorのバッグの全体写真が横倒しだった）
 def mochite_ichiran(plan, outs, od):
     """持ち手・全体・側面の写真だけを大きく並べた _mochite.jpg を作る。motite の書き間違いを目で見つけるため（2026-12-29 代表「今後も同じことないように」）"""
     ps = [(n, p) for n, (it, p) in enumerate(zip(plan, outs), 1) if any(w in it["nani"] for w in MUKI)]
@@ -209,7 +213,7 @@ def motite(plan, key):
         if not it.get("nani"): raise SystemExit(f'{n}枚目に "nani"（何の写真か。正面・側面・底・角・内側・持ち手・ストラップ など）を書いてください')
         te = any(w in it["nani"] for w in MUKI)
         if it.get("srcs"): it["srcs"] = [{"src": s} if isinstance(s, str) else s for s in it["srcs"]]
-        for s in it.get("srcs") or [it]:
+        for s in it.get("srcs") or [it["moto"] if it.get("kind") == "samune" else it]:
             m = s.get("motite")
             if m is None and not te: continue
             if m not in MOTITE: raise SystemExit(f'{n}枚目（{it["nani"]}）に "motite" を書いてください：元の写真でバッグ本体・底がある側（下・左・右・上。そのままで正しければ「下」）。ストラップだけ・靴なら「なし」')
@@ -221,9 +225,12 @@ def main():
     if sys.argv[1] == "ichiran": return ichiran(sys.argv[2], sys.argv[3:])
     plan, od, code = json.load(open(sys.argv[2])), os.path.abspath(sys.argv[3]), sys.argv[4]
     if not 1 <= len(plan) <= 20: raise SystemExit("メルカリの写真は1〜20枚にしてください")
-    from shashin_kakou import ue, ue_jidou
-    ue_jidou(plan); motite(plan, "rot"); os.makedirs(od, exist_ok=True); outs = []
+    from shashin_kakou import moji_ire, samune, samune_kakunin, ue, ue_jidou
+    samune_kakunin(plan); ue_jidou(plan); motite(plan, "rot"); os.makedirs(od, exist_ok=True); outs = []
     F = {"yori": lambda i: nuki(i, True), "nuki": nuki, "ue": lambda i: ue(load(i, False) if i.get("how") == "shiro" else nuki(i), i.get("hontai4")), "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
+    F["samune"] = lambda i: samune(F[i["moto"]["kind"]](i["moto"]), load(i["up"]), i["ichi"], i["ookisa"])
+    if plan[0]["kind"] == "samune" and any("靴" in p["nani"] for p in plan) and not plan[0].get("moji_ire"): raise SystemExit("靴のサムネには moji_ire（ブランド名とサイズ）が必要です。読み取れないときは「確認が必要」にしてください")
+    G = F["samune"]; F["samune"] = lambda i: moji_ire(G(i), *i["moji_ire"]) if i.get("moji_ire") else G(i)
     for i, it in enumerate(plan, 1):
         if it["kind"] not in F: raise SystemExit("kind が違います: "+it["kind"])
         im = F[it["kind"]](it); p = os.path.join(od, f"{code}_{i:02d}.jpg"); im.save(p, quality=98, subsampling=0); outs.append(p); print(p, im.size, f"{os.path.getsize(p)/1e6:.1f}MB", it["kind"])

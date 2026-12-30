@@ -12,10 +12,10 @@
      3) RekilPhoto.st が「作業中」でなくなるまで待ち、画面を撮って目で見る（1枚目が斜め前か、側面の高さ、持ち手の向き）
      4) RekilPhoto.save() … st が「保存可」のときだけ「保存して後で使用」を押す（「出品」は押さない）
      5) 8秒ほど待ち、一覧の画面で このファイルを読み直して await RekilPhoto.verify("draft_id")。same が true、country が入っていればOK
-   写真の種類（この順で並べる）：斜め前・正面 → 背面 → 側面 → 上から（真上から撮った写真。あれば必ず底の前。2026-12-26 代表） → 底 → ふた開け → 角 → 内側ポケット → 内側メイン（1枚にまとまっていれば「内側」）→ 外ポケット → 持ち手 → ストラップ → 着画 → 付属ポーチ → 金具・ロゴ・シリアル → 傷 → 付属品 */
+   写真の種類（この順で並べる）：サムネ（アップ付き。依頼に samune があるときだけ・必ず1枚目。["A1","サムネ","本体が下"]） → 斜め前・正面 → 背面 → 側面 → 上から（真上から撮った写真。あれば必ず底の前。2026-12-26 代表） → 底 → ふた開け → 角 → 内側ポケット → 内側メイン（1枚にまとまっていれば「内側」）→ 外ポケット → 持ち手 → ストラップ → 着画 → 付属ポーチ → 金具・ロゴ・シリアル → 傷 → 付属品 */
 window.RekilPhoto = (() => {
   const W = ms => new Promise(r => setTimeout(r, ms));
-  const NARABI = [["斜め前", "正面"], ["背面"], ["側面"], ["上から"], ["底"], ["ふた開け"], ["角"], ["内側ポケット", "内側"], ["内側メイン"], ["外ポケット"], ["持ち手"], ["ストラップ"], ["着画"], ["付属ポーチ"], ["金具", "ロゴ", "シリアル"], ["傷"], ["付属品"]];
+  const NARABI = [["サムネ"], ["斜め前", "正面"], ["背面"], ["側面"], ["上から"], ["底"], ["ふた開け"], ["角"], ["内側ポケット", "内側"], ["内側メイン"], ["外ポケット"], ["持ち手"], ["ストラップ"], ["着画"], ["付属ポーチ"], ["金具", "ロゴ", "シリアル"], ["傷"], ["付属品"]];
   const boxes = () => [...document.querySelectorAll(".uploader-thumbnails-ux__image")];
   const idOf = b => ((b.style.backgroundImage + " " + (b.querySelector("img") || {}).src).match(/\/z\/([^\/]+)/) || [])[1];
   const ids = () => boxes().map(idOf).filter(Boolean);
@@ -25,11 +25,13 @@ window.RekilPhoto = (() => {
   const checkOrder = (kinds, item) => {
     const ng = [], rank = k => NARABI.findIndex(g => g.includes(k));
     if(kinds.some(k => !k)) return ["何の写真か書かれていない写真があります"];
-    if(kinds.includes("斜め前") && kinds[0] !== "斜め前") ng.push("1枚目（サムネイル）が正面の斜めの写真ではありません");
+    const sm = kinds.filter(k => k === "サムネ").length;   /* アップ付きのサムネ（代表がアプリで作った物）は必ず1枚目に1つだけ */
+    if(sm > 1 || sm && kinds[0] !== "サムネ") ng.push("サムネが1枚目に入っていません");
+    if(!sm && kinds.includes("斜め前") && kinds[0] !== "斜め前") ng.push("1枚目（サムネイル）が正面の斜めの写真ではありません");
     if(item && item !== "バッグ") return ng;
     const un = kinds.filter(k => rank(k) < 0);
     if(un.length) return ng.concat("知らない種類：" + un.join("・"));
-    if(!["斜め前", "正面"].includes(kinds[0])) ng.push("1枚目が全体の写真ではありません");
+    if(!["サムネ", "斜め前", "正面"].includes(kinds[0])) ng.push("1枚目が全体の写真ではありません");
     for(let i = 1; i < kinds.length; i++) if(rank(kinds[i]) < rank(kinds[i-1])) ng.push(`${i}枚目「${kinds[i-1]}」の後に「${kinds[i]}」は順番が違います`);
     return ng;
   };
@@ -83,7 +85,7 @@ window.RekilPhoto = (() => {
     try{
       const rep = o.rep || {}, tsuika = o.tsuika || [], hazusu = (o.hazusu || []).map(String), key = o.order.map(x => String(x[0])), kinds = o.order.map(x => x[1]);
       if(!window.RekilBrand) throw Error("先に tools/ebay_brand.js を実行してください");
-      const yoko = o.item && o.item !== "バッグ" ? [] : o.order.filter(x => /斜め前|正面|背面|側面|持ち手|もち手|取っ手|ハンドル|上部|ストラップ/.test(x[1] || "") && x[2] !== "本体が下" && !(x[1] === "ストラップ" && x[2] === "本体なし")).map(x => x[0]);
+      const yoko = o.item && o.item !== "バッグ" ? [] : o.order.filter(x => /サムネ|斜め前|正面|背面|側面|持ち手|もち手|取っ手|ハンドル|上部|ストラップ/.test(x[1] || "") && x[2] !== "本体が下" && !(x[1] === "ストラップ" && x[2] === "本体なし")).map(x => x[0]);
       if(yoko.length) throw Error("全体・側面・持ち手・ストラップの写真（" + yoko.join("・") + "）が、本体が下・持ち手の輪が上になっているか大きく見て確かめ、order の3つ目に \"本体が下\" と書いてください。違う向きなら直した写真に差し替えます");
       const ng = o.shitei ? [] : checkOrder(kinds, o.item); if(ng.length) throw Error("順番：" + ng.join("／"));
       for(let i = 0; i < 20 && !ids().length; i++) await W(1000);

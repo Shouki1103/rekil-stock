@@ -13,6 +13,8 @@
    ・コラージュ（2026-12-23 代表「コラージュは違うブロックでアップロード」）：1ブロック2〜4枚＝eBayでは1枚。どの写真が組かは note の末尾の
      「〔コラージュ〕{"c":[[写真ID,…],…],"a":[コラージュを何枚目に入れるか（0＝おまかせ）],"o":[1枚ずつの写真を押した順]}」に入れる（データ側に列を足さない）
    ・順番：コラージュは何枚目かを選び、写真は押した順に空いている番号が前から付く（メルカリ写真依頼と同じ）。PJ.todo() の order に並べて出す
+   ・サムネ（2026-12-30 代表「アップ付きの1枚目を、絶対1枚目に」）：元の写真とアップの写真を lib/samune.js の枠で決め、note の印に "t":{"b":元の写真ID,"u":アップの写真ID,"x","y","s","o":[サムネだけに使う写真ID]} で入れる。
+     あれば必ず1枚目（番号・コラージュは2枚目から）。端末では r.sm＝{b,u,x,y,s}、サムネだけの写真は p.s=1
    ・データは「写真依頼」シート。依頼・登録モデルのデータは変えない（「完了にする」だけ結果の文末に印を足す） */
 const PJ = (() => {
   const MAX = 40, ROW = 24, SUB = "_2", CG = 4, OUT = 24, TAG = "〔コラージュ〕", FIN = "【写真済み】";
@@ -24,7 +26,7 @@ const PJ = (() => {
   let raw = [];
   /* 軽い控え：状態・順番・送れた印・残っている写真（写真ごと書き直さない） */
   const K_ORD = "irai-pj-ord", K_BIN = "irai-pj-bin", ls = (k, d) => { try{ return JSON.parse(localStorage.getItem(k) || d); }catch(_){ return JSON.parse(d); } };
-  const keepOrd = (r, gone) => { const a = ls(K_ORD, "{}"); if(gone) delete a[r.id]; else a[r.id] = {state:r.state, delOk:r.delOk, join:r.join, ord:r.ord, at:r.at, inn:r.inn, ks:r.ph.map(p => p.k), fid:Object.fromEntries(r.ph.filter(p => p.fid).map(p => [p.k, p.fid]))};
+  const keepOrd = (r, gone) => { const a = ls(K_ORD, "{}"); if(gone) delete a[r.id]; else a[r.id] = {state:r.state, delOk:r.delOk, join:r.join, ord:r.ord, at:r.at, inn:r.inn, sm:r.sm || null, ks:r.ph.map(p => p.k), fid:Object.fromEntries(r.ph.filter(p => p.fid).map(p => [p.k, p.fid]))};
     try{ localStorage.setItem(K_ORD, JSON.stringify(a)); }catch(_){ if(!gone && r.ph.every(p => p.blob)) keep(r); } };
   const load = (r, o) => { if(o){ const {ks, fid, ...x} = o; Object.assign(r, x); if(ks) r.ph = r.ph.filter(p => ks.includes(p.k)); r.ph.forEach(p => { if(fid && fid[p.k]) p.fid = fid[p.k]; }); } r.ph = r.ph.filter(p => p.blob || p.fid); r.ph.forEach(p => { p.busy = false; }); return norm(r); };
   const norm = r => { r.ph.forEach((p, i) => { if(!p.n) p.n = i + 1; }); r.nn = Math.max(r.nn || 0, ...r.ph.map(p => p.n)); if(!r.at){ r.at = {}; r.inn = {}; const o = r.ord || []; groups(r).forEach(x => { const i = o.findIndex(k => x.ph.some(p => p.k === k)); if(i >= 0) r.at[x.g] = i + 1; }); r.ord = o.filter(k => r.ph.some(p => p.k === k && !p.g)); } return r; };
@@ -33,12 +35,13 @@ const PJ = (() => {
   /* 前の書き方（o にコラージュの写真も入っている）は、その順番を「何枚目」に直して読む */
   const metaOf = j => { try{ const have = ids(j), m = JSON.parse(tagOf(j).slice(TAG.length) || "{}"), o = (m.o || []).filter(f => have.includes(f)), c = [], a = [];
     (m.c || []).forEach((g, i) => { g = g.filter(f => have.includes(f)); if(g.length < 2) return; c.push(g); a.push(m.a ? m.a[i] || 0 : o.findIndex(f => g.includes(f)) + 1); });
-    return {c, a, o:single(o, c)}; }catch(_){ return {c:[], a:[], o:[]}; } };
+    const t = m.t && have.includes(m.t.b) && have.includes(m.t.u) ? {...m.t, o:(m.t.o || []).filter(f => have.includes(f))} : null; return {c, a, o:single(o, c), t}; }catch(_){ return {c:[], a:[], o:[], t:null}; } };
+  const onlyOf = m => m.t ? m.t.o : [];   /* サムネだけに使う写真 */
   const colOf = j => metaOf(j).c;
-  const noteStr = (t, m) => t + (m.c.length || m.o.length ? TAG + JSON.stringify(m) : "");
+  const noteStr = (t, m) => t + (m.c.length || m.o.length || m.t ? TAG + JSON.stringify(m) : "");
   const slots = (n, used) => { const out = []; for(let i = 1; out.length < n; i++) if(!used.includes(i)) out.push(i); return out; };
   /* 何枚目に何を入れるか。空き（null）はClaudeが埋める */
-  const orderOf = j => { const {c, a, o} = metaOf(j), out = [], sl = slots(o.length, a); o.forEach((f, i) => { out[sl[i] - 1] = f; }); c.forEach((g, i) => { if(a[i]) out[a[i] - 1] = g; }); return Array.from(out, x => x || null); };
+  const orderOf = j => { const {c, a, o, t} = metaOf(j), out = [], sl = slots(o.length, t ? a.concat(1) : a); if(t) out[0] = "サムネ"; o.forEach((f, i) => { out[sl[i] - 1] = f; }); c.forEach((g, i) => { if(a[i]) out[a[i] - 1] = g; }); return Array.from(out, x => x || null); };
   const groups = r => [...new Set(r.ph.map(p => p.g || 0))].filter(Boolean).sort((a, b) => a - b).map(g => ({g, ph:r.ph.filter(p => p.g === g)}));
   const both = j => j.part ? [j.part, j.id] : [j.id];   /* 写真の片付けは2行目から（1行目が完了になったのに2行目の写真だけ残るのを防ぐ） */
   const merge = a => a.filter(j => !j.id.endsWith(SUB) && j.id[0] !== "x").map(j => { const b = a.find(x => x.id === j.id + SUB); if(!b) return j; const p = [...new Set(ids(j).concat(ids(b)))]; return {...j, part:b.id, photos:JSON.stringify(p), count:String(p.length)}; });
@@ -49,8 +52,9 @@ const PJ = (() => {
     if(add.length > n) await put(id + SUB, add.slice(n));
     await put(id, add.slice(0, n));
     const g = groups(r).filter(x => x.ph.length > 1), cg = g.map(x => sortBy(x.ph, r.inn[x.g] || [], p => p.k).map(p => p.fid)), at = r.join ? [] : g.map(x => r.at[x.g] || 0);
-    const o = r.join ? [] : r.ord.map(k => (r.ph.find(p => p.k === k) || {}).fid).filter(Boolean); if(!cg.length && !o.length) return;
-    const q = jobs.find(x => x.id === id), was = metaOf(q || {}), w = {c:[], a:[], o:[...new Set(was.o.concat(o))]};
+    const o = r.join ? [] : r.ord.map(k => (r.ph.find(p => p.k === k) || {}).fid).filter(Boolean); const sf = k => (r.ph.find(p => p.k === k) || {}).fid, t = !r.join && RekilSamune.ok(r.sm) && sf(r.sm.b) && sf(r.sm.u) ? {b:sf(r.sm.b), u:sf(r.sm.u), x:r.sm.x, y:r.sm.y, s:r.sm.s, o:r.ph.filter(p => p.s).map(p => p.fid)} : null;
+    if(!cg.length && !o.length && !t) return;
+    const q = jobs.find(x => x.id === id), was = metaOf(q || {}), w = {c:[], a:[], o:[...new Set(was.o.concat(o))], t:t || was.t};
     was.c.forEach((x, i) => { if(!cg.some(y => y.some(f => x.includes(f)))){ w.c.push(x); w.a.push(was.a[i]); } }); cg.forEach((x, i) => { w.c.push(x); w.a.push(at[i] || 0); });
     await tries(() => api("pjStatus", {id, status:"pending", note:noteStr(noteOf(q), w)}), STOP.concat("network", "not_found"));
   }
@@ -96,8 +100,11 @@ const PJ = (() => {
     }finally{ if(im && im.close) im.close(); if(u) URL.revokeObjectURL(u); }
   }
   function pick(code, g = 0){ target = {code, g}; const f = $("pjFile"); f.value = ""; f.click(); }
+  /* サムネだけの写真で、もう使っていない物を外す。選んだ写真が外されたら、その側を空にする */
+  function tidy(r){ const S = r.sm || {}; r.ph.filter(p => p.s && p.k !== S.b && p.k !== S.u).forEach(p => { if(p.fid) bin([p.fid]); }); r.ph = r.ph.filter(p => !p.s || p.k === S.b || p.k === S.u); }
+  function setSm(r, v){ r.sm = v; if(v) Object.keys(r.at).forEach(g => { if(r.at[g] === 1) r.at[g] = 0; }); tidy(r); if(r.ph.length) keepOrd(r); else drop(r); }
   async function add(files){
-    if(!target || !files.length) return; ed = null; const code = target.code; let g = target.g;
+    if(!target || !files.length) return; ed = null; const code = target.code; let g = target.g, sm = ""; if(g === "sb" || g === "su"){ sm = g[1]; g = 0; files = files.slice(0, 1); }
     await ready0;
     const j = jobOf(code), join = j && j.status !== "done" ? j : null;
     let r = recOf(code); if(r && r.state === "send"){ toast("この商品は送信中です。終わってから足してください"); return; }
@@ -108,7 +115,7 @@ const PJ = (() => {
     const next = () => Math.max(0, ...r.ph.map(p => p.g || 0)) + 1; if(g === "new") g = next();
     if(g && files.length > CG) toast("4枚ずつ、別のコラージュに分けました");
     /* 枠を先に全部出す（読み込みを待たずに番号も付けられる・依頼も押せる） */
-    const todo = files.map(f => { if(g && r.ph.filter(p => p.g === g).length >= CG) g = next(); const p = {k:uid(), n:++r.nn, fid:"", g}; r.ph.push(p); return [f, p]; });
+    const todo = files.map(f => { if(g && r.ph.filter(p => p.g === g).length >= CG) g = next(); const p = {k:uid(), n:++r.nn, fid:"", g}; if(sm){ p.s = 1; r.sm = {...r.sm, [sm]:p.k}; tidy(r); } r.ph.push(p); return [f, p]; });
     let ng = 0; comp += todo.length; if(photoOpen()) render(); else openPhoto(code);
     const tile = p => document.querySelector('.pjt[data-k="' + p.k + '"]');
     await Promise.all([0, 1].map(async () => { while(todo.length){ const [f, p] = todo.shift();
@@ -124,11 +131,11 @@ const PJ = (() => {
   let ed = null;
   const sortBy = (a, seq, key = x => x) => { const n = x => { const i = seq.indexOf(key(x)); return i < 0 ? 999 : i; }; return a.map((x, i) => [x, i]).sort((x, y) => n(x[0]) - n(y[0]) || x[1] - y[1]).map(x => x[0]); };
   const flip = (a, k) => { const i = a.indexOf(k); if(i < 0) a.push(k); else a.splice(i, 1); };
-  const edOf = j => { if(ed && ed.id === j.id) return ed; const m = metaOf(j), at = {}; m.a.forEach((n, i) => { at[m.c[i][0]] = n; }); return {id:j.id, c:m.c, ord:[...m.o], at, inn:{}, dirty:false}; };
+  const edOf = j => { if(ed && ed.id === j.id) return ed; const m = metaOf(j), at = {}; m.a.forEach((n, i) => { at[m.c[i][0]] = n; }); return {id:j.id, c:m.c, t:m.t, ord:[...m.o], at, inn:{}, dirty:false}; };
   function saveOrder(j){
     const e = ed; if(!e) return;
     send(j.id, async () => { await api("list"); const q = jobs.find(x => x.id === j.id); if(!q || !["pending","error"].includes(q.status)){ ed = null; toast("作業が始まっているため、順番は変えられません"); return; }
-      await api("pjStatus", {id:q.id, status:q.status, reason:q.reason, note:noteStr(noteOf(q), {c:e.c.map(g => sortBy(g, e.inn[g[0]] || [])), a:e.c.map(g => e.at[g[0]] || 0), o:e.ord})}); ed = null; toast("順番を保存しました"); });
+      await api("pjStatus", {id:q.id, status:q.status, reason:q.reason, note:noteStr(noteOf(q), {c:e.c.map(g => sortBy(g, e.inn[g[0]] || [])), a:e.c.map(g => e.at[g[0]] || 0), o:e.ord, t:RekilSamune.ok(e.t) ? {...e.t, o:(e.t.o || []).filter(f => f === e.t.b || f === e.t.u)} : null})}); ed = null; toast("順番を保存しました"); });
   }
 
   /* ---- 送る ---- */
@@ -165,7 +172,8 @@ const PJ = (() => {
   async function empty(){ for(const b of ls(K_BIN, "[]")){ try{ await call({action:"pjSave", rec:{id:b.id, code:"片付け", photos:b.f}}); await call({action:"pjDelete", ids:[b.id]}); }catch(_){ return; } try{ localStorage.setItem(K_BIN, JSON.stringify(ls(K_BIN, "[]").filter(x => x.id !== b.id))); }catch(_){} } }
   /* eBayに入る枚数（コラージュは1組で1枚）。24枚を超えたら依頼を送らず知らせる（2026-12-23 代表） */
   const outOf = code => { const j = jobOf(code), r = recOf(code), live = j && j.status !== "done" ? j : null;
-    return (live ? ids(live).length : 0) + (r ? r.ph.length : 0) - (live ? colOf(live) : []).concat(r ? groups(r).map(x => x.ph) : []).reduce((n, g) => n + g.length - 1, 0); };
+    return (live ? ids(live).length : 0) + (r ? r.ph.length : 0) + (live ? smN(metaOf(live).t, onlyOf(metaOf(live)).length) : 0) + (r ? smN(r.sm, r.ph.filter(p => p.s).length) : 0) - (live ? colOf(live) : []).concat(r ? groups(r).map(x => x.ph) : []).reduce((n, g) => n + g.length - 1, 0); };
+  const smN = (t, only) => (RekilSamune.ok(t) ? 1 : 0) - only;   /* サムネで1枚増え、サムネだけの写真は数えない */
   const overMsg = n => "枚数オーバーしています（" + n + "／" + OUT + "枚）。規定内の枚数にしてください。あと" + (n - OUT) + "枚分、写真を外すかコラージュにまとめてください。";
   const drafts = code => recs.filter(r => r.state === "draft" && r.ph.length && (!code || r.code === code));
   function submit(code){
@@ -173,6 +181,7 @@ const PJ = (() => {
     const over = a.filter(r => outOf(r.code) > OUT); a = a.filter(r => !over.includes(r));
     if(over.length) alert(over.map(r => r.code + "\n" + overMsg(outOf(r.code))).join("\n\n") + (a.length ? "\n\nほかの" + a.length + "商品は依頼しました。" : ""));
     if(!a.length) return;
+    const half = a.find(r => r.sm && !RekilSamune.ok(r.sm)); if(half){ alert(half.code + "\nサムネの写真がまだそろっていません。①元の写真と②アップの写真を両方選ぶか、「やめる」を押してください。"); return; }
     if(!ready){ showErr("写真依頼は、データ側の準備がまだ終わっていないため送れません。選んだ写真はこの端末に残っています。"); toast("まだ送れません"); return; }
     a.forEach(r => { r.state = "send"; r.delOk = true;   /* 下書きに入れ終わったら、ドライブの控えは自動でゴミ箱へ（2026-12-23 代表「自動削除にして全て」） */
        keepOrd(r); });
@@ -190,7 +199,7 @@ const PJ = (() => {
   const send = (id, fn) => act(() => tries(fn, STOP.concat("network", "not_found"))).finally(() => render());
   /* 写真の枠：V＝{one:[{k,src,ok,del}], col:[{id, list, more}], ord, at, inn, edit, save} */
   function boxes(B, V){
-    const real = V.col.filter(c => c.list.length > 1), used = real.map(c => V.at[c.id] || 0).filter(Boolean), sl = slots(V.ord.length, used), hit = fn => V.edit ? () => { fn(); V.save(); render(); } : null;
+    const real = V.col.filter(c => c.list.length > 1), used = (V.sm ? [1] : []).concat(real.map(c => V.at[c.id] || 0).filter(Boolean)), sl = slots(V.ord.length, used), hit = fn => V.edit ? () => { fn(); V.save(); render(); } : null;
     const A = el("div", "pjc one"); A.append(el("b", null, "1枚ずつ入れる写真" + (V.one.length ? "（" + V.one.length + "枚）" : "")));
     if(V.one.length) A.append(thumbs(V.one.map(x => { const i = V.ord.indexOf(x.k); return {...x, no:i < 0 ? 0 : sl[i], tap:hit(() => flip(V.ord, x.k))}; })));
     if(V.add) A.append(V.add); if(V.one.length || V.add) B.append(A);
@@ -211,7 +220,8 @@ const PJ = (() => {
       const h = el("div", "pjs " + live.status); h.append(el("b", null, LB[live.status] || live.status), document.createTextNode("　写真" + ids(live).length + "枚")); B.append(h);
       if(live.status === "error") B.append(el("div", "pjerr", live.reason || "理由の記録がありません"));
       const e = edOf(live), inC = new Set(e.c.flat()), edit = !r && live.status !== "working", it = f => ({k:f, src:drv(f)});
-      boxes(B, {one:ids(live).filter(f => !inC.has(f)).map(it), col:e.c.map(g => ({id:g[0], list:g.map(it)})), ord:e.ord, at:e.at, inn:e.inn, base:0, edit, save:() => { e.dirty = true; ed = e; }, add:room && !r ? addOne() : null});
+      boxes(B, {one:ids(live).filter(f => !inC.has(f) && !(e.t && (e.t.o || []).includes(f))).map(it), sm:e.t, col:e.c.map(g => ({id:g[0], list:g.map(it)})), ord:e.ord, at:e.at, inn:e.inn, base:0, edit, save:() => { e.dirty = true; ed = e; }, add:room && !r ? addOne() : null});
+      if(!r) B.append(RekilSamune.box({v:e.t, edit, list:ids(live).map(it), change:t => { e.t = t; if(t) Object.keys(e.at).forEach(g => { if(e.at[g] === 1) e.at[g] = 0; }); e.dirty = true; ed = e; render(); }}));
       if(e.dirty && edit){ const q = el("div", "row"); q.append(btn("この順番を保存", "", () => saveOrder(live)), btn("やめる", "ghost", () => { ed = null; render(); })); B.append(q); }
     }
     if(r){
@@ -224,9 +234,10 @@ const PJ = (() => {
       if(r.err) B.append(el("div", "pjerr", r.err));
       const it = p => { if(!p.th && p.blob && !urls.has(p.k)) urls.set(p.k, URL.createObjectURL(p.blob)); return {k:p.k, src:p.th || urls.get(p.k), ok:S && p.fid, del:S ? null : () => {
         r.ph = r.ph.filter(x => x !== p); r.ord = r.ord.filter(k => k !== p.k); if(p.g){ r.inn[p.g] = (r.inn[p.g] || []).filter(k => k !== p.k); if(!r.ph.some(x => x.g === p.g)) delete r.at[p.g]; }
-        if(urls.has(p.k)){ URL.revokeObjectURL(urls.get(p.k)); urls.delete(p.k); } if(p.fid) bin([p.fid]); if(r.ph.length) keepOrd(r); else drop(r); render(); run(); }}; };
-      boxes(B, {one:r.ph.filter(p => !p.g).map(it), col:groups(r).map(x => ({id:x.g, list:x.ph.map(it), more:!S && x.ph.length < CG && total < MAX ? btn("このコラージュに足す（あと" + (CG - x.ph.length) + "枚まで）", "ghost", () => pick(d.code, x.g)) : null})),
+        if(urls.has(p.k)){ URL.revokeObjectURL(urls.get(p.k)); urls.delete(p.k); } if(p.fid) bin([p.fid]); if(r.sm){ ["b", "u"].forEach(s => { if(r.sm[s] === p.k) r.sm[s] = ""; }); tidy(r); } if(r.ph.length) keepOrd(r); else drop(r); render(); run(); }}; };
+      boxes(B, {one:r.ph.filter(p => !p.g && !p.s).map(it), sm:r.sm, col:groups(r).map(x => ({id:x.g, list:x.ph.map(it), more:!S && x.ph.length < CG && total < MAX ? btn("このコラージュに足す（あと" + (CG - x.ph.length) + "枚まで）", "ghost", () => pick(d.code, x.g)) : null})),
         ord:r.ord, at:r.at, inn:r.inn, base:live ? colOf(live).length : 0, edit:!S && !live, save:() => keepOrd(r), add:room ? addOne() : null});
+      if(!live || r.sm) B.append(RekilSamune.box({v:r.sm, edit:!S && !live, list:r.ph.map(it), upload:total < MAX ? s => pick(d.code, "s" + s) : null, change:v => { setSm(r, v); render(); run(); }}));
       if(live && !S) B.append(el("p", "note", "足した写真も、Claudeが正しい順番に並べて入れます。"));
       if(r.err) row.append(btn("送り直す", "", () => run()));
     }
@@ -234,7 +245,7 @@ const PJ = (() => {
     if(room) B.append(btn("＋ コラージュを追加（2〜4枚を1枚に）", "ghost pjadd", () => pick(d.code, "new")));
     if(can && total){ const out = outOf(d.code);;
       B.append(el("div", out > OUT ? "pjerr" : "meta", "eBayに入る枚数：" + out + "／" + OUT + "枚"));
-      if(!(live && r)) B.append(el("p", "note", "順番はそのままで大丈夫です。Claudeが出品中の商品と同じ順番に並べ直して入れます。場所を決めたい写真があるときだけ、押して番号を付けてください（1番がメイン写真。もう一度押すと外れます）。")); }
+      if(!(live && r)) B.append(el("p", "note", "順番はそのままで大丈夫です。Claudeが出品中の商品と同じ順番に並べ直して入れます。場所を決めたい写真があるときだけ、押して番号を付けてください（" + ((r && r.sm) || (live && metaOf(live).t) ? "1枚目はサムネなので2番から" : "1番がメイン写真") + "。もう一度押すと外れます）。")); }
     if(live && live.status === "error" && !r) row.append(btn("このまま進める", "ghost", () => send(live.id, () => api("pjStatus", {id:live.id, status:"pending", note:"このまま進めてOK：" + live.reason + tagOf(live)}))));
     if(live && live.status !== "working" && !r) row.append(btn("写真依頼を取り消す", "danger", () => confirmDelete(row, () => send(live.id, () => api("pjDelete", {ids:both(live)})))));
     if(s === "photo" && !r && !d.free) row.append(btn("写真は入れ済み（完了にする）", "ghost", () => { closePhoto(); mark([d], true); }));
@@ -281,7 +292,7 @@ const PJ = (() => {
     take(j){ ready = Array.isArray(j.photoJobs); raw = j.photoJobs || []; jobs = merge(raw); if(ready) setTimeout(run, 0); },
     stage, extra, errors, paint, block, line, isErr, draw, over:code => drafts(code).length && outOf(code) > OUT ? overMsg(outOf(code)) : "", leave(){ ed = null; }, mark, isReady:() => ready,
     /* Claude用（PCのChromeのこの画面で使う）：未処理の一覧／状態の変更。例 await PJ.set("id","done",{result:"12枚入れました"}) */
-    todo:() => jobs.filter(j => j.status === "pending" || j.status === "working").sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")).map(j => ({id:j.id, code:j.code, status:j.status, note:noteOf(j), result:j.result, photos:ids(j), collage:colOf(j), order:orderOf(j)})),
+    todo:() => jobs.filter(j => j.status === "pending" || j.status === "working").sort((a, b) => (a.createdAt || "").localeCompare(b.createdAt || "")).map(j => ({id:j.id, code:j.code, status:j.status, note:noteOf(j), result:j.result, photos:ids(j), collage:colOf(j), order:orderOf(j), samune:metaOf(j).t})),
     async set(id, status, o = {}){ const q = jobs.find(x => x.id === id);
       if(q && q.part && status === "done") await tries(() => api("pjStatus", {id:q.part, status}), STOP.concat("network", "not_found"));
       await tries(() => api("pjStatus", {id, status, ...o}), STOP.concat("network", "not_found")); let j = jobs.find(x => x.id === id);
