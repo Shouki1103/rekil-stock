@@ -82,6 +82,14 @@ const REVA_SHAPE = /^(.*?)[\s　]*((?:[2-4２-４]\s?WAY\s*)?(?:(?:トート|シ
 const revaName = v => { const m = REVA_SHAPE.exec(S(v)); return m ? {model: S(m[1]), shape: S(m[2])} : {model: S(v), shape: ""}; };
 const revaKana = b => { const B = root.BRANDEN || (typeof require !== "undefined" ? require("./brand.js") : null), k = S(b).toLowerCase(), m = B && B.MAP.find(x => x[0].toLowerCase() === k); return m && m[1] ? m[1].replace(/・/g, "") : S(b); };
 
+/* ペンギンのカテゴリ（雛形のプルダウンと同じ文字）。選んでいなければ商品名から決める。バッグ・財布の言葉があればそちらを優先（「デニム トートバッグ」など） */
+const PEN_CATS = ["バッグ・財布", "時計", "宝石・ジュエリー", "アパレル・シューズ"];
+function penCat(it){ if(PEN_CATS.includes(S(it.cat))) return S(it.cat); const t = S(it.name).normalize("NFKC").replace(/キーリング/g, "");
+  if(/バッグ|バック|財布|ウォレット|ポーチ|トート|ショルダー|リュック|ケース|クラッチ|ボストン/.test(t)) return PEN_CATS[0];
+  if(/時計|ウォッチ/.test(t)) return PEN_CATS[1];
+  if(/リング|指輪|ネックレス|ペンダント|ピアス|ブレスレット|バングル|ブローチ/.test(t)) return PEN_CATS[2];
+  if(/ジャケット|コート|ニット|セーター|シャツ|パンツ|スカート|ワンピース|ドレス|ブルゾン|カーディガン|パーカー|ダウン|ブラウス|スニーカー|パンプス|ブーツ|サンダル|ローファー|シューズ|靴/.test(t)) return PEN_CATS[3];
+  return PEN_CATS[0]; }
 const AUC = [
   { id: "jds", name: "JDS【新宿】", hp: "JDS", file: "tpl/jds.xlsx", ext: "xlsx", sheet: "出品商品_テンプレート", first: 2,
     clear: [["出品商品_テンプレート", "A", "Z", 2, 2000]],
@@ -199,6 +207,7 @@ const DRIVE = {
   prime:     {folder: "13wyBiv6mlCuFtbPfUjAl3cWH53CE1YGH", name: (c, k) => `${c}_${k}出品分依頼書`},
   ecooku:    {folder: "19HirMw5RXx6HpgkDeeGImT8KyDDIGqHK", name: (c, k) => `${c}_エコオク_${k}出品依頼リスト`},
   ecotre:    {folder: "19HirMw5RXx6HpgkDeeGImT8KyDDIGqHK", name: (c, k) => `${c}_エコトレ_${k}出品依頼リスト`},
+  penguin:   {folder: "1p93JWNshTYCkm1pXUM21UtAfvKL6xU_d", name: (c, k) => `${c}_ペンギンオークション_${k}出品リスト`},
 };
 /* JDS【大阪】は JDS【新宿】と同じ雛形 */
 AUC.splice(1, 0, Object.assign({}, AUC[0], {id: "jds_osaka", name: "JDS【大阪】"}));
@@ -210,8 +219,18 @@ AUC.push(
     fields: ["uke", "line", "shape", "model", "comment", "accyn", "acc", "kanri"],
     note: "入力が終わったら「オークネットに登録（Claudeに依頼）」を押し、チャットで「オークネット登録して」と送ってください。Claudeが売りメニュー→商品登録で在庫登録し、受付番号を各商品に控えてから祥貴へ指値登録を依頼します。" },
   Object.assign({id: "monobank", name: "モノバンク", hp: "ものバンク"}, NOXL),
-  Object.assign({id: "penguin", name: "ペンギン", hp: "ペンギン",
-    links: [{url: "https://box-reservation.penguintrade.app/mypage", label: "📦 ペンギンの箱番号を予約する"}]}, NOXL),
+  /* ペンギン（2026-12-30 代表「出品データに登録、マニュアルから確認して」）：Drive「仕入/ペンギン/出品依頼」の出品リスト原紙と、公式の参加者注意事項（2026-11-06施行）に合わせる。
+     開催日・大会番号は原紙の指定どおり「未記入で提出」のまま。備考の列が無いので型番・ダメージは商品名の後ろに付ける。発送先は 2026-12-10 に代表が送った新しい宛先 */
+  { id: "penguin", name: "ペンギン", hp: "ペンギン", file: "tpl/penguin.xlsx", ext: "xlsx", sheet: "出品リスト", first: 5, max: 499,
+    clear: [["出品リスト", "B", "C", 5, 503], ["出品リスト", "E", "H", 5, 503]],
+    fields: ["cat", "model", "acc", "damage", "kanri"], boxes: "箱番号（予約した番号。例：295,296）", cats: PEN_CATS,
+    tableOrder: ["cat", "brand", "name", "model", "acc", "damage", "price", "kanri"], tableLabel: {name: "商品名（ライン・モデル・色・形）"},
+    mail: "penguinauc@penguintrade.co.jp", subject: L => `${md(L.date)} ペンギンオークション 出品リスト（A1632 合同会社ReKiL）`,
+    send: {how: "Excelファイルをメールでペンギンオークションへ送ってください（出品リストは必須）。"},
+    note: "出品の流れ：①公式LINEで出品したいことを事前に連絡（品質維持のため出品に制限あり）→②箱番号を予約（満箱になると受付終了）→③リストを作ってメールで送る→④商品にタグを付けて発送。集荷締切は開催前週の月曜日必着。指値はバッグ・財布／時計／宝石・ジュエリーが1点50,000円以上、アパレル・シューズが10,000円以上。商品名にはブランド・ライン・モデル・色・形を正確に。社外の加工・修理、セット品・カスタム品は必ず書く。リング・ネックレスなどは重さも必ず書く。時計は動作確認済みの物だけ（ロレックスの型番は保証扱い）。カテゴリは「自動」なら商品名から決まります。開催日と大会番号は「未記入で提出」のまま出ます。売れなかった商品は再出品か返送を選べます（返送は1点1,000円＋着払い）。",
+    links: [{url: "https://box-reservation.penguintrade.app/mypage", label: "📦 ペンギンの箱番号を予約する"}, {url: "https://penguin-auction.jp/attention.html", label: "📄 ペンギンの参加者注意事項（公式）"}, {url: "https://page.line.me/234boyqb", label: "💬 ペンギンの公式LINE"}],
+    head: sh => { sh.set("G2", "〒564-0063 大阪府吹田市江坂町2-6-5 中司ビル1F 株式会社RECORE ペンギンオークション出荷担当 TEL 050-1807-3217"); },
+    row: (it, i, L, b) => ({ B: b.box, C: b.eda, D: penCat(it), E: S(it.brand), F: join(it.name, it.model, it.damage), G: S(it.acc).replace(/[、,，・\s]+/g, "/"), H: num(it.price) }) },
   /* コメ兵（2026-12-30 公式のユーザーガイドと出品登録サイトの入力欄に合わせた）。shapes＝サイトの「品名」の選択肢。
      ・箱番（申込箱番）は出品登録を保存したあとにコメ兵が出す番号。枝番は1〜10
      ・lotKey：精算書の番号は「ロットNo-枝番」で、申込箱番とは別の番号。箱番で照合すると違う商品に落札額が入るので、番号では照合しない（seisan.js・tools/shuppin_results.cjs）
@@ -308,6 +327,7 @@ function check(L, items){
     const out = [...new Set(sl.filter(x => x.fixed && !list.includes(x.box)).map(x => x.box))]; if(out.length) w.push(`リストの箱番にない箱を指定した商品があります：${out.join("・")}`);
     const over = sl.filter(x => x.fixed && x.eda > PER).length; if(over) w.push(`枝番が${PER}を超えている商品が${over}件あります`); }
   if(a.id === "jwa"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < 50000).length; if(lo) w.push(`指値が50,000円未満の商品が${lo}件あります（JWAは50,000円以上が目安）`); }
+  if(a.id === "penguin"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < (penCat(i) === PEN_CATS[3] ? 10000 : 50000)).length; if(lo) w.push(`指値がペンギンの下限より低い商品が${lo}件あります（バッグ・財布／時計／ジュエリーは50,000円以上、アパレル・シューズは10,000円以上）`); }
   if(a.id === "prime"){ const o = items.filter(i => S(i.brand) && primeBrand(i.brand).other).map(i => S(i.brand)); if(o.length) w.push(`プライムの一覧にないブランドは「その他」で出します：${[...new Set(o)].join("・")}`); }
   if(a.id === "revauc"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < 10000).length; if(lo) w.push(`指値が10,000円未満の商品が${lo}件あります（リバオクは10,000円から）`);
     const nr = items.filter(i => !S(i.rank)).length; if(nr) w.push(`商品ランクが空の商品が${nr}件あります（リバオクは全項目の記入が必要）`);
@@ -355,6 +375,6 @@ function moveRound(L, from, to, dry){
   L.relist = relist; lost.forEach(it => { it.res = "back"; });
   if(has){ its.forEach(it => { if(S(it.rd) === from) it.rd = to; }); if(L.relistDone) L.relistDone = L.relistDone.map(d => d === from ? to : d); L.relistOld = [...new Set([...(L.relistOld || []), from])]; }
   return {toBack: lost.length}; }
-const API = {noOf, pinRows, isRow, moveRound, rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, yahooNos, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+const API = {penCat, noOf, pinRows, isRow, moveRound, rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, yahooNos, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);
