@@ -64,6 +64,20 @@ window.RekilBrand = (() => {
     if(a && b || (a || b) && two) return [];
     return ["製品の安全性に「3歳未満不適」「子供の手の届かない所に保管」の2つが入っていません"];
   };
+  /* Brand以外の「いつも同じ」項目と余分な項目（2026-12-30 代表「その他も同様におかしい部分あったら直すように」「今後起こらないように」）。バッグだけ */
+  const KOTEI = {"Department": "Women", "Character": "None", "Vintage": "Yes", "Customized": "No", "Handmade": "No", "Personalize": "No", "Unit Quantity": "1", "Unit Type": "Unit", "Accents": "Logo", "Theme": "Y2K"};
+  const FILLED = ["Exterior Color", "Exterior Material", "Style", "Type", "Size", "Model", "Bag Width", "Bag Height", "Bag Depth", "Occasion"];
+  const AMARI = ["Exterior Colour"];
+  /* get(項目名) → 値。無い項目は null、空欄は "" */
+  const others = get => {
+    if(get("Bag Width") === null) return [];
+    const ng = [];
+    for(const k in KOTEI){ const v = get(k); if(norm(v) !== norm(KOTEI[k])) ng.push(`${k}が「${v || "空欄"}」です（正しくは ${KOTEI[k]}）`); }
+    for(const k of FILLED) if(!get(k)) ng.push(`${k}が空欄です`);
+    for(const k of AMARI) if(get(k) !== null) ng.push(`余分な項目「${k}」があります → 右のゴミ箱で消す`);
+    return ng;
+  };
+  const fromPage = k => document.querySelector(`[name="attributes.${k}"]`) ? read(k)[0] || "" : null;
   const check = (brand, mpn) => {
     const ng = [], b = read("Brand"), m = read("MPN"), t = title();
     if(!norm(brand)) ng.push("依頼のブランドが渡されていません");
@@ -73,7 +87,7 @@ window.RekilBrand = (() => {
     if(!t) ng.push("タイトルを読めません");
     else if(!SAME.concat([[norm(brand)]]).some(g => g.includes(norm(brand)) && g.some(x => norm(t).startsWith(x + " ")))) ng.push("タイトルの先頭がブランド名ではありません：" + t.slice(0, 40));
     if(norm(brand)) ng.push(...checkMaker(brand));
-    ng.push(...checkSafety());
+    ng.push(...checkSafety(), ...others(fromPage));
     return ng.length ? "NG 保存しない：" + ng.join("／") : `OK Brand：${b[0]}／MPN：${m[0] || "なし"}／メーカー：国まで入力済み`;
   };
   /* ここから：ブランド違いのまま保存・出品できないようにする */
@@ -124,7 +138,8 @@ window.RekilBrand = (() => {
   const au = {st: "", n: 0, all: 0, ng: [], unknown: [], fail: []};
   const audit = async () => {
     if(au.st === "作業中") return au;
-    const rows = [...document.querySelectorAll("a")].filter(a => /^(下書きを再開|Resume draft)$/i.test(a.innerText.trim())).map(a => ({href: a.href, t: ((a.closest("tr") || a.parentElement).innerText.match(/[^\n\t]{25,}/) || [""])[0].trim()}));
+    /* 題名は「…リンク。題名」の形で出る（2026-12-30 実際の画面46件で確認） */
+    const rows = [...document.querySelectorAll("tr")].map(tr => ({a: [...tr.querySelectorAll("a")].find(a => /draft_?id=/i.test(a.href)), x: tr.innerText})).filter(x => x.a).map(x => ({href: x.a.href, t: ((x.x.match(/リンク。([^\n\t]+)/) || [])[1] || (x.x.match(/[^\n\t]{25,}/) || [""])[0]).trim()}));
     Object.assign(au, {st: "作業中", n: 0, all: rows.length, ng: [], unknown: [], fail: []});
     if(!rows.length){ au.st = "止まりました：下書きの一覧を読めません（下書き一覧の画面で実行する）"; return au; }
     const at = (h, k) => { const m = h.match(new RegExp(`"attributes\\.${k}","value":\\[([^\\]]*)`)); if(!m) return null; const v = m[1].match(/"((?:[^"\\]|\\.)*)"/); try{ return v ? JSON.parse(`"${v[1]}"`) : ""; }catch(e){ return v[1]; } };
@@ -134,7 +149,7 @@ window.RekilBrand = (() => {
         if(!res.ok || /signin/.test(res.url)){ au.st = "止まりました：eBayが読み込みを断りました（ログインを確かめて、時間をおいてからやり直す）"; return au; }
         const h = await res.text(), b = at(h, "Brand"), m = at(h, "MPN") || "";
         if(b === null || !x.t) au.fail.push({...x, msg: "読めませんでした"});
-        else { const j = judge(x.t, b, m); if(j.st !== "ok") au[j.st].push({...x, brand: b, mpn: m, msg: j.msg}); }
+        else { const j = judge(x.t, b, m); const o = others(k => at(h, k)); if(j.st !== "ok" || o.length) au[j.st === "unknown" ? "unknown" : "ng"].push({...x, brand: b, mpn: m, msg: [j.st === "ok" ? "" : j.msg, ...o].filter(Boolean).join("／")}); }
       }catch(e){ au.fail.push({...x, msg: "読めませんでした"}); }
       au.n++; if(au.n < rows.length) await new Promise(z => setTimeout(z, 1500 + Math.random() * 2000));
     }
