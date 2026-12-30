@@ -77,7 +77,12 @@ window.RekilBrand = (() => {
     for(const k of AMARI) if(get(k) !== null) ng.push(`余分な項目「${k}」があります → 右のゴミ箱で消す`);
     return ng;
   };
-  const fromPage = k => document.querySelector(`[name="attributes.${k}"]`) ? read(k)[0] || "" : null;
+  /* Vintage・Department などは入力欄ではなく丸いボタン（ul[aria-label] の中の aria-pressed="true"）で選ぶ形（2026-12-30 実際の画面で確認） */
+  const fromPage = k => {
+    if(document.querySelector(`[name="attributes.${k}"]`)) return read(k)[0] || "";
+    const u = document.querySelector(`.summary__attributes--value ul[aria-label="${k}"]`);
+    return u ? [...u.querySelectorAll('[aria-pressed="true"]')].map(e => e.innerText.trim()).join(" / ") : null;
+  };
   const check = (brand, mpn) => {
     const ng = [], b = read("Brand"), m = read("MPN"), t = title();
     if(!norm(brand)) ng.push("依頼のブランドが渡されていません");
