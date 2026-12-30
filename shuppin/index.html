@@ -274,6 +274,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
     <div class="hint" style="margin:0">写真1枚（売上入力のときに見分ける用。オークションには登録しません）<br><button class="btn sm" id="iPhDel" type="button">写真を消す</button></div></div>
   <div class="two"><div><label>ブランド</label><input id="iBrand" autocomplete="off" placeholder="ブランド名（自由入力）"></div>
     <div style="flex:.7" data-pw><label>指値（円）</label><input id="iPrice" data-money data-sen inputmode="numeric" autocomplete="off" placeholder="30 → 30,000"><label class="tn"><input type="checkbox" id="iTn" data-tenyu>手入力にする</label></div></div>
+  <div data-f="start"><label>スタート金額（円。000は付きません。空なら業者にお任せ）</label><input id="iStart" data-money inputmode="numeric" autocomplete="off" placeholder="10,000"></div>
   <div data-nm><label>商品名</label><input id="iName" autocomplete="off" placeholder="スピーディ30 モノグラム"></div>
   <div id="iBoxW"><div class="two"><div><label>箱番</label><input id="iBox" autocomplete="off" inputmode="numeric"></div>
     <div style="flex:.6"><label>枝番（1〜10）</label><input id="iEda" autocomplete="off" inputmode="numeric" placeholder="空いている番号"></div></div>
@@ -400,17 +401,17 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
-<script src="auc.js?v=2026-12-30-revauc"></script>
+<script src="auc.js?v=2026-12-30-trefac"></script>
 <script src="brand.js?v=2026-12-26-brand"></script>
 <script src="merge.js?v=2026-12-26-iid"></script>
 <script src="seisan.js?v=2026-12-30-komehyo"></script>
-<script src="fees.js?v=2026-12-30-komehyo"></script>
+<script src="fees.js?v=2026-12-30-trefac"></script>
 <script src="../lib/qrscan.js?v=1"></script>
 <script src="../lib/qrtype.js?v=1"></script><script src="../lib/scanui.js?v=2"></script><script src="../lib/share.js?v=1"></script><script src="../lib/listing.js?v=1"></script><script src="teishi.js?v=2026-12-29-teishi-kazu"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-30-revauc";
+const APP_VERSION = "2026-12-30-trefac";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -475,7 +476,7 @@ const YAMATO_DESTS = [
   {id:"Y_starbuyers", auc:"starbuyers", label:"スターバイヤーズ", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
   {id:"Y_jba", auc:"jba", label:"JBA", name:"株式会社K-ブランドオフ ライブネットオークション宛", zip:"921-8013", addr:"石川県金沢市新神田2-5-17 5F", tel:"076-220-6028", memo:"バッグ・時計の送り先（金沢）。宝石は東京：〒101-0044 東京都千代田区鍛冶町1-9-16 丸石第2ビル1F（03-6206-4820）"},
   {id:"Y_revauc", auc:"revauc", label:"リバオク", name:"株式会社STAYGOLD リバオク事務局", zip:"140-0002", addr:"東京都品川区東品川2-3-14 東京フロントテラス17F", tel:"03-6434-1078", memo:"元払い。到着締切：前半大会は2日・後半大会は16日（年末年始などは変更あり）"},
-  {id:"Y_trefac", auc:"trefac", label:"トレファク", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
+  {id:"Y_trefac", auc:"trefac", label:"トレファク", name:"トレファクオークション ブランドオークション宛", zip:"335-0026", addr:"埼玉県戸田市新曽南4-4-13", tel:"048-278-1089", memo:"承認メールが届いてから発送。日曜は受け取り不可（着日指定は日曜以外）。申請書を同梱"},
 ];
 function allDests(){ const c = cfg(), own = c.dests;
   return YAMATO_DESTS.map(y => { const o = own.find(d => d.id === y.id); return o ? {...y, ...o, auc: y.auc, preset: true} : {...y, preset: true}; }); }
@@ -888,9 +889,9 @@ function tnPut(it, f){ const c = tnOf(f), v = c && c.checked && pnum(f.value) % 
 
 /* ---- 表で入力（Excelの雛形と同じ並びの表。入れたそばからアプリに保存され、ここからExcelも作れる） ---- */
 const TCOL = {brand:["ブランド名",150], name:["品名",220], model:["型番",110], rank:["商品状態",120], line:["ライン",110], color:["カラー",90], material:["素材",160], serial:["シリアル",100],
-  acc:["付属品",130], damage:["ダメージ・備考",160], price:["指値",110], kanri:["管理番号",100], mlink:["メルカリのリンク",220], hold:["保留交渉",70], betten:["別展示",60]};
+  acc:["付属品",130], damage:["ダメージ・備考",160], start:["スタート金額",120], price:["指値",110], kanri:["管理番号",100], mlink:["メルカリのリンク",220], hold:["保留交渉",70], betten:["別展示",60]};
 function tCols(a){ return tCols0(a).filter(k => k !== "mlink").concat(["mlink"]); }  /* メルカリのリンクは表だけの欄（Excelには出さない。全オークション共通 2026-12-11） */
-function tCols0(a){ if(a.tableOrder) return a.tableOrder; const f = new Set(a.fields); const order = ["brand","name","model","line","color","material","serial","rank","acc","damage","price","hold","betten","kanri"];  /* 管理番号は全オークションで表の一番右（自社管理用。代表の指示 2026-12-09） */
+function tCols0(a){ if(a.tableOrder) return a.tableOrder; const f = new Set(a.fields); const order = ["brand","name","model","line","color","material","serial","rank","acc","damage","start","price","hold","betten","kanri"];  /* 管理番号は全オークションで表の一番右（自社管理用。代表の指示 2026-12-09） */
   const hide = new Set(a.tableHide || []);
   return order.filter(k => !hide.has(k) && (k === "brand" || (k === "name" && !a.noName) || (k === "price" && !a.noPrice) || f.has(k))); }
 function tRows(L){ const a = aOf(L.auction), its = L.items || [];
@@ -911,6 +912,7 @@ function tCell(a, k, it){ const v = esc(it[k] ?? "");
   if(k === "acc") return `<div class="tacc" data-accpick><input data-tk="acc" value="${v}" autocomplete="off" placeholder="タップで選択" readonly></div>`;
   if(k === "brand" && a.brandList){ const [jp, en] = brShow(a, it.brand); return `<div class="tbr" data-brpick tabindex="0"><input type="hidden" data-tk="brand" value="${v}"><span class="tbrj">${jp ? esc(jp) : `<span class="tbrph">タップで選択</span>`}</span>${en ? `<span class="tbre">${esc(en)}</span>` : ""}</div>`; }
   if(k === "mlink") return mlW(`<input data-tk="mlink" value="${v}" inputmode="url" placeholder="メルカリの商品URL" autocomplete="off">`, it.mlink);
+  if(k === "start") return `<input data-tk="start" data-money value="${it.start ? yen(pnum(it.start)) + "円" : ""}" inputmode="numeric" autocomplete="off">`;
   if(k === "price") return `<div data-pw><input data-tk="price" data-money data-sen value="${it.price ? yen(pnum(it.price)) + "円" : ""}" inputmode="numeric" autocomplete="off">${tnBox(it)}</div>`;
   return `<input data-tk="${k}" value="${v}" autocomplete="off">`; }
 /* 付属品の候補（タップで付け外し。「箱/保存袋」の形で入る） */
@@ -1023,7 +1025,7 @@ $("tb").addEventListener("input", e => { const f = e.target.closest("[data-tk]")
   const r = tbRows[+tr.dataset.tr]; if(!r) return; const k = f.dataset.tk;
   let it = r.i >= 0 ? cur.items[r.i] : null;
   if(!it){ it = newIt({hold: "可"}); if(r.slot){ it.box = String(r.slot.box); it.eda = String(r.slot.eda); } else it.row = +tr.dataset.tr; cur.items = cur.items || []; cur.items.push(it); r.i = cur.items.length - 1; tr.classList.remove("empty"); }
-  it[k] = k === "betten" ? f.checked : k === "price" ? (f.value.trim() ? String(pnum(f.value)) : "") : f.value; if(k === "price") tnPut(it, f);
+  it[k] = k === "betten" ? f.checked : k === "price" || k === "start" ? (f.value.trim() ? String(pnum(f.value)) : "") : f.value; if(k === "price") tnPut(it, f);
   tr.querySelector(".sum").innerHTML = tSum(aOf(cur.auction), r, +tr.dataset.tr);
   markDirty(cur); tCount(); });
 /* 日本語で入れたブランド名を英語に直す（brand.js。2026-12-26 代表）。打っている途中は触らず、欄を離れたときにその欄だけ直す */
@@ -1203,7 +1205,7 @@ ${a.aucnet && (stOf(L) === "draft" || stOf(L) === "sashine") && L.status !== "to
       h += `<details class="yg" data-yg="${esc(g.key)}"${solo || hit || ygOpen === g.key ? " open" : ""}><summary><span class="ygn">出品${g.g}</span><span class="ygt">${solo ? "出品名・URLなし（1点だけの出品）" : esc(g.name.replace(/\s*\d+点\s*まとめ$/, "") || g.name || "出品 " + g.id)}</span><span class="ygc">${g.c}点</span></summary><div class="ygb">${g.id ? `<a class="ygl" href="https://auctions.yahoo.co.jp/jp/auction/${encodeURIComponent(g.id)}" target="_blank" rel="noopener">ヤフオクで開く ↗</a>` : ""}`; }
     const ng = !String(it.brand || "").trim() || (a.noXl ? a.aucnet && !String(it.uke || "").trim() && L.status === "toroku" : !pnum(it.price));
     h += `<div class="it ${ng ? "ng" : ""}${mlOn(it) ? " ml" : ""}" data-it="${i}"><div class="no">${no}</div>${phBox(i, it)}<div class="bd">${MB(it)}<div class="br">${esc(it.brand || "ブランド未入力")}${it.rank ? "・" + esc(it.rank) : ""}${it.betten ? "・別展示" : ""}${a.shapes && it.shape ? "・" + esc(it.shape) : ""}${a.aucnet ? [it.line, it.shape].filter(Boolean).map(x => "・" + esc(x)).join("") : ""}${it.kanri ? "・" + esc(it.kanri) : ""}${it.res ? `・<b style="color:${it.res === "sold" ? "var(--done)" : it.res === "back" ? "var(--warn)" : "#6aa9ff"}">${RES_NAME[it.res]}${it.res === "sold" && it.sold ? " " + yen(pnum(it.sold)) + "円" : ""}${it.res === "back" && it.got ? "（届いた）" : ""}</b>` : ""}${a.aucnet ? `　<b style="white-space:nowrap;color:${it.uke ? "var(--done)" : "var(--warn)"}">受付 ${esc(it.uke || "未")}</b>` : ""}</div>
-      <div class="tx">${esc([it.name, it.model].filter(Boolean).join(" ") || (a.noName ? "" : "（商品名なし）"))}</div>${it.acc || it.damage || (a.aucnet && it.accyn) || it.comment ? `<div class="br">${esc([a.aucnet ? "付属品：" + (it.accyn || "無") + (it.accyn === "有" && it.acc ? "（" + it.acc + "）" : "") : it.acc && "付属：" + it.acc, it.damage, it.comment].filter(Boolean).join("　"))}</div>` : ""}</div>
+      <div class="tx">${esc([it.name, it.model].filter(Boolean).join(" ") || (a.noName ? "" : "（商品名なし）"))}</div>${it.acc || it.damage || it.start || (a.aucnet && it.accyn) || it.comment ? `<div class="br">${esc([a.aucnet ? "付属品：" + (it.accyn || "無") + (it.accyn === "有" && it.acc ? "（" + it.acc + "）" : "") : it.acc && "付属：" + it.acc, it.damage, it.comment, it.start && "スタート：" + yen(pnum(it.start)) + "円"].filter(Boolean).join("　"))}</div>` : ""}</div>
       ${a.noPrice ? "" : `<div class="pr">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : "—"}</div>`}</div>`;
   });
   if(yg && lastBox !== null) h += `</div></details>`;
@@ -1489,7 +1491,7 @@ function drawCal(){
   const ls = [...relSel].sort();
   $("rSel").innerHTML = ls.length ? `🔁 再出品 ${ls.length}回：${ls.map(dayLabel).join("・")}　<a href="#" id="rClr" style="color:var(--acc)">全部はずす</a>` : "再出品なし（再出品する日だけタップしてください。開催日は黄色の枠）";
   const a = aOf($("lAuc").value);
-  $("lRHint").textContent = a.relist ? `${a.name}は流れた商品を${a.relist.every}日ごとに最大${a.relist.max}回まで再出品できます。` : "";
+  $("lRHint").textContent = a.relist ? a.relist.text || `${a.name}は流れた商品を${a.relist.every}日ごとに最大${a.relist.max}回まで再出品できます。` : "";
 }
 $("rCal").addEventListener("click", e => { const c = e.target.closest("[data-cm]"); if(c){ calYm = addMonth(calYm, +c.dataset.cm); drawCal(); return; }
   const d = e.target.closest("[data-rd]"); if(!d) return; const v = d.dataset.rd; relSel.has(v) ? relSel.delete(v) : relSel.add(v); drawCal(); });
@@ -1544,13 +1546,13 @@ $("iRank").innerHTML = RANKS.map(r => `<button type="button" data-r="${r}">${r}<
 $("iRank").onclick = e => { const b = e.target.closest("[data-r]"); if(!b) return; rank = rank === b.dataset.r ? "" : b.dataset.r; drawRank(); };
 function drawRank(){ $("iRank").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.r === rank)); }
 $("brands").innerHTML = [...new Set(BRANDS)].map(b => `<option value="${esc(b)}">`).join("");
-const IF = {brand:"iBrand", price:"iPrice", name:"iName", model:"iModel", kanri:"iKanri", line:"iLine", color:"iColor", material:"iMat", serial:"iSerial", acc:"iAcc", damage:"iDmg", hold:"iHold", shape:"iShape", comment:"iCmt", accyn:"iAccYN", uke:"iUke", mlink:"iMl", yurl:"iYurl", yname:"iYname"};
+const IF = {brand:"iBrand", price:"iPrice", name:"iName", model:"iModel", kanri:"iKanri", line:"iLine", color:"iColor", material:"iMat", serial:"iSerial", acc:"iAcc", damage:"iDmg", hold:"iHold", shape:"iShape", comment:"iCmt", accyn:"iAccYN", uke:"iUke", mlink:"iMl", yurl:"iYurl", yname:"iYname", start:"iStart"};
 function openItem(i){
   const a = aOf(cur.auction); editIdx = i; const it = i >= 0 ? cur.items[i] : {};
   document.querySelectorAll("#ish [data-f]").forEach(el => el.hidden = !a.fields.includes(el.dataset.f));
   for(const [k, id] of Object.entries(IF)) $(id).value = it[k] ?? (k === "hold" ? "可" : k === "accyn" ? "無" : "");
   document.querySelector("#ish [data-pw]").hidden = !!a.noPrice; document.querySelector("#ish [data-nm]").hidden = !!a.noName;
-  if(it.price) $("iPrice").value = yen(pnum(it.price)); $("iTn").checked = tnOn(it);
+  if(it.start) $("iStart").value = yen(pnum(it.start)); if(it.price) $("iPrice").value = yen(pnum(it.price)); $("iTn").checked = tnOn(it);
   $("iBet").checked = !!it.betten; rank = it.rank || ""; drawRank();
   /* 商品状態の選び方：オークションに区分の一覧があればプルダウン */
   const rk = a.ranks; $("iRank").hidden = !!rk; $("iRankSel").hidden = !rk; $("iRankL").textContent = rk ? "商品状態" : "ランク";
@@ -1576,7 +1578,7 @@ $("iYsame").addEventListener("click", e => { const b = e.target.closest("[data-y
 $("iYurl").addEventListener("change", () => { const m = /^([\s\S]*?)(https?:\/\/\S+)/.exec($("iYurl").value); if(!m) return; if(m[1].trim() && !$("iYname").value.trim()) $("iYname").value = m[1].replace(/\s+/g, " ").trim(); $("iYurl").value = m[2]; });
 function readItem(){ const o = {}; for(const [k, id] of Object.entries(IF)) o[k] = $(id).value.trim();
   o.name = brEn("name", o.name, o.brand); o.brand = brEn("brand", o.brand);
-  if(o.price) o.price = String(pnum(o.price)); o.tenyu = ""; tnPut(o, $("iPrice")); o.rank = !$("iRankSel").hidden ? $("iRankSel").value : rank; o.betten = $("iBet").checked;
+  if(o.start) o.start = String(pnum(o.start) || ""); if(o.price) o.price = String(pnum(o.price)); o.tenyu = ""; tnPut(o, $("iPrice")); o.rank = !$("iRankSel").hidden ? $("iRankSel").value : rank; o.betten = $("iBet").checked;
   if(canFix(aOf(cur.auction))){ o.box = String(boxVal($("iBox").value)); o.eda = String($("iEda").value).normalize("NFKC").replace(/\D/g, ""); } return o; }
 /* 箱番の確認：重複しないように。枝番が空なら空いている番号を入れる。問題があれば文言を返す */
 function fixSlot(o, self){
