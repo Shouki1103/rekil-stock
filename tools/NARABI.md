@@ -120,6 +120,8 @@ eBayは tools/shashin_kakou.py の kind「sokumen」（kado は使わない）�
 ■ eBay：依頼○件 → 入った ○件・入らなかった ○件
 ・3763 ブランド 商品名（写真○枚）
 
+（eBayは最後に1行）最後のブランド確認：今回○件すべて依頼と一致（違って直した物があれば「3763：General Motors → Louis Vuitton」）
+
 ■ メルカリ：依頼○件 → 入った ○件・入らなかった ○件
 ・1 商品名（写真○枚）
 

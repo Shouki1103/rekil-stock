@@ -141,14 +141,16 @@ window.RekilBrand = (() => {
 
   /* 下書き一覧の全件確認。読むだけ。1件ずつ間隔をあける */
   const au = {st: "", n: 0, all: 0, ng: [], unknown: [], fail: []};
-  const audit = async () => {
+  /* irai：今回の依頼 {"3763":{brand:"LOUIS VUITTON",mpn:"M40157"}, …}（キーは管理番号の下4桁。同じ下4桁が2件あれば {"3482":[{…},{…}]}）。
+     渡すと、タイトルだけでなく依頼のブランド・型番とも照らす。一覧に無い番号は nai に入る */
+  const audit = async irai => {
     if(au.st === "作業中") return au;
     /* 下書き一覧の画面では eBay がこのファイルの読み込みを止める（CSP。2026-12-30 確認）。編集画面で実行すれば、一覧を裏で読んで全件を確かめる */
     const pick = d => [...d.querySelectorAll('a[href*="draft_id="],a[href*="draftId="]')].map(a => new URL(a.getAttribute("href"), location.origin).href);
     let hrefs = pick(document);
     if(!hrefs.length) try{ hrefs = pick(new DOMParser().parseFromString(await (await fetch("/sh/lst/drafts?limit=200", {credentials: "include"})).text(), "text/html")); }catch(e){}
     const rows = [...new Map(hrefs.map(h => [(h.match(/draft_?id=(\d+)/i) || [])[1], h])).values()].map(href => ({href, t: ""}));
-    Object.assign(au, {st: "作業中", n: 0, all: rows.length, ng: [], unknown: [], fail: []});
+    Object.assign(au, {st: "作業中", n: 0, all: rows.length, ng: [], unknown: [], fail: [], iraiOk: [], nai: []});
     if(!rows.length){ au.st = "止まりました：下書きの一覧を読めません（下書きの編集画面で実行する。ログインも確かめる）"; return au; }
     const at = (h, k) => { const m = h.match(new RegExp(`"attributes\\.${k}","value":\\[([^\\]]*)`)); if(!m) return null; const v = m[1].match(/"((?:[^"\\]|\\.)*)"/); try{ return v ? JSON.parse(`"${v[1]}"`) : ""; }catch(e){ return v[1]; } };
     for(const x of rows){
@@ -158,10 +160,13 @@ window.RekilBrand = (() => {
         const h = await res.text(), b = at(h, "Brand"), m = at(h, "MPN") || "";
         x.t = (() => { const q = h.match(/"title","value":"((?:[^"\\]|\\.)*)"/); try{ return q ? JSON.parse(`"${q[1]}"`) : ""; }catch(e){ return ""; } })();
         if(b === null || !x.t) au.fail.push({...x, msg: "読めませんでした"});
-        else { const j = judge(x.t, b, m); const o = others(k => at(h, k)); if(j.st !== "ok" || o.length) au[j.st === "unknown" ? "unknown" : "ng"].push({...x, brand: b, mpn: m, msg: [j.st === "ok" ? "" : j.msg, ...o].filter(Boolean).join("／")}); }
+        else { const j = judge(x.t, b, m); const o = others(k => at(h, k)), no = (x.t.match(/(\d{4})\s*$/) || [])[1], w = irai && no && irai[no] ? [].concat(irai[no]) : null;
+          if(w){ const hit = w.find(q => eq(b, q.brand) && (!q.mpn || norm(m) === norm(q.mpn))); if(hit) au.iraiOk.push({no, brand: b, mpn: m}); else o.unshift(`依頼と違います（依頼：${w.map(q => q.brand + " " + (q.mpn || "型番なし")).join("／")}　今：${b || "空欄"} ${m || "型番なし"}）`); } if(j.st !== "ok" || o.length) au[j.st === "unknown" ? "unknown" : "ng"].push({...x, brand: b, mpn: m, msg: [j.st === "ok" ? "" : j.msg, ...o].filter(Boolean).join("／")}); }
       }catch(e){ au.fail.push({...x, msg: "読めませんでした"}); }
       au.n++; if(au.n < rows.length) await new Promise(z => setTimeout(z, 1500 + Math.random() * 2000));
     }
+    const all = [...au.iraiOk.map(x => x.no), ...au.ng.concat(au.unknown).map(x => (x.t.match(/(\d{4})\s*$/) || [])[1])];
+    for(const no in irai || {}) if(all.filter(x => x === no).length < [].concat(irai[no]).length) au.nai.push(no);
     au.st = "完了"; return au;
   };
   return {check, read, maker, judge, now, titleBrand, show, audit, au, HOW, blocked: () => blocked};
