@@ -160,7 +160,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-30-monobank";
+const APP_VERSION = "2026-12-30-zeikin";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -805,7 +805,7 @@ function keieiMini(st){ try{
   const P = st.keieiPlan ? (typeof st.keieiPlan==="string" ? JSON.parse(st.keieiPlan) : st.keieiPlan) : null;
   const ix = m => D.months.indexOf(m), v = (a,m) => { const x = (D.pl[a]||[])[ix(m)]; return x==null ? null : +x; };
   const add = (m,d) => { const [y,mm] = m.split("-").map(Number); return new Date(Date.UTC(y, mm-1+d, 1)).toISOString().slice(0,7); };
-  const inv = m => { const x = (D.inv.amt||[])[ix(m)]; return x==null ? null : +x; };
+  const inv = m => { const x = (D.inv.amt||[])[ix(m)]; return x==null ? null : +x/1.1; };   /* シートは税込、TKCは税抜なので税抜にそろえる（keiei の invEx と同じ） */
   const a = D.asof, fy = D.fyStart, done = []; for(let m=fy; m<=a; m=add(m,1)) done.push(m);
   const adj = m => { const k = v("経常利益",m), i1 = inv(m), i0 = inv(add(m,-1)); return k==null||i1==null||i0==null ? null : k+i1-i0; };
   const cum = done.reduce((t,m)=>t+(v("経常利益",m)||0),0) + (inv(a) - D.invOpenBook);

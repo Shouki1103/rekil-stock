@@ -106,6 +106,8 @@
 
 - 金額は公開リポジトリに置かない。毎月の経営分析（YYMM_経営分析データ.csv を作ったとき）に、`python3 tools/gen_keiei.py そのCSV` の出力（1行のJSON）を、
   資金繰り（代表専用）スプレッドシート（1nskXPvlMvbpn91gVv0EUvlwtFXKsGPPAiAFgdoOAs-w）の「設定」シートの key=keieiData の行の B列に**上書き**する（行を増やさない）。
+- **経営分析PDFを作ったら、同じ回で必ずここまで行う**（2611はPDFだけ作って反映が漏れ、アプリが10月のまま止まった）。同じ「設定」の yakuinKariire・yakuinKariireAt（役員借入金）も一緒に更新し、読み直して asof が対象月になったか確かめる。
+- 在庫（inv.amt）はシートの税込のまま入れる。利益に足すときはアプリ側（keiei の invEx、home の keieiMini の inv）で÷1.1して税抜にする。
 - アプリは資金繰りの Apps Script（action list）で settings.keieiData を読む。着地見込み・税金はアプリがその場で計算する（経営分析PDFの15ページと同じ計算）。
 - 計算方法を変えたら、PDFとアプリの数字がずれないよう keiei/index.html の tax()・forecast() も合わせる。
 

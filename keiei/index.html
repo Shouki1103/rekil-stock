@@ -96,7 +96,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 </main>
 <script src="../lib/fastsave.js"></script>
 <script>
-const APP_VERSION = "2026-12-15-5";
+const APP_VERSION = "2026-12-30-1";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -151,7 +151,9 @@ const fyStartOf = m => (+m.slice(5,7) >= 4 ? m.slice(0,4) : String(+m.slice(0,4)
 const rangeM = (a,b) => { const o=[]; for(let m=a; m<=b; m=addM(m,1)) o.push(m); return o; };
 const sumR = (acc, a, b) => { let s = 0, any = false; rangeM(a,b).forEach(m=>{ const v = val(acc,m); if(v!==null){ s+=v; any=true; } }); return any ? s : null; };
 const invAt = m => { const i = idx(m); return i>=0 && D.inv.amt ? n0(D.inv.amt[i]) : null; };
-const invChg = m => { const a = invAt(m), b = invAt(addM(m,-1)); return a===null||b===null ? null : a-b; };
+/* 在庫はシートでは税込、TKCは税抜。利益に足すときは必ず税抜（÷1.1）にそろえる（2611_経営分析から。期首の帳簿在庫 invOpenBook は初めから税抜） */
+const invEx = m => { const a = invAt(m); return a===null ? null : a/1.1; };
+const invChg = m => { const a = invEx(m), b = invEx(addM(m,-1)); return a===null||b===null ? null : a-b; };
 const adjK = m => { const k = val("経常利益", m), c = invChg(m); return k===null||c===null ? null : k+c; };   /* 月の在庫反映経常利益（シートの月末在庫の増減を足す） */
 
 /* 税金（中小法人の標準税率の概算。2610_経営分析 15ページと同じ計算） */
@@ -169,7 +171,7 @@ function tax(inc){
 function forecast(asof){
   const fy = fyStartOf(asof), end = addM(fy, 11), done = rangeM(fy, asof), rest = asof < end ? rangeM(addM(asof,1), end) : [];
   const bookK = sumR("経常利益", fy, asof);
-  const invEnd = invAt(asof), invOpen = fy===D.fyStart ? D.invOpenBook : invAt(addM(fy,-1));
+  const invEnd = invEx(asof), invOpen = fy===D.fyStart ? D.invOpenBook : invEx(addM(fy,-1));
   const adjCum = bookK===null||invEnd===null||invOpen===null ? null : bookK + (invEnd - invOpen);
   const base = S.method==="all" ? done : done.slice(-3);
   const adjVals = base.map(adjK).filter(v=>v!==null), salesVals = base.map(m=>val("売上高",m)).filter(v=>v!==null);
@@ -199,10 +201,10 @@ function renderSum(){
   $("[data-view=sum]").innerHTML = `
   <div class="kpis">
     <div class="kpi big"><span>${mm(m)}の利益（1か月分・在庫を反映）</span><b class="${sgn(ak)}">${fmt(ak)}円</b>
-      <small>帳簿の利益 ${fmt(k)}円 ＋ 在庫の増加 ${fmt(invChg(m))}円</small></div>
+      <small>帳簿の利益 ${fmt(k)}円 ＋ 在庫の増減 ${fmt(invChg(m))}円（税抜）</small></div>
     ${(()=>{ const a = goalAch(m); return a && a.month===m ? `<div class="kpi big"><span>売上目標の達成率（${mm(m)}・1か月／${mm(S.goal.fy)}〜${mm(m)}の累計）</span><b class="${a.mRate>=100?"pos":"neg"}">${a.mRate.toFixed(1)}%　<small style="display:inline;font-size:14px">累計 ${a.cumRate.toFixed(1)}%</small></b><small>${mm(m)}：実績 ${fmt(a.mAct)}円 / 目標 ${fmt(a.mTgt)}円 ・ 年間目標の ${a.yearRate.toFixed(1)}%</small></div>` : ""; })()}
     <div class="kpi"><span>${mm(m)}の売上（1か月）</span><b>${man(s)}</b><small>${mm(pm)}比 ${pctS(pct(s,val("売上高",pm)))}</small><small>前年比 ${pctS(pct(s,val("売上高",ym)))}</small></div>
-    <div class="kpi"><span>${mm(m)}末の在庫</span><b>${man(invAt(m))}</b><small>${D.inv.cnt && D.inv.cnt[idx(m)]!=null ? fmt(D.inv.cnt[idx(m)])+"点" : ""}</small><small>仕入値の合計</small></div>
+    <div class="kpi"><span>${mm(m)}末の在庫</span><b>${man(invAt(m))}</b><small>${D.inv.cnt && D.inv.cnt[idx(m)]!=null ? fmt(D.inv.cnt[idx(m)])+"点" : ""}</small><small>仕入値の合計（税込）</small></div>
     <div class="kpi big"><span>今期の利益の累計（${per}・在庫を反映）</span><b class="${sgn(f.adjCum)}">${man(f.adjCum)}</b>
       <small>帳簿だけの累計だと ${man(f.bookK)}</small></div>
     <div class="kpi big"><span>3月決算の利益の見込み（1年間・予定の経費を引く前）</span><b class="${sgn(f.land)}">${man(f.land)}</b>
@@ -409,7 +411,7 @@ function renderGoal(){
       <label>残したい利益（税引後）<input id="gTarget" inputmode="numeric" value="${fmt(S.target)}"></label></div>
     <div class="res" id="gRes"></div></div>
   <div class="card"><h2>月ごとの目標（円）</h2><div class="scroll" id="gTbl">${tbl()}</div>
-    <p class="note">利益の目安＝役員報酬を引く前の利益（今期の利益率 ${(g.rate*100).toFixed(1)}%）。仕入の目安＝在庫を増やさずに回す場合の仕入（今期の原価率 ${(g.costRate*100).toFixed(1)}%）。今期の11月以降は見込み（直近の月平均）。</p></div>`;
+    <p class="note">利益の目安＝役員報酬を引く前の利益（今期の利益率 ${(g.rate*100).toFixed(1)}%）。仕入の目安＝在庫を増やさずに回す場合の仕入（今期の原価率 ${(g.costRate*100).toFixed(1)}%）。今期の${+addM(D.asof,1).slice(5)}月以降は見込み（直近の月平均）。</p></div>`;
   const res = () => { const pP = G.sales*g.rate, i2 = pP - (+G.pay||0), t2 = tax(i2), a2 = i2 - t2.total, nd = needSales(+S.target||0, +G.pay||0, g.rate);
     $("#gRes").innerHTML = `<div><span>月の売上目標</span><b>${fmt(G.sales/12)}円</b><small>${pctS(pct(G.sales,g.curSum))}</small></div>
       <div><span>利益（役員報酬前）</span><b>${fmt(pP)}円</b></div>

@@ -23,9 +23,14 @@ def main(path):
         vals = [num(x) for x in r[2:2+n]] + [None]*(n - len(r[2:2+n]))
         if kind == "損益(TKC)": pl[item] = vals; plOrder.append(item)
         elif kind == "貸借(TKC)": bs[item] = vals
-        elif kind.startswith("在庫"): inv["amt" if "金額" in item else "cnt"] = vals
+        elif item == "月末在庫金額": inv["amt"] = vals   # シートの税込のまま（÷1.1はアプリ側）
+        elif item == "月末在庫点数": inv["cnt"] = vals   # 「在庫反映(…)」の行で上書きしないよう、項目名で決める
         elif kind.startswith("販路別"): ch[item] = vals; chOrder.append(item)
         elif kind.startswith("取引先別"): cust[item] = vals
+    # 途中の月から増えた科目（CSVの最後に付く）を、表の正しい場所へ移す
+    for name, before in (("減価償却費", "販売費及び一般管理費計"), ("為替差損", "経常利益")):
+        if name in plOrder and before in plOrder:
+            plOrder.remove(name); plOrder.insert(plOrder.index(before), name)
     last = max(i for i, v in enumerate(pl["売上高"]) if v is not None)
     asof = months[last]
     y, m = int(asof[:4]), int(asof[5:])
