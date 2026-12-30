@@ -278,16 +278,17 @@ def samune(im, up, ichi, ookisa):
 def moji_ire(im, brand, size):
     """靴のサムネ（メルカリだけ）：左上にブランド名、右下にサイズ。商品・丸とは重ねない。写真は縮めず、まわりの白を広げて場所を作る（2026-12-30 代表の見本 GUCCI・22.5cm）"""
     import re
-    if not re.fullmatch(r"\d\d(\.5)?cm", size or ""): raise SystemExit("サイズは日本のcm（例 22.5cm）で書いてください。読み取れないときは「確認が必要」にする: "+str(size))
+    if size and not re.fullmatch(r"\d\d(\.5)?cm", size): raise SystemExit("サイズは日本のcm（例 22.5cm）で書いてください。読み取れないときは \"\"（サイズの文字なし）: "+str(size))
     if not brand or not re.fullmatch(r"[A-ZÀ-Ý0-9 .&'’-]+", brand): raise SystemExit("ブランド名は英語の大文字で書いてください: "+str(brand))
     a = np.array(im).min(2) < 235; ys, xs = np.where(a)
     l, r, t, b = max(xs.min()-2, 0), min(xs.max()+3, im.width), max(ys.min()-2, 0), min(ys.max()+3, im.height)
     F = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fonts", "Aleo-Bold.ttf"); w, h = r-l, b-t
     def fit(s, bw, bh):                                            # 幅 bw・高さ bh に収まる一番大きい文字
         f = ImageFont.truetype(F, 1000); q = f.getbbox(s); k = min(bw/(q[2]-q[0]), bh/(q[3]-q[1])); f = ImageFont.truetype(F, int(1000*k)); return f, f.getbbox(s)
-    ue, shita = 0.19, 0.13; n = int(max(w/0.98, h/(1-ue-shita))); cv = Image.new("RGB", (n, n), "white")
+    ue, shita = 0.19, 0.13 if size else 0.05; n = int(max(w/0.98, h/(1-ue-shita))); cv = Image.new("RGB", (n, n), "white")
     ki = im.crop((l, t, r, b)); y = int(n*ue+(n*(1-ue-shita)-h)/2); cv.paste(ki, ((n-w)//2, y)); d = ImageDraw.Draw(cv)
     f, q = fit(brand, n*(0.60 if len(brand) <= 7 else 0.94), n*0.145); d.text((n*0.02-q[0], n*0.025-q[1]), brand, font=f, fill="black")
+    if not size: return cv                                         # 読み取れない靴は、サイズなしで入れる（2026-12-30 代表）
     f, q = fit(size, n*0.42, n*0.09); d.text((n*0.975-q[2], n*0.975-q[3]), size, font=f, fill="black"); return cv
 
 def samune_kakunin(plan):

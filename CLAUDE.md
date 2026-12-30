@@ -694,5 +694,5 @@
   下書きへは tools/ebay_shashin.js の order の1番目に ["A1","サムネ","本体が下"]。サムネが1枚目でないと道具が保存を止める。枚数はサムネも数えて24枚まで。
 - メルカリ：memo の〔サムネ〕。くわしくは mshashin/TEJUN.md。
 - **靴はブランド名とサイズ（日本のcm）の文字も入れる。メルカリだけ。** eBayは写真に文字を足すことが公式の決まりで禁止（Picture policy）なので、道具が止める。eBayの靴は丸いアップだけにする。
-- 文字の書体は tools/fonts/Aleo-Bold.ttf（OFL）。サイズの換算は tools/kutsu_size.py。読み取れない物は推測せず「確認が必要」にする。
+- 文字の書体は tools/fonts/Aleo-Bold.ttf（OFL）。サイズの換算は tools/kutsu_size.py。読み取れない物は推測せず、サイズの文字なしで下書きに入れて番号を報告する（2026-12-30 代表。止めない）。
 - note・memo を書き直すときは、印の中の "t"（eBay）・〔サムネ〕（メルカリ）を消さない。

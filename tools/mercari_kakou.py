@@ -15,7 +15,7 @@
   {"kind":"samune","nani":"サムネ","moto":{"src":"a.jpg","kind":"yori","motite":"下"},"up":{"src":"b.jpg"},"ichi":[71,17],"ookisa":24}
                                      アップ付きのサムネ（2026-12-30 代表）。**必ず計画.json の1番目**。moto＝元の写真（いつもの kind で加工）、up＝丸の中に出す写真（box・logo・tag・rot で、見せたい所が丸の真ん中に来るように切る）。
                                      ichi＝丸の中心[横,縦]・ookisa＝直径（一辺に対する%。メモの〔サムネ〕の x・y・s をそのまま書く）。
-                                     **靴は必ず** "moji_ire":["GUCCI","22.5cm"]（ブランド名の英語大文字, 日本のcm）を足す。左上にブランド名・右下にサイズが入る。cmへの直し方は tools/kutsu_size.py
+                                     **靴は必ず** "moji_ire":["GUCCI","22.5cm"]（ブランド名の英語大文字, 日本のcm）を足す。左上にブランド名・右下にサイズが入る。サイズが読み取れない・決まらないときは ["GUCCI",""]（サイズの文字なし）。cmへの直し方は tools/kutsu_size.py
   srcs の中身は "a.jpg" でも {"src":"a.jpg","box":…,"how":…} でもよい
   "rot":90 … 時計回りに回して正しい向きにする（90・180・270 は画素を並べ替えるだけで劣化なし。傾きは "rot":3 や "rot":-2 のように書く）。左右反転はしない。
               box・logo・waku は、回した後の写真での位置を書く
@@ -229,7 +229,7 @@ def main():
     samune_kakunin(plan); ue_jidou(plan); motite(plan, "rot"); os.makedirs(od, exist_ok=True); outs = []
     F = {"yori": lambda i: nuki(i, True), "nuki": nuki, "ue": lambda i: ue(load(i, False) if i.get("how") == "shiro" else nuki(i), i.get("hontai4")), "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
     F["samune"] = lambda i: samune(F[i["moto"]["kind"]](i["moto"]), load(i["up"]), i["ichi"], i["ookisa"])
-    if plan[0]["kind"] == "samune" and any("靴" in p["nani"] for p in plan) and not plan[0].get("moji_ire"): raise SystemExit("靴のサムネには moji_ire（ブランド名とサイズ）が必要です。読み取れないときは「確認が必要」にしてください")
+    if plan[0]["kind"] == "samune" and any("靴" in p["nani"] for p in plan) and not plan[0].get("moji_ire"): raise SystemExit("靴のサムネには moji_ire（ブランド名とサイズ）が必要です。サイズが読み取れないときは [\"ブランド名\",\"\"] と書いてください")
     G = F["samune"]; F["samune"] = lambda i: moji_ire(G(i), *i["moji_ire"]) if i.get("moji_ire") else G(i)
     for i, it in enumerate(plan, 1):
         if it["kind"] not in F: raise SystemExit("kind が違います: "+it["kind"])
