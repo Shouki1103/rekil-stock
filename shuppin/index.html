@@ -400,7 +400,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
-<script src="auc.js?v=2026-12-30-komehyo"></script>
+<script src="auc.js?v=2026-12-30-revauc"></script>
 <script src="brand.js?v=2026-12-26-brand"></script>
 <script src="merge.js?v=2026-12-26-iid"></script>
 <script src="seisan.js?v=2026-12-30-komehyo"></script>
@@ -410,7 +410,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-30-komehyo";
+const APP_VERSION = "2026-12-30-revauc";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -474,7 +474,7 @@ const YAMATO_DESTS = [
   {id:"Y_komehyo", auc:"komehyo", label:"コメ兵", name:"", zip:"", addr:"", tel:"0120-252-226", memo:"荷札・送り状は不要（出品登録サイトの「集荷依頼」で、佐川が無料で取りに来ます）"},
   {id:"Y_starbuyers", auc:"starbuyers", label:"スターバイヤーズ", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
   {id:"Y_jba", auc:"jba", label:"JBA", name:"株式会社K-ブランドオフ ライブネットオークション宛", zip:"921-8013", addr:"石川県金沢市新神田2-5-17 5F", tel:"076-220-6028", memo:"バッグ・時計の送り先（金沢）。宝石は東京：〒101-0044 東京都千代田区鍛冶町1-9-16 丸石第2ビル1F（03-6206-4820）"},
-  {id:"Y_revauc", auc:"revauc", label:"リバオク", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
+  {id:"Y_revauc", auc:"revauc", label:"リバオク", name:"株式会社STAYGOLD リバオク事務局", zip:"140-0002", addr:"東京都品川区東品川2-3-14 東京フロントテラス17F", tel:"03-6434-1078", memo:"元払い。到着締切：前半大会は2日・後半大会は16日（年末年始などは変更あり）"},
   {id:"Y_trefac", auc:"trefac", label:"トレファク", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
 ];
 function allDests(){ const c = cfg(), own = c.dests;
@@ -1554,7 +1554,7 @@ function openItem(i){
   $("iBet").checked = !!it.betten; rank = it.rank || ""; drawRank();
   /* 商品状態の選び方：オークションに区分の一覧があればプルダウン */
   const rk = a.ranks; $("iRank").hidden = !!rk; $("iRankSel").hidden = !rk; $("iRankL").textContent = rk ? "商品状態" : "ランク";
-  if(rk){ $("iRankSel").innerHTML = `<option value="">選んでください</option>` + rk.map(([c, t]) => `<option value="${c}">${c}＝${t}</option>`).join("") + (rank && !rk.some(r => r[0] === rank) ? `<option value="${esc(rank)}">${esc(rank)}</option>` : ""); $("iRankSel").value = rank; }
+  if(rk){ $("iRankSel").innerHTML = `<option value="">選んでください</option>` + rk.map(([c, t]) => `<option value="${c}">${c}${t ? "＝" + t : ""}</option>`).join("") + (rank && !rk.some(r => r[0] === rank) ? `<option value="${esc(rank)}">${esc(rank)}</option>` : ""); $("iRankSel").value = rank; }
   $("iBetL").textContent = a.betten || "別展を希望する";
   $("iBoxW").hidden = !canFix(a); $("iBox").value = it.box ?? ""; $("iEda").value = it.eda ?? "";
   if(canFix(a)){ const sl = i >= 0 ? assign(cur, cur.items)[i] : assign(cur, (cur.items || []).concat([{}])).slice(-1)[0];

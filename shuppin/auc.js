@@ -35,7 +35,7 @@ function posOf(items){ const used = new Set(), out = [];
 const isRow = L => { const a = AUC.find(x => x.id === (L || {}).auction); return !!a && !canFix(a) && !a.aucnet && !a.yahoo; };
 const noOf = (L, i) => (isRow(L) ? posOf(L.items || [])[i] : i) + 1;
 /* 今の番号を商品に固定する（エコリング。商品を外す・足す直前に呼ぶ）。戻り値＝次に足す商品の行 */
-function pinRows(L){ if(!isRow(L) || !String(L.auction).startsWith("eco")) return null; const its = L.items || [], ps = posOf(its); its.forEach((it, i) => { it.row = ps[i]; }); return its.length ? Math.max(...ps) + 1 : 0; }
+function pinRows(L){ if(!isRow(L) || !(String(L.auction).startsWith("eco") || AUC.find(x => x.id === L.auction).pinNo)) return null; const its = L.items || [], ps = posOf(its); its.forEach((it, i) => { it.row = ps[i]; }); return its.length ? Math.max(...ps) + 1 : 0; }
 function assign(L, items, per = PER){
   const bv = bvOf(L), list = boxList(L.boxes).map(bv), used = new Set(), out = [];
   items.forEach((it, i) => { const b = bv(it.box), e = +S(it.eda).normalize("NFKC");
@@ -73,6 +73,14 @@ function primeBrand(b){
   const hit = PRIME_BRANDS.find(x => key((/\(([^)]*)\)/.exec(x) || [])[1]) === want);
   return hit ? {brand: hit, other: false} : {brand: "その他(other)", other: true};
 }
+
+/* リバオク：どのシートに入れるか・商品名の最後の形（トートバッグなど）を「形状」の列へ・ブランドはカタカナ */
+const REVA_BAG = /バッグ|BAG|トート|ショルダー|リュック|バックパック|ポシェット/i;
+const REVA_KOMONO = /財布|ウォレット|ポルトフォイユ|ポルトモネ|ジッピー|コインケース|小銭入れ|札入れ|カードケース|名刺入れ|パスケース|定期入れ|キーケース|キーホルダー|キーリング|チャーム|手帳|アジェンダ|シガレット|ポーチ|サングラス|メガネ|眼鏡|ベルト|ストール|マフラー|スカーフ|ネックレス|ペンダント|ブレスレット|バングル|指輪|(?<![ァ-ヺー])リング|ピアス|イヤリング|ブローチ|小物/;
+const revaSheet = it => it.betten ? "別展バッグ" : REVA_KOMONO.test(S(it.name)) && !REVA_BAG.test(S(it.name)) ? "財布・小物" : "バッグ";
+const REVA_SHAPE = /^(.*?)[\s　]*((?:[2-4２-４]\s?WAY\s*)?(?:(?:トート|ショルダー|ハンド|ボストン|ボディ|ウエスト|クラッチ|セカンド|ビジネス|メッセンジャー|ワンショルダー|クロスボディ|バケット)?バッグ|リュックサック|リュック|バックパック|ブリーフケース)|(?:二つ折り|三つ折り|ラウンドファスナー)?(?:長|コンパクト)?財布|コインケース|カードケース|名刺入れ|パスケース|キーケース|ポーチ|マフラー|ストール|スカーフ|ベルト|ネックレス|ブレスレット)$/i;
+const revaName = v => { const m = REVA_SHAPE.exec(S(v)); return m ? {model: S(m[1]), shape: S(m[2])} : {model: S(v), shape: ""}; };
+const revaKana = b => { const B = root.BRANDEN || (typeof require !== "undefined" ? require("./brand.js") : null), k = S(b).toLowerCase(), m = B && B.MAP.find(x => x[0].toLowerCase() === k); return m && m[1] ? m[1].replace(/・/g, "") : S(b); };
 
 const AUC = [
   { id: "jds", name: "JDS【新宿】", hp: "JDS", file: "tpl/jds.xlsx", ext: "xlsx", sheet: "出品商品_テンプレート", first: 2,
@@ -183,6 +191,7 @@ const AUC = [
 ];
 /* Googleドライブの保存先（仕入/各業者/出品依頼）とファイル名（今までの名前の付け方に合わせる）。c=作成日YYMMDD、k=開催日YYMMDD */
 const DRIVE = {
+  revauc:    {folder: "17sg025h8e6N8f-TkGUfp3Ine2D-J9w7H", name: (c, k) => `${c}_${k}リバオク出品リスト`},
   jds:       {folder: "1VScobgV7uaOpzYEpQCAD2G4928magMIC", name: (c, k) => `${c}_${k}新宿開催分JDS出品依頼書`},
   jds_osaka: {folder: "1VScobgV7uaOpzYEpQCAD2G4928magMIC", name: (c, k) => `${c}_${k}大阪開催分JDS出品依頼書`},
   jwa:       {folder: "19sIuSbSESyBjJfzl0816OBCZJreoTUJh", name: (c, k) => `${c}_${k}JWA出品リスト`},
@@ -229,7 +238,26 @@ AUC.push(
     links: [{url: "https://www.brandauction.jp/process_html/live.html", label: "📄 JBAライブ 出品までの流れ（公式）"},
       {url: "https://www.brandauction.jp/upload_file?id=2479", label: "⬇ JBA指定の出品表（バッグ・Excel）"},
       {url: "https://www.brandauction.jp/calender.php", label: "📅 JBAの開催日・到着期限"}]}),
-  Object.assign({id: "revauc", name: "リバオク", hp: "リバオク"}, NOXL),
+  /* リバオク（2026-12-30 代表「マニュアルから確認して」）：バッグ大会の委託出品リスト。元の雛形は事務局のメール（2025-04-20）の物で、送り先の住所だけ今の品川に直し、行を60点まで広げた。
+     別展・バッグ・財布小物の3シートに自動で分ける。仮番＝アプリの No.（商品に付けるタグの番号）。シートをまたいでも重ならない。商品を外しても繰り上げない（pinNo） */
+  { id: "revauc", name: "リバオク", hp: "リバオク", file: "tpl/revauc.xlsx", ext: "xlsx", sheet: "【出品リスト】バッグ", first: 8, max: 60, pinNo: true, noLabel: "仮番",
+    clear: ["【出品リスト】別展バッグ", "【出品リスト】バッグ", "【出品リスト】財布・小物"].flatMap(n => [[n, "A", "S", 8, 67]]),
+    fields: ["model", "color", "material", "serial", "rank", "acc", "damage", "betten", "kanri"],
+    tableLabel: {name: "ライン名・モデル名", model: "型番/刻印", material: "素材・金具", rank: "商品ランク", damage: "状態（ダメージ）", betten: "別展"},
+    ranks: [["N", ""], ["S", ""], ["A", ""], ["B", ""], ["C", ""]],
+    betten: "別展を希望する（落札見込みがAランク10万円以上、または15万円以上が目安）",
+    mail: "brauc@staygold-sg.com", subject: L => `${md(L.date)} リバオク バッグ大会 委託出品リスト（合同会社ReKiL）`,
+    send: {line: true, how: "メール（brauc@staygold-sg.com）か、公式LINEで送ってください。リストと商品は、どちらも到着締切までに届くようにします。"},
+    links: [{url: "https://reva-auc.com/how-to-sell/", label: "📄 リバオク出品方法（公式）"}],
+    note: "リバオクの出品の流れ：①電話（03-6434-1078）・LINE・メールで、大会日と点数・箱数（1箱10点まで）を予約 → ②この出品リスト（Excel）を送る → ③商品に「仮番」と同じ番号のタグかメモを付け、元払いで発送。締切はバッグの前半大会（13日）が予約＝前月末・到着＝2日、後半大会（27日）が予約＝14日・到着＝16日（年末年始などは変わるので、公式の出品方法で確認）。落札見込み1万円以上の商品だけ、指値も1万円から。ブランドはExcelではカタカナになります。スタート価格は、公式の記入例と同じ「指値の7割」が自動で入ります。別展・バッグ・財布小物のシートには自動で分かれます。ダメージ・補修・メーカー外の加工は必ず書いてください（書かないと返品の対象）。不落札は1点1,100円（税込）と返送料がかかり、次の大会への再出品は大会の翌日までに申し込みます。時計・ジュエリーの大会は別のExcelなので、このリストでは出せません。",
+    head: (sh, L) => { sh.set("C2", "合同会社ReKiL"); if(L.date){ const d = new Date(L.date + "T00:00:00"); sh.set("F4", `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}　バッグ大会`); } },
+    splitAlways: true,
+    split: async (book, sh0, L, items) => { const a = AUC.find(x => x.id === "revauc"), ps = posOf(items), n = {};
+      for(const [name] of a.clear) a.head(await book.sheet(name), L);
+      for(const j of items.map((_, i) => i).sort((x, y) => ps[x] - ps[y])){ const it = items[j], name = "【出品リスト】" + revaSheet(it), r = a.first + (n[name] = (n[name] ?? -1) + 1), sh = await book.sheet(name), no = ps[j] + 1, nm = revaName(it.name), p = num(it.price);
+        const cells = {A: no, B: revaKana(it.brand), C: join(it.line, nm.model), D: nm.shape, E: S(it.material), F: S(it.color), G: S(it.model), H: S(it.serial), I: S(it.damage), J: S(it.acc).split(/[\/／、,，・\s]+/).filter(Boolean).join("　"),
+          K: it.betten ? "別展" : "", L: p === "" ? "" : Math.floor(p * 7 / 10), M: p, N: S(it.rank), S: no};
+        for(const [c, v] of Object.entries(cells)) sh.set(c + r, v); } } },
   Object.assign({id: "trefac", name: "トレファク", hp: "トレファク"}, NOXL),
   /* ヤフオク（2026-12-25 代表）：1つの出品に何点か入れるまとめ出品がある。yurl（出品ページのURL）か yname（出品名）が同じ商品＝同じ出品 */
   Object.assign({}, NOXL, {id: "yahoo", name: "ヤフオク", hp: "ヤフオク", yahoo: true, noPrice: true, noName: true, fields: ["yurl", "kanri"], pdfHide: ["rank", "accdmg"],   /* 指値・商品名・出品名・ランク・型番・付属品・ダメージの欄は出さない（2026-12-28 代表） */
@@ -246,7 +274,7 @@ async function build(L, items, env, tplData){
   if(!items.length && canFix(a) && boxList(L.boxes).length && a.blankRow){
     let r = a.first; for(const bx of boxList(L.boxes).map(boxVal)) for(let e = 1; e <= PER; e++){ for(const [c, v] of Object.entries(a.blankRow(bx, e))) sh.set(c + r, v, {keepFormula: true}); r++; }
     return book; }
-  if(a.split && apreBoxes(L).length){ await a.split(book, sh, L, items); return book; }
+  if(a.split && (a.splitAlways || apreBoxes(L).length)){ await a.split(book, sh, L, items); return book; }
   /* 入力した位置のまま出す（間の行を詰めない。代表の指示 2026-12-09「1-3に入れたら2は空けて3に」）
      箱番のあるオークション：箱ごとに10行（枝番1〜10）の決まった行に入れる。箱番のないオークション：表の行（it.row）のまま */
   const slots = assign(L, items), put = (j, p) => { const r = a.first + p; const cells = a.row(items[j], p, L, slots[j]);
@@ -275,6 +303,9 @@ function check(L, items){
     const over = sl.filter(x => x.fixed && x.eda > PER).length; if(over) w.push(`枝番が${PER}を超えている商品が${over}件あります`); }
   if(a.id === "jwa"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < 50000).length; if(lo) w.push(`指値が50,000円未満の商品が${lo}件あります（JWAは50,000円以上が目安）`); }
   if(a.id === "prime"){ const o = items.filter(i => S(i.brand) && primeBrand(i.brand).other).map(i => S(i.brand)); if(o.length) w.push(`プライムの一覧にないブランドは「その他」で出します：${[...new Set(o)].join("・")}`); }
+  if(a.id === "revauc"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < 10000).length; if(lo) w.push(`指値が10,000円未満の商品が${lo}件あります（リバオクは10,000円から）`);
+    const nr = items.filter(i => !S(i.rank)).length; if(nr) w.push(`商品ランクが空の商品が${nr}件あります（リバオクは全項目の記入が必要）`);
+    w.push("Excelの「適格請求書発行事業者の登録番号」は空欄です。送る前に手で入れてください（番号がないと出品できません）"); }
   if(a.max && items.length > a.max) w.push(`この雛形は${a.max}点までです`);
   return w;
 }
