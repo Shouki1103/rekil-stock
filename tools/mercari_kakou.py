@@ -5,7 +5,9 @@
 加工：python3 tools/mercari_kakou.py kakou 計画.json 出力フォルダ 管理番号   （最後に _kakunin.jpg ができるので必ず見る）
 計画.json は、メルカリに入れる順番に並べた配列（1〜20枚）：
   {"kind":"yori","src":"a.jpg"}      1枚目用。白抜き＋影、バッグを横幅いっぱいに大きく（持ち手の上は切れてよい）
-  {"kind":"nuki","src":"a.jpg"}      白抜き＋影、全体が入る大きさ（正面・背面・真上・底・持ち手）
+  {"kind":"nuki","src":"a.jpg"}      白抜き＋影、全体が入る大きさ（正面・背面・底・持ち手）
+  {"kind":"ue","src":"a.jpg"}        真上から撮ったバッグの写真は必ずこれ（2026-12-30 代表）。バッグ本体が横幅いっぱいになる正方形に寄せる。持ち手は途中で切れてよい。
+                                     nani に「真上」「上から」とあれば nuki でも自動でこれになる。白抜き済みは "how":"shiro"。読み違えるときは "hontai4":[左,上,右,下]（白抜き済みの写真だけ）
   {"kind":"narabe","srcs":[2枚]}     左右の側面を白抜きして横に並べる。バッグ本体（口のふち〜底）の高さと大きさは自動でそろう（2026-12-25 代表）。
                                      本体を読み違えるときは写真ごとに "hontai":[口のふち,底]（0〜1、写真の高さの割合。box・rot の後）を書く
   {"kind":"sonomama","src":"a.jpg"}  背景を残して正方形に切り取る（着画・ロゴ・傷）
@@ -219,8 +221,9 @@ def main():
     if sys.argv[1] == "ichiran": return ichiran(sys.argv[2], sys.argv[3:])
     plan, od, code = json.load(open(sys.argv[2])), os.path.abspath(sys.argv[3]), sys.argv[4]
     if not 1 <= len(plan) <= 20: raise SystemExit("メルカリの写真は1〜20枚にしてください")
-    motite(plan, "rot"); os.makedirs(od, exist_ok=True); outs = []
-    F = {"yori": lambda i: nuki(i, True), "nuki": nuki, "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
+    from shashin_kakou import ue, ue_jidou
+    ue_jidou(plan); motite(plan, "rot"); os.makedirs(od, exist_ok=True); outs = []
+    F = {"yori": lambda i: nuki(i, True), "nuki": nuki, "ue": lambda i: ue(load(i, False) if i.get("how") == "shiro" else nuki(i), i.get("hontai4")), "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
     for i, it in enumerate(plan, 1):
         if it["kind"] not in F: raise SystemExit("kind が違います: "+it["kind"])
         im = F[it["kind"]](it); p = os.path.join(od, f"{code}_{i:02d}.jpg"); im.save(p, quality=98, subsampling=0); outs.append(p); print(p, im.size, f"{os.path.getsize(p)/1e6:.1f}MB", it["kind"])

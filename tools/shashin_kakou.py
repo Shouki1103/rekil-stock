@@ -12,6 +12,9 @@
      元の写真で上が切れているバッグは、仕上がりも上の端にそろえる
      どの方式でも欠ける・背景が残るときは入れずに「確認が必要」にする（欠けた写真を下書きに入れない）
   {"src":"a.jpg","kind":"shiro"}    白抜き済みの写真を正方形に切り取るだけ
+  {"src":"a.jpg","kind":"ue"}       真上から撮ったバッグの写真は必ずこれ（2026-12-30 代表）。バッグ本体（横の金具・引き手まで）が横幅いっぱいになる正方形に寄せる。持ち手は途中で切れてよい。
+     背景つきなら白抜き＋影、白抜き済み・影つきならそのまま切り取るだけ。nani に「真上」「上から」とあれば nuki・shiro と書いても自動でこれになる（全体を残したいときだけ "zentai":true）。
+     本体を読み違えるときは "hontai4":[左,上,右,下]（0〜1。金具まで入れた本体の枠。持ち手は入れない）を書く
   {"src":"a.jpg","kind":"sonomama"} 背景を残して正方形に切り取る（内側・ロゴ・シリアル・傷）
   {"src":"a.jpg","kind":"tag","tag":[左,上,右,下]}  内タグ（ブランド名・made in・シリアルの付いた革や布のタグ）。tag＝タグの外枠全体（0〜1）。
      内側のシリアルシールは "tag" の代わりに "seal":[左,上,右,下]（シールの外枠）。まわりの革も見えるよう、シールが約55%の大きさになる
@@ -216,6 +219,26 @@ def sokumen(srcs, ookii=False):
     if max(im.size) > KMAX and not ookii: im.thumbnail((KMAX, KMAX), Image.LANCZOS)
     return im
 
+def shironuki_zumi(im):
+    g = np.array(im); return (np.concatenate([g[:, 0], g[:, -1], g[0], g[-1]]).min(1) > 240).mean() >= 0.7
+
+def ue(im, hontai4=None, yohaku=0.01):
+    """真上から：本体が横幅いっぱいの正方形。持ち手は切れてよい・本体と横の金具は切らない（2026-12-30 代表「バッグ本体がアップで」「正方形で」）"""
+    if hontai4: l, t, r, b = [v*n for v, n in zip(hontai4, im.size*2)]
+    else:
+        m = shohin(im); h = hontai(m)
+        if not h: raise SystemExit("バッグ本体が見つかりません。hontai4 を指定してください")
+        _, lab, st, _ = cv2.connectedComponentsWithStats(m)              # 影の端や離れたゴミは数えない。離れて見える大きな金具・引き手は残す
+        ok = [i for i in range(1, len(st)) if st[i, 4] >= st[1:, 4].max()*0.004]; m = np.where(np.isin(lab, ok), 255, 0).astype(np.uint8)
+        t, b = h[0], h[1]; xs = np.where((m[int(t):int(b)] > 0).sum(0) > 2)[0]; l, r = xs.min(), xs.max()+1
+    s = int(round(max(r-l, b-t)/(1-yohaku*2))); x, y = int(round((l+r-s)/2)), int(round((t+b-s)/2))
+    cv = Image.new("RGB", (s, s), "white"); cv.paste(im, (-x, -y))       # 写真の外にはみ出す分だけ白
+    print(f"   真上から：本体が横幅の{(r-l)/s*100:.0f}%"); return cv
+
+def ue_jidou(plan):
+    for it in plan:
+        if it.get("kind") in ("nuki", "shiro") and any(w in it.get("nani", "") for w in ("真上", "上から")) and not it.get("zentai"): it["kind"] = "ue"
+
 def ichiran(out, files):
     T, n = 380, len(files); col = 4 if n > 4 else max(1, n); row = -(-n//col)
     cv = Image.new("RGB", (col*T, row*T), "#777"); d = ImageDraw.Draw(cv); f = ImageFont.load_default(34)
@@ -257,14 +280,17 @@ def main():
     if sys.argv[1] == "ichiran": return ichiran(sys.argv[2], sys.argv[3:])
     plan, od, code = json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4]
     if not 1 <= len(plan) <= 24: raise SystemExit("eBayに入る写真は24枚までです。加工後が1〜24枚になるようにまとめてください")
-    motite(plan, "kaiten"); os.makedirs(od, exist_ok=True); outs = []
+    ue_jidou(plan); motite(plan, "kaiten"); os.makedirs(od, exist_ok=True); outs = []
     for i, it in enumerate(plan, 1):
         k = it["kind"]
         if k == "kado": im = kado(it["srcs"], it.get("sukima"))
         elif k == "sokumen": im = sokumen(it["srcs"])
         else:
-            im = load(it["src"], it.get("box"), it.get("kaiten"), it.get("hanten"), k not in ("nuki", "shiro"))
-            if k == "nuki": im = place(im, mask_of(im, it.get("how", "isnet"), it.get("waku"), it.get("ten"), it.get("haba", 8)), it.get("kage", True), True)
+            im = load(it["src"], it.get("box"), it.get("kaiten"), it.get("hanten"), k not in ("nuki", "shiro", "ue"))
+            if k == "ue":
+                if not shironuki_zumi(im) and it.get("hontai4"): raise SystemExit("hontai4 は白抜き済みの写真に書いてください（先に nuki で白抜きする）")
+                im = ue(im if shironuki_zumi(im) else place(im, mask_of(im, it.get("how", "isnet"), it.get("waku"), it.get("ten"), it.get("haba", 8)), it.get("kage", True), True), it.get("hontai4"))
+            elif k == "nuki": im = place(im, mask_of(im, it.get("how", "isnet"), it.get("waku"), it.get("ten"), it.get("haba", 8)), it.get("kage", True), True)
             elif k == "shiro": im = place(im, white_mask(im), False)
             elif k == "logo": im = logo(im, it.get("moji"))
             elif k == "tag":
