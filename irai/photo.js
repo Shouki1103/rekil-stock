@@ -104,7 +104,7 @@ const PJ = (() => {
   function tidy(r){ const S = r.sm || {}; r.ph.filter(p => p.s && p.k !== S.b && p.k !== S.u).forEach(p => { if(p.fid) bin([p.fid]); }); r.ph = r.ph.filter(p => !p.s || p.k === S.b || p.k === S.u); }
   function setSm(r, v){ r.sm = v; if(v) Object.keys(r.at).forEach(g => { if(r.at[g] === 1) r.at[g] = 0; }); tidy(r); if(r.ph.length) keepOrd(r); else drop(r); }
   async function add(files){
-    if(!target || !files.length) return; ed = null; const code = target.code; let g = target.g, sm = ""; if(g === "sb" || g === "su"){ sm = g[1]; g = 0; files = files.slice(0, 1); }
+    if(!target || !files.length) return; ed = null; const code = target.code; let g = target.g, sm = ""; if(/^s[bu2]$/.test(g)){ sm = g[1]; g = 0; files = files.slice(0, sm === "2" ? 2 : 1); }
     await ready0;
     const j = jobOf(code), join = j && j.status !== "done" ? j : null;
     let r = recOf(code); if(r && r.state === "send"){ toast("この商品は送信中です。終わってから足してください"); return; }
@@ -115,7 +115,7 @@ const PJ = (() => {
     const next = () => Math.max(0, ...r.ph.map(p => p.g || 0)) + 1; if(g === "new") g = next();
     if(g && files.length > CG) toast("4枚ずつ、別のコラージュに分けました");
     /* 枠を先に全部出す（読み込みを待たずに番号も付けられる・依頼も押せる） */
-    const todo = files.map(f => { if(g && r.ph.filter(p => p.g === g).length >= CG) g = next(); const p = {k:uid(), n:++r.nn, fid:"", g}; if(sm){ p.s = 1; r.sm = {...r.sm, [sm]:p.k}; tidy(r); } r.ph.push(p); return [f, p]; });
+    const todo = files.map(f => { if(g && r.ph.filter(p => p.g === g).length >= CG) g = next(); const p = {k:uid(), n:++r.nn, fid:"", g}; if(sm){ const z = sm !== "2" ? sm : files.length > 1 ? (f === files[0] ? "b" : "u") : r.sm && r.sm.b ? "u" : "b"; p.s = 1; r.sm = {...r.sm, [z]:p.k}; if(sm === "2" && RekilSamune.ok(r.sm)) r.sm.a = 1; tidy(r); } r.ph.push(p); return [f, p]; });
     let ng = 0; comp += todo.length; if(photoOpen()) render(); else openPhoto(code);
     const tile = p => document.querySelector('.pjt[data-k="' + p.k + '"]');
     await Promise.all([0, 1].map(async () => { while(todo.length){ const [f, p] = todo.shift();
@@ -212,7 +212,7 @@ const PJ = (() => {
   }
   /* 詳細の画面（写真待ち・写真依頼中）と、完了商品の写真の行 */
   function block(d, s){
-    const B = el("div", "pjb"), row = el("div", "row"), j = jobOf(d.code), r = recOf(d.code), live = j && j.status !== "done" ? j : null, S = r && r.state === "send";
+    const B = el("div", "pjb"), row = el("div", "row"), j = jobOf(d.code), r = recOf(d.code), live = j && j.status !== "done" ? j : null, S = r && r.state === "send"; let SM = null;   /* サムネの枠は「コラージュを追加」の下に置く（2026-12-30 代表） */
     const total = (live ? ids(live).length : 0) + (r ? r.ph.length : 0), can = s !== "fin" && !S && !(live && live.status === "working"), room = can && total < MAX;
     const addOne = () => { const b = btn(total ? "＋ 写真を足す" : "＋ 写真をまとめて選ぶ", "ghost pjadd", () => pick(d.code)); return b; };
     if(s === "photo" && !total) B.append(el("p", "note", "写真は順番バラバラでまとめて選べます（1商品" + MAX + "枚まで）。底の角4枚など、1枚にまとめたい写真は「コラージュを追加」から1組ずつ選びます。依頼のときの1枚目の写真は区別用なので、eBayには入りません。"));
@@ -221,7 +221,7 @@ const PJ = (() => {
       if(live.status === "error") B.append(el("div", "pjerr", live.reason || "理由の記録がありません"));
       const e = edOf(live), inC = new Set(e.c.flat()), edit = !r && live.status !== "working", it = f => ({k:f, src:drv(f)});
       boxes(B, {one:ids(live).filter(f => !inC.has(f) && !(e.t && (e.t.o || []).includes(f))).map(it), sm:e.t, col:e.c.map(g => ({id:g[0], list:g.map(it)})), ord:e.ord, at:e.at, inn:e.inn, base:0, edit, save:() => { e.dirty = true; ed = e; }, add:room && !r ? addOne() : null});
-      if(!r) B.append(RekilSamune.box({v:e.t, edit, list:ids(live).map(it), change:t => { e.t = t; if(t) Object.keys(e.at).forEach(g => { if(e.at[g] === 1) e.at[g] = 0; }); e.dirty = true; ed = e; render(); }}));
+      if(!r) SM = (RekilSamune.box({v:e.t, edit, list:ids(live).map(it), change:t => { e.t = t; if(t) Object.keys(e.at).forEach(g => { if(e.at[g] === 1) e.at[g] = 0; }); e.dirty = true; ed = e; render(); }}));
       if(e.dirty && edit){ const q = el("div", "row"); q.append(btn("この順番を保存", "", () => saveOrder(live)), btn("やめる", "ghost", () => { ed = null; render(); })); B.append(q); }
     }
     if(r){
@@ -237,12 +237,13 @@ const PJ = (() => {
         if(urls.has(p.k)){ URL.revokeObjectURL(urls.get(p.k)); urls.delete(p.k); } if(p.fid) bin([p.fid]); if(r.sm){ ["b", "u"].forEach(s => { if(r.sm[s] === p.k) r.sm[s] = ""; }); tidy(r); } if(r.ph.length) keepOrd(r); else drop(r); render(); run(); }}; };
       boxes(B, {one:r.ph.filter(p => !p.g && !p.s).map(it), sm:r.sm, col:groups(r).map(x => ({id:x.g, list:x.ph.map(it), more:!S && x.ph.length < CG && total < MAX ? btn("このコラージュに足す（あと" + (CG - x.ph.length) + "枚まで）", "ghost", () => pick(d.code, x.g)) : null})),
         ord:r.ord, at:r.at, inn:r.inn, base:live ? colOf(live).length : 0, edit:!S && !live, save:() => keepOrd(r), add:room ? addOne() : null});
-      if(!live || r.sm) B.append(RekilSamune.box({v:r.sm, edit:!S && !live, list:r.ph.map(it), upload:total < MAX ? s => pick(d.code, "s" + s) : null, change:v => { setSm(r, v); render(); run(); }}));
+      if(!live || r.sm) SM = (RekilSamune.box({v:r.sm, edit:!S && !live, list:r.ph.map(it), upload:total < MAX ? s => pick(d.code, "s" + s) : null, change:v => { setSm(r, v); render(); run(); }}));
       if(live && !S) B.append(el("p", "note", "足した写真も、Claudeが正しい順番に並べて入れます。"));
       if(r.err) row.append(btn("送り直す", "", () => run()));
     }
     if(can && !total) B.append(addOne());
     if(room) B.append(btn("＋ コラージュを追加（2〜4枚を1枚に）", "ghost pjadd", () => pick(d.code, "new")));
+    if(SM) B.append(SM);
     if(can && total){ const out = outOf(d.code);;
       B.append(el("div", out > OUT ? "pjerr" : "meta", "eBayに入る枚数：" + out + "／" + OUT + "枚"));
       if(!(live && r)) B.append(el("p", "note", "順番はそのままで大丈夫です。Claudeが出品中の商品と同じ順番に並べ直して入れます。場所を決めたい写真があるときだけ、押して番号を付けてください（" + ((r && r.sm) || (live && metaOf(live).t) ? "1枚目はサムネなので2番から" : "1番がメイン写真") + "。もう一度押すと外れます）。")); }
