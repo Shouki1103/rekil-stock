@@ -85,9 +85,9 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <section data-view="done"><button class="btn" id="cleanAll" type="button" style="width:100%;margin-bottom:8px">完了した商品の写真をまとめて削除</button><div class="lst" id="L-done"></div></section>
 </main>
 <div class="sheet" id="ed" role="dialog" aria-modal="true" hidden><div class="box"><b id="edT"></b><label class="f" for="edH">ブランド名（必須）</label><input id="edH" autocomplete="off"><label class="f">カテゴリー（必須）</label><div class="chips cat" id="edC"><button type="button" data-cat="レディース">レディース</button><button type="button" data-cat="メンズ">メンズ</button><button type="button" data-cat="その他">その他</button></div><div class="need" id="edNeed" role="alert" hidden></div><div class="acts"><button class="btn p" type="button" id="edOk">保存</button><button class="btn" type="button" id="edNo">閉じる</button></div></div></div>
-<script src="../lib/samune.js?v=3"></script>
+<script src="../lib/samune.js?v=4"></script>
 <script>
-const APP_VERSION = "2026-12-30-waku";
+const APP_VERSION = "2026-12-30-ikkai";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -244,7 +244,7 @@ function drawNo(){
 $("#file").addEventListener("change", e => { const fs = [...e.target.files]; e.target.value = ""; showMsg("");
   if(addTo){ const j = jobs.find(x => x.id === addTo); addTo = null; if(!j) return; const n = outOf(j) + fs.length; if(n > LIM){ showMsg(`${j.code}：${overT(n)}。写真は足していません。`); return; } const more = []; addFiles(fs, more, MAX - (+j.count || 0));
     if(more.length) queue({id:j.id, code:j.code, hint:j.hint, memo:j.memo, rank:j.rank, thumb:j.thumb, more:true}, more.map(p => [p.n, p])); return; }
-  if(pickTo[0] === "t"){ if(!fs.length || !smn) return; const two = pickTo === "t2", F = fs.slice(0, two ? 2 : 1); if(F.some(f => f.size > 35e6) || total() + F.length > MAX){ showMsg("この写真は入れられませんでした（1枚35MB・1商品40枚まで）。"); return; } const v = {...smn}; F.forEach((f, i) => { const p = newPhoto(f); smOnly.push(p); v[!two ? pickTo[1] : F.length > 1 ? "bu"[i] : v.b ? "u" : "b"] = p.n; }); if(two && RekilSamune.ok(v)) v.a = 1; setSm(v); return; }
+  if(pickTo[0] === "t"){ if(!fs.length) return; const two = pickTo === "t2" || fs.length > 1, F = fs.slice(0, 2); if(F.some(f => f.size > 35e6) || total() + F.length > MAX){ showMsg("この写真は入れられませんでした（1枚35MB・1商品40枚まで）。"); return; } const v = {...RekilSamune.DEF, b:"", u:"", ...smn}; if(fs.length > 2) showMsg("サムネは2枚までです。最初の2枚を入れました。"); F.forEach((f, i) => { const p = newPhoto(f); smOnly.push(p); v[!two ? pickTo[1] : F.length > 1 ? "bu"[i] : v.b ? "u" : "b"] = p.n; }); if(two && RekilSamune.ok(v)) v.a = 1; setSm(v); return; }
   const b = pickTo === "s" ? null : blocks[+pickTo]; if(pickTo !== "s" && !b) return;
   addFiles(fs, b || pics, b ? Math.min(BMAX, b.length + MAX - total()) : pics.length + MAX - total(), !!b); });
 document.addEventListener("change", e => { const t = e.target; if(t.dataset && t.dataset.at){ blocks[+t.dataset.at].slot = +t.value; drawPics(); } });

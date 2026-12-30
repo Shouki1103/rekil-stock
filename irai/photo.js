@@ -104,7 +104,7 @@ const PJ = (() => {
   function tidy(r){ const S = r.sm || {}; r.ph.filter(p => p.s && p.k !== S.b && p.k !== S.u).forEach(p => { if(p.fid) bin([p.fid]); }); r.ph = r.ph.filter(p => !p.s || p.k === S.b || p.k === S.u); }
   function setSm(r, v){ r.sm = v; if(v) Object.keys(r.at).forEach(g => { if(r.at[g] === 1) r.at[g] = 0; }); tidy(r); if(r.ph.length) keepOrd(r); else drop(r); }
   async function add(files){
-    if(!target || !files.length) return; ed = null; const code = target.code; let g = target.g, sm = ""; if(/^s[bu2]$/.test(g)){ sm = g[1]; g = 0; files = files.slice(0, sm === "2" ? 2 : 1); }
+    if(!target || !files.length) return; ed = null; const code = target.code; let g = target.g, sm = ""; if(/^s[bu2]$/.test(g)){ sm = files.length > 1 ? "2" : g[1]; g = 0; if(files.length > 2) toast("サムネは2枚までです。最初の2枚を入れました"); files = files.slice(0, 2); }
     await ready0;
     const j = jobOf(code), join = j && j.status !== "done" ? j : null;
     let r = recOf(code); if(r && r.state === "send"){ toast("この商品は送信中です。終わってから足してください"); return; }
@@ -115,7 +115,7 @@ const PJ = (() => {
     const next = () => Math.max(0, ...r.ph.map(p => p.g || 0)) + 1; if(g === "new") g = next();
     if(g && files.length > CG) toast("4枚ずつ、別のコラージュに分けました");
     /* 枠を先に全部出す（読み込みを待たずに番号も付けられる・依頼も押せる） */
-    const todo = files.map(f => { if(g && r.ph.filter(p => p.g === g).length >= CG) g = next(); const p = {k:uid(), n:++r.nn, fid:"", g}; if(sm){ const z = sm !== "2" ? sm : files.length > 1 ? (f === files[0] ? "b" : "u") : r.sm && r.sm.b ? "u" : "b"; p.s = 1; r.sm = {...r.sm, [z]:p.k}; if(sm === "2" && RekilSamune.ok(r.sm)) r.sm.a = 1; tidy(r); } r.ph.push(p); return [f, p]; });
+    const todo = files.map(f => { if(g && r.ph.filter(p => p.g === g).length >= CG) g = next(); const p = {k:uid(), n:++r.nn, fid:"", g}; if(sm){ const z = sm !== "2" ? sm : files.length > 1 ? (f === files[0] ? "b" : "u") : r.sm && r.sm.b ? "u" : "b"; p.s = 1; r.sm = {...RekilSamune.DEF, b:"", u:"", ...r.sm, [z]:p.k}; if(sm === "2" && RekilSamune.ok(r.sm)) r.sm.a = 1; tidy(r); } r.ph.push(p); return [f, p]; });
     let ng = 0; comp += todo.length; if(photoOpen()) render(); else openPhoto(code);
     const tile = p => document.querySelector('.pjt[data-k="' + p.k + '"]');
     await Promise.all([0, 1].map(async () => { while(todo.length){ const [f, p] = todo.shift();
@@ -242,6 +242,7 @@ const PJ = (() => {
       if(r.err) row.append(btn("送り直す", "", () => run()));
     }
     if(can && !total) B.append(addOne());
+    if(can && !r && !live) SM = RekilSamune.box({v:null, edit:true, list:[], upload:z => pick(d.code, "s" + z), change(){}});   /* 写真がまだ無くても、サムネから先に選べる */
     if(room) B.append(btn("＋ コラージュを追加（2〜4枚を1枚に）", "ghost pjadd", () => pick(d.code, "new")));
     if(SM) B.append(SM);
     if(can && total){ const out = outOf(d.code);;
