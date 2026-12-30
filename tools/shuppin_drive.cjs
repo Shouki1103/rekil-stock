@@ -30,13 +30,13 @@ const yy = d => String(d || jst).slice(2, 10).replace(/-/g, "");
     if(!L || L.status !== "done" || L.driveId) continue;
     const a = A.AUC.find(x => x.id === L.auction), dv = A.DRIVE[L.auction];
     if(!a || a.noXl || !dv || !(L.items || []).length) continue;
-    const tpl = fs.readFileSync(path.join(root, a.file));
+    const tpl = a.csv ? null : fs.readFileSync(path.join(root, a.file));   // モノバンクはCSV（雛形ファイルなし）
     const book = await A.build(L, L.items, {JSZip, DOMParser, XMLSerializer, XL}, tpl);
     const buf = await book.save("nodebuffer");
     const name = `${dv.name(yy(a.id.startsWith("eco") ? A.reqDay(L) : jst), yy(L.date))}.${a.ext}`, file = path.join(outDir, `${L.id}.${a.ext}`);
     fs.writeFileSync(file, buf);
     man.push({id: L.id, row: L._row, file: path.resolve(file), name, folder: dv.folder,
-      mime: a.ext === "xlsm" ? "application/vnd.ms-excel.sheet.macroEnabled.12" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+      mime: a.csv ? "text/csv" : a.ext === "xlsm" ? "application/vnd.ms-excel.sheet.macroEnabled.12" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   }
   fs.writeFileSync(path.join(outDir, "manifest.json"), JSON.stringify(man, null, 1));
   console.log(`作成 ${man.length}件`);

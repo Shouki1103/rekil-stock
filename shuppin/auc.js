@@ -81,6 +81,32 @@ const revaSheet = it => it.betten ? "別展バッグ" : REVA_KOMONO.test(S(it.na
 const REVA_SHAPE = /^(.*?)[\s　]*((?:[2-4２-４]\s?WAY\s*)?(?:(?:トート|ショルダー|ハンド|ボストン|ボディ|ウエスト|クラッチ|セカンド|ビジネス|メッセンジャー|ワンショルダー|クロスボディ|バケット)?バッグ|リュックサック|リュック|バックパック|ブリーフケース)|(?:二つ折り|三つ折り|ラウンドファスナー)?(?:長|コンパクト)?財布|コインケース|カードケース|名刺入れ|パスケース|キーケース|ポーチ|マフラー|ストール|スカーフ|ベルト|ネックレス|ブレスレット)$/i;
 const revaName = v => { const m = REVA_SHAPE.exec(S(v)); return m ? {model: S(m[1]), shape: S(m[2])} : {model: S(v), shape: ""}; };
 const revaKana = b => { const B = root.BRANDEN || (typeof require !== "undefined" ? require("./brand.js") : null), k = S(b).toLowerCase(), m = B && B.MAP.find(x => x[0].toLowerCase() === k); return m && m[1] ? m[1].replace(/・/g, "") : S(b); };
+/* モノバンクの中分類（カテゴリー中分類リスト。ブランドオークションで使うもの）。「カテゴリー>中分類」 */
+const MONO_CATS = [["バッグ・ポーチ", ["バッグ・ポーチ"]],
+  ["財布・小物類", ["財布","コインケース","シガレットケース","キーケース・キーリング","手帳カバー","カードケース・名刺入れ","トラベルケース","ストラップ","その他"]],
+  ["衣類・靴", ["ブランド衣類","靴","スカーフ・マフラー","ベルト","サングラス","帽子","毛皮類","着物類","その他"]],
+  ["ロット", ["バッグ・ポーチ","財布・小物類","衣類・靴","その他"]]].flatMap(([c, l]) => l.map(x => c + ">" + x));
+/* 中分類を選んでいない商品は商品名から決める（表には「自動：」と出す。保存はしない） */
+const MONO_RULE = [[/コインケース|小銭入/, "財布・小物類>コインケース"], [/カードケース|名刺入|パスケース|定期入/, "財布・小物類>カードケース・名刺入れ"], [/キーケース|キーリング|キーホルダー/, "財布・小物類>キーケース・キーリング"], [/シガレット/, "財布・小物類>シガレットケース"], [/手帳/, "財布・小物類>手帳カバー"], [/財布|ウォレット(?!バッグ|チェーン|オン)/, "財布・小物類>財布"],
+  [/バッグ|ポーチ|リュック|バックパック|ボストン|クラッチ|トート|ショルダー/, "バッグ・ポーチ>バッグ・ポーチ"],
+  [/スニーカー|パンプス|ブーツ|サンダル|ローファー|シューズ|ミュール|靴/, "衣類・靴>靴"], [/マフラー|スカーフ|ストール|ショール/, "衣類・靴>スカーフ・マフラー"], [/ベルト/, "衣類・靴>ベルト"], [/サングラス/, "衣類・靴>サングラス"], [/帽子|キャップ|ハット|ニット帽|ビーニー/, "衣類・靴>帽子"], [/毛皮|ファーコート/, "衣類・靴>毛皮類"],
+  [/ジャケット|コート|シャツ|ニット|セーター|パンツ|スカート|ワンピース|ブルゾン|パーカー|デニム|カーディガン|ブラウス|スウェット|ダウン/, "衣類・靴>ブランド衣類"]];
+const monoCat = it => { const c = S(it && it.mcat); if(c) return c; const n = S(it && it.name).normalize("NFKC"), h = n && MONO_RULE.find(r => r[0].test(n)); return h ? h[1] : "バッグ・ポーチ>バッグ・ポーチ"; };
+/* Shift_JIS のバイト列にする（モノバンクの雛形CSVと同じ文字コード）。使えない文字は「?」 */
+let SJ = null;
+function sjisMap(){ if(SJ) return SJ; SJ = new Map(); const d = new TextDecoder("shift_jis", {fatal: true}); const put = b => { try{ const c = d.decode(new Uint8Array(b)); if([...c].length === 1 && !SJ.has(c)) SJ.set(c, b); }catch(_){} };
+  for(let i = 0; i < 0x80; i++) SJ.set(String.fromCharCode(i), [i]); for(let i = 0xA1; i <= 0xDF; i++) put([i]);
+  for(let h = 0x81; h <= 0xFC; h++){ if(h > 0x9F && h < 0xE0) continue; if(h >= 0xF0 && h < 0xFA) continue; for(let l = 0x40; l <= 0xFC; l++) if(l !== 0x7F) put([h, l]); }
+  [["〜", "～"], ["−", "－"], ["—", "―"], ["‖", "∥"]].forEach(([a, b]) => { if(!SJ.has(a) && SJ.has(b)) SJ.set(a, SJ.get(b)); });
+  return SJ; }
+const sjisNg = t => { const m = sjisMap(); return [...new Set([...S(t)].filter(c => !m.has(c)))]; };
+const sjis = t => { const m = sjisMap(), o = []; for(const c of t) o.push(...(m.get(c) || [63])); return new Uint8Array(o); };
+const MONO_HEAD = ["box_id,box_no,category,subcategory,brand,quantity,grade,model_number,line,model1,material,color,serial_number,size,price,minimum_price,accessory_comment,misc,comment,seller_note", "箱番,枝番,カテゴリー,中分類,ブランド,個数,ランク,型番,ライン,モデル,素材,色,個体番号,サイズ,参考定価,指値,付属品,商品情報,程度詳細,メモ"];
+const csvQ = v => { const t = String(v ?? "").replace(/[\r\n]+/g, " "); return /[",]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+/* 1行＝20列。空の行は書かない。参考定価・メモは空欄（管理番号は表だけ） */
+const monoRow = (it, b) => { const [c, s] = monoCat(it).split(">"); return [b.box, b.eda, c, s, S(it.brand), num(it.qty) || 1, S(it.rank) || (c === "ロット" ? "F" : ""), S(it.model), S(it.line), S(it.name), S(it.material), S(it.color), S(it.serial), S(it.size), "", num(it.price), S(it.acc), S(it.name), S(it.damage), ""]; };
+function monoCsv(L, items){ const sl = assign(L, items), t = MONO_HEAD.concat(order(L, items, sl).map(i => monoRow(items[i], sl[i]).map(csvQ).join(","))).join("\r\n") + "\r\n", u = sjis(t);
+  return {text: t, save: async type => type === "nodebuffer" ? Buffer.from(u) : new Blob([u], {type: "text/csv"})}; }
 
 /* ペンギンのカテゴリ（雛形のプルダウンと同じ文字）。選んでいなければ商品名から決める。バッグ・財布の言葉があればそちらを優先（「デニム トートバッグ」など） */
 const PEN_CATS = ["バッグ・財布", "時計", "宝石・ジュエリー", "アパレル・シューズ"];
@@ -209,6 +235,7 @@ const DRIVE = {
   ecotre:    {folder: "19HirMw5RXx6HpgkDeeGImT8KyDDIGqHK", name: (c, k) => `${c}_エコトレ_${k}出品依頼リスト`},
   penguin:   {folder: "1p93JWNshTYCkm1pXUM21UtAfvKL6xU_d", name: (c, k) => `${c}_ペンギンオークション_${k}出品リスト`},
 };
+DRIVE.monobank = {folder: "1hAdei-St9-BDcxTFcs4VZ9jazg3nYhxy", name: (c, k) => `${c}_${k}モノバンク出品依頼リスト`};
 /* JDS【大阪】は JDS【新宿】と同じ雛形 */
 AUC.splice(1, 0, Object.assign({}, AUC[0], {id: "jds_osaka", name: "JDS【大阪】"}));
 /* Excelの雛形がないオークション（一覧の管理・発送先・荷札だけ使う） */
@@ -218,7 +245,15 @@ AUC.push(
   { id: "auknet", name: "オークネット", hp: "オークネット", noXl: true, aucnet: true,
     fields: ["uke", "line", "shape", "model", "comment", "accyn", "acc", "kanri"],
     note: "入力が終わったら「オークネットに登録（Claudeに依頼）」を押し、チャットで「オークネット登録して」と送ってください。Claudeが売りメニュー→商品登録で在庫登録し、受付番号を各商品に控えてから祥貴へ指値登録を依頼します。" },
-  Object.assign({id: "monobank", name: "モノバンク", hp: "ものバンク"}, NOXL),
+  /* モノバンク（2026-12-30 代表「マニュアルから確認して出品データに登録」）：マイページの「CSVインポート」で一括登録する。項目・決まりは出品申請機能マニュアル（2025年10月改正版）とブランド用CSV */
+  { id: "monobank", name: "モノバンク", hp: "ものバンク", csv: true, ext: "csv", mcats: MONO_CATS, catOf: monoCat,
+    fields: ["mcat", "qty", "rank", "model", "line", "color", "material", "serial", "size", "acc", "damage", "kanri"], boxes: "箱番（予約した番号。予約なしは1から順に。例：1,2）",
+    ranks: [["N","新品"],["S","未使用（会員申告）"],["SA","未使用だが保証なし・微細な難"],["A","使用感はあるが良い状態"],["AB","使用感あり"],["B+","傷汚れあり（やや良い）"],["B","傷汚れあり"],["B-","外観に影響が出そう"],["BC","外観に影響あり"],["C","通常使用に支障"],["D","ジャンク"],["F","山・ロット"]],
+    itemHint: "ブランドは英語で。モノバンクの一覧にないブランドは、商品名にブランド名も入れてください。中分類は空なら商品名から自動で決まります。",
+    tableOrder: ["mcat", "brand", "name", "model", "rank", "qty", "acc", "damage", "price", "kanri"], tableLabel: {name: "モデル・商品名", rank: "程度ランク", damage: "程度詳細"},
+    mail: "", subject: L => `${md(L.date)} モノバンク ブランドオークション 出品リスト`,
+    send: {url: "https://auction.mekiki.ai/auction", label: "モノバンクを開く", how: "マイページ → 出品申請一覧 →「+新規申請」→「ブランド」→「出品申請画面へ」→「CSVインポート」でこのファイルを選んで「取り込む」。箱番を予約したときは「予約分申請」から進みます。赤字のエラーがなくなったら「登録する」→「出品申請する」（確定すると直せません。迷うときは「下書きに保存する」）。"},
+    note: "ブランドオークション用です（時計・ジュエリー・道具は別のCSV）。1箱10点まで。バッグ・小物・衣類は同じ箱に混ぜません（バッグはDAY1、小物・衣類はDAY2）。指値は1,000円以上・500円単位。札に「箱番-枝番」（例 123-1）を書いて商品に付け、出品受付期日までに下関へ必着（元払い）。象牙、ブランドのロゴを使ったノンブランド品は出品できません。引き手数料500円は、入札なしか最終価格5,000円未満のときだけ。" },
   /* ペンギン（2026-12-30 代表「出品データに登録、マニュアルから確認して」）：Drive「仕入/ペンギン/出品依頼」の出品リスト原紙と、公式の参加者注意事項（2026-11-06施行）に合わせる。
      開催日・大会番号は原紙の指定どおり「未記入で提出」のまま。備考の列が無いので型番・ダメージは商品名の後ろに付ける。発送先は 2026-12-10 に代表が送った新しい宛先 */
   { id: "penguin", name: "ペンギン", hp: "ペンギン", file: "tpl/penguin.xlsx", ext: "xlsx", sheet: "出品リスト", first: 5, max: 499,
@@ -292,7 +327,7 @@ function XLd(iso){ const t = Date.parse(iso + "T00:00:00Z"); return Math.round(t
 
 /* 雛形に書き込んでファイルを作る */
 async function build(L, items, env, tplData){
-  const a = AUC.find(x => x.id === L.auction); const book = await env.XL.Book.open(tplData, env);
+  const a = AUC.find(x => x.id === L.auction); if(a.csv) return monoCsv(L, items); const book = await env.XL.Book.open(tplData, env);
   for(const [sn, c1, c2, r1, r2] of a.clear){ const sh = await book.sheet(sn); sh.clear(c1, c2, r1, r2); }
   const sh = await book.sheet(a.sheet);
   if(a.head) a.head(sh, L, items.length);
@@ -326,6 +361,13 @@ function check(L, items){
     if(dup.size) w.push(`箱番が重複しています：${[...dup].join("・")}`);
     const out = [...new Set(sl.filter(x => x.fixed && !list.includes(x.box)).map(x => x.box))]; if(out.length) w.push(`リストの箱番にない箱を指定した商品があります：${out.join("・")}`);
     const over = sl.filter(x => x.fixed && x.eda > PER).length; if(over) w.push(`枝番が${PER}を超えている商品が${over}件あります`); }
+  if(a.id === "monobank" && items.length){ const sl = assign(L, items), kind = new Map();
+    if(!boxList(L.boxes).length) w.push("箱番が空です。予約した番号か、1から順の番号を入れてください");
+    sl.forEach((x, i) => { if(x.box === "") return; const k = monoCat(items[i]).split(">")[0]; (kind.get(x.box) || kind.set(x.box, new Set()).get(x.box)).add(k); });
+    const mix = [...kind].filter(([, v]) => v.size > 1).map(([b]) => b); if(mix.length) w.push(`バッグ・小物・衣類が混ざっている箱があります：${mix.join("・")}（箱を分けてください）`);
+    const bad = items.filter(i => { const p = num(i.price); return p !== "" && p !== 0 && (p < 1000 || p % 500); }).length; if(bad) w.push(`指値が1,000円未満か500円単位でない商品が${bad}件あります`);
+    const nx = items.filter(i => !S(i.name)).length; if(nx) w.push(`商品名が空の商品が${nx}件あります`);
+    const ng = [...new Set(items.flatMap(i => sjisNg(monoRow(i, {}).join(""))))]; if(ng.length) w.push(`CSVで使えない文字は「?」になります：${ng.join(" ")}`); }
   if(a.id === "jwa"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < 50000).length; if(lo) w.push(`指値が50,000円未満の商品が${lo}件あります（JWAは50,000円以上が目安）`); }
   if(a.id === "penguin"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < (penCat(i) === PEN_CATS[3] ? 10000 : 50000)).length; if(lo) w.push(`指値がペンギンの下限より低い商品が${lo}件あります（バッグ・財布／時計／ジュエリーは50,000円以上、アパレル・シューズは10,000円以上）`); }
   if(a.id === "prime"){ const o = items.filter(i => S(i.brand) && primeBrand(i.brand).other).map(i => S(i.brand)); if(o.length) w.push(`プライムの一覧にないブランドは「その他」で出します：${[...new Set(o)].join("・")}`); }
@@ -375,6 +417,6 @@ function moveRound(L, from, to, dry){
   L.relist = relist; lost.forEach(it => { it.res = "back"; });
   if(has){ its.forEach(it => { if(S(it.rd) === from) it.rd = to; }); if(L.relistDone) L.relistDone = L.relistDone.map(d => d === from ? to : d); L.relistOld = [...new Set([...(L.relistOld || []), from])]; }
   return {toBack: lost.length}; }
-const API = {penCat, noOf, pinRows, isRow, moveRound, rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, yahooNos, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+const API = {penCat, monoCat, monoCsv, sjisNg, noOf, pinRows, isRow, moveRound, rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, yahooNos, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);

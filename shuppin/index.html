@@ -283,6 +283,9 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
   <div data-f="rank"><label id="iRankL">ランク</label><div class="ranks" id="iRank"></div><select id="iRankSel" hidden></select></div>
   <div class="two"><div data-f="model"><label>型番・品番</label><input id="iModel" autocomplete="off"></div>
     <div data-f="kanri"><label>管理番号</label><input id="iKanri" autocomplete="off"></div></div>
+  <div class="two"><div data-f="mcat"><label>中分類</label><select id="iMcat"></select></div>
+    <div data-f="qty"><label>点数（ロットのとき）</label><input id="iQty" autocomplete="off" inputmode="numeric" placeholder="1"></div></div>
+  <div data-f="size"><label>サイズ（衣類・靴。例：#40）</label><input id="iSize" autocomplete="off"></div>
   <div data-f="uke"><label>オークネット受付番号（登録後にClaudeが入れます）</label><input id="iUke" autocomplete="off" inputmode="numeric" placeholder="898-12345"></div>
   <div class="two"><div data-f="line"><label id="iLineL">ライン</label><input id="iLine" autocomplete="off" placeholder="モノグラム" list="auLines"></div>
     <div data-f="shape"><label id="iShapeL">商品の形状</label><input id="iShape" autocomplete="off" placeholder="トートバッグ" list="auShapes"></div>
@@ -402,7 +405,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
-<script src="auc.js?v=2026-12-30-penguin"></script>
+<script src="auc.js?v=2026-12-30-monobank"></script>
 <script src="brand.js?v=2026-12-26-brand"></script>
 <script src="merge.js?v=2026-12-26-iid"></script>
 <script src="seisan.js?v=2026-12-30-komehyo"></script>
@@ -412,7 +415,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-30-penguin";
+const APP_VERSION = "2026-12-30-monobank";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -890,7 +893,7 @@ function tnPut(it, f){ const c = tnOf(f), v = c && c.checked && pnum(f.value) % 
 
 /* ---- 表で入力（Excelの雛形と同じ並びの表。入れたそばからアプリに保存され、ここからExcelも作れる） ---- */
 const TCOL = {brand:["ブランド名",150], name:["品名",220], model:["型番",110], rank:["商品状態",120], line:["ライン",110], color:["カラー",90], material:["素材",160], serial:["シリアル",100],
-  acc:["付属品",130], damage:["ダメージ・備考",160], start:["スタート金額",120], price:["指値",110], kanri:["管理番号",100], mlink:["メルカリのリンク",220], hold:["保留交渉",70], betten:["別展示",60], cat:["カテゴリ",150]};
+  acc:["付属品",130], damage:["ダメージ・備考",160], start:["スタート金額",120], price:["指値",110], kanri:["管理番号",100], mlink:["メルカリのリンク",220], hold:["保留交渉",70], betten:["別展示",60], cat:["カテゴリ",150], mcat:["中分類",190], qty:["点数",70], size:["サイズ",90]};
 function tCols(a){ return tCols0(a).filter(k => k !== "mlink").concat(["mlink"]); }  /* メルカリのリンクは表だけの欄（Excelには出さない。全オークション共通 2026-12-11） */
 function tCols0(a){ if(a.tableOrder) return a.tableOrder; const f = new Set(a.fields); const order = ["brand","name","model","line","color","material","serial","rank","acc","damage","start","price","hold","betten","kanri"];  /* 管理番号は全オークションで表の一番右（自社管理用。代表の指示 2026-12-09） */
   const hide = new Set(a.tableHide || []);
@@ -903,12 +906,17 @@ function tRows(L){ const a = aOf(L.auction), its = L.items || [];
   const rk = b => { const l = boxList(L).map(boxVal), k = l.indexOf(b); return k < 0 ? 1e9 : k; };
   rows.sort((x, y) => (x.slot && y.slot) ? (rk(x.slot.box) - rk(y.slot.box) || (x.slot.eda || 0) - (y.slot.eda || 0)) : 0);
   if(!a.seqBox) for(let n = 0; n < 5; n++) rows.push({i: -1, slot: null}); return rows; }
+/* 中分類（モノバンク）：選んでいなければ商品名から自動。自動の結果は「自動：」と見せるだけで保存しない */
+const mcOpts = (a, it) => `<option value="">自動：${esc(a.catOf({name: it.name}).split(">")[1])}</option>` + (a.mcats || []).map(c => `<option value="${esc(c)}"${it.mcat === c ? " selected" : ""}>${esc(c.replace(">", " ＞ "))}</option>`).join("");
+const XF = a => a && a.csv ? "CSV" : "Excel";
 /* カテゴリ（ペンギン）：空＝自動（商品名から決める） */
 const catOpts = (a, v) => `<option value="">自動</option>` + (a.cats || []).map(c => `<option${v === c ? " selected" : ""}>${c}</option>`).join("");
 function tCell(a, k, it){ const v = esc(it[k] ?? "");
   if(k === "rank" && a.ranks) return `<select data-tk="rank"><option value=""></option>${a.ranks.map(([c, t]) => `<option value="${c}"${it.rank === c ? " selected" : ""}>${c} ${t}</option>`).join("")}</select>`;
   if(k === "rank") return `<select data-tk="rank"><option value=""></option>${RANKS.map(c => `<option${it.rank === c ? " selected" : ""}>${c}</option>`).join("")}</select>`;
   if(k === "cat") return `<select data-tk="cat">${catOpts(a, it.cat)}</select>`;
+  if(k === "mcat") return `<select data-tk="mcat">${mcOpts(a, it)}</select>`;
+  if(k === "qty") return `<input data-tk="qty" value="${v}" inputmode="numeric" placeholder="1" autocomplete="off">`;
   if(k === "hold" && a.holdFixed) return `<span style="display:block;text-align:center;padding:9px 6px;font-size:15px">可</span>`;
   if(k === "hold") return `<select data-tk="hold"><option${it.hold === "否" ? "" : " selected"}>可</option><option${it.hold === "否" ? " selected" : ""}>否</option></select>`;
   if(k === "betten") return `<input type="checkbox" data-tk="betten"${it.betten ? " checked" : ""}>`;
@@ -980,10 +988,10 @@ $("tb").addEventListener("click", e => { if(!isCards()) return; const tr = e.tar
 matchMedia("(max-width:760px)").addEventListener("change", () => { if(!$("tb").hidden) tMode(); });
 function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows = tRows(L); const box = $("tb");
   try{ localStorage.setItem("shuppin-tb", L.id); }catch(_){}   /* アプリを閉じても、次に開くとこの表から続けられる */
-  box.innerHTML = `<div class="tbbar"><button class="btn" id="tbBack">← 一覧へ戻る</button><button class="btn" id="tbMode"></button><b>${esc(dayLabel(L.date))} ${esc(a.name)}　表で入力</b><span class="hint" id="tbN"></span><span class="tbsv" id="tbSv"></span>${canAddBox(a) ? `<button class="btn" id="tbBox">＋ 箱番を追加</button>` : ""}<button class="btn main" id="tbDl">⬇ Excelを出力</button><button class="btn" id="tbXl">送り方・共有</button></div>
+  box.innerHTML = `<div class="tbbar"><button class="btn" id="tbBack">← 一覧へ戻る</button><button class="btn" id="tbMode"></button><b>${esc(dayLabel(L.date))} ${esc(a.name)}　表で入力</b><span class="hint" id="tbN"></span><span class="tbsv" id="tbSv"></span>${canAddBox(a) ? `<button class="btn" id="tbBox">＋ 箱番を追加</button>` : ""}<button class="btn main" id="tbDl">⬇ ${XF(a)}を出力</button><button class="btn" id="tbXl">送り方・共有</button></div>
     ${canAddBox(a) ? `<div class="hint" style="margin:0 2px">箱：<b style="color:var(--ink)">${esc(boxList(L).join("・") || "未入力")}</b></div>` : ""}
     ${a.tracking ? `<div style="margin:6px 2px">${trkBox(L)}</div>` : ""}
-    <p class="hint thint" style="margin:4px 2px 8px">Excelの雛形と同じ並びです。入れたそばからアプリに保存されます（保存ボタン不要）。<span class="pckey">PCは矢印キーでマスを移動、Enterで下へ。文字の途中を直すときはもう一度クリックかF2。</span>${canFix(a) && boxList(L).length ? `箱番ごとに${a.seqBox ? "行番" : "枝番"}1〜10の行が並んでいます。` : ""}${a.id === "jds" || a.id === "jds_osaka" ? "出品者ID 1062 はExcelに自動で入ります。" : ""}</p>
+    <p class="hint thint" style="margin:4px 2px 8px">${a.csv ? "" : "Excelの雛形と同じ並びです。"}入れたそばからアプリに保存されます（保存ボタン不要）。<span class="pckey">PCは矢印キーでマスを移動、Enterで下へ。文字の途中を直すときはもう一度クリックかF2。</span>${canFix(a) && boxList(L).length ? `箱番ごとに${a.seqBox ? "行番" : "枝番"}1〜10の行が並んでいます。` : ""}${a.id === "jds" || a.id === "jds_osaka" ? "出品者ID 1062 はExcelに自動で入ります。" : ""}</p>
     <button class="btn sm" id="tbEmp">空の行も全部出す</button>
     <div class="tbw"><table class="tbt"><thead><tr><th class="sum"></th><th class="c">${a.seqBox ? "通し番号" : a.noLabel || "No."}</th>${canFix(a) ? `<th class="c">${a.seqBox ? "箱番号" : "箱番"}</th><th class="c">${a.seqBox ? "行番" : "枝番"}</th>` : ""}${cols.map(k => `<th style="min-width:${(a.tableWidth && a.tableWidth[k]) || TCOL[k][1]}px">${tLabel(a, k)}</th>`).join("")}<th class="cnav"></th></tr></thead>
     <tbody>${tbRows.map((r, n) => tRow(a, cols, r, n)).join("")}</tbody></table></div>
@@ -1031,6 +1039,7 @@ $("tb").addEventListener("input", e => { const f = e.target.closest("[data-tk]")
   if(!it){ it = newIt({hold: "可"}); if(r.slot){ it.box = String(r.slot.box); it.eda = String(r.slot.eda); } else it.row = +tr.dataset.tr; cur.items = cur.items || []; cur.items.push(it); r.i = cur.items.length - 1; tr.classList.remove("empty"); }
   it[k] = k === "betten" ? f.checked : k === "price" || k === "start" ? (f.value.trim() ? String(pnum(f.value)) : "") : f.value; if(k === "price") tnPut(it, f);
   tr.querySelector(".sum").innerHTML = tSum(aOf(cur.auction), r, +tr.dataset.tr);
+  if(k === "name"){ const c = tr.querySelector('[data-tk="mcat"]'); if(c && !it.mcat) c.options[0].textContent = "自動：" + aOf(cur.auction).catOf(it).split(">")[1]; }
   markDirty(cur); tCount(); });
 /* 日本語で入れたブランド名を英語に直す（brand.js。2026-12-26 代表）。打っている途中は触らず、欄を離れたときにその欄だけ直す */
 const brEn = (k, v, brand) => { try{ return window.BRANDEN && cur && BRANDEN.forKey(aOf(cur.auction), k, brand) ? BRANDEN.conv(v) : v; }catch(_){ return v; } };
@@ -1181,10 +1190,10 @@ function renderDetail(){
     ${aucLinks(a)}
     ${destCard(L)}
     ${feeBox(L)}
-    <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="table">表で入力・Excel</button><button class="btn" data-act="out">Excelを出力</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button><button class="btn" data-act="qr" style="border-color:var(--acc);font-weight:700">📷 QRで追加</button>${TEISHI.btn(L)}${a.aucnet ? "" : `<button class="btn" data-act="bulk">まとめて追加</button>`}
+    <div class="acts">${a.noXl ? "" : `<button class="btn main" data-act="table">表で入力・${XF(a)}</button><button class="btn" data-act="out">${XF(a)}を出力</button>`}<button class="btn" data-act="pdf">一覧表（PDF）</button><button class="btn" data-act="qr" style="border-color:var(--acc);font-weight:700">📷 QRで追加</button>${TEISHI.btn(L)}${a.aucnet ? "" : `<button class="btn" data-act="bulk">まとめて追加</button>`}
       <button class="btn" data-act="edit">リストの設定</button><button class="btn" data-act="copy">別のオークションにコピー</button>
       ${L.status === "done" ? `<button class="btn" data-act="reopen">作成中に戻す</button>` : ""}<button class="btn del" data-act="del">削除</button></div>
-    ${L.status !== "done" ? `<div class="acts"><button class="btn" data-act="fin" style="flex:1;border-color:var(--done);color:var(--done);font-weight:700">✓ 登録済みにする（${a.yahoo ? "ヤフオクへの出品" : "業者への登録"}まで完了）</button></div>${L.outAt ? `<p class="hint">Excel出力：${esc(L.outAt)}</p>` : ""}` : `<div class="okbox">登録済み${L.finAt ? `（${esc(L.finAt)}）` : ""}${L.outAt ? `　Excel出力：${esc(L.outAt)}` : ""}${L.hpAt || a.yahoo ? "" : `<br>オークション出品一覧にまだ載っていません　<button class="btn sm" data-act="hp">載せる</button>`}</div>
+    ${L.status !== "done" ? `<div class="acts"><button class="btn" data-act="fin" style="flex:1;border-color:var(--done);color:var(--done);font-weight:700">✓ 登録済みにする（${a.yahoo ? "ヤフオクへの出品" : "業者への登録"}まで完了）</button></div>${L.outAt ? `<p class="hint">${XF(a)}出力：${esc(L.outAt)}</p>` : ""}` : `<div class="okbox">登録済み${L.finAt ? `（${esc(L.finAt)}）` : ""}${L.outAt ? `　Excel出力：${esc(L.outAt)}` : ""}${L.hpAt || a.yahoo ? "" : `<br>オークション出品一覧にまだ載っていません　<button class="btn sm" data-act="hp">載せる</button>`}</div>
       ${resLine(L) ? `<div class="okbox" style="${L.okAt ? "" : "background:#2e2014;border-color:#7a4f2a;color:#ffd9b8"}">${esc(resLine(L))}</div>` : ""}
       <div class="acts"><button class="btn main" data-act="res" style="flex:1;padding:13px;${isHenso(L) ? "background:#e0884a;border-color:#e0884a;color:#111" : ""}">${!L.endAt ? "📦 オークション結果を入れる（落札・戻り）" : L.okAt ? "📦 結果・返送チェックを見る" : "📦 返送チェック（戻ってきた商品の照合）"}</button></div>`}
 ${a.aucnet && (stOf(L) === "draft" || stOf(L) === "sashine") && L.status !== "toroku" && its.length ? `<div class="okbox" style="background:#1d2a22;border-color:#2f5a3e;color:#cdeed8">オークネット在庫登録（先に登録）：受付番号 ${ukeN(L)}/${its.length}点${L.preAt ? `（${esc(L.preAt)} に依頼）` : ""}<br>指値を決める前に、入力した商品をオークネットへ先に「在庫登録」しておけます。指値は後で祥貴が入れ、最後の「オークネットに登録」で在庫からオークション出品に切り替えます。</div>${ukeN(L) < its.length ? `<div class="acts"><button class="btn" data-act="prereg" style="flex:1;border-color:#4caf7a;color:#7fe0a6;font-weight:700">先にオークネットへ在庫登録（Claudeに依頼）</button></div>` : ""}` : ""}
@@ -1550,11 +1559,12 @@ $("iRank").innerHTML = RANKS.map(r => `<button type="button" data-r="${r}">${r}<
 $("iRank").onclick = e => { const b = e.target.closest("[data-r]"); if(!b) return; rank = rank === b.dataset.r ? "" : b.dataset.r; drawRank(); };
 function drawRank(){ $("iRank").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.r === rank)); }
 $("brands").innerHTML = [...new Set(BRANDS)].map(b => `<option value="${esc(b)}">`).join("");
-const IF = {cat:"iCat", brand:"iBrand", price:"iPrice", name:"iName", model:"iModel", kanri:"iKanri", line:"iLine", color:"iColor", material:"iMat", serial:"iSerial", acc:"iAcc", damage:"iDmg", hold:"iHold", shape:"iShape", comment:"iCmt", accyn:"iAccYN", uke:"iUke", mlink:"iMl", yurl:"iYurl", yname:"iYname", start:"iStart"};
+const IF = {cat:"iCat", brand:"iBrand", price:"iPrice", name:"iName", model:"iModel", kanri:"iKanri", line:"iLine", color:"iColor", material:"iMat", serial:"iSerial", acc:"iAcc", damage:"iDmg", hold:"iHold", shape:"iShape", comment:"iCmt", accyn:"iAccYN", uke:"iUke", mlink:"iMl", yurl:"iYurl", yname:"iYname", start:"iStart", mcat:"iMcat", qty:"iQty", size:"iSize"};
 function openItem(i){
   const a = aOf(cur.auction); editIdx = i; const it = i >= 0 ? cur.items[i] : {};
   document.querySelectorAll("#ish [data-f]").forEach(el => el.hidden = !a.fields.includes(el.dataset.f));
   $("iCat").innerHTML = catOpts(a, it.cat);
+  $("iMcat").innerHTML = a.mcats ? mcOpts(a, it) : `<option value=""></option>`;
   for(const [k, id] of Object.entries(IF)) $(id).value = it[k] ?? (k === "hold" ? "可" : k === "accyn" ? "無" : "");
   document.querySelector("#ish [data-pw]").hidden = !!a.noPrice; document.querySelector("#ish [data-nm]").hidden = !!a.noName;
   if(it.start) $("iStart").value = yen(pnum(it.start)); if(it.price) $("iPrice").value = yen(pnum(it.price)); $("iTn").checked = tnOn(it);
@@ -1650,7 +1660,7 @@ $("cGo").onclick = () => { const L = {id: uid(), status: "draft", created: today
 
 /* ---- Excelを作る ---- */
 const tplCache = {};
-async function tpl(a){ if(!tplCache[a.id]){ const r = await fetch(a.file + "?v=" + APP_VERSION); if(!r.ok) throw new Error("tpl"); tplCache[a.id] = await r.arrayBuffer(); } return tplCache[a.id].slice(0); }
+async function tpl(a){ if(a.csv) return null; if(!tplCache[a.id]){ const r = await fetch(a.file + "?v=" + APP_VERSION); if(!r.ok) throw new Error("tpl"); tplCache[a.id] = await r.arrayBuffer(); } return tplCache[a.id].slice(0); }
 const yymmdd = d => d ? d.slice(2).replace(/-/g, "") : today().slice(2).replace(/-/g, "");
 let outFile = null;
 function openOut(){ if(Date.now() - freshAt > 3000) pull();
@@ -1669,7 +1679,7 @@ function openOut(){ if(Date.now() - freshAt > 3000) pull();
 async function makeFile(L){ L = L || cur;
   const a = aOf(L.auction);
   const book = await build(L, L.items || [], {JSZip, DOMParser, XMLSerializer, XL}, await tpl(a));
-  const type = a.ext === "xlsm" ? "application/vnd.ms-excel.sheet.macroEnabled.12" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+  const type = a.csv ? "text/csv" : a.ext === "xlsm" ? "application/vnd.ms-excel.sheet.macroEnabled.12" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const blob = await book.save("blob");
   const dv = AUCS.DRIVE[a.id], name = dv ? `${dv.name(yymmdd(a.id.startsWith("eco") ? AUCS.reqDay(L) : today()), yymmdd(L.date))}.${a.ext}` : `${yymmdd(L.date)}_${a.name.replace(/（.*?）/g, "")}_出品リスト.${a.ext}`;
   return new File([blob], name, {type});
