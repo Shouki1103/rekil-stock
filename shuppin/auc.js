@@ -36,6 +36,23 @@ const isRow = L => { const a = AUC.find(x => x.id === (L || {}).auction); return
 const noOf = (L, i) => (isRow(L) ? posOf(L.items || [])[i] : i) + 1;
 /* 今の番号を商品に固定する（エコリング。商品を外す・足す直前に呼ぶ）。戻り値＝次に足す商品の行 */
 function pinRows(L){ if(!isRow(L) || !(String(L.auction).startsWith("eco") || AUC.find(x => x.id === L.auction).pinNo)) return null; const its = L.items || [], ps = posOf(its); its.forEach((it, i) => { it.row = ps[i]; }); return its.length ? Math.max(...ps) + 1 : 0; }
+/* コメ兵：種類ごと（バッグ・小物）にExcelと申込箱番が別。1つのリストに混ぜて入れても、種類の順に分け、違う種類を同じ箱に入れない */
+const kindOf = (a, it) => { const s = shapeOf(a, it), k = (a.kinds || []).find(k => k.shapes.includes(s)); return k ? k.key : "etc"; };
+/* 品名の種類：選んであればそれ、空なら商品名からはっきり分かるものだけ（分からなければ空。表示・Excelのたびに決め、保存はしない） */
+const SHAPE_KW = [[/チェーンウォレット|ウォレットチェーン|ウォレットオン/, "チェーンウォレット"], [/キーケース/, "キーケース"], [/キーリング|キーホルダー|チャーム/, "キーホルダー/チャーム"], [/カードケース|名刺入れ|パスケース/, "カードケース/名刺入れ"],
+  [/財布|コインケース|ウォレット|札入れ/, "財布/コインケース"], [/サングラス|メガネ|眼鏡/, "サングラス/アイウェア"], [/ベルト(?!バッグ)/, "ベルト"], [/マフラー|スカーフ|バンダナ/, "スカーフ/バンダナ/マフラー"], [/ストール|ショール(?!ダー)/, "ストール/ショール"], [/ネクタイ/, "ネクタイ"], [/化粧ポーチ|コスメポーチ/, "化粧ポーチ"],
+  [/リュック|バックパック/, "リュック/バックパック"], [/ボディバッグ|ウエストバッグ|ベルトバッグ/, "ボディバッグ/ウエストバッグ"], [/クラッチ/, "クラッチバッグ/ミニバッグ"], [/ビジネスバッグ|セカンドバッグ|ブリーフケース/, "ビジネスバッグ/セカンドバッグ"], [/キャリー|ボストン/, "キャリーケース/旅行用バッグ"],
+  [/トート/, "トートバッグ"], [/ショルダー|クロスボディ/, "ショルダーバッグ/クロスボディバッグ"], [/ハンドバッグ/, "ハンドバッグ"], [/ポーチ/, "ポーチ"]];
+const shapeOf = (a, it) => { const s = S(it && it.shape); if(s || !a || !a.kinds) return s; const t = S(it && it.name).normalize("NFKC"), h = SHAPE_KW.find(k => k[0].test(t)); return h ? h[1] : ""; };
+function assignKinds(a, L, items, out, used, list, per){ const own = {};
+  items.forEach((it, i) => { if(out[i] && own[out[i].box] === undefined) own[out[i].box] = kindOf(a, it); });
+  for(const kd of a.kinds.map(k => k.key).concat("etc")) items.forEach((it, i) => { if(out[i] || kindOf(a, it) !== kd) return;
+    for(const b of list){ if(own[b] !== undefined && own[b] !== kd) continue;
+      for(let e = 1; e <= per; e++) if(!used.has(slotKey(b, e))){ own[b] = kd; used.add(slotKey(b, e)); out[i] = {box: b, eda: e}; return; } }
+    out[i] = {box: "", eda: ""}; });
+  return out; }
+/* 作るExcelの分け方。種類で分けないオークションは [null]（1つ） */
+const parts = (L, items) => { const a = AUC.find(x => x.id === L.auction); if(!a || !a.kinds) return [null]; const r = a.kinds.filter(k => items.some(it => kindOf(a, it) === k.key)); return r.length ? r : [a.kinds[0]]; };
 function assign(L, items, per = PER){
   /* JBA：箱番の付いていない商品は、ルイヴィトンは700〜の箱、ほかは700より前の箱に順に入れる */
   if(L && L.auction === "jba" && !L._k){ const all = boxList(L.boxes), out = [];
@@ -45,6 +62,7 @@ function assign(L, items, per = PER){
   const bv = bvOf(L), list = boxList(L.boxes).map(bv), used = new Set(), out = [];
   items.forEach((it, i) => { const b = bv(it.box), e = +S(it.eda).normalize("NFKC");
     if(b !== "" && e >= 1){ out[i] = {box: b, eda: e, fixed: true}; used.add(slotKey(b, e)); } });
+  { const a = AUC.find(x => x.id === (L || {}).auction); if(a && a.kinds) return assignKinds(a, L, items, out, used, list, per); }
   let k = 0, e = 1; const step = () => { e++; if(e > per){ k++; e = 1; } };
   items.forEach((it, i) => { if(out[i]) return;
     while(k < list.length && used.has(slotKey(list[k], e))) step();
@@ -254,6 +272,7 @@ const DRIVE = {
   revauc:    {folder: "17sg025h8e6N8f-TkGUfp3Ine2D-J9w7H", name: (c, k) => `${c}_${k}リバオク出品リスト（バッグ）`},
   revauc_tokei:   {folder: "17sg025h8e6N8f-TkGUfp3Ine2D-J9w7H", name: (c, k) => `${c}_${k}リバオク出品リスト（時計）`},
   revauc_jewelry: {folder: "17sg025h8e6N8f-TkGUfp3Ine2D-J9w7H", name: (c, k) => `${c}_${k}リバオク出品リスト（ジュエリー）`},
+  komehyo:   {folder: "1CkQzZMs1Arwd55iuSoQJ12IXHvpCgx4R", name: (c, k) => `${c}_${k}コメ兵出品リスト`},
   jds:       {folder: "1VScobgV7uaOpzYEpQCAD2G4928magMIC", name: (c, k) => `${c}_${k}新宿開催分JDS出品依頼書`},
   jds_osaka: {folder: "1VScobgV7uaOpzYEpQCAD2G4928magMIC", name: (c, k) => `${c}_${k}大阪開催分JDS出品依頼書`},
   jwa:       {folder: "19sIuSbSESyBjJfzl0816OBCZJreoTUJh", name: (c, k) => `${c}_${k}JWA出品リスト`},
@@ -268,6 +287,10 @@ DRIVE.monobank = {folder: "1hAdei-St9-BDcxTFcs4VZ9jazg3nYhxy", name: (c, k) => `
 /* JDS【大阪】は JDS【新宿】と同じ雛形 */
 AUC.splice(1, 0, Object.assign({}, AUC[0], {id: "jds_osaka", name: "JDS【大阪】"}));
 /* Excelの雛形がないオークション（一覧の管理・発送先・荷札だけ使う） */
+/* コメ兵のブランドの書き方（サイトの一覧と同じ名前に直す。一覧にない物はそのまま） */
+const KOME_BR = {DIOR: "Christian Dior", CHRISTIANDIOR: "Christian Dior", YVESSAINTLAURENT: "SAINT LAURENT", YSL: "SAINT LAURENT", SAINTLAURENTPARIS: "SAINT LAURENT", SAINTLAURENT: "SAINT LAURENT", FERRAGAMO: "SALVATORE FERRAGAMO", SALVATOREFERRAGAMO: "SALVATORE FERRAGAMO", MIUMIU: "MIU MIU", BOTTEGA: "BOTTEGA VENETA", LV: "LOUIS VUITTON", VUITTON: "LOUIS VUITTON"};
+["LOUIS VUITTON","HERMES","CHANEL","GUCCI","BALENCIAGA","BOTTEGA VENETA","CELINE","COACH","FENDI","GOYARD","JIMMY CHOO","LOEWE","PRADA"].forEach(b => { KOME_BR[key(b)] = b; });
+const komeBrand = b => KOME_BR[key(b)] || S(b);
 const NOXL = {fields: ["rank", "model", "acc", "damage", "kanri"], noXl: true, note: "このオークションはExcelの雛形がありません。商品の一覧・発送先・荷札の印刷に使えます。"};
 AUC.push(
   /* オークネットはサイトの「商品登録」から1点ずつ在庫登録する。Claudeが登録して受付番号を控える */
@@ -299,13 +322,23 @@ AUC.push(
      ・箱番（申込箱番）は出品登録を保存したあとにコメ兵が出す番号。枝番は1〜10
      ・lotKey：精算書の番号は「ロットNo-枝番」で、申込箱番とは別の番号。箱番で照合すると違う商品に落札額が入るので、番号では照合しない（seisan.js・tools/shuppin_results.cjs）
      ・ランクはサイトに入力欄がない（コメ兵が検品で決める）ので出さない */
-  Object.assign({}, NOXL, {id: "komehyo", name: "コメ兵", hp: "コメ兵", lotKey: true, pdfHide: ["rank"],
+  Object.assign({}, NOXL, {id: "komehyo", name: "コメ兵", hp: "コメ兵", lotKey: true, pdfHide: ["rank"], noXl: false, ext: "xlsx", sheet: "出品商品一覧", first: 7, clear: [],
+    /* Excelはサイトの「一括で新規出品する」の雛形（2026-12-30 代表から受け取り。中古だけ使う）。列は小物に金具カラーが無い分だけずれる。
+       箱番は空のまま、枝番1〜10。即決価格・出品者管理金額は空。隠し行・入力規則・シートの保護は雛形のまま */
+    kinds: [{key: "bag", label: "バッグ（中古）", file: "tpl/komehyo_bag.xlsx", cols: "CDEFGHIJKMNPQT", shapes: ["ハンドバッグ","ショルダーバッグ/クロスボディバッグ","トートバッグ","リュック/バックパック","ボディバッグ/ウエストバッグ","クラッチバッグ/ミニバッグ","ビジネスバッグ/セカンドバッグ","キャリーケース/旅行用バッグ"]},
+      {key: "komono", label: "小物（中古）", file: "tpl/komehyo_komono.xlsx", cols: "CDEFGHIJKLMOPS", shapes: ["財布/コインケース","チェーンウォレット","ポーチ","キーケース","キーホルダー/チャーム","カードケース/名刺入れ","アクセサリー","アジェンダ","サングラス/アイウェア","ベルト","スカーフ/バンダナ/マフラー","ストール/ショール","化粧ポーチ","ネクタイ","スマホカバー","筆記具","ライター","インテリア/グッズ"]}],
+    tableOrder: ["shape", "brand", "name", "model", "line", "acc", "damage", "price", "kanri"], tableLabel: {shape: "品名の種類", name: "モデル名", model: "品番/型式", line: "ライン名", damage: "その他（状態など）", price: "指値(円)", kanri: "管理番号（出品者備考）"},
+    subject: L => `${md(L.date)} コメ兵 出品リスト`,
+    send: {url: "https://portal-site.komehyo-auction.com/exhibition/auctions", label: "コメ兵の出品登録を開く", how: "大会を選ぶ →「一括出品」→「ファイルを選択」でこのExcelを選び「取込」。バッグと小物は別々のExcelなので、1つずつ取り込んでください。「取込が完了しました」と出たら完了です。同じExcelを2回取り込むと二重登録になります（直すときはサイトの「一括で出品修正する」から）。"},
+    row: (it, i, L, b) => { const a = AUC.find(x => x.id === "komehyo"), bag = kindOf(a, it) === "bag", nm = S(it.name).normalize("NFKC");
+      const m = bag && /(^|[^A-Za-z0-9])(TTPM|TPM|TGM|BB|PM|MM|GM)(?![A-Za-z0-9])/i.exec(nm), c = v => S(v).replace(/[\r\n]+/g, " ").slice(0, 100), p = num(it.price);
+      return [b.eda, shapeOf(a, it), komeBrand(it.brand), c(m ? (nm.slice(0, m.index) + m[1] + nm.slice(m.index + m[0].length)).replace(/\s{2,}/g, " ").trim() || nm : it.name), c(it.model), c(it.serial), m ? m[2].toUpperCase() : "", c(it.material), c(it.color), c(it.line), S(it.damage).replace(/[\r\n]+/g, " ").slice(0, 500), c(S(it.acc).replace(/[、,，・\s]+/g, "/")), p || "", S(it.kanri).replace(/[\r\n]+/g, " ").slice(0, 500)]; },
     fields: ["shape", "line", "model", "color", "material", "serial", "acc", "damage", "kanri"], boxes: "申込箱番（出品登録のあとに出る番号。複数なら 例：12,13）",
     shapes: ["ハンドバッグ","ショルダーバッグ/クロスボディバッグ","トートバッグ","リュック/バックパック","ボディバッグ/ウエストバッグ","クラッチバッグ/ミニバッグ","ビジネスバッグ/セカンドバッグ","キャリーケース/旅行用バッグ",
-      "財布/コインケース","チェーンウォレット","ポーチ","キーケース","キーホルダー/チャーム","カードケース/名刺入れ","アクセサリー","アジェンダ","サングラス/アイウェア","ベルト","スカーフ/バンダナ/マフラー","ストール/ショール",
+      "財布/コインケース","チェーンウォレット","ポーチ","キーケース","キーホルダー/チャーム","カードケース/名刺入れ","アクセサリー","アジェンダ","サングラス/アイウェア","ベルト","スカーフ/バンダナ/マフラー","ストール/ショール","化粧ポーチ","ネクタイ","スマホカバー","筆記具","ライター","インテリア/グッズ",
       "アウター","トップス","ボトムス","オールインワン/セットアップ","スーツ","シューズ","時計"],
-    itemHint: "コメ兵の必須は「ブランド」と「品名の種類」です。付属品は必ず書いてください（書いていない物は補償されません）。商品名にはモデル名（例：アルマ、チェーンショルダー）とサイズを入れます。",
-    note: "コメ兵の出品の流れ：\n①出品登録サイトで、開催日と商材（時計／バッグ／アパレル）を選び、種類のタブ（バッグ・小物の中古／新品、アパレル・シューズ・ファッション用品）ごとに登録する（1点ずつの「個別出品」か、Excelの「一括出品」）\n②保存すると申込箱番が出るので、このリストの「＋ 箱番を追加」に入れる\n③コメ兵の専用タグに申込箱番と枝番を書いて、1商品に1枚付ける（バッグは持ち手に一重結び、時計は二重結び）\n④サイトの「集荷依頼」で佐川の無料集荷を頼む（伝票は要らない。22時までの申込で翌日）\n⑤入札締切のあと、保留交渉日の17時までに成立・不成立を決める。"
+    itemHint: "コメ兵の必須は「ブランド」と「品名の種類」です（空でも、商品名に「トートバッグ」「長財布」などがあれば自動で決まります）。付属品は必ず書いてください（書いていない物は補償されません）。商品名にはモデル名（例：アルマ、チェーンショルダー）とサイズを入れます。",
+    note: "コメ兵の出品の流れ：\n①出品登録サイトで、開催日と商材（時計／バッグ／アパレル）を選び、種類のタブ（バッグ・小物の中古／新品、アパレル・シューズ・ファッション用品）ごとに登録する（「Excelを出力」で作ったExcelを「一括出品」で取り込む。バッグと小物は別々）\n②保存すると申込箱番が出るので、このリストの「＋ 箱番を追加」に、バッグの箱番 → 小物の箱番の順で入れる\n③コメ兵の専用タグに申込箱番と枝番を書いて、1商品に1枚付ける（バッグは持ち手に一重結び、時計は二重結び）\n④サイトの「集荷依頼」で佐川の無料集荷を頼む（伝票は要らない。22時までの申込で翌日）\n⑤入札締切のあと、保留交渉日の17時までに成立・不成立を決める。"
       + "\n\n締切の目安：出品登録は開催日の2週間前の17時、集荷依頼はその翌日の22時（年末年始は早まるので、必ずサイトで確認）。\n商品の内容を直せるのは集荷依頼の前まで。"
       + "\n指値は2,000円以上で、公開されたあとは変えられない。指値なしは売り切り（入札があれば必ず成立）。\nまとめ出品は不可（1番号に1点）。違う商材・違う週の商品を同じ箱に入れるときは、分かるように分けて入れる。",
     links: [{url: "https://portal-site.komehyo-auction.com/exhibition/auctions", label: "📝 コメ兵の出品登録・集荷依頼を開く"},
@@ -397,11 +430,15 @@ AUC.push(
 function XLd(iso){ const t = Date.parse(iso + "T00:00:00Z"); return Math.round(t/864e5) + 25569; }
 
 /* 雛形に書き込んでファイルを作る */
-async function build(L, items, env, tplData){
+async function build(L, items, env, tplData, part){
   const a = AUC.find(x => x.id === L.auction); if(a.csv) return monoCsv(L, items); const book = await env.XL.Book.open(tplData, env);
   for(const [sn, c1, c2, r1, r2] of a.clear){ const sh = await book.sheet(sn); sh.clear(c1, c2, r1, r2); }
   const sh = await book.sheet(a.sheet);
   if(a.head) a.head(sh, L, items.length);
+  /* 種類ごとのExcel（コメ兵）：その種類の商品だけを上から詰めて書く。枝番は箱が決まっていればその番号、まだなら10点ごとに1〜10 */
+  if(a.kinds){ const pt = part || parts(L, items)[0], sl = assign(L, items); let n = 0;
+    order(L, items, sl).filter(j => kindOf(a, items[j]) === pt.key).forEach(j => { const v = a.row(items[j], n, L, {eda: sl[j].box !== "" ? sl[j].eda : n % PER + 1}); [...pt.cols].forEach((c, k) => sh.set(c + (a.first + n), v[k])); n++; });
+    return book; }
   if(!items.length && canFix(a) && boxList(L.boxes).length && a.blankRow){
     let r = a.first; for(const bx of boxList(L.boxes).map(boxVal)) for(let e = 1; e <= PER; e++){ for(const [c, v] of Object.entries(a.blankRow(bx, e))) sh.set(c + r, v, {keepFormula: true}); r++; }
     return book; }
@@ -440,6 +477,11 @@ function check(L, items){
     const nx = items.filter(i => !S(i.name)).length; if(nx) w.push(`商品名が空の商品が${nx}件あります`);
     const ng = [...new Set(items.flatMap(i => sjisNg(monoRow(i, {}).join(""))))]; if(ng.length) w.push(`CSVで使えない文字は「?」になります：${ng.join(" ")}`); }
   if(a.id === "jwa"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < 50000).length; if(lo) w.push(`指値が50,000円未満の商品が${lo}件あります（JWAは50,000円以上が目安）`); }
+  if(a.kinds && items.length){ const no = items.filter(i => !shapeOf(a, i)).length, ot = items.filter(i => shapeOf(a, i) && kindOf(a, i) === "etc").length;
+    if(no) w.push(`品名の種類が決まらない商品が${no}件あります（Excelに入りません。選んでください）`); if(ot) w.push(`バッグ・小物の種類ではない商品が${ot}件あります（Excelに入りません。アパレル・時計は雛形がまだありません）`);
+    const lo = items.filter(i => num(i.price) > 0 && num(i.price) < 2000).length; if(lo) w.push(`指値が2,000円未満の商品が${lo}件あります（コメ兵は2,000円から）`);
+    const uk = items.filter(i => !(num(i.price) > 0)).length; if(uk) w.push(`指値が空か0の商品が${uk}件あります。コメ兵では「売り切り」になり、いくらの入札でも必ず成立します`);
+    if(boxList(L.boxes).length) w.push("箱番が入っています。もうコメ兵に登録済みなら、このExcelを取り込むと二重登録になります"); }
   if(a.id === "penguin"){ const lo = items.filter(i => num(i.price) !== "" && num(i.price) < (penCat(i) === PEN_CATS[3] ? 10000 : 50000)).length; if(lo) w.push(`指値がペンギンの下限より低い商品が${lo}件あります（バッグ・財布／時計／ジュエリーは50,000円以上、アパレル・シューズは10,000円以上）`); }
   if(a.id === "prime"){ const o = items.filter(i => S(i.brand) && primeBrand(i.brand).other).map(i => S(i.brand)); if(o.length) w.push(`プライムの一覧にないブランドは「その他」で出します：${[...new Set(o)].join("・")}`); }
   if(a.reva && items.length){ const cnt = (f, t) => { const n = items.filter(f).length; if(n) w.push(t.replace("○", n)); };
@@ -501,6 +543,6 @@ function moveRound(L, from, to, dry){
   L.relist = relist; lost.forEach(it => { it.res = "back"; });
   if(has){ its.forEach(it => { if(S(it.rd) === from) it.rd = to; }); if(L.relistDone) L.relistDone = L.relistDone.map(d => d === from ? to : d); L.relistOld = [...new Set([...(L.relistOld || []), from])]; }
   return {toBack: lost.length}; }
-const API = {penCat, monoCat, monoCsv, sjisNg, noOf, pinRows, isRow, moveRound, rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, yahooNos, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
+const API = {kindOf, shapeOf, parts, penCat, monoCat, monoCsv, sjisNg, noOf, pinRows, isRow, moveRound, rounds, rdOf, nextRound, roundRes, flowRes, nearRound, yahooId, yahooGroups, yahooNos, reqDay, posOf, PRIME_BRANDS, apreBoxes, apreBox, AUC, DRIVE, build, check, primeBrand, boxOf, md, assign, order, canFix, boxVal, slotKey, PER};
 if(typeof module !== "undefined") module.exports = API; else root.AUCS = API;
 })(this);

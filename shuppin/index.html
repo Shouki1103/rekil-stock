@@ -407,7 +407,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
-<script src="auc.js?v=2026-12-30-revauc3"></script>
+<script src="auc.js?v=2026-12-30-kome-xl"></script>
 <script src="brand.js?v=2026-12-26-brand"></script>
 <script src="merge.js?v=2026-12-26-iid"></script>
 <script src="seisan.js?v=2026-12-30-komehyo"></script>
@@ -417,7 +417,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-30-revauc3";
+const APP_VERSION = "2026-12-30-kome-xl";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -897,7 +897,7 @@ const tnOf = f => { const w = f.closest("[data-pw]"); return w && w.querySelecto
 function tnPut(it, f){ const c = tnOf(f), v = c && c.checked && pnum(f.value) % 1000 === 0 ? true : ""; if(v || it.tenyu) it.tenyu = v; }
 
 /* ---- 表で入力（Excelの雛形と同じ並びの表。入れたそばからアプリに保存され、ここからExcelも作れる） ---- */
-const TCOL = {shape:["品名の種類",120], brand:["ブランド名",150], name:["品名",220], model:["型番",110], rank:["商品状態",120], line:["ライン",110], color:["カラー",90], material:["素材",160], serial:["シリアル",100],
+const TCOL = {shape:["品名の種類",230], brand:["ブランド名",150], name:["品名",220], model:["型番",110], rank:["商品状態",120], line:["ライン",110], color:["カラー",90], material:["素材",160], serial:["シリアル",100],
   acc:["付属品",130], damage:["ダメージ・備考",160], start:["スタート金額",120], price:["指値",110], kanri:["管理番号",100], mlink:["メルカリのリンク",220], hold:["保留交渉",70], betten:["別展示",60], cat:["カテゴリ",150], mcat:["中分類",190], qty:["点数",70], size:["サイズ",90], weight:["重量",90]};
 function tCols(a){ return tCols0(a).filter(k => k !== "mlink").concat(["mlink"]); }  /* メルカリのリンクは表だけの欄（Excelには出さない。全オークション共通 2026-12-11） */
 function tCols0(a){ if(a.tableOrder) return a.tableOrder; const f = new Set(a.fields); const order = ["brand","name","model","line","color","material","serial","rank","acc","damage","start","price","hold","betten","kanri"];  /* 管理番号は全オークションで表の一番右（自社管理用。代表の指示 2026-12-09） */
@@ -917,9 +917,10 @@ const XF = a => a && a.csv ? "CSV" : "Excel";
 /* カテゴリ（ペンギン）：空＝自動（商品名から決める） */
 const catOpts = (a, v) => `<option value="">自動</option>` + (a.cats || []).map(c => `<option${v === c ? " selected" : ""}>${c}</option>`).join("");
 function tCell(a, k, it){ const v = esc(it[k] ?? "");
-  if(k === "shape" && a.shapes) return `<select data-tk="shape"><option value=""></option>${a.shapes.concat(it.shape && !a.shapes.includes(it.shape) ? [it.shape] : []).map(x => `<option${it.shape === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
+  if(k === "shape" && a.shapes && !a.kinds) return `<select data-tk="shape"><option value=""></option>${a.shapes.concat(it.shape && !a.shapes.includes(it.shape) ? [it.shape] : []).map(x => `<option${it.shape === x ? " selected" : ""}>${esc(x)}</option>`).join("")}</select>`;
   if(k === "rank" && a.ranks) return `<select data-tk="rank"><option value=""></option>${a.ranks.map(([c, t]) => `<option value="${c}"${it.rank === c ? " selected" : ""}>${c} ${t}</option>`).join("")}</select>`;
   if(k === "rank") return `<select data-tk="rank"><option value=""></option>${RANKS.map(c => `<option${it.rank === c ? " selected" : ""}>${c}</option>`).join("")}</select>`;
+  if(k === "shape" && a.kinds){ const g = it.shape ? "" : AUCS.shapeOf(a, it), known = a.kinds.some(x => x.shapes.includes(it.shape)); return `<select data-tk="shape"><option value="">${g ? "自動：" + esc(g) : "自動（商品名から）"}</option>${it.shape && !known ? `<option selected>${v}</option>` : ""}${a.kinds.map(x => `<optgroup label="${esc(x.label)}">${x.shapes.map(s => `<option${it.shape === s ? " selected" : ""}>${esc(s)}</option>`).join("")}</optgroup>`).join("")}</select>`; }
   if(k === "cat") return `<select data-tk="cat">${catOpts(a, it.cat)}</select>`;
   if(k === "mcat") return `<select data-tk="mcat">${mcOpts(a, it)}</select>`;
   if(k === "qty") return `<input data-tk="qty" value="${v}" inputmode="numeric" placeholder="1" autocomplete="off">`;
@@ -974,7 +975,7 @@ const TW2 = new Set(["brand", "name", "material", "damage", "mlink"]);
 const tLabel = (a, k) => a.tableLabel && a.tableLabel[k] ? a.tableLabel[k] : k === "rank" && a.ranks ? "商品状態" : k === "name" && a.id.startsWith("eco") ? "商品名" : TCOL[k][0];
 function tSum(a, r, n){ const it = r.i >= 0 && cur.items[r.i] || {}, t = [it.brand, it.name || it.material].filter(Boolean).join(" ");
   const sub = [it.kanri ? "管理 " + it.kanri : "", it.acc, it.rank ? "状態 " + it.rank : "", it.mlink ? "メルカリ" : ""].filter(Boolean).join("・");
-  return `<span class="sb">${r.slot ? esc(bxLabel(a, r.slot.box)) + "-" + r.slot.eda : "No." + (n + 1)}</span><span class="st">${t ? esc(t) : r.i >= 0 && hasData(it) ? "（品名なし）" : "＋ タップして入力"}${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="sp">${it.price ? yen(pnum(it.price)) + "円" : t && !a.noPrice ? "<small>指値なし</small>" : ""}</span>`; }
+  return `<span class="sb">${r.slot && r.slot.box !== "" ? esc(bxLabel(a, r.slot.box)) + "-" + r.slot.eda : "No." + (n + 1)}</span><span class="st">${t ? esc(t) : r.i >= 0 && hasData(it) ? "（品名なし）" : "＋ タップして入力"}${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="sp">${it.price ? yen(pnum(it.price)) + "円" : t && !a.noPrice ? "<small>指値なし</small>" : ""}</span>`; }
 function tRow(a, cols, r, n){ const it = r.i >= 0 ? cur.items[r.i] : {};
   return `<tr data-tr="${n}" class="${r.i >= 0 ? "" : "empty"}${r.slot && r.slot.eda === 1 ? " bxtop" : ""}"><td class="sum">${tSum(a, r, n)}</td><td class="c no">${n + 1}</td>${canFix(a) ? `<td class="c bx">${r.slot ? esc(bxLabel(a, r.slot.box)) : ""}</td><td class="c ed">${r.slot ? r.slot.eda : ""}</td>` : ""}${cols.map(k => `<td data-l="${esc(tLabel(a, k))}"${TW2.has(k) ? ' class="w2"' : ""}>${tCell(a, k, it)}</td>`).join("")}<td class="cnav"><button type="button" class="btn" data-cv="-1">← 前</button><button type="button" class="btn" data-cv="0">閉じる</button><button type="button" class="btn main" data-cv="1">次の商品 →</button></td></tr>`; }
 /* カード表示：空の行は、箱ごとに次に入れる1行だけ出す */
@@ -1001,7 +1002,7 @@ function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows
     <button class="btn sm" id="tbEmp">空の行も全部出す</button>
     <div class="tbw"><table class="tbt"><thead><tr><th class="sum"></th><th class="c">${a.seqBox ? "通し番号" : a.noLabel || "No."}</th>${canFix(a) ? `<th class="c">${a.seqBox ? "箱番号" : "箱番"}</th><th class="c">${a.seqBox ? "行番" : "枝番"}</th>` : ""}${cols.map(k => `<th style="min-width:${(a.tableWidth && a.tableWidth[k]) || TCOL[k][1]}px">${tLabel(a, k)}</th>`).join("")}<th class="cnav"></th></tr></thead>
     <tbody>${tbRows.map((r, n) => tRow(a, cols, r, n)).join("")}</tbody></table></div>
-    ${canAddBox(a) ? `<div id="tbAddBox" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0"><b>＋ 新規の箱番号</b><input id="tbBoxIn" inputmode="numeric" autocomplete="off" placeholder="例：186,187（複数OK）" style="flex:1;min-width:180px;max-width:320px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:16px"><button class="btn main" id="tbBoxGo">追加</button><span class="hint" style="margin:0">今の箱：${esc(boxList(L).join("・") || "なし")}</span></div>` : `<button class="btn" id="tbMore" style="margin:10px 0">＋ 新規追加（行を5つ）</button>`}
+    ${canAddBox(a) ? `<div id="tbAddBox" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0"><b>＋ 新規の箱番号</b><input id="tbBoxIn" inputmode="numeric" autocomplete="off" placeholder="例：186,187（複数OK）" style="flex:1;min-width:180px;max-width:320px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);font-size:16px"><button class="btn main" id="tbBoxGo">追加</button><span class="hint" style="margin:0">今の箱：${esc(boxList(L).join("・") || "なし")}</span></div>${a.kinds ? `<button class="btn" id="tbMore" style="margin:10px 0">＋ 新規追加（行を5つ）</button>` : ""}` : `<button class="btn" id="tbMore" style="margin:10px 0">＋ 新規追加（行を5つ）</button>`}
     <h3 class="tlh">入力した商品（写真を付ける）</h3><p class="hint" style="margin:0 2px 6px">表に入れた商品がここに並びます。📷をタップして商品ごとに写真を1枚付けられます（売上入力のときに見分ける用。オークションには登録しません）。</p>
     <div id="tbList"></div>`;
   box.hidden = false; box.scrollTop = 0; box.classList.remove("all"); tMode(); tVis(); tCount(); tList();
@@ -1016,8 +1017,8 @@ function openTable(){ const L = cur, a = aOf(L.auction), cols = tCols(a); tbRows
   $("tbDl").onclick = async e => { const b = e.currentTarget; if(b.disabled) return; b.disabled = true; const t0 = b.textContent; b.textContent = "作成中…";
     try{ if(!await latest()) return; const its = (cur.items || []).filter(hasData); if(!its.length){ toast("商品が入っていません"); return; }
       const w = check(cur, its); if(w.length) toast(w.join("／"), 4000);
-      const f = await makeFile({...cur, items: its}); const u = URL.createObjectURL(f); const x = document.createElement("a"); x.href = u; x.download = f.name; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000);
-      doneOut(); toast(`${f.name} を保存しました`); }
+      const f = await makeFiles({...cur, items: its}); await dlFiles(f);
+      doneOut(); toast(`${fNames(f)} を保存しました`); }
     catch(err){ console.error(err); toast("ファイルを作れませんでした（" + (err.message || err) + "）"); }
     finally{ b.disabled = false; b.textContent = t0; } };
   if($("tbMore")) $("tbMore").onclick = () => { const tb = box.querySelector("tbody"); for(let n = 0; n < 5; n++){ tbRows.push({i: -1, slot: null}); const m = tbRows.length - 1;
@@ -1028,7 +1029,7 @@ let tListT = 0;
 function tList(){ const el = $("tbList"); if(!el || !cur) return; const a = aOf(cur.auction), fx = canFix(a);
   const rows = tbRows.map((r, n) => ({r, n})).filter(x => x.r.i >= 0 && cur.items[x.r.i]);
   el.innerHTML = rows.length ? rows.map(({r, n}) => { const it = cur.items[r.i];
-    return `<div class="tli${mlOn(it) ? " ml" : ""}">${phBox(r.i, it)}<div class="tlt">${MB(it)}<small>No.${n + 1}${fx && r.slot ? `　箱${esc(r.slot.box)}-${r.slot.eda}` : ""}${it.kanri ? `　管理 ${esc(it.kanri)}` : ""}</small><span>${esc([it.brand, it.name || it.material].filter(Boolean).join(" ") || "（ブランド・品名なし）")}</span>${it.price ? `<small>指値 ${yen(pnum(it.price))}円</small>` : ""}</div></div>`; }).join("")
+    return `<div class="tli${mlOn(it) ? " ml" : ""}">${phBox(r.i, it)}<div class="tlt">${MB(it)}<small>No.${n + 1}${fx && r.slot && r.slot.box !== "" ? `　箱${esc(r.slot.box)}-${r.slot.eda}` : ""}${it.kanri ? `　管理 ${esc(it.kanri)}` : ""}</small><span>${esc([it.brand, it.name || it.material].filter(Boolean).join(" ") || "（ブランド・品名なし）")}</span>${it.price ? `<small>指値 ${yen(pnum(it.price))}円</small>` : ""}</div></div>`; }).join("")
     : `<p class="hint" style="margin:6px 2px">まだ商品がありません。上の表に入力するとここに出ます。</p>`; }
 function tListLater(){ clearTimeout(tListT); tListT = setTimeout(tList, 400); }
 $("tb").addEventListener("change", e => { const f = e.target.closest("[data-ph]"); if(!f || !cur || !f.files || !f.files[0]) return; const it = cur.items[+f.dataset.ph]; if(it) setPhoto(cur, it, f.files[0]); f.value = ""; });
@@ -1173,7 +1174,7 @@ let trkDrvT = 0;
 function trkInput(e){ const f = e.target.closest("[data-trk]"); if(!f || !cur) return; const v = f.value.trim(); if(v === String(cur.tracking || "")) return;
   cur.tracking = v; markDirty(cur); f.style.borderColor = v ? "var(--line)" : "var(--warn)"; const st = f.parentNode.querySelector(".trkst"); if(st) st.textContent = v ? "保存済み・Excelに反映" : "";
   const L = cur, a = aOf(L.auction); clearTimeout(trkDrvT);
-  if(L.status === "done" && L.driveId && AUCS.DRIVE[a.id] && !a.noXl && (L.items || []).length) trkDrvT = setTimeout(() => makeFile(L).then(fl => saveDrive(L, fl)).catch(err => toast("ドライブのExcelを作り直せませんでした（" + (err.message || err) + "）", 4000)), 2500); }
+  if(L.status === "done" && L.driveId && AUCS.DRIVE[a.id] && !a.noXl && (L.items || []).length) trkDrvT = setTimeout(() => makeFiles(L).then(fl => saveDrive(L, fl)).catch(err => toast("ドライブのExcelを作り直せませんでした（" + (err.message || err) + "）", 4000)), 2500); }
 function trkChange(e){ if(!e.target.closest("[data-trk]")) return; trkInput(e); if(e.currentTarget === $("main") && cur){ const wb = $("main").querySelector(".warnbox"), w = check(cur, cur.items || []); if(wb){ if(w.length) wb.innerHTML = w.map(esc).join("<br>"); else wb.remove(); } }
   toast("追跡番号を保存しました", 1500); }
 $("main").addEventListener("input", trkInput); $("main").addEventListener("change", trkChange);
@@ -1223,7 +1224,7 @@ ${a.aucnet && (stOf(L) === "draft" || stOf(L) === "sashine") && L.status !== "to
     if(yg && yg[i].key !== lastBox){ const g = yg[i], solo = g.key.startsWith("i:"), hit = q && its.some((x, j) => yg[j].key === g.key && itHit(x, q)); if(lastBox !== null) h += `</div></details>`; lastBox = g.key;
       h += `<details class="yg" data-yg="${esc(g.key)}"${solo || hit || ygOpen === g.key ? " open" : ""}><summary><span class="ygn">出品${g.g}</span><span class="ygt">${solo ? "出品名・URLなし（1点だけの出品）" : esc(g.name.replace(/\s*\d+点\s*まとめ$/, "") || g.name || "出品 " + g.id)}</span><span class="ygc">${g.c}点</span></summary><div class="ygb">${g.id ? `<a class="ygl" href="https://auctions.yahoo.co.jp/jp/auction/${encodeURIComponent(g.id)}" target="_blank" rel="noopener">ヤフオクで開く ↗</a>` : ""}`; }
     const ng = (!a.brandOpt && !String(it.brand || "").trim()) || (a.noXl ? a.aucnet && !String(it.uke || "").trim() && L.status === "toroku" : !pnum(it.price));
-    h += `<div class="it ${ng ? "ng" : ""}${mlOn(it) ? " ml" : ""}" data-it="${i}"><div class="no">${no}</div>${phBox(i, it)}<div class="bd">${MB(it)}<div class="br">${esc(it.brand || (a.brandOpt ? "ノーブランド" : "ブランド未入力"))}${it.rank ? "・" + esc(it.rank) : ""}${it.betten ? "・別展示" : ""}${a.shapes && it.shape ? "・" + esc(it.shape) : ""}${a.aucnet ? [it.line, it.shape].filter(Boolean).map(x => "・" + esc(x)).join("") : ""}${it.kanri ? "・" + esc(it.kanri) : ""}${it.res ? `・<b style="color:${it.res === "sold" ? "var(--done)" : it.res === "back" ? "var(--warn)" : "#6aa9ff"}">${RES_NAME[it.res]}${it.res === "sold" && it.sold ? " " + yen(pnum(it.sold)) + "円" : ""}${it.res === "back" && it.got ? "（届いた）" : ""}</b>` : ""}${a.aucnet ? `　<b style="white-space:nowrap;color:${it.uke ? "var(--done)" : "var(--warn)"}">受付 ${esc(it.uke || "未")}</b>` : ""}</div>
+    h += `<div class="it ${ng ? "ng" : ""}${mlOn(it) ? " ml" : ""}" data-it="${i}"><div class="no">${no}</div>${phBox(i, it)}<div class="bd">${MB(it)}<div class="br">${esc(it.brand || (a.brandOpt ? "ノーブランド" : "ブランド未入力"))}${it.rank ? "・" + esc(it.rank) : ""}${it.betten ? "・別展示" : ""}${a.shapes && AUCS.shapeOf(a, it) ? "・" + esc(AUCS.shapeOf(a, it)) : ""}${a.aucnet ? [it.line, it.shape].filter(Boolean).map(x => "・" + esc(x)).join("") : ""}${it.kanri ? "・" + esc(it.kanri) : ""}${it.res ? `・<b style="color:${it.res === "sold" ? "var(--done)" : it.res === "back" ? "var(--warn)" : "#6aa9ff"}">${RES_NAME[it.res]}${it.res === "sold" && it.sold ? " " + yen(pnum(it.sold)) + "円" : ""}${it.res === "back" && it.got ? "（届いた）" : ""}</b>` : ""}${a.aucnet ? `　<b style="white-space:nowrap;color:${it.uke ? "var(--done)" : "var(--warn)"}">受付 ${esc(it.uke || "未")}</b>` : ""}</div>
       <div class="tx">${esc([it.name, it.model].filter(Boolean).join(" ") || (a.noName ? "" : "（商品名なし）"))}</div>${it.acc || it.damage || it.start || (a.aucnet && it.accyn) || it.comment ? `<div class="br">${esc([a.aucnet ? "付属品：" + (it.accyn || "無") + (it.accyn === "有" && it.acc ? "（" + it.acc + "）" : "") : it.acc && "付属：" + it.acc, it.damage, it.comment, it.start && "スタート：" + yen(pnum(it.start)) + "円"].filter(Boolean).join("　"))}</div>` : ""}</div>
       ${a.noPrice ? "" : `<div class="pr">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : "—"}</div>`}</div>`;
   });
@@ -1249,7 +1250,7 @@ const ACT = {
   fin2: () => { if(!confirm("業者への登録まで完了しましたか？\n「登録済み」に移します。")) return;
     const d = new Date(Date.now()+9*3600e3).toISOString(); cur.status = "done"; cur.finAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(cur); render(); syncHP(cur);
     /* 登録済みにしたら、Excelのあるオークションは各業者の「出品依頼」フォルダへ保存（裏で） */
-    const L = cur, a = aOf(L.auction); if(!a.noXl && AUCS.DRIVE[a.id] && (L.items || []).length) makeFile(L).then(f => saveDrive(L, f)).catch(e => toast("ドライブ用のExcelを作れませんでした（" + (e.message || e) + "）", 4000)); },
+    const L = cur, a = aOf(L.auction); if(!a.noXl && AUCS.DRIVE[a.id] && (L.items || []).length) makeFiles(L).then(f => saveDrive(L, f)).catch(e => toast("ドライブ用のExcelを作れませんでした（" + (e.message || e) + "）", 4000)); },
   reopen: () => { cur.status = "draft"; markDirty(cur); render(); },
   tosashine: () => { cur.status = "sashine"; cur.passId = ""; markDirty(cur); render(); },
   toroku: () => npAsk(() => ACT.toroku2()),
@@ -1671,7 +1672,7 @@ $("cGo").onclick = () => { const L = {id: uid(), status: "draft", created: today
 
 /* ---- Excelを作る ---- */
 const tplCache = {};
-async function tpl(a){ if(a.csv) return null; if(!tplCache[a.id]){ const r = await fetch(a.file + "?v=" + APP_VERSION); if(!r.ok) throw new Error("tpl"); tplCache[a.id] = await r.arrayBuffer(); } return tplCache[a.id].slice(0); }
+async function tpl(file){ if(!file) return null; if(!tplCache[file]){ const r = await fetch(file + "?v=" + APP_VERSION); if(!r.ok) throw new Error("tpl"); tplCache[file] = await r.arrayBuffer(); } return tplCache[file].slice(0); }
 const yymmdd = d => d ? d.slice(2).replace(/-/g, "") : today().slice(2).replace(/-/g, "");
 let outFile = null;
 function openOut(){ if(Date.now() - freshAt > 3000) pull();
@@ -1687,28 +1688,36 @@ function openOut(){ if(Date.now() - freshAt > 3000) pull();
   $("oShare").textContent = sd.line ? "共有（LINEで送る）" : "共有（メールに添付など）";
   outFile = null; open("osh");
 }
-async function makeFile(L){ L = L || cur;
+/* 作るExcelを全部（コメ兵はバッグと小物で別々。ほかは1つ） */
+async function makeFiles(L){ L = L || cur; const r = []; for(const p of AUCS.parts(L, L.items || [])) r.push(await makeFile(L, p)); return r; }
+async function dlFiles(fs){ for(let i = 0; i < fs.length; i++){ if(i) await new Promise(r => setTimeout(r, 700)); const u = URL.createObjectURL(fs[i]), x = document.createElement("a"); x.href = u; x.download = fs[i].name; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); } }
+const fNames = fs => fs.map(f => f.name).join("・");
+async function makeFile(L, part){ L = L || cur;
   const a = aOf(L.auction);
-  const book = await build(L, L.items || [], {JSZip, DOMParser, XMLSerializer, XL}, await tpl(a));
+  const book = await build(L, L.items || [], {JSZip, DOMParser, XMLSerializer, XL}, await tpl(part ? part.file : a.csv ? "" : a.file), part);
   const type = a.csv ? "text/csv" : a.ext === "xlsm" ? "application/vnd.ms-excel.sheet.macroEnabled.12" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   const blob = await book.save("blob");
   const dv = AUCS.DRIVE[a.id], name = dv ? `${dv.name(yymmdd(a.id.startsWith("eco") ? AUCS.reqDay(L) : today()), yymmdd(L.date))}.${a.ext}` : `${yymmdd(L.date)}_${a.name.replace(/（.*?）/g, "")}_出品リスト.${a.ext}`;
+  if(part) return new File([blob], name.replace(/\.(\w+)$/, `_${part.label}.$1`), {type});
   return new File([blob], name, {type});
 }
 /* 出力しても状態は変えない（出力した日時だけ残す）。完了は「登録済みにする」で自分で移す */
 /* 作ったExcelを Googleドライブ「仕入/各業者/出品依頼」に保存（裏で送る。失敗したら最大3回） */
-async function saveDrive(L, f){ const a = aOf(L.auction), dv = AUCS.DRIVE[a.id]; if(!dv || !API_URL || isTest(L)) return;
+async function saveDrive(L, fs){ const l = [].concat(fs); for(let k = 0; k < l.length; k++) await saveDrive1(L, l[k], k); }
+/* k=0 は driveId、2つ目からは driveMore（[{id, url, name}]）に残す */
+async function saveDrive1(L, f, k){ const a = aOf(L.auction), dv = AUCS.DRIVE[a.id]; if(!dv || !API_URL || isTest(L)) return;
   const buf = new Uint8Array(await f.arrayBuffer()); let bin = ""; for(let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000));
   const data = btoa(bin);
-  for(let t = 0; t < 3; t++){ try{ const j = await api("savefile", {folder: dv.folder, name: f.name, mime: f.type, data, oldId: L.driveId || ""});
+  for(let t = 0; t < 3; t++){ try{ const j = await api("savefile", {folder: dv.folder, name: f.name, mime: f.type, data, oldId: (k ? ((L.driveMore || [])[k - 1] || {}).id : L.driveId) || ""});
       const r = j.result || {}; if(!r.id) throw new ApiError("no_id"); const d = new Date(Date.now()+9*3600e3).toISOString();
+      if(k){ const m = (L.driveMore || []).slice(); m[k - 1] = {id: r.id, url: r.url, name: f.name}; L.driveMore = m; markDirty(L); return; }
       L.driveId = r.id; L.driveUrl = r.url; L.driveName = f.name; L.driveAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(L); toast("Googleドライブの出品依頼フォルダにも保存しました", 2500); return; }
     catch(e){ if(e.code === "network" || e.code === "passcode"){ toast("電波がないためドライブに保存できませんでした。今夜3時ごろ自動で保存されます", 4000); return; } await new Promise(r => setTimeout(r, 1500 * (t + 1))); } }
   toast("いまはドライブに保存できませんでした。今夜3時ごろ自動で保存されます", 4000); }
-$("oDrive").onclick = async () => { try{ if(!await latest()) return; const f = await makeFile(); toast("ドライブに保存しています…", 2000); await saveDrive(cur, f); doneOut(); }catch(e){ toast("ファイルを作れませんでした（" + (e.message || e) + "）"); } };
+$("oDrive").onclick = async () => { try{ if(!await latest()) return; const f = await makeFiles(); toast("ドライブに保存しています…", 2000); await saveDrive(cur, f); doneOut(); }catch(e){ toast("ファイルを作れませんでした（" + (e.message || e) + "）"); } };
 function doneOut(){ const d = new Date(Date.now()+9*3600e3).toISOString(); cur.outAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(cur); render(); }
-$("oDl").onclick = async () => { try{ if(!await latest()) return; const f = await makeFile(); const u = URL.createObjectURL(f); const x = document.createElement("a"); x.href = u; x.download = f.name; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); doneOut(); toast(`${f.name} を保存しました`); }catch(e){ console.error(e); toast("ファイルを作れませんでした（" + (e.message || e) + "）"); } };
-$("oShare").onclick = async () => { try{ if(!await latest()) return; const f = await makeFile(); const a = aOf(cur.auction); const d = {files: [f], title: a.subject(cur)};
+$("oDl").onclick = async () => { try{ if(!await latest()) return; const f = await makeFiles(); await dlFiles(f); doneOut(); toast(`${fNames(f)} を保存しました`); }catch(e){ console.error(e); toast("ファイルを作れませんでした（" + (e.message || e) + "）"); } };
+$("oShare").onclick = async () => { try{ if(!await latest()) return; const f = await makeFiles(); const a = aOf(cur.auction); const d = {files: f, title: a.subject(cur)};
   if(!navigator.canShare(d)){ toast("この端末では共有できません。ダウンロードを使ってください"); return; }
   await navigator.share(d); doneOut(); }catch(e){ if(e && e.name === "AbortError") return; console.error(e); toast("共有できませんでした（" + (e.message || e) + "）"); } };
 
@@ -1732,7 +1741,7 @@ function openPrint(ls, day){
       let no = String(yn ? `${yn[i].g}-${yn[i].k}` : fx ? n + 1 : ps[i] + 1);
       if(fx && b.box !== ""){ no = `${bxLabel(a, b.box)}-${b.eda}`; if(b.box !== last){ rows += `<tr class="bx"><td colspan="${nc}">箱 ${esc(bxLabel(a, b.box))}</td></tr>`; last = b.box; } }
       if(yn && yn[i].key !== last){ last = yn[i].key; rows += `<tr class="bx"><td colspan="${nc}">出品${yn[i].g}　${esc(yn[i].name || "出品名なし")}（${yn[i].c}点）</td></tr>`; }
-      rows += `<tr><td class="c">${yn ? yn[i].k : fx ? n + 1 : ps[i] + 1}</td><td class="c pht">${phSrc(it) ? `<a href="${it.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(it.photoId)}/view` : esc(phSrc(it))}" target="_blank" rel="noopener"><img src="${esc(it.photoId ? thumbUrl(it.photoId).replace("sz=w400", "sz=w1200") : phLocal.get(it) || mlPh(it))}" alt="写真"></a>` : ""}</td>${sb ? `<td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td>` : ""}${sbr ? `<td>${esc(it.brand)}</td>` : ""}<td>${esc([sbr ? "" : it.brand, a.shapes ? it.shape : "", it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}${it.yname ? `<br><small>ヤフオク：${esc(it.yname)}</small>` : ""}${pvLink(it) ? `<div>${pvLink(it)}</div>` : ""}</td>
+      rows += `<tr><td class="c">${yn ? yn[i].k : fx ? n + 1 : ps[i] + 1}</td><td class="c pht">${phSrc(it) ? `<a href="${it.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(it.photoId)}/view` : esc(phSrc(it))}" target="_blank" rel="noopener"><img src="${esc(it.photoId ? thumbUrl(it.photoId).replace("sz=w400", "sz=w1200") : phLocal.get(it) || mlPh(it))}" alt="写真"></a>` : ""}</td>${sb ? `<td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td>` : ""}${sbr ? `<td>${esc(it.brand)}</td>` : ""}<td>${esc([sbr ? "" : it.brand, a.shapes ? AUCS.shapeOf(a, it) : "", it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}${it.yname ? `<br><small>ヤフオク：${esc(it.yname)}</small>` : ""}${pvLink(it) ? `<div>${pvLink(it)}</div>` : ""}</td>
         ${sr ? `<td class="c">${esc(it.rank || "")}</td>` : ""}${sad ? `<td>${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</td>` : ""}<td class="r">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : ""}${day && it.res ? (r => r === "sold" ? `<br><b>落札 ${it.sold ? yen(pnum(it.sold)) + "円" : ""}</b>` : r ? `<br><small>${r === "flow" ? "流れ" : "戻り"}</small>` : "")(AUCS.roundRes(L, it, day)) : ""}</td><td>${esc(it.kanri || "")}</td></tr>`; });
     return `<h2>${dayLabel(day || L.date)} ${esc(a.name)} ${re ? `再出品（${dayLabel(AUCS.rounds(L)[AUCS.rounds(L).indexOf(day) - 1])}に流れた商品）` : day && ls.length > 1 ? "新規（この日が1回目）" : "出品リスト"}</h2>${re && roundStat(L, AUCS.rounds(L)[AUCS.rounds(L).indexOf(day) - 1]).none ? `<div class="pvm">前の回の結果がまだ全部入っていないので、流れた商品が決まっていません</div>` : ""}<div class="pvm">${day ? `${roundLine(L, day)}${a.noPrice ? "" : `・指値合計 ${yen(ds.price)}円`}` : `${ygCnt(L)}${its.length}点${sumTx(L)}`}${L.boxes ? "・箱 " + esc(L.boxes) : ""}${L.tracking ? "・追跡番号 " + esc(L.tracking) : ""}${L.due ? "・着荷締切 " + dayLabel(L.due) : ""}${(L.relist || []).length ? "・再出品日 " + L.relist.map(dayLabel).join("・") : ""}${destOf(L) ? "・発送先 " + esc(dName(destOf(L))) : ""}${L.memo ? "・" + esc(L.memo) : ""}</div>
       <div class="tw"><table><thead><tr><th>No</th><th>写真</th>${sb ? "<th>箱-枝／受付</th>" : ""}${sbr ? "<th>ブランド</th>" : ""}<th>商品名</th>${sr ? "<th>ランク</th>" : ""}${sad ? "<th>付属・ダメージ</th>" : ""}<th>${a.noPrice ? "結果" : "指値"}</th><th>管理番号</th></tr></thead><tbody>${rows || `<tr><td colspan="${nc}">商品がありません</td></tr>`}</tbody></table></div>`; }).join("");
