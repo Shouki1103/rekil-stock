@@ -160,7 +160,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-30-senyo";
+const APP_VERSION = "2026-12-30-senyo2";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -601,7 +601,7 @@ const SRC = {
     hs.forEach(l=>{ const b=(l.items||[]).filter(i=>i.res==="back"), g=b.filter(i=>i.got).length; items.push({t:"📦 返送待ち："+nm(l)+"（戻り"+b.length+"点・チェック "+g+"/"+b.length+"）", v:"返送待ち", u:"../shuppin/?open="+encodeURIComponent(l.id)}); });
     /* 業者に出す商品の出品停止（メルカリ・eBay）がまだの物（2026-12-29） */
     let ts = []; try{ ts = (await shared("__teishi")).filter(r=>r.st==="req" || r.st==="err"); }catch(_){}
-    if(ts.length) items.push({t:"🛑 業者に出す商品の出品停止待ち"+(ts.some(r=>r.st==="err")?"（止められなかった物あり）":"")+" ツール専用PCのChromeでClaudeに「出品停止やって」", v:`${ts.length}件`, u:"../shuppin/"});
+    if(ts.length) items.push({t:"🛑 業者に出す商品の出品停止待ち"+(ts.some(r=>r.st==="err")?"（止められなかった物あり）":"")+" ツール専用PC（※垢BANするため）のChromeでClaudeに「出品停止やって」", v:`${ts.length}件`, u:"../shuppin/"});
     return {n: all.length + dueSoon.filter(l=>!(l.items||[]).length).length + hs.length + ts.length, items};
   },
 };
