@@ -34,6 +34,7 @@ const lists = (sh.lists || []).map((r, k) => { if(k === 0 || !r[0] || String(r[0
 
 function keys(L){ const a = A.AUC.find(x => x.id === L.auction) || {}, its = L.items || [];
   if(a.aucnet) return its.map(it => String(it.uke || ""));
+  if(a.lotKey) return its.map(() => "");   /* コメ兵：精算書はロットNoで、申込箱番とは別の番号。商品名・ブランドで合わせる */
   if(A.canFix(a)){ const sl = A.assign(L, its); return sl.map(s => s.box === "" ? "" : (a.seqBox ? "B" + String(s.box).replace(/^[A-Za-z]+/, "") : s.box) + "-" + s.eda); }
   return A.posOf(its).map(p => "No." + (p + 1)); }
 const stamp = () => { const d = new Date(Date.now() + 9 * 3600e3).toISOString(); return d.slice(5, 10).replace("-", "/") + " " + d.slice(11, 16); };

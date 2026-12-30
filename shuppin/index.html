@@ -250,7 +250,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <div class="sheet" id="lsh"><div class="panel">
   <h2 id="lTitle">新しい出品リスト</h2>
   <label>オークション</label><select id="lAuc"></select>
-  <p class="hint" id="lNote"></p><div id="lLinks"></div>
+  <p class="hint" id="lNote" style="white-space:pre-line"></p><div id="lLinks"></div>
   <label id="lDateL">開催日</label><input type="date" id="lDate">
   <div id="lBoxW"><label id="lBoxL">箱番</label><input id="lBox" autocomplete="off"></div>
   <div id="lTrW"><label>配送業者の追跡番号（必須）</label><input id="lTr" inputmode="numeric" autocomplete="off" placeholder="あとから入れてもOK"></div>
@@ -283,7 +283,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
     <div data-f="kanri"><label>管理番号</label><input id="iKanri" autocomplete="off"></div></div>
   <div data-f="uke"><label>オークネット受付番号（登録後にClaudeが入れます）</label><input id="iUke" autocomplete="off" inputmode="numeric" placeholder="898-12345"></div>
   <div class="two"><div data-f="line"><label id="iLineL">ライン</label><input id="iLine" autocomplete="off" placeholder="モノグラム" list="auLines"></div>
-    <div data-f="shape"><label>商品の形状</label><input id="iShape" autocomplete="off" placeholder="トートバッグ" list="auShapes"></div>
+    <div data-f="shape"><label id="iShapeL">商品の形状</label><input id="iShape" autocomplete="off" placeholder="トートバッグ" list="auShapes"></div>
     <div data-f="color"><label>カラー</label><input id="iColor" autocomplete="off"></div></div>
   <div class="two"><div data-f="material"><label>素材</label><input id="iMat" autocomplete="off"></div>
     <div data-f="serial"><label>シリアル</label><input id="iSerial" autocomplete="off"></div></div>
@@ -307,7 +307,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 </div></div>
 <datalist id="brands"></datalist>
 <datalist id="auLines"><option value="その他ライン バッグ"><option value="その他ライン 小物"></datalist>
-<datalist id="auShapes"><option value="トートバッグ"><option value="ハンドバッグ"><option value="ショルダーバッグ"><option value="ボストンバッグ"><option value="リュック"><option value="ウエストバッグ"><option value="クラッチバッグ"><option value="長財布"><option value="二つ折り財布"><option value="コインケース"><option value="キーケース"><option value="カードケース"></datalist>
+<datalist id="auShapes2"></datalist><datalist id="auShapes"><option value="トートバッグ"><option value="ハンドバッグ"><option value="ショルダーバッグ"><option value="ボストンバッグ"><option value="リュック"><option value="ウエストバッグ"><option value="クラッチバッグ"><option value="長財布"><option value="二つ折り財布"><option value="コインケース"><option value="キーケース"><option value="カードケース"></datalist>
 
 <!-- オークネット：Claudeへの登録依頼 -->
 <div class="sheet" id="rsh"><div class="panel">
@@ -400,17 +400,25 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script src="../lib/jszip.min.js"></script>
 <script src="xl.js?v=2026-12-09-24"></script>
+<<<<<<< Updated upstream
 <script src="auc.js?v=2026-12-30-jba"></script>
+=======
+<script src="auc.js?v=2026-12-30-komehyo"></script>
+>>>>>>> Stashed changes
 <script src="brand.js?v=2026-12-26-brand"></script>
 <script src="merge.js?v=2026-12-26-iid"></script>
-<script src="seisan.js?v=2026-12-25-round"></script>
-<script src="fees.js?v=2026-12-09-38"></script>
+<script src="seisan.js?v=2026-12-30-komehyo"></script>
+<script src="fees.js?v=2026-12-30-komehyo"></script>
 <script src="../lib/qrscan.js?v=1"></script>
 <script src="../lib/qrtype.js?v=1"></script><script src="../lib/scanui.js?v=2"></script><script src="../lib/share.js?v=1"></script><script src="../lib/listing.js?v=1"></script><script src="teishi.js?v=2026-12-29-teishi-kazu"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
+<<<<<<< Updated upstream
 const APP_VERSION = "2026-12-30-jba";
+=======
+const APP_VERSION = "2026-12-30-komehyo";
+>>>>>>> Stashed changes
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -471,7 +479,7 @@ const YAMATO_DESTS = [
   {id:"Y_auknet", auc:"auknet", label:"オークネット", name:"オークネットカスタマーセンター", zip:"143-0006", addr:"東京都大田区平和島3丁目3-8 ロジスティクスセンター401", tel:"050-5536-7430", memo:"ヤマトのお届け先コード 4"},
   {id:"Y_mono_brand", auc:"monobank", label:"モノバンク", name:"ものバンクオークション ブランド", zip:"750-0004", addr:"山口県下関市中之町11-7 5F", tel:"083-232-2822", memo:""},
   {id:"Y_penguin", auc:"penguin", label:"ペンギン", name:"株式会社RECORE ペンギンオークション出荷担当", zip:"564-0063", addr:"大阪府吹田市江坂町2-6-5 中司ビル1F", tel:"050-1807-3217", memo:""},
-  {id:"Y_komehyo", auc:"komehyo", label:"コメ兵", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
+  {id:"Y_komehyo", auc:"komehyo", label:"コメ兵", name:"", zip:"", addr:"", tel:"0120-252-226", memo:"荷札・送り状は不要（出品登録サイトの「集荷依頼」で、佐川が無料で取りに来ます）"},
   {id:"Y_starbuyers", auc:"starbuyers", label:"スターバイヤーズ", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
   {id:"Y_jba", auc:"jba", label:"JBA", name:"株式会社K-ブランドオフ ライブネットオークション宛", zip:"921-8013", addr:"石川県金沢市新神田2-5-17 5F", tel:"076-220-6028", memo:"バッグ・時計の送り先（金沢）。宝石は東京：〒101-0044 東京都千代田区鍛冶町1-9-16 丸石第2ビル1F（03-6206-4820）"},
   {id:"Y_revauc", auc:"revauc", label:"リバオク", name:"", zip:"", addr:"", tel:"", memo:"住所未登録です。「📦 発送先」から住所・宛名を入れてください"},
@@ -1188,7 +1196,7 @@ ${a.aucnet && (stOf(L) === "draft" || stOf(L) === "sashine") && L.status !== "to
       : stOf(L) === "sashine" ? `<div class="okbox" style="background:#16233a;border-color:#2d4d7a;color:#cfe0ff">祥貴の指値入力待ち${L.passAt ? `（${esc(L.passAt)} に渡した）` : ""}。${a.aucnet ? `指値が空の商品：${its.filter(i => !pnum(i.price)).length}点<br>下の各番号の「指値（円）」を入れて、終わったら「指値入力おわり → オークネットに登録（Claudeに依頼）」を押してください。</div><div class="acts"><button class="btn main" data-act="toroku" style="flex:1;background:var(--warn);border-color:var(--warn);color:#111">指値入力おわり → オークネットに登録（Claudeに依頼）</button>` : `指値が空の商品：${its.filter(i => !pnum(i.price) && String(i.price ?? "") === "").length}点<br>${a.noXl ? "" : "指値を入れ終わったら「Excelを作る」で出力し、"}業者への登録が終わったら「登録済みにする」を押してください。`}</div>
         <div class="acts"><button class="btn" data-act="back">俊輔に戻す</button></div>` : ""}
     ${w.length && its.length ? `<div class="warnbox">${w.map(esc).join("<br>")}</div>` : ""}
-    <p class="hint">${esc(a.note || "")}</p></div>`;
+    <p class="hint" style="white-space:pre-line">${esc(a.note || "")}</p></div>`;
   const backBar = `<button class="btn" data-back style="width:100%;margin:6px 0 90px;padding:13px">← 一覧に戻る（入力は自動で保存されます）</button>`;
   if(a.aucnet){ h += aucGrid(L).replace('margin:10px 0 90px', 'margin:10px 0 8px') + backBar; $("main").innerHTML = h; return; }
   const usesBox = canFix(a), slots = assign(L, its), yg = a.yahoo ? AUCS.yahooNos(its) : null, q = yg ? qNow() : "";
@@ -1202,7 +1210,7 @@ ${a.aucnet && (stOf(L) === "draft" || stOf(L) === "sashine") && L.status !== "to
     if(yg && yg[i].key !== lastBox){ const g = yg[i], solo = g.key.startsWith("i:"), hit = q && its.some((x, j) => yg[j].key === g.key && itHit(x, q)); if(lastBox !== null) h += `</div></details>`; lastBox = g.key;
       h += `<details class="yg" data-yg="${esc(g.key)}"${solo || hit || ygOpen === g.key ? " open" : ""}><summary><span class="ygn">出品${g.g}</span><span class="ygt">${solo ? "出品名・URLなし（1点だけの出品）" : esc(g.name.replace(/\s*\d+点\s*まとめ$/, "") || g.name || "出品 " + g.id)}</span><span class="ygc">${g.c}点</span></summary><div class="ygb">${g.id ? `<a class="ygl" href="https://auctions.yahoo.co.jp/jp/auction/${encodeURIComponent(g.id)}" target="_blank" rel="noopener">ヤフオクで開く ↗</a>` : ""}`; }
     const ng = !String(it.brand || "").trim() || (a.noXl ? a.aucnet && !String(it.uke || "").trim() && L.status === "toroku" : !pnum(it.price));
-    h += `<div class="it ${ng ? "ng" : ""}${mlOn(it) ? " ml" : ""}" data-it="${i}"><div class="no">${no}</div>${phBox(i, it)}<div class="bd">${MB(it)}<div class="br">${esc(it.brand || "ブランド未入力")}${it.rank ? "・" + esc(it.rank) : ""}${it.betten ? "・別展示" : ""}${a.aucnet ? [it.line, it.shape].filter(Boolean).map(x => "・" + esc(x)).join("") : ""}${it.kanri ? "・" + esc(it.kanri) : ""}${it.res ? `・<b style="color:${it.res === "sold" ? "var(--done)" : it.res === "back" ? "var(--warn)" : "#6aa9ff"}">${RES_NAME[it.res]}${it.res === "sold" && it.sold ? " " + yen(pnum(it.sold)) + "円" : ""}${it.res === "back" && it.got ? "（届いた）" : ""}</b>` : ""}${a.aucnet ? `　<b style="white-space:nowrap;color:${it.uke ? "var(--done)" : "var(--warn)"}">受付 ${esc(it.uke || "未")}</b>` : ""}</div>
+    h += `<div class="it ${ng ? "ng" : ""}${mlOn(it) ? " ml" : ""}" data-it="${i}"><div class="no">${no}</div>${phBox(i, it)}<div class="bd">${MB(it)}<div class="br">${esc(it.brand || "ブランド未入力")}${it.rank ? "・" + esc(it.rank) : ""}${it.betten ? "・別展示" : ""}${a.shapes && it.shape ? "・" + esc(it.shape) : ""}${a.aucnet ? [it.line, it.shape].filter(Boolean).map(x => "・" + esc(x)).join("") : ""}${it.kanri ? "・" + esc(it.kanri) : ""}${it.res ? `・<b style="color:${it.res === "sold" ? "var(--done)" : it.res === "back" ? "var(--warn)" : "#6aa9ff"}">${RES_NAME[it.res]}${it.res === "sold" && it.sold ? " " + yen(pnum(it.sold)) + "円" : ""}${it.res === "back" && it.got ? "（届いた）" : ""}</b>` : ""}${a.aucnet ? `　<b style="white-space:nowrap;color:${it.uke ? "var(--done)" : "var(--warn)"}">受付 ${esc(it.uke || "未")}</b>` : ""}</div>
       <div class="tx">${esc([it.name, it.model].filter(Boolean).join(" ") || (a.noName ? "" : "（商品名なし）"))}</div>${it.acc || it.damage || (a.aucnet && it.accyn) || it.comment ? `<div class="br">${esc([a.aucnet ? "付属品：" + (it.accyn || "無") + (it.accyn === "有" && it.acc ? "（" + it.acc + "）" : "") : it.acc && "付属：" + it.acc, it.damage, it.comment].filter(Boolean).join("　"))}</div>` : ""}</div>
       ${a.noPrice ? "" : `<div class="pr">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : "—"}</div>`}</div>`;
   });
@@ -1563,8 +1571,9 @@ function openItem(i){
   iPhFile = null; iPhDraw(i >= 0 ? cur.items[i] : null); mlGo();
   $("iTitle").textContent = i >= 0 ? (aOf(cur.auction).yahoo ? `商品 ${itLabel(cur, i)}` : AUCS.isRow(cur) ? `商品 No.${AUCS.noOf(cur, i)}` : `商品 ${i+1}点目`) : `商品を追加（${(cur.items||[]).length + 1}点目）`;
   $("iLineL").textContent = a.aucnet ? "ライン/タイプ（モデル。なければ「その他ライン バッグ」）" : "ライン";
+  $("iShape").closest(".two").style.flexWrap = a.shapes ? "wrap" : ""; $("iShape").closest("[data-f]").style.cssText = a.shapes ? "flex:1 0 100%;order:-1;grid-column:1/-1" : ""; $("iShapeL").textContent = a.shapes ? "品名の種類（必須）" : "商品の形状"; $("iShape").setAttribute("list", a.shapes ? "auShapes2" : "auShapes"); $("auShapes2").innerHTML = (a.shapes || []).map(x => `<option value="${esc(x)}">`).join("");
   $("iAccL").textContent = a.aucnet ? "付属品の内容（有のとき。例：保存袋/箱）" : "付属品（「箱/保存袋」のように）";
-  $("iHint").textContent = a.aucnet ? "メーカー＝ブランド。商品名はオークネットの自動の名前ではなく、ここに入れた名前で登録します。型番があれば型番に。" : a.id === "prime" ? "ブランドは英語で入れればプライムの一覧に自動で合わせます" : a.id.startsWith("eco") ? "商品名には「ブランド 商品名 型番 付属品」の順でまとめて入ります" : "";
+  $("iHint").textContent = a.itemHint ? a.itemHint : a.aucnet ? "メーカー＝ブランド。商品名はオークネットの自動の名前ではなく、ここに入れた名前で登録します。型番があれば型番に。" : a.id === "prime" ? "ブランドは英語で入れればプライムの一覧に自動で合わせます" : a.id.startsWith("eco") ? "商品名には「ブランド 商品名 型番 付属品」の順でまとめて入ります" : "";
   if(a.yahoo){ const gs = AUCS.yahooGroups(cur.items || []), seen = new Map(); gs.forEach((g, j) => { if(j === i || g.key.startsWith("i:")) return; const o = seen.get(g.key) || {g, n: 0, u: ""}; o.n++; o.u = o.u || String(cur.items[j].yurl || ""); seen.set(g.key, o); });
     $("iYsame").innerHTML = seen.size ? `<span class="hint" style="width:100%;margin:0">すでにある出品に入れる：</span>` + [...seen.values()].map(o => `<button type="button" class="btn sm" data-ysame data-n="${esc(o.g.name)}" data-u="${esc(o.u)}">${esc(o.g.name || o.g.id)}（${o.n}点）</button>`).join("") : ""; }
   $("iDel").hidden = i < 0; $("iMove").hidden = i < 0; $("iNext").hidden = i >= 0;
@@ -1703,7 +1712,7 @@ function openPrint(ls, day){
       let no = String(yn ? `${yn[i].g}-${yn[i].k}` : fx ? n + 1 : ps[i] + 1);
       if(fx && b.box !== ""){ no = `${bxLabel(a, b.box)}-${b.eda}`; if(b.box !== last){ rows += `<tr class="bx"><td colspan="${nc}">箱 ${esc(bxLabel(a, b.box))}</td></tr>`; last = b.box; } }
       if(yn && yn[i].key !== last){ last = yn[i].key; rows += `<tr class="bx"><td colspan="${nc}">出品${yn[i].g}　${esc(yn[i].name || "出品名なし")}（${yn[i].c}点）</td></tr>`; }
-      rows += `<tr><td class="c">${yn ? yn[i].k : fx ? n + 1 : ps[i] + 1}</td><td class="c pht">${phSrc(it) ? `<a href="${it.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(it.photoId)}/view` : esc(phSrc(it))}" target="_blank" rel="noopener"><img src="${esc(it.photoId ? thumbUrl(it.photoId).replace("sz=w400", "sz=w1200") : phLocal.get(it) || mlPh(it))}" alt="写真"></a>` : ""}</td>${sb ? `<td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td>` : ""}${sbr ? `<td>${esc(it.brand)}</td>` : ""}<td>${esc([sbr ? "" : it.brand, it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}${it.yname ? `<br><small>ヤフオク：${esc(it.yname)}</small>` : ""}${pvLink(it) ? `<div>${pvLink(it)}</div>` : ""}</td>
+      rows += `<tr><td class="c">${yn ? yn[i].k : fx ? n + 1 : ps[i] + 1}</td><td class="c pht">${phSrc(it) ? `<a href="${it.photoId ? `https://drive.google.com/file/d/${encodeURIComponent(it.photoId)}/view` : esc(phSrc(it))}" target="_blank" rel="noopener"><img src="${esc(it.photoId ? thumbUrl(it.photoId).replace("sz=w400", "sz=w1200") : phLocal.get(it) || mlPh(it))}" alt="写真"></a>` : ""}</td>${sb ? `<td class="c">${esc(it.uke ? "受付 " + it.uke : no)}</td>` : ""}${sbr ? `<td>${esc(it.brand)}</td>` : ""}<td>${esc([sbr ? "" : it.brand, a.shapes ? it.shape : "", it.name, it.line, it.model, it.color, it.material, it.serial].filter(Boolean).join(" "))}${it.yname ? `<br><small>ヤフオク：${esc(it.yname)}</small>` : ""}${pvLink(it) ? `<div>${pvLink(it)}</div>` : ""}</td>
         ${sr ? `<td class="c">${esc(it.rank || "")}</td>` : ""}${sad ? `<td>${esc([it.acc && "付属：" + it.acc, it.damage].filter(Boolean).join("　"))}</td>` : ""}<td class="r">${it.price !== "" && it.price != null ? yen(pnum(it.price)) : ""}${day && it.res ? (r => r === "sold" ? `<br><b>落札 ${it.sold ? yen(pnum(it.sold)) + "円" : ""}</b>` : r ? `<br><small>${r === "flow" ? "流れ" : "戻り"}</small>` : "")(AUCS.roundRes(L, it, day)) : ""}</td><td>${esc(it.kanri || "")}</td></tr>`; });
     return `<h2>${dayLabel(day || L.date)} ${esc(a.name)} ${re ? `再出品（${dayLabel(AUCS.rounds(L)[AUCS.rounds(L).indexOf(day) - 1])}に流れた商品）` : day && ls.length > 1 ? "新規（この日が1回目）" : "出品リスト"}</h2>${re && roundStat(L, AUCS.rounds(L)[AUCS.rounds(L).indexOf(day) - 1]).none ? `<div class="pvm">前の回の結果がまだ全部入っていないので、流れた商品が決まっていません</div>` : ""}<div class="pvm">${day ? `${roundLine(L, day)}${a.noPrice ? "" : `・指値合計 ${yen(ds.price)}円`}` : `${ygCnt(L)}${its.length}点${sumTx(L)}`}${L.boxes ? "・箱 " + esc(L.boxes) : ""}${L.tracking ? "・追跡番号 " + esc(L.tracking) : ""}${L.due ? "・着荷締切 " + dayLabel(L.due) : ""}${(L.relist || []).length ? "・再出品日 " + L.relist.map(dayLabel).join("・") : ""}${destOf(L) ? "・発送先 " + esc(dName(destOf(L))) : ""}${L.memo ? "・" + esc(L.memo) : ""}</div>
       <div class="tw"><table><thead><tr><th>No</th><th>写真</th>${sb ? "<th>箱-枝／受付</th>" : ""}${sbr ? "<th>ブランド</th>" : ""}<th>商品名</th>${sr ? "<th>ランク</th>" : ""}${sad ? "<th>付属・ダメージ</th>" : ""}<th>${a.noPrice ? "結果" : "指値"}</th><th>管理番号</th></tr></thead><tbody>${rows || `<tr><td colspan="${nc}">商品がありません</td></tr>`}</tbody></table></div>`; }).join("");
