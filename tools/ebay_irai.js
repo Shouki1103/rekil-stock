@@ -2,7 +2,8 @@
    ブランドだけでなく、素材・色・留め具・付属品・製造国・サイズまで全部見る。複数選んだ物は、全部入っていて余分が無い時だけOK。
    使い方（手で書き写さない。書き写しと「コピー元の値の残り」が間違いのもと）：
      1) https://shouki1103.github.io/rekil-stock/irai/ を開き、このファイルを実行して RekilIrai.send(["A261218-3230", …])  … 依頼の行をそのまま持って eBay の下書き一覧へ移る
-     2) eBay の画面でこのファイルを実行 → RekilIrai.row("A261218-3230") で依頼の1行が取れる（端末に残る。番号は管理番号の全部）
+        一覧の画面は外のファイルを読めないので、移ったらそのまま localStorage.__rekilIrai = decodeURIComponent(location.hash.slice(6)) を実行
+     2) 編集画面でこのファイルを実行 → RekilIrai.row("A261218-3230") で依頼の1行が取れる（端末に残る。番号は管理番号の全部）
      3) 編集画面で await RekilBrand.all(依頼の1行) … ブランド・メーカー・安全性と、下の全項目をまとめて確かめる。OKの時だけ保存ボタンが動く（tools/ebay_brand.js）
         違いは RekilIrai.fix(await RekilIrai.page(依頼の1行)) で選び直せる
      4) 出品された物は await RekilIrai.item(依頼の1行, "商品番号")。出品すると変わることがある（2026-12-31 に18件）

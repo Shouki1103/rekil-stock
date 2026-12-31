@@ -336,7 +336,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-30-ikkai";
+const APP_VERSION = "2026-12-31-sentaku";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -860,8 +860,10 @@ const ACC_SPLIT=v=>String(v||"").split(/[、,，・\s]+/).filter(Boolean);
 function accSync(){const v=ACC_SPLIT($("acc").value);const list=$("accList");
   v.forEach(x=>{if(![...list.querySelectorAll("input")].some(i=>i.value===x)){const l=document.createElement("label");l.className="accopt";l.innerHTML='<input type="checkbox">';l.firstChild.value=x;l.append(x);list.appendChild(l);}});
   list.querySelectorAll("input").forEach(i=>i.checked=v.includes(i.value));$("accSum").textContent=v.length?v.join("、"):"（選ばない）";accLock();}
+/* 選択を足す・外す時は、画面の印ではなく保存する値を元にする（モデルや依頼を読み込んだ直後は印がまだ前のままで、足した1つだけになって他が消えていた。2026-12-31） */
+function keepPicked(b,hid,all){const v=new Set(ACC_SPLIT(hid.value));if(b.checked)v.add(b.value);else v.delete(b.value);all.forEach(i=>{if(i!==b)i.checked=v.has(i.value);});}
 function accLock(){const none=$("accList").querySelector('input[value="なし"]');const on=none&&none.checked;$("accList").querySelectorAll("input").forEach(x=>{if(x!==none){x.disabled=on;if(on)x.checked=false;x.parentElement.style.opacity=on?".35":"";}});}
-$("accList").addEventListener("change",e=>{accLock();
+$("accList").addEventListener("change",e=>{keepPicked(e.target,$("acc"),[...$("accList").querySelectorAll("input")]);accLock();
   $("acc").value=[...$("accList").querySelectorAll("input:checked")].map(x=>x.value).join("、");$("accSum").textContent=$("acc").value||"（選ばない）";$("f").dispatchEvent(new Event("input",{bubbles:true}));});
 setInterval(()=>{if(document.hidden)return;const want=ACC_SPLIT($("acc").value).join("、");const have=[...$("accList").querySelectorAll("input:checked")].map(x=>x.value).join("、");if(want!==have)accSync();},600);
 
@@ -871,8 +873,8 @@ function multiInit(dd){const id=dd.dataset.for,hid=$(id),list=dd.querySelector("
   const addOpt=v=>{let b=boxes().find(i=>i.value===v);if(!b){const l=document.createElement("label");l.className="accopt";l.innerHTML='<input type="checkbox">';b=l.firstChild;b.value=v;l.append(v);list.insertBefore(l,dd.querySelector(".mother"));}return b;};
   const lock=()=>{const n=boxes().find(i=>i.value==="なし"||i.value==="無地");if(!n)return;const on=n.checked;boxes().forEach(i=>{if(i!==n){i.disabled=on;if(on)i.checked=false;i.parentElement.style.opacity=on?".35":"";}});oth.disabled=on;ob.disabled=on;};
   const write=()=>{lock();hid.value=boxes().filter(i=>i.checked).map(i=>i.value).join("、");sum.textContent=hid.value||"（選ばない）";$("f").dispatchEvent(new Event("input",{bubbles:true}));};
-  list.addEventListener("change",e=>{if(e.target.closest(".mother"))return;write();});
-  const addOther=()=>{const v=oth.value.trim();if(!v)return;ACC_SPLIT(v).forEach(x=>addOpt(x).checked=true);oth.value="";write();};
+  list.addEventListener("change",e=>{if(e.target.closest(".mother"))return;ACC_SPLIT(hid.value).forEach(addOpt);keepPicked(e.target,hid,boxes());write();});
+  const addOther=()=>{const v=oth.value.trim();if(!v)return;const w=ACC_SPLIT(hid.value).concat(ACC_SPLIT(v));w.forEach(addOpt);boxes().forEach(i=>i.checked=w.includes(i.value));oth.value="";write();};
   ob.addEventListener("click",addOther);oth.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();addOther();}});
   setInterval(()=>{if(document.hidden)return;const want=ACC_SPLIT(hid.value);const have=boxes().filter(i=>i.checked).map(i=>i.value);if(want.join("、")===have.join("、"))return;
     want.forEach(addOpt);boxes().forEach(i=>i.checked=want.includes(i.value));sum.textContent=want.length?want.join("、"):"（選ばない）";lock();},600);}
