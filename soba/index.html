@@ -82,7 +82,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <div class="sheet" id="sh" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 <script src="../lib/share.js?v=soba1"></script>
 <script>
-const APP_VERSION = "2026-12-31-3";
+const APP_VERSION = "2026-12-31-4";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -132,7 +132,7 @@ const itUrl = (s, id) => s === "mc" ? (/^m\d+$/.test(id) ? "https://jp.mercari.c
 /* 相場の計算：1件＝[円, 日付, 商品番号, ドル（eBayだけ）]。新しい順 */
 const med = L => { const a = L.map(x => x[0]).sort((p, q) => p - q), m = a.length >> 1; return !a.length ? 0 : a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
 const got = (k, s, c) => ((P.cards[k] || {})[s] || {})[c] || [];
-const px = (k, s, c) => { const L = got(k, s, c), R = P.cards[k]; return L.length ? `<b>${yen(med(L))}</b>` : `<b class="z">${!R || !R.at || !R[s] ? "まだ調べていません" : s === "eb" && c === "c1" ? "下の状態に含む" : "取引なし"}</b>`; };
+const px = (k, s, c) => { const L = got(k, s, c), R = P.cards[k]; return L.length ? `<b>${yen(med(L))}</b>` : `<b class="z">${!R || !R.at || !R[s] ? "数字はまだありません" : s === "eb" && c === "c1" ? "下の状態に含む" : "取引なし"}</b>`; };
 /* さがす */
 async function find(){ $$("#game button").forEach(b => b.classList.toggle("on", b.dataset.g === g)); $("#nml").textContent = g === "pk" ? "ポケモンの名前" : "キャラの名前"; $("#no").placeholder = g === "pk" ? "201/165" : "OP01-120"; $("#nm").placeholder = g === "pk" ? "リザードン" : "シャンクス";
   const G = g; let S; try{ S = await cards(G); }catch(_){ $("#cnt").textContent = "カード一覧を読み込めませんでした。電波を確かめて、開き直してください。"; return; } if(G !== g) return;
@@ -148,7 +148,7 @@ async function find(){ $$("#game button").forEach(b => b.classList.toggle("on", 
 const SH = RekilShare("__soba", {onChange:() => { reg(); if(cur) foot(); }, onState:t => { const e = $("#msg"), p = /暗証番号/.test(t); e.hidden = !t; e.innerHTML = esc(t) + (p ? '<br><button class="btn p" type="button" id="pw" style="margin-top:8px">暗証番号を入れる</button>' : ""); }});
 function reg(){ const L = SH.all().sort((a, b) => String(b.at).localeCompare(String(a.at))); $("#rn").textContent = L.length ? "（" + L.length + "）" : "";
   $("#reg").innerHTML = L.map(c => { const R = P.cards[c.id], a = k => { const m = got(c.id, "mc", k), e = got(c.id, "eb", k); return m.length ? yen(med(m)) : e.length ? yen(med(e)) : "－"; };
-    return `<button type="button" class="hit" data-k="${esc(c.id)}"><span class="t"><b>${esc(c.n)}</b><small>${esc([noOf(c) || c.no, c.v ? V[c.v][0] : ""].filter(Boolean).join("・"))}</small><small>${R && R.at ? md(R.at) + "に調べた相場" : "まだ調べていません"}</small></span><span class="rt"><small>PSA10</small><b>${a("p10")}</b><small>傷なし ${a("c3")}</small></span></button>`; }).join("") || '<div class="empty">登録したカードはまだありません。<br>「さがす」でカードを選び、登録してください。</div>'; }
+    return `<button type="button" class="hit" data-k="${esc(c.id)}"><span class="t"><b>${esc(c.n)}</b><small>${esc([noOf(c) || c.no, c.v ? V[c.v][0] : ""].filter(Boolean).join("・"))}</small><small>${R && R.at ? md(R.at) + "に調べた相場" : "数字はまだありません"}</small></span><span class="rt"><small>PSA10</small><b>${a("p10")}</b><small>傷なし ${a("c3")}</small></span></button>`; }).join("") || '<div class="empty">登録したカードはまだありません。<br>「さがす」でカードを選び、登録してください。</div>'; }
 /* 損益分岐点（2026-12-31 代表「店の売値を入力したら、ここまでの金額なら利益が取れる。メルカリの手数料・送料、PSAに出す場合は鑑定料も含む」）
    店の売値の上限 ＝ メルカリで売れる値段 − 手数料 − 送料（− 鑑定の費用）。鑑定料は、申告価格（PSA10の相場）で決まる
    料金：PSAジャパン 2026-12-02 改定後（申告価格の上限, 料金）。変わったら PLAN と PLAN_AT を直す */
@@ -183,14 +183,14 @@ function ans(){ const q = cur.q, shop = num(q.shop), ok = shop > 0, O = [], ln =
 function open_(c, v = ""){ cur = {c, v}; newQ(); $("#sh").hidden = false; if(!history.state || !history.state.card) history.pushState({card:1}, ""); draw(); $("#box").scrollTop = 0; }
 const newQ = shop => { cur.q = {shop:shop || "", m:ls.get("soba-m", "raw"), st:"c3", p:auto("c3"), p10:auto("p10"), p9:auto("p9"), r:""}; };
 function shut(){ cur = null; $("#sh").hidden = true; }
-const foot = () => { const on = SH.get(keyOf(cur.c, cur.v)), e = $("#rg"); if(e){ e.textContent = on ? "登録をやめる" : "登録して相場を調べる"; e.classList.toggle("p", !on); $("#rgm").textContent = on ? "登録済みです。2週間に1回、相場を調べ直します。" : "登録すると、次の更新から2週間に1回、相場を調べます。"; } };
+const foot = () => { const on = SH.get(keyOf(cur.c, cur.v)), e = $("#rg"); if(e){ e.textContent = on ? "登録をやめる" : "登録する"; e.classList.toggle("p", !on); $("#rgm").textContent = on ? "「登録したカード」に入っています。" : "登録すると「登録したカード」からすぐ開けます。"; } };
 function draw(){ const {c, v} = cur, k = keyOf(c, v), R = P.cards[k], K = kinds(c), pic = c.g === "op" && c.set !== "-" ? ["", ...(c.x || []).filter(s => s[0] === "p")] : [];
   const row = (s, x) => `<a class="sl" href="${esc(itUrl(s, x[2]))}" target="_blank" rel="noopener"><span>${md(x[1])}</span>${x[3] ? `<span class="muted">$${(+x[3]).toLocaleString("en-US")}</span>` : ""}<b>${yen(x[0])}</b><span>開く ›</span></a>`;
   $("#box").innerHTML = `<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b style="font-size:18px">${esc(c.n)}</b><div class="muted">${esc([noOf(c) || c.no, c.r, c.sn].filter(Boolean).join("・"))}</div></div><button type="button" class="btn" data-x>閉じる</button></div>
    ${K.length > 1 ? `<div class="chips" style="margin-top:10px">${K.map(x => `<button type="button" data-v="${x}" class="${x === v ? "on" : ""}">${V[x][0]}</button>`).join("")}</div>` : ""}
    ${calcHtml()}
    ${pic.length ? `<p class="muted" style="margin:6px 0">公式の絵：${pic.map((s, i) => `<a href="https://www.onepiece-cardgame.com/images/cardlist/card/${esc(c.set + "-" + c.no + (s ? "_" + s : ""))}.png" target="_blank" rel="noopener" style="display:inline-block;padding:4px 6px;white-space:nowrap">${i ? "別の絵" + i : "通常"}</a>`).join("")}</p>` : ""}
-   <h3 style="margin:14px 0 4px">売れた値段</h3><p class="muted" style="margin:4px 0 8px">${R && R.at ? esc(md(R.at)) + "に調べた、売れた値段の真ん中です。" + (R.rate ? "1ドル＝" + R.rate + "円で計算。" : "") + "押すと1件ずつ見られます。" : "相場はまだ調べていません。状態を押すと、売れた商品の一覧をその場で開けます。"}</p>
+   <h3 style="margin:14px 0 4px">売れた値段</h3><p class="muted" style="margin:4px 0 8px">${R && R.at ? esc(md(R.at)) + "に調べた、売れた値段の真ん中です。" + (R.rate ? "1ドル＝" + R.rate + "円で計算。" : "") + "押すと1件ずつ見られます。" : "相場の数字はまだ入っていません。状態を押すと、売れた商品の一覧をその場で開けます。"}</p>
    ${C.map(([q, n]) => { const m = got(k, "mc", q), e = got(k, "eb", q); return `<details class="cond"><summary><h4>${n}<i>${m.length + e.length ? "取引 " + (m.length + e.length) + "件" : ""}</i></h4><div class="px"><span>メルカリ</span>${px(k, "mc", q)}</div><div class="px"><span>eBay</span>${px(k, "eb", q)}</div></summary>
      ${m.length ? '<p class="site">メルカリ</p>' + m.map(x => row("mc", x)).join("") : ""}${e.length ? '<p class="site">eBay</p>' + e.map(x => row("eb", x)).join("") : ""}
      <div class="go" style="margin-top:8px"><a href="${esc(mcUrl(c, v, q))}" target="_blank" rel="noopener">メルカリの売り切れ</a><a href="${esc(ebUrl(c, v, q))}" target="_blank" rel="noopener">eBayの売れた物</a></div></details>`; }).join("")}
