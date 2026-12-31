@@ -116,7 +116,7 @@ const reva = o => Object.assign({ hp: "リバオク", ext: "xlsx", first: 8, max
   send: {line: true, how: "メール（brauc@staygold-sg.com）か、公式LINEで送ってください。リストと商品は、どちらも到着締切までに届くようにします。"},
   links: [{url: "https://reva-auc.com/how-to-sell/", label: "📄 リバオク出品方法（公式）"}], splitAlways: true,
   split: async (book, sh0, L, items) => { const ps = posOf(items), n = {}, d = L.date && new Date(L.date + "T00:00:00");
-    for(const [k, name] of Object.entries(o.sheets)){ const sh = await book.sheet(name); sh.clear("T", "T", 8, 67); sh.set(o.co, "合同会社ReKiL"); if(d) sh.set(o.dates ? o.dates[k] : o.date, `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}　${o.taikai}`); }
+    for(const [k, name] of Object.entries(o.sheets)){ const sh = await book.sheet(name); sh.clear("T", "T", 8, 67); sh.set(o.co, "合同会社ReKiL"); if(o.inv) sh.set(o.inv, "T7080003003440"); if(d) sh.set(o.dates ? o.dates[k] : o.date, `${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}　${o.taikai}`); }
     for(const j of items.map((_, i) => i).sort((x, y) => ps[x] - ps[y])){ const k = o.pick(items[j]), r = 8 + (n[k] = (n[k] ?? -1) + 1), sh = await book.sheet(o.sheets[k]);
       for(const [c, v] of Object.entries(o.cells(items[j], ps[j] + 1, k))) sh.set(c + r, v); } } }, o, {note: REVA_NOTE + o.note + REVA_END});
 /* モノバンクの中分類（カテゴリー中分類リスト。ブランドオークションで使うもの）。「カテゴリー>中分類」 */
@@ -491,8 +491,7 @@ function check(L, items){
     cnt(i => num(i.start) !== "" && num(i.price) !== "" && num(i.start) > num(i.price), "スタート価格が指値より高い商品が○件あります");
     cnt(i => { const p = num(i.start); return p !== "" && p % (p >= 200000 ? 10000 : 1000); }, "スタート価格の単位が合わない商品が○件あります（20万円以上は1万円単位、20万円未満は千円単位）");
     const en = [...new Set(items.map(i => revaKana(i.brand)).filter(b => /[A-Za-z]/.test(b)))]; if(en.length) w.push(`カタカナに直せないブランドがあります：${en.join("・")}（リバオクはカタカナで記入。Excelで直してください）`);
-    if(a.id === "revauc_jewelry") cnt(i => !S(i.weight), "重量が空の商品が○件あります（ジュエリーは必須）");
-    if(a.inv) w.push("Excelの「適格請求書発行事業者の登録番号」は空欄です。送る前に手で入れてください（番号がないと出品できません）"); }
+    if(a.id === "revauc_jewelry") cnt(i => !S(i.weight), "重量が空の商品が○件あります（ジュエリーは必須）"); }
   if(a.id === "trefac"){ const o = items.filter(i => num(i.start) !== "" && num(i.price) !== "" && num(i.start) > num(i.price)).length; if(o) w.push(`スタート金額が指値より高い商品が${o}件あります`);
     const nr = items.filter(i => !S(i.rank)).length; if(nr) w.push(`程度ランクが空の商品が${nr}件あります`);
     const d = L.date && new Date(L.date + "T00:00:00"); if(d && (d.getDay() !== 1 || d.getDate() > 7)) w.push("開催日が第1月曜ではありません（トレファクのブランドは毎月第1月曜）"); }
