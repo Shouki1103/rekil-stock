@@ -4,13 +4,17 @@
 一覧：python3 tools/shashin_kakou.py ichiran 出力.jpg 写真1 写真2 …      （番号つきの一覧1枚。何の写真か見分ける・加工後の確認）
 加工：python3 tools/shashin_kakou.py kakou 計画.json 出力フォルダ 管理番号
 計画.json は、eBayに入れる順番に並べた配列：
-  {"src":"a.jpg","kind":"nuki"}     白抜き＋影＋正方形（全体・側面・底・持ち手・着画）
+  {"src":"a.jpg","kind":"nuki"}     白抜き＋影＋正方形（全体・側面・底・持ち手）
      背景がごちゃごちゃで欠けるときは方式を変える："how":"u2net"、または "how":"waku","waku":[左,上,右,下]（商品を囲む枠、0〜1。枠の外は全部消える）
      それでも欠ける（白いバッグと白っぽい背景など）ときは輪郭を点で指定："how":"ten","ten":[[[x,y],…],[…]]（写真の幅・高さを1000とした座標。
      本体・持ち手など部分ごとに多角形を分けてよい。重なった所はつながる。点の近く（"haba" 既定8/1000）だけ自動で境目に合わせる）
      吊り下げ・着画など下が浮いている写真は "kage":false で影なしにする
      元の写真で上が切れているバッグは、仕上がりも上の端にそろえる
      どの方式でも欠ける・背景が残るときは入れずに「確認が必要」にする（欠けた写真を下書きに入れない）
+  {"src":"a.jpg","kind":"zentai"}   **1枚目と、トルソー・マネキンの着画は必ずこれ（2026-12-31 代表「切れないように」「eBayも同様で」）**。持ち手・ストラップ・影・トルソーまで全体を残し、
+     余白は約2%まで詰めた正方形にする。白抜き済み・影つきの写真は切り取るだけ、背景つきは白抜き＋影（how・waku・ten・kage も使える）。元の写真で端が切れている側は、その端にそろえる。
+     1枚目（サムネの moto も）・着画は、ほかの kind を書いても自動でこれになる。全体・正面・背面・斜めを shiro・sonomama と書いたときも同じ。コラージュの中の着画も切らない。
+     box は使わない（商品が切れるため）。写り込んだ物を外すためにどうしても要るときだけ "box_ok":true。白抜きがうまくできない着画は "haikei":true（背景ごと全部残す）
   {"src":"a.jpg","kind":"shiro"}    白抜き済みの写真を正方形に切り取るだけ
   {"src":"a.jpg","kind":"ue"}       真上から撮ったバッグの写真は必ずこれ（2026-12-30 代表）。バッグ本体（横の金具・引き手まで）が横幅いっぱいになる正方形に寄せる。持ち手は途中で切れてよい。
      背景つきなら白抜き＋影、白抜き済み・影つきならそのまま切り取るだけ。nani に「真上」「上から」とあれば nuki・shiro と書いても自動でこれになる（全体を残したいときだけ "zentai":true）。
@@ -26,7 +30,7 @@
      底の高さをそろえて並べる（2026-12-25 代表「高さとか大きさ揃えて欲しい、左右おかしいから」）。白抜き済み・影つきの写真はそのまま使い、背景つきの写真は白抜きする（how・waku・ten も使える）。
      最後に出る「本体の高さ」が左右同じか確かめる。白っぽいバッグなどで本体を読み違えるときは、写真ごとに "hontai":[口のふち,底]（0〜1、写真の高さの割合。box・kaiten の後で数える）、左右の端が欠けるときは "yoko":[左,右]（0〜1、幅の割合）を書く。
      余白はぎりぎりまで詰める（外側1%・間は影の分だけ・持ち手は途中で切れてよい。2026-12-25 代表）
-  {"kind":"samune","nani":"サムネ","moto":{"src":"a.jpg","kind":"nuki","motite":"下"},"up":{"src":"b.jpg"},"ichi":[71,17],"ookisa":24}
+  {"kind":"samune","nani":"サムネ","moto":{"src":"a.jpg","kind":"zentai","motite":"下"},"up":{"src":"b.jpg"},"ichi":[71,17],"ookisa":24}
      アップ付きのサムネ（2026-12-30 代表）。**必ず計画.json の1番目**。moto＝元の写真（この形のまま、いつもの kind で加工する）、up＝丸の中に出す写真（box・moji・tag・kaiten で、見せたい所が丸の真ん中に来るように切る）。
      ichi＝丸の中心[横,縦]、ookisa＝丸の直径（どれも写真の一辺に対する%。アプリの x・y・s をそのまま書く）。moto・up の写真は、サムネとは別にいつもの写真としても入れる（サムネだけに使う写真は除く）
   向き：スマホが記録した向きは自動で直る。それでも横向き・逆さま・傾いて見える写真は "kaiten":時計回りの角度 を付ける（90・180・270 は画質がまったく落ちない。
@@ -160,15 +164,16 @@ def white_mask(im):
     return np.where(cv2.medianBlur(d, 5) > 10, 255, 0).astype(np.uint8)
 
 def kado(srcs, sukima):
-    ims = [load(s) if isinstance(s, str) else load(s["src"], s.get("box"), s.get("kaiten"), s.get("hanten")) for s in srcs]
+    zen = [isinstance(s, dict) and s.get("kind") == "zentai" for s in srcs]
+    ims = [zentai(s, False) if z else load(s) if isinstance(s, str) else load(s["src"], s.get("box"), s.get("kaiten"), s.get("hanten")) for s, z in zip(srcs, zen)]
     n = len(ims)
     if not 2 <= n <= 4: raise SystemExit("コラージュは2〜4枚です")
     c = min(KMAX//2, min(min(i.size) for i in ims)); g = c//40 if sukima else 0; T = c*2+g
     A, B = g, g*2+c   # 左・上／右・下の位置
     spots = {4: [(A,A,c,c),(B,A,c,c),(A,B,c,c),(B,B,c,c)], 3: [(A,A,c,T),(B,A,c,c),(B,B,c,c)], 2: [(A,A,c,T),(B,A,c,T)]}[n]
     cv = Image.new("RGB", (c*2+g*3, c*2+g*3), "white")
-    for im, (x, y, w, h) in zip(ims, spots):
-        t = ImageOps.fit(im, (w, h), Image.LANCZOS); m = Image.new("L", (w, h), 255)   # 中央を残して枠いっぱいに（引き伸ばしの変形はしない）
+    for im, z, (x, y, w, h) in zip(ims, zen, spots):
+        t = ImageOps.pad(im, (w, h), Image.LANCZOS, "white") if z else ImageOps.fit(im, (w, h), Image.LANCZOS); m = Image.new("L", (w, h), 255)   # 中央を残して枠いっぱいに（引き伸ばしの変形はしない）
         if sukima: m = Image.new("L", (w, h), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, w-1, h-1), c//14, fill=255)
         cv.paste(t, (x, y), m)
     return cv
@@ -224,6 +229,49 @@ def sokumen(srcs, ookii=False):
 
 def shironuki_zumi(im):
     g = np.array(im); return (np.concatenate([g[:, 0], g[:, -1], g[0], g[-1]]).min(1) > 240).mean() >= 0.7
+
+def tsumeru(im):
+    """白抜き済みの写真から、商品・トルソー・影が全部入る一番小さい四角と、写真の端に触れている側（左・上・右・下）を返す"""
+    g = cv2.medianBlur(np.array(im).min(2), 5) < 251; n = max(2, min(im.size)//1000)      # 白い服の端・薄い影も数える
+    xs, ys = np.where(g.sum(0) > n)[0], np.where(g.sum(1) > n)[0]
+    if not len(xs) or not len(ys): raise SystemExit("商品が見つかりません")
+    b = [int(xs[0]), int(ys[0]), int(xs[-1])+1, int(ys[-1])+1]
+    return b, [b[0] <= 4, b[1] <= 4, b[2] >= im.width-4, b[3] >= im.height-4]
+
+def zentai_oku(im, haikei=False, seihou=True, yohaku=0.02):
+    """全体を切らずに、余白を約2%まで詰めた正方形に置く（2026-12-31 代表。eBay・メルカリ共通）。縮めない。haikei＝背景ごと全部残す"""
+    if haikei: b, k = [0, 0, im.width, im.height], [True]*4
+    else: b, k = tsumeru(im)
+    if not seihou: return im.crop(b)
+    w, h = b[2]-b[0], b[3]-b[1]; m = 0 if haikei else max(w, h)*yohaku; s = int(np.ceil(max(w+m*(2-k[0]-k[2]), h+m*(2-k[1]-k[3]))))
+    x = 0 if k[0] and not k[2] else s-w if k[2] and not k[0] else (s-w)//2      # 元の写真で端が切れている側は、その端にそろえる
+    y = 0 if k[1] and not k[3] else s-h if k[3] and not k[1] else (s-h)//2
+    cv = Image.new("RGB", (s, s), "white"); cv.paste(im.crop(b), (x, y)); print(f"   全体を残す：商品と影 {w}x{h} → {s}x{s}"); return cv
+
+def zentai(it, seihou=True):
+    im = load(it["src"], it.get("box"), it.get("kaiten"), it.get("hanten"), False)
+    if not it.get("haikei") and not shironuki_zumi(im): im = place(im, mask_of(im, it.get("how", "isnet"), it.get("waku"), it.get("ten"), it.get("haba", 8)), it.get("kage", True), True)
+    return zentai_oku(im, it.get("haikei"), seihou)
+
+CHAKUGA = ("着画", "着用", "トルソー", "マネキン", "ボディ", "ハンガー")
+def zentai_jidou(plan):
+    """1枚目・着画・全体の写真を、切れない zentai にそろえる。書き間違えても切れないようにするため（eBay・メルカリ共通。mercari_kakou.py もこれを使う）"""
+    UP = ("アップ", "ロゴ", "刻印", "タグ", "金具", "ポケット", "内側", "角", "傷", "上半分", "胸元", "つま先")
+    def naosu(s, n, na):
+        if s.get("logo") or s.get("moji") or s.get("tag") or s.get("seal"): raise SystemExit(f"{n}枚目（{na}）は全体を見せる写真です。logo・moji・tag・seal は書かないでください")
+        s["kind"] = "zentai"
+        if s.get("box") and not s.get("box_ok"): print(f"   {n}枚目 {na}：box は商品が切れるので使いません（写り込みを外すためなら box_ok）"); s.pop("box")
+    for n, it in enumerate(plan, 1):
+        na = it.get("nani", ""); ch = any(w in na for w in CHAKUGA) and not any(w in na for w in UP)
+        if it.get("kind") == "samune": naosu(it["moto"], n, na); continue
+        if it.get("kind") == "kado":
+            it["srcs"] = [{"src": s} if isinstance(s, str) else s for s in it["srcs"]]
+            for s in it["srcs"]:
+                if ch or (any(w in s.get("nani", "") for w in CHAKUGA) and not any(w in s["nani"] for w in UP)): naosu(s, n, na)
+            continue
+        if it.get("kind") not in ("yori", "sonomama", "nuki", "shiro", "zentai"): continue
+        zen = any(w in na for w in ("全体", "正面", "背面", "斜め")) and not any(w in na for w in UP)
+        if n == 1 or ch or it["kind"] in ("yori", "zentai") or (zen and it["kind"] in ("sonomama", "shiro")): naosu(it, n, na)
 
 def ue(im, hontai4=None, yohaku=0.01):
     """真上から：本体が横幅いっぱいの正方形。持ち手は切れてよい・本体と横の金具は切らない（2026-12-30 代表「バッグ本体がアップで」「正方形で」）"""
@@ -317,7 +365,7 @@ def main():
     plan, od, code = json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4]
     if not 1 <= len(plan) <= 24: raise SystemExit("eBayに入る写真は24枚までです。加工後が1〜24枚になるようにまとめてください")
     if any(it.get("moji_ire") for it in plan): raise SystemExit("eBayの写真に文字は入れません（eBayの写真の決まりで禁止）。moji_ire はメルカリだけです")
-    samune_kakunin(plan); ue_jidou(plan); motite(plan, "kaiten"); os.makedirs(od, exist_ok=True); outs = []
+    samune_kakunin(plan); ue_jidou(plan); zentai_jidou(plan); motite(plan, "kaiten"); os.makedirs(od, exist_ok=True); outs = []
     def kakou1(it):
         k = it["kind"]
         if k == "samune":
@@ -327,6 +375,7 @@ def main():
             return samune(kakou1(it["moto"]), im, it["ichi"], it["ookisa"])
         if k == "kado": im = kado(it["srcs"], it.get("sukima"))
         elif k == "sokumen": im = sokumen(it["srcs"])
+        elif k == "zentai": im = zentai(it)
         else:
             im = load(it["src"], it.get("box"), it.get("kaiten"), it.get("hanten"), k not in ("nuki", "shiro", "ue"))
             if k == "ue":

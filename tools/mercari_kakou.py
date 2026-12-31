@@ -131,50 +131,12 @@ def nuki(it):
     rgb, al = cut(it); h, w = al.shape; n = math.ceil(max(w/0.86, h/0.90)); y = (n-h)//2
     return Image.fromarray(paste(white(n), rgb, al, int((n-w)*0.35), y, w, h))
 
-def shiroi(im):
-    """白抜き済みの写真か（ふちの7割以上が白）"""
-    g = np.array(im); return (np.concatenate([g[:, 0], g[:, -1], g[0], g[-1]]).min(1) > 240).mean() >= 0.7
-
-def tsumeru(im):
-    """白抜き済みの写真から、商品・トルソー・影が全部入る一番小さい四角と、写真の端に触れている側（左・上・右・下）を返す"""
-    g = cv2.medianBlur(np.array(im).min(2), 5) < 251; n = max(2, min(im.size)//1000)      # 白い服の端・薄い影も数える
-    xs, ys = np.where(g.sum(0) > n)[0], np.where(g.sum(1) > n)[0]
-    if not len(xs) or not len(ys): raise SystemExit("商品が見つかりません")
-    b = [int(xs[0]), int(ys[0]), int(xs[-1])+1, int(ys[-1])+1]
-    return b, [b[0] <= 4, b[1] <= 4, b[2] >= im.width-4, b[3] >= im.height-4]
-
-def zentai(it, seihou=True, yohaku=0.02):
-    """全体を切らずに正方形へ（2026-12-31 代表「1枚目とトルソーがアップしすぎて切れてる」）。縮めない"""
+def zentai(it, seihou=True):
+    """全体を切らずに正方形へ（2026-12-31 代表「1枚目とトルソーがアップしすぎて切れてる」）。縮めない。決まりは shashin_kakou.py と共通"""
+    from shashin_kakou import shironuki_zumi, zentai_oku
     im = load(it, False)
-    if it.get("haikei"): b, k = [0, 0, im.width, im.height], [True]*4
-    else:
-        if it.get("how") != "shiro" and not shiroi(im): im = nuki(it)
-        b, k = tsumeru(im)
-    if not seihou: return im.crop(b)
-    w, h = b[2]-b[0], b[3]-b[1]; m = 0 if it.get("haikei") else yohaku; s = math.ceil(max(w+max(w, h)*m*(2-k[0]-k[2]), h+max(w, h)*m*(2-k[1]-k[3])))
-    x = 0 if k[0] and not k[2] else s-w if k[2] and not k[0] else (s-w)//2
-    y = 0 if k[1] and not k[3] else s-h if k[3] and not k[1] else (s-h)//2
-    cv = Image.new("RGB", (s, s), "white"); cv.paste(im.crop(b), (x, y)); print(f"   全体を残す：商品と影 {w}x{h} → {s}x{s}"); return cv
-
-CHAKUGA = ("着画", "着用", "トルソー", "マネキン", "ボディ", "ハンガー")
-def zentai_jidou(plan):
-    """1枚目・着画・全体の写真を、切れない zentai にそろえる。書き間違えても切れないようにするため"""
-    UP = ("アップ", "ロゴ", "刻印", "タグ", "金具", "ポケット", "内側", "角", "傷", "上半分", "胸元", "つま先")
-    def naosu(s, n, na):
-        if s.get("logo") or s.get("tag") or s.get("seal"): raise SystemExit(f"{n}枚目（{na}）は全体を見せる写真です。logo・tag・seal は書かないでください")
-        s["kind"] = "zentai"
-        if s.get("box") and not s.get("box_ok"): print(f"   {n}枚目 {na}：box は商品が切れるので使いません（写り込みを外すためなら box_ok）"); s.pop("box")
-    for n, it in enumerate(plan, 1):
-        na = it.get("nani", ""); ch = any(w in na for w in CHAKUGA) and not any(w in na for w in UP)
-        if it.get("kind") == "samune": naosu(it["moto"], n, na); continue
-        if it.get("kind") == "kado":
-            it["srcs"] = [{"src": s} if isinstance(s, str) else s for s in it["srcs"]]
-            for s in it["srcs"]:
-                if ch or (any(w in s.get("nani", "") for w in CHAKUGA) and not any(w in s["nani"] for w in UP)): naosu(s, n, na)
-            continue
-        if it.get("kind") not in ("yori", "sonomama", "nuki", "zentai"): continue
-        zen = any(w in na for w in ("全体", "正面", "背面", "斜め")) and not any(w in na for w in UP)
-        if n == 1 or ch or it["kind"] in ("yori", "zentai") or (zen and it["kind"] == "sonomama"): naosu(it, n, na)
+    if not it.get("haikei") and it.get("how") != "shiro" and not shironuki_zumi(im): im = nuki(it)
+    return zentai_oku(im, it.get("haikei"), seihou)
 
 def narabe(srcs):
     if len(srcs) != 2: raise SystemExit("側面の写真が2枚ではありません")
@@ -272,7 +234,7 @@ def main():
     if sys.argv[1] == "ichiran": return ichiran(sys.argv[2], sys.argv[3:])
     plan, od, code = json.load(open(sys.argv[2])), os.path.abspath(sys.argv[3]), sys.argv[4]
     if not 1 <= len(plan) <= 20: raise SystemExit("メルカリの写真は1〜20枚にしてください")
-    from shashin_kakou import moji_ire, samune, samune_kakunin, ue, ue_jidou
+    from shashin_kakou import moji_ire, samune, samune_kakunin, ue, ue_jidou, zentai_jidou
     samune_kakunin(plan); ue_jidou(plan); zentai_jidou(plan); motite(plan, "rot"); os.makedirs(od, exist_ok=True); outs = []
     F = {"zentai": zentai, "nuki": nuki, "ue": lambda i: ue(load(i, False) if i.get("how") == "shiro" else nuki(i), i.get("hontai4")), "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
     F["samune"] = lambda i: samune(F[i["moto"]["kind"]](i["moto"]), load(i["up"]), i["ichi"], i["ookisa"])
