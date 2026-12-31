@@ -61,5 +61,33 @@ window.RekilIrai = (() => {
   const draft = async (row, id) => { const res = await fetch("/sl/list?mode=SellLikeItem&draft_id=" + id, {credentials: "include"}), h = await res.text(), g = fromHtml(h); if(!res.ok || !g("Brand")) return [{f: "読み込み", want: ["下書き"], now: ["読めませんでした"]}]; return diff(row, g); };
   const item = async (row, no) => { const res = await fetch("/itm/" + no, {credentials: "include"}), g = fromItem(await res.text()); if(!res.ok || g.n < 10) return [{f: "読み込み", want: ["出品ページ"], now: ["読めませんでした"]}]; return diff(row, g); };
   const say = a => a.length ? "NG " + a.map(x => `${x.f}：今「${x.now.join("・") || "空欄"}」→ 正しくは「${x.want.join("・") || "なし（空欄）"}」${x.memo ? "（" + x.memo + "）" : ""}`).join("／") : "OK 依頼の選択と全部一致";
-  return {diff, draft, page, item, say, full, fromHtml, fromItem, M};
+  /* ここから：編集画面で違いを直す（下書き・出品中の修正どちらの画面でも。保存はしない） */
+  const W = ms => new Promise(r => setTimeout(r, ms));
+  const btn = n => document.querySelector(`button[name="${n}"]`);
+  const pan = n => { const b = btn(n), id = b && b.getAttribute("aria-controls"); return id && document.getElementById(id); };
+  const items = n => [...((pan(n) || document.createElement("i")).querySelectorAll("[role=menuitemcheckbox],[role=menuitemradio]"))];
+  const tx = e => (e.innerText || e.textContent).trim().split("\n")[0].trim();
+  const open = async n => { for(let i = 0; i < 6; i++){ const b = btn(n); if(!b) return false; if(b.getAttribute("aria-expanded") === "true" && pan(n)) return true; b.scrollIntoView({block: "center"}); b.click(); await W(800); } return false; };
+  const close = async n => { const b = btn(n); if(b && b.getAttribute("aria-expanded") === "true"){ b.click(); await W(500); } };
+  const search = async (n, v) => { const q = pan(n) && pan(n).querySelector("input[name^=search-box]"); if(q){ q.focus(); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(q, v); for(const t of ["input", "change"]) q.dispatchEvent(new Event(t, {bubbles: true})); await W(1000); } };
+  const chosen = n => [...new Set(items(n).filter(e => e.getAttribute("aria-checked") === "true").map(tx))];
+  /* 今選ばれている物を全部読む（一覧を開いて、印の付いた物を数える） */
+  const read = async f => { const n = btn(f) ? f : "attributes." + f; if(!await open(n)) return null; await search(n, ""); const r = chosen(n); await close(n); return r; };
+  /* 選び直す。1つ選ぶたびに印が付いたかを見て、最後に開き直して全部そろったかを確かめる（途中で1つ落ちても「入った」としない） */
+  const set = async (f, want) => {
+    const n = btn(f) ? f : "attributes." + f, eq = a => a.length === want.length && want.every(v => a.some(x => N(x) === N(v)));
+    for(let k = 0; k < 3; k++){
+      if(!await open(n)) return `NG ${f}：開けません`;
+      await search(n, ""); let cur = chosen(n); if(eq(cur)){ await close(n); if(k) await W(1500); if(eq(await read(f) || [])) return `ok ${f}＝${want.join("・") || "空"}`; continue; }
+      if(cur.length){ const c = [...pan(n).querySelectorAll("button")].find(b => /^(消去|Clear)$/.test(b.textContent.trim())); if(c){ c.click(); await W(1000); } }
+      for(const v of want){
+        if(!await open(n)) break; await search(n, v); const it = items(n).find(e => N(tx(e)) === N(v));
+        if(!it){ await close(n); return `NG ${f}：候補に「${v}」がありません`; }
+        if(it.getAttribute("aria-checked") !== "true"){ it.click(); await W(1100); }
+      }
+    }
+    return `NG ${f}：今「${(await read(f) || []).join("・")}」`;
+  };
+  const fix = async list => { const o = []; for(const x of list) if(!x.memo){ o.push(await set(x.f, x.want)); if(x.f === "Country of Origin" && btn("itemOrigin.Country of Origin")) o.push(await set("itemOrigin.Country of Origin", x.want)); } return o; };
+  return {diff, draft, page, item, say, full, fromHtml, fromItem, M, read, set, fix};
 })();
