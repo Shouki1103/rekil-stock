@@ -170,7 +170,7 @@ function alerts(fc, data){
 }
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（apps-script.gs を参照） */
 const API_URL = "https://script.google.com/macros/s/AKfycbwPEnxv2qxf7SGJ54_wfUQzZMecvQfv0EMmmatYxsqfmzIg1Utms_VCCayMEOSlZkWECA/exec";
-const APP_VERSION = "2026-12-29-minaoshi";
+const APP_VERSION = "2026-12-31-kyosai";
 const PASS_KEY = "rekil-bank-pass";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -249,6 +249,47 @@ async function addHist(vals){
   await api("saveSettings", {settings:{hist: JSON.stringify(H)}});
 }
 
+/* ---------- 経営セーフティ共済（2026-12-31 代表）。中身は設定シートの kyosai だけ。何か月目・戻る額・締切は表示のたびに計算し、保存しない ---------- */
+const KY_RATE = [[40,100],[36,95],[30,90],[24,85],[12,80],[0,0]];   /* 自己都合の解約で戻る割合（中小機構） */
+const ymJ = ym => (+ym.slice(0,4))+"年"+(+ym.slice(5,7))+"月";
+const kyDay = ym => fYmd(shiftBiz(pD(ym+"-27"),"next"));   /* 掛金の引落日。この日になって初めて、その月の分が数えられる */
+function kyosai(t){
+  const k = pj(data.settings.kyosai, null); if(!k || !k.start || !(+k.monthly>0)) return null;
+  const m = +k.monthly, cap = +k.cap||8000000, pays = k.pays||[], paid = pays.reduce((s,x)=>s+(+x[1]||0),0), covered = Math.floor(paid/m);
+  let n = 0; while(n<covered && kyDay(addYm(k.start,n))<=t) n++;
+  const rate = KY_RATE.find(x=>n>=x[0])[1], used = n*m, back = Math.floor(used*rate/100), rest = paid-used;
+  const up = [...KY_RATE].reverse().find(x=>x[0]>n), full = addYm(k.start,39), next = addYm(k.start,covered), left = Math.max(0,cap-paid);
+  const due = next+"-05", days = Math.round((pD(due)-pD(t))/D1);
+  return {k, m, cap, paid, covered, n, rate, used, back, rest, loss: used-back, up: up ? {rate:up[1], at:addYm(k.start,up[0]-1)} : null, full, next, left, due, days, amt: Math.min(m*12,left), pull: kyDay(next), last: addYm(k.start,covered-1)};
+}
+function viewKy(){
+  const y = kyosai(today()); if(!y) return "";
+  const on = open._ky, dj = s => `${+s.slice(0,4)}/${md(s)}（${wd(s)}）`, tr = (a,b) => `<tr><td>${a}</td><td>${b}</td></tr>`;
+  const soon = y.left>0 && y.days>=0 && y.days<=45, late = y.left>0 && today()>y.pull;
+  return `<h3>経営セーフティ共済</h3><div class="card"><div class="nm" style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-weight:800"><span style="white-space:nowrap">${y.n}か月目 ／ 40か月</span><span class="bd ${y.n>=40?"OK":"注意"}">解約で${y.rate}%戻る</span></div>
+    <div class="bal">¥${yen(y.paid)}</div><div class="meta">払った合計（上限 ¥${yen(y.cap)}）</div>
+    <div style="height:8px;border-radius:4px;background:#2a313a;margin-top:8px;overflow:hidden"><div style="height:100%;width:${Math.min(100,y.n/40*100)}%;background:var(--accent)"></div></div>
+    ${soon?`<div class="warn">前納の申し込みは ${dj(y.due)}まで（あと${y.days}日）</div>`:late?`<div class="warn">${ymJ(y.next)}分からの支払いが、まだ登録されていません。払っていたら「払った分を登録」に入れてください。</div>`:""}
+    ${on?`<table class="kv">${tr("今解約すると戻る額",`¥${yen(y.back+y.rest)}`)}${y.rest?tr("うち 前納の未使用分",`¥${yen(y.rest)}`):""}${tr("今解約したときの損",y.loss?`<span style="color:var(--danger)">−¥${yen(y.loss)}</span>`:"なし")}${y.up?tr(`次に${y.up.rate}%へ上がる日`,dj(kyDay(y.up.at))):""}${tr("満額戻る日",y.n>=40?"到達済み":dj(kyDay(y.full)))}${tr("支払い済みの月",ymJ(y.last)+"分まで")}${y.left>0?tr("次の前納の締切",dj(y.due))+tr("次の前納の引落日",dj(y.pull))+tr("次に前納できる額",`¥${yen(y.amt)}`):tr("次の前納","上限に達しています")}</table>
+    <p class="hint" style="margin-top:8px">${ymJ(y.k.start)}分を1か月目とした計算です。解約の前に、中小機構で納付月数を確かめてください。戻ったお金は会社の利益になり、税金の対象です。</p>`:""}
+    <div class="row"><button class="btn" type="button" data-open="_ky">${on?"閉じる":"詳しく見る"}</button><button class="btn" type="button" id="kyPay">払った分を登録</button></div></div>`;
+}
+function kyForm(){
+  const y = kyosai(today()); if(!y) return;
+  sheet(`<h4>セーフティ共済の払った分</h4><label>📅 引き落とされた日<input type="date" name="d" required value="${today()}"></label><label>金額（円）<input name="v" inputmode="numeric" required placeholder="例：${yen(y.m)}"></label>
+    <p class="hint">毎月の掛金は ¥${yen(y.m)} で計算しています。まちがえて登録したときは、Claudeに「共済の支払い直して」と送ってください。</p><div class="btns">${closeBtn}<button class="main" type="submit">保存</button></div>`, async f=>{
+    const d = f.elements.d.value, v = num(f.elements.v.value);
+    if(!d || !v || v<0){ toast("日付と金額を入れてください"); return; }
+    if(v % y.m){ toast("掛金（"+yen(y.m)+"円）の倍数で入れてください"); return; }
+    if(y.paid+v > y.cap){ toast("上限を超えます"); return; }
+    const has = k => (k.pays||[]).some(x=>x[0]===d && +x[1]===v);
+    if(has(y.k)){ toast("同じ日・同じ金額が登録済みです"); return; }
+    $("#sheet").hidden = true;
+    try{ await api("list"); const k = pj(data.settings.kyosai, null); if(!k) throw new Error("none");   /* 最新を読んでから1件だけ足す */
+      if(!has(k)){ k.pays = [...(k.pays||[]), [d,v]].sort((a,b)=>a[0]<b[0]?-1:1); await api("saveSettings",{settings:{kyosai: JSON.stringify(k)}}); } toast("保存しました"); }catch(_){ toast("保存できませんでした"); }
+  });
+}
+
 /* ---------- 画面 ---------- */
 function render(){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.t===tab));
@@ -271,6 +312,7 @@ function viewAcc(fc){
   else if(!C.need.length) h += `<div class="al" style="color:var(--accent)">✓ ${md(fc.to)}まで、どの口座も足りています</div>`;
   if(inc && (inc.items||[]).length) h += `<h3><span>入金の目安（使えるお金には入れていません）</span><span>${inc.asof?md(inc.asof)+"時点":""}</span></h3><div class="card"><table class="kv" style="margin-top:0">${inc.items.map(x=>`<tr><td>${esc(x.t)}${x.memo?`<br><small style="color:var(--muted)">${esc(x.memo)}</small>`:""}</td><td>${x.cur==="USD"?`$${yen(x.v)}<br><small style="color:var(--muted)">約¥${yen(x.v*rateNow())}</small>`:`¥${yen(x.v)}`}</td></tr>`).join("")}</table></div>`;
   if(pts.length>1) h += `<h3>残高の合計の推移</h3><div class="card trend">${trendSvg(pts)}</div>`;
+  h += viewKy();
   h += `<h3>口座</h3>`;
   h += [...fc.accounts].sort((x,y)=>(roleOf(x.id)==="none")-(roleOf(y.id)==="none")).map(a=>{
     const c = cur(a);
@@ -417,13 +459,14 @@ function setForm(){
 /* ---------- 操作 ---------- */
 $("#tabs").onclick = e=>{ const b = e.target.closest("[data-t]"); if(b){ tab = b.dataset.t; render(); scrollTo(0,0); } };
 $("#main").onclick = e=>{
-  const t = e.target.closest("[data-bal],[data-open],[data-occ],[data-plan],[data-acc],#addAcc,#editSet,#balAll"); if(!t) return;
+  const t = e.target.closest("[data-bal],[data-open],[data-occ],[data-plan],[data-acc],#addAcc,#editSet,#balAll,#kyPay"); if(!t) return;
   if(t.dataset.bal) balForm(t.dataset.bal);
-  else if(t.dataset.open){ open[t.dataset.open] = !open[t.dataset.open]; render(); }
+  else if(t.dataset.open){ open = {[t.dataset.open]: !open[t.dataset.open]}; render(); }
   else if(t.dataset.occ) occForm(t.dataset.occ);
   else if(t.dataset.plan) planForm(data.plans.find(p=>p.id===t.dataset.plan));
   else if(t.dataset.acc) accForm(data.accounts.find(a=>a.id===t.dataset.acc));
   else if(t.id==="balAll") balAllForm();
+  else if(t.id==="kyPay") kyForm();
   else if(t.id==="addAcc") accForm(null);
   else if(t.id==="editSet") setForm();
 };
