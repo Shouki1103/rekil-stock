@@ -26,12 +26,18 @@ v_t1,IF(v_sd*(v_dn>0)*(v_en>0)*(v_dn<v_en),"売却日が仕入日より前／","
 v_t2,IF(((v_e<>"")*(v_en=0))+((v_i<>"")*(v_dn=0))+(v_en>TODAY()+1)+(v_dn>TODAY()+1),"日付が先の日付か、文字になっている／",""),
 v_t3,IF(v_sd*(v_cn>0)*(v_jn>0)*(v_dn>=TODAY()-90)*((v_jn>=20000)*(v_jn>=v_cn*15)+(v_cn>=3000)*(v_jn<=v_cn*0.2)),"売上の桁が違うかも（仕入値の"&TEXT(v_jn/IF(v_cn=0,1,v_cn),"0.0")&"倍）／",""),
 v_t4,IF(v_sd*(v_jn>0)*(v_mn=0)*(REGEXMATCH(v_k,"^(メルカリ|ラクマ|eBay|ヤフオク|ヤフフリマ|Yahoo!フリマ|エコリング|エコ【|オークネット|アプレ|モノバンク|JWA|コメ兵$|コメ兵【アパレル|JBA)")+(v_k="JDS")*(v_dn>=DATE(2027,1,1))),"手数料が空欄か0／",""),
-v_t5,IF(v_sd*(v_jn>0)*(v_mn>0)*((v_k="メルカリ")*((v_mn<v_jn*0.045)+(v_mn>v_jn*0.11+1)+(v_mn=v_nn)*(ABS(v_mn-v_jn*0.1)>1))+(v_k="eBay")*(v_mn>v_jn*0.4)),"手数料の金額がおかしいかも（売上の"&TEXT(v_mn/IF(v_jn=0,1,v_jn),"0.0%")&"）／",""),
+v_x,ROUND(v_jn/1.1),
+v_ex,IF(v_k="アプレ",IF(v_x<=10000,550,INT(INT(v_x*3/100)*11/10)),IF(REGEXMATCH(v_k,"^(エコリング|エコ【ブランド】)$"),IF(v_x<=10000,550,IF(v_x<50000,1100,2200)),IF(v_k="オークネット",INT(IF(INT(v_x*3/100)>700,INT(v_x*3/100),700)*11/10),v_mn))),
+v_t5,IF(v_sd*(v_jn>0)*(v_mn>0)*((v_k="メルカリ")*(ABS(v_mn-v_jn*0.1)>1)*(ABS(v_mn-v_jn*0.05)>1)+(v_k="eBay")*(v_mn>v_jn*0.4)+(v_k="ヤフオク")*((v_mn<v_jn*0.06)+(v_mn>v_jn*0.11+1))+(ABS(v_mn-v_ex)>2)*(ABS(v_mn-v_jn*0.1)>1)),"手数料の金額がおかしいかも（売上の"&TEXT(v_mn/IF(v_jn=0,1,v_jn),"0.0%")&IF((ABS(v_mn-v_ex)>2),"・計算では"&TEXT(v_ex,"#,##0")&"円","")&"）／",""),
+v_t8,IF(v_sd*(v_jn>0)*(v_nn=0)*(v_k="メルカリ"),"送料が空欄か0／",""),
+v_t9,IF(v_sd*(v_jn>0)*(v_cn=0)*(v_dn>=TODAY()-90)*(v_k<>"廃棄"),"仕入値が空欄か0／",""),
+v_kz,IF(v_sd*(v_jn>0)*(v_dn>=TODAY()-90),v_b&"|"&v_cn&"|"&v_dn&"|"&v_jn&"|"&v_k,""),
+v_t10,IF(v_kz="","",IF(XMATCH(v_kz,v_kz,0,1)<>XMATCH(v_kz,v_kz,0,-1),"同じ売上が二重に入っているかも／","")),
 v_t6,IF(v_sd*((v_i="")+(v_k="")+(v_j="")*(v_k<>"廃棄")),"売却日・売上・販売先のどれかが空欄／",""),
 v_nk,IF(v_cn<0,v_b&"|"&-v_cn&"|"&v_s,""),
 v_ky,IF((v_en>=TODAY()-30)*(v_cn>0),v_b&"|"&v_cn&"|"&v_s&"|"&v_en,""),
 v_t7,IF(v_ky="","",IF((XMATCH(v_ky,v_ky,0,1)<>XMATCH(v_ky,v_ky,0,-1))*ISNA(XMATCH(v_b&"|"&v_cn&"|"&v_s,v_nk)),"同じ商品が二重に記帳されているかも／","")),
-v_t,IF(REGEXMATCH(v_g&"","確認済"),"",REGEXREPLACE(v_t1&v_t2&v_t3&v_t4&v_t5&v_t6&v_t7,"／$","")),
+v_t,IF(REGEXMATCH(v_g&"","確認済"),"",REGEXREPLACE(v_t1&v_t2&v_t3&v_t4&v_t5&v_t6&v_t7&v_t8&v_t9&v_t10,"／$","")),
 IFNA(SORT(FILTER({v_r,v_t,v_b,v_c,v_s,v_e,v_i,v_j,v_k,v_m,v_g},v_t<>""),1,FALSE),"直すところはありません")))`;
 const OLD_F = String.raw`=ARRAYFORMULA(LET(
 v_lo,IF(LEFT($B$2,3)="180",180,IF(LEFT($B$2,2)="90",90,60)),v_hi,IF(LEFT($B$2,2)="60",90,IF(LEFT($B$2,2)="90",180,99999)),
@@ -47,7 +53,9 @@ const CHECK_RULES = [
   {cols: ["E:E", "I:I"], bg: "#F49999", f: String.raw`=AND(E4<>"",OR(NOT(ISNUMBER(E4)),N(E4)>TODAY()+1),NOT(REGEXMATCH($G4&"","確認済")))`},
   {cols: ["J:J"], bg: "#F49999", f: String.raw`=AND($H4="売却済み",N($C4)>0,N($J4)>0,N($I4)>=TODAY()-90,OR(AND(N($J4)>=20000,N($J4)>=N($C4)*15),AND(N($C4)>=3000,N($J4)<=N($C4)*0.2)),NOT(REGEXMATCH($G4&"","確認済")))`},
   {cols: ["M:M"], bg: "#F49999", f: String.raw`=AND($H4="売却済み",N($J4)>0,N($M4)=0,OR(REGEXMATCH($K4&"","^(メルカリ|ラクマ|eBay|ヤフオク|ヤフフリマ|Yahoo!フリマ|エコリング|エコ【|オークネット|アプレ|モノバンク|JWA|コメ兵$|コメ兵【アパレル|JBA)"),AND($K4="JDS",N($I4)>=DATE(2027,1,1))),NOT(REGEXMATCH($G4&"","確認済")))`},
-  {cols: ["M:M"], bg: "#F49999", f: String.raw`=AND($H4="売却済み",N($J4)>0,N($M4)>0,OR(AND($K4="メルカリ",OR(N($M4)<$J4*0.045,N($M4)>$J4*0.11+1,AND(N($M4)=N($N4),ABS($M4-$J4*0.1)>1))),AND($K4="eBay",N($M4)>$J4*0.4)),NOT(REGEXMATCH($G4&"","確認済")))`},
+  {cols: ["M:M"], bg: "#F49999", f: String.raw`=AND($H4="売却済み",N($J4)>0,N($M4)>0,OR(AND($K4="メルカリ",ABS($M4-$J4*0.1)>1,ABS($M4-$J4*0.05)>1),AND($K4="eBay",N($M4)>$J4*0.4),AND($K4="ヤフオク",OR($M4<$J4*0.06,$M4>$J4*0.11+1)),AND($K4="アプレ",ABS($M4-IF(ROUND($J4/1.1)<=10000,550,INT(INT(ROUND($J4/1.1)*3/100)*11/10)))>2),AND(REGEXMATCH($K4&"","^(エコリング|エコ【ブランド】)$"),ABS($M4-IF(ROUND($J4/1.1)<=10000,550,IF(ROUND($J4/1.1)<50000,1100,2200)))>2,ABS($M4-$J4*0.1)>1)),NOT(REGEXMATCH($G4&"","確認済")))`},
+  {cols: ["N:N"], bg: "#F49999", f: String.raw`=AND($H4="売却済み",$K4="メルカリ",N($J4)>0,N($N4)=0,NOT(REGEXMATCH($G4&"","確認済")))`},
+  {cols: ["C:C"], bg: "#F49999", f: String.raw`=AND($H4="売却済み",N($J4)>0,N($C4)=0,$K4<>"廃棄",N($I4)>=TODAY()-90,NOT(REGEXMATCH($G4&"","確認済")))`},
   {cols: ["B:C"], bg: "#F9CB9C", f: String.raw`=IF(OR(N($E4)<TODAY()-30,N($C4)<=0),FALSE,AND(COUNTIFS($B$4:$B,$B4,$C$4:$C,$C4,$D$4:$D,$D4,$E$4:$E,$E4)>1,COUNTIFS($B$4:$B,$B4,$C$4:$C,-$C4,$D$4:$D,$D4)=0,NOT(REGEXMATCH($G4&"","確認済"))))`}
 ];
 
