@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="トレカ相場">
+<meta name="theme-color" content="#0d1014">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>トレカ相場</title>
+<style>:root{--bg:#14181d;--surface:#1d232a;--line:#2f3740;--fg:#e8ebee;--muted:#9aa4af;--accent:#f2a541;--steel:#0d1014;--danger:#ff5d4d;--ok:#5fcf7a;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);color:var(--fg);margin:0}
+html{height:100%;overflow:hidden;overscroll-behavior:none}
+body{font-family:"Hiragino Sans","Yu Gothic",system-ui,sans-serif;font-size:15px;line-height:1.55;position:fixed;inset:0;overflow:hidden;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+header{flex:0 0 auto;background:var(--steel);padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:18px;white-space:nowrap}
+.brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
+.hb{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 640px)/2)) 0;overflow-x:auto}
+.tabs button{flex:1 0 auto;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}
+.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 640px)/2)) calc(90px + env(safe-area-inset-bottom,0px))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.card h2{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:700}
+h3{font-size:13px;color:var(--muted);margin:16px 2px 8px}
+.row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}.row:first-of-type{border-top:0}
+.row .t{flex:1;min-width:0}.row .t b{display:block;font-size:14px;font-weight:600}.row .t small{display:block;color:var(--muted);font-size:12px}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:6px;padding:1px 6px;color:var(--muted);flex:0 0 auto;white-space:nowrap}
+.tag.a{color:#14181d;background:var(--accent);border-color:var(--accent)}.tag.r{color:#fff;background:var(--danger);border-color:var(--danger)}.tag.g{color:#14181d;background:var(--ok);border-color:var(--ok)}
+.btn{font:inherit;font-size:14px;min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:0 14px;cursor:pointer}
+.btn.p{background:var(--accent);color:#14181d;border-color:var(--accent);font-weight:700}
+input,select,textarea{font:inherit;font-size:16px;width:100%;min-height:42px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--fg);padding:8px 12px}
+textarea{min-height:90px}
+label.f{display:block;font-size:12px;color:var(--muted);margin:8px 0 4px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}.chips button{font:inherit;font-size:13px;min-height:32px;border-radius:16px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}.chips button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+.muted{color:var(--muted);font-size:12px}.num{font-variant-numeric:tabular-nums}
+.empty{color:var(--muted);text-align:center;padding:24px 0;font-size:14px}
+.sheet{position:fixed;inset:0;z-index:60;background:#000a;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sheet .box{background:var(--surface);border-top:1px solid var(--line);border-radius:18px 18px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));width:min(640px,100%);max-height:90%;overflow:auto}
+.toast{position:fixed;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#000d;color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.2s;pointer-events:none;z-index:90}.toast.show{opacity:1}
+a{color:var(--accent)}
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;text-align:left}input[type=date]::-webkit-date-and-time-value{text-align:left}
+
+
+[hidden]{display:none!important}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1;font:inherit;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg);font-size:15px;font-weight:700;white-space:nowrap}.seg button.on{background:var(--accent);border-color:var(--accent);color:#14181d}
+.two{display:grid;grid-template-columns:2fr 3fr;gap:8px}
+.hit{display:flex;align-items:center;gap:10px;width:100%;font:inherit;text-align:left;background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px;cursor:pointer}.hit .t{flex:1}.hit b{display:block;font-size:15px}.hit small{color:var(--muted);font-size:12px;display:block}.hit .n{flex:none;font-weight:700;font-size:14px;white-space:nowrap}
+.hit.add{border-style:dashed;border-color:var(--accent)}
+.rt{text-align:right;flex:none;white-space:nowrap}
+.cond{border-top:1px solid var(--line)}.cond>summary{list-style:none;cursor:pointer;padding:10px 0;display:grid;grid-template-columns:1fr 1fr;gap:4px 10px}.cond>summary::-webkit-details-marker{display:none}
+.cond h4{grid-column:1/-1;margin:0;font-size:14px;display:flex;justify-content:space-between}.cond h4 i{font-style:normal;color:var(--muted);font-size:12px;font-weight:400}
+.px{background:var(--bg);border-radius:8px;padding:6px 9px}.px span{display:block;font-size:11px;color:var(--muted)}.px b{font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}.px b.z{font-size:13px;color:var(--muted);font-weight:500}
+.sl{display:flex;justify-content:space-between;gap:10px;padding:9px 2px;border-top:1px solid var(--line);color:var(--fg);text-decoration:none;font-size:14px}.sl span:first-child{color:var(--muted);white-space:nowrap}.sl b{white-space:nowrap;margin-left:auto}
+.go{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:4px 0 12px}.go a{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--accent);border-radius:10px;text-decoration:none;font-weight:700;font-size:13px;white-space:nowrap}
+.site{font-size:12px;color:var(--muted);margin:8px 0 2px;font-weight:700}
+.full{width:100%;min-height:48px}
+</style>
+</head>
+<body>
+<script>/* rekil-common */</script>
+<header><div class="brand"><i></i>トレカ相場</div><div id="sync" class="muted"></div></header>
+<div class="tabs"><button type="button" data-tab="find">さがす</button><button type="button" data-tab="reg">登録したカード<span id="rn"></span></button></div>
+<main>
+<div class="card" id="msg" hidden></div>
+<div data-view="find">
+ <div class="seg" id="game"><button type="button" data-g="pk">ポケモンカード</button><button type="button" data-g="op">ワンピースカード</button></div>
+ <select id="set" aria-label="弾（セット）"></select>
+ <div class="two"><div><label class="f" for="no">番号</label><input id="no" autocomplete="off" autocapitalize="characters" enterkeyhint="search"></div><div><label class="f" for="nm" id="nml"></label><input id="nm" type="search" autocomplete="off" enterkeyhint="search"></div></div>
+ <p class="muted" id="cnt" style="margin:8px 2px"></p>
+ <div id="hits"></div><button type="button" class="btn full" id="more" hidden>もっと見る</button>
+</div>
+<div data-view="reg"><div id="reg"></div></div>
+</main>
+<div class="sheet" id="sh" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
+<script src="../lib/share.js?v=soba1"></script>
+<script>
+const APP_VERSION = "2026-12-31-1";
+
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const ls = { get(k,d){ try{ const v = localStorage.getItem(k); return v==null ? d : JSON.parse(v); }catch(_){ return d; } }, set(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(_){} } };
+const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
+const W = "日月火水木金土";
+const md = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCMonth()+1}/${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
+const yen = n => (Math.round(+n||0)).toLocaleString("ja-JP") + "円";
+function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; document.body.appendChild(el); } el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
+const getPass = (...keys) => { try{ for(const k of [...keys,"rekil-pass"]){ const v = localStorage.getItem(k); if(v) return v; } }catch(_){} return ""; };
+async function gas(url, body){ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
+async function getJSON(path){ const r = await fetch(path+"?v="+Date.now(), {cache:"no-store"}); return r.json(); }
+function tabs(key, def, onChange){ let cur = ls.get(key, def); const set = () => { $$("[data-tab]").forEach(b=>b.classList.toggle("on", b.dataset.tab===cur)); $$("[data-view]").forEach(v=>v.hidden = v.dataset.view!==cur); onChange && onChange(cur); };
+  document.addEventListener("click", e=>{ const b = e.target.closest("[data-tab]"); if(!b) return; cur = b.dataset.tab; ls.set(key, cur); set(); }); set(); return () => cur; }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
+
+
+
+/* トレカ相場（2026-12-31 代表「番号とポケモンを選んだら、メルカリとeBayで直近いくらで取引されているか。状態ごと・PSA9・PSA10。商品ページに飛べるように。2週間に1回更新」「ワンピースも同じ感じで」）
+   ・カード一覧：pk.json・op.json（tools/soba_cards.py が作る）　・相場：prices.json（tools/soba_add.py が作る。調べ方は TEJUN.md）
+   ・登録したカード：共有の行 __soba。1件＝{id:鍵, g, set, sn, no, off, n, en, v（種類）, at（登録日）}。鍵＝g|弾|番号|種類（一覧に無い物は g|-|番号 名前|種類）
+   ・真ん中の値段などは表示のたびに prices.json の取引から計算する（保存しない） */
+const CARDS_VER = "2026-12-31";
+const C = [["c1","新品、未使用"],["c2","未使用に近い"],["c3","目立った傷や汚れなし"],["c4","やや傷や汚れあり"],["p9","PSA9"],["p10","PSA10"]];
+const V = {"":["通常","",""], pb:["モンスターボール柄","モンスターボールミラー","Poke Ball"], mb:["マスターボール柄","マスターボールミラー","Master Ball"], rv:["ミラー","ミラー","Reverse Holo"], pa:["パラレル","パラレル","Alt Art"], cp:["コミックパラレル","コミパラ","Manga"], sp:["SP","SP","SP"]};
+let g = ls.get("soba-g", "pk"), DB = {}, P = {cards:{}}, lim = 40, cur = null;
+async function cards(k){ if(DB[k]) return DB[k]; const u = k + ".json?v=" + CARDS_VER; let r = null, c = null;
+  try{ c = await caches.open("soba-cards"); r = await c.match(u); }catch(_){}
+  if(!r){ r = await fetch(u); if(!r.ok) throw new Error("cards"); try{ c && await c.put(u, r.clone()); }catch(_){} }
+  const j = await r.json(); return DB[k] = j.sets.map(s => ({id:s[0], n:s[1], d:s[2], off:s[3], c:s[4]})); }
+const norm = t => String(t || "").normalize("NFKC").toLowerCase().replace(/[ぁ-ゖ]/g, c => String.fromCharCode(c.charCodeAt(0) + 96)).replace(/[\s・·.\-‐－&]/g, "");
+/* 画面・検索に使う番号の書き方（ポケカ 201/165・001/SV-P、ワンピ OP01-120） */
+const noOf = c => c.g === "op" ? (c.set === "-" ? c.no : c.set + "-" + c.no) : c.set === "-" ? c.no : /-P$/.test(c.set) ? c.no + "/" + c.set.toUpperCase() : c.off && /^(PMCG|neo|web)/.test(c.set) === false ? c.no + "/" + String(c.off).padStart(3, "0") : "";
+const keyOf = (c, v) => [c.g, c.set, c.set === "-" ? c.no + " " + c.n : c.no, v].join("|");
+const kinds = c => c.g === "op" ? (c.set === "-" || (c.x || []).some(s => s[0] === "p") ? ["","pa","cp","sp"] : [""]) : c.set === "-" ? ["","pb","mb","rv"] : ["", ...(c.x & 1 ? ["pb"] : []), ...(c.x & 2 ? ["mb"] : []), ...(c.x & 4 ? ["rv"] : [])];
+const mk = (s, a) => g === "op" ? {g, set:s.id, sn:s.n, no:a[0], n:a[1], r:a[2], x:a[3], en:a[4]} : {g, set:s.id, sn:s.n, off:s.off, no:a[0], n:a[1], r:a[2], x:a[3], en:a[4]};
+/* 検索のページ */
+function mcUrl(c, v, k){ const q = [c.n, noOf(c) || c.sn, V[v][1], k === "p9" ? "PSA9" : k === "p10" ? "PSA10" : ""].filter(Boolean).join(" "), o = new URLSearchParams({keyword:q, status:"sold_out", sort:"created_time", order:"desc"});
+  if(k[0] === "c"){ o.set("item_condition_id", k[1]); o.set("exclude_keyword", "PSA"); } return "https://jp.mercari.com/search?" + o; }
+function ebUrl(c, v, k){ const q = [c.en, noOf(c), V[v][2], "Japanese", k === "p9" ? "PSA 9" : k === "p10" ? "PSA 10" : "-PSA -BGS -CGC"].filter(Boolean).join(" ");
+  return "https://www.ebay.com/sch/i.html?" + new URLSearchParams({_nkw:q, LH_Sold:"1", LH_Complete:"1", _sop:"13", LH_ItemCondition:k[0] === "p" ? "2750" : "4000"}); }
+const itUrl = (s, id) => s === "mc" ? (/^m\d+$/.test(id) ? "https://jp.mercari.com/item/" + id : "https://jp.mercari.com/shops/product/" + encodeURIComponent(id)) : "https://www.ebay.com/itm/" + encodeURIComponent(id);
+/* 相場の計算：1件＝[円, 日付, 商品番号, ドル（eBayだけ）]。新しい順 */
+const med = L => { const a = L.map(x => x[0]).sort((p, q) => p - q), m = a.length >> 1; return !a.length ? 0 : a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
+const got = (k, s, c) => ((P.cards[k] || {})[s] || {})[c] || [];
+const px = (k, s, c) => { const L = got(k, s, c), R = P.cards[k]; return L.length ? `<b>${yen(med(L))}</b>` : `<b class="z">${!R || !R.at || !R[s] ? "まだ調べていません" : s === "eb" && c === "c1" ? "下の状態に含む" : "取引なし"}</b>`; };
+/* さがす */
+async function find(){ $$("#game button").forEach(b => b.classList.toggle("on", b.dataset.g === g)); $("#nml").textContent = g === "pk" ? "ポケモンの名前" : "キャラの名前"; $("#no").placeholder = g === "pk" ? "201/165" : "OP01-120"; $("#nm").placeholder = g === "pk" ? "リザードン" : "シャンクス";
+  const G = g; let S; try{ S = await cards(G); }catch(_){ $("#cnt").textContent = "カード一覧を読み込めませんでした。電波を確かめて、開き直してください。"; return; } if(G !== g) return;
+  const se = $("#set"); if(se.dataset.g !== g){ se.dataset.g = g; se.innerHTML = '<option value="">すべての弾（セット）</option>' + S.map(s => `<option value="${esc(s.id)}">${esc(s.id + "　" + s.n)}</option>`).join(""); }
+  const raw = $("#no").value.normalize("NFKC").trim().toUpperCase(), nm = norm($("#nm").value), sid = se.value; let no = raw.replace(/\s/g, ""), off = "", H = [];
+  if(g === "op"){ const m = no.match(/^([A-Z]+\d*)-?(\d{3})$/); if(m){ off = m[1]; no = m[2]; } } else { const m = no.match(/^(\w+)\/(.+)$/); if(m){ no = m[1]; off = m[2]; } }
+  const n0 = /^\d+$/.test(no) ? no.padStart(3, "0") : no;
+  if(raw || nm || sid) for(const s of S){ if(sid && s.id !== sid) continue; if(off && (g === "op" ? s.id !== off : /^\d+$/.test(off) ? +off !== s.off : s.id.toUpperCase() !== off)) continue; for(const a of s.c){ if(no && a[0].toUpperCase() !== n0) continue; if(nm && !norm(a[1]).includes(nm)) continue; H.push(mk(s, a)); } }
+  find.H = H; const own = $("#nm").value.trim() && raw ? `<button type="button" class="hit add" data-own><span class="t"><b>${esc($("#nm").value.trim())}　${esc(raw)}</b><small>一覧にないカードは、この番号と名前のまま調べられます</small></span></button>` : "";
+  $("#cnt").textContent = !(raw || nm || sid) ? "番号か名前を入れると、カードが出ます。" : H.length ? H.length.toLocaleString() + "枚あります" : own ? "一覧にありませんでした。" : "見つかりません。番号と名前の両方を入れると、一覧にないカードも調べられます。";
+  $("#hits").innerHTML = H.slice(0, lim).map((c, i) => `<button type="button" class="hit" data-i="${i}"><span class="t"><b>${esc(c.n)}</b><small>${esc(c.sn)}</small></span><span class="n">${esc(noOf(c) || c.no)}</span>${c.r ? `<span class="tag">${esc(c.r)}</span>` : ""}</button>`).join("") + (H.length ? "" : own); $("#more").hidden = H.length <= lim; }
+/* 登録 */
+const SH = RekilShare("__soba", {onChange:() => { reg(); if(cur) foot(); }, onState:t => { const e = $("#msg"), p = /暗証番号/.test(t); e.hidden = !t; e.innerHTML = esc(t) + (p ? '<br><button class="btn p" type="button" id="pw" style="margin-top:8px">暗証番号を入れる</button>' : ""); }});
+function reg(){ const L = SH.all().sort((a, b) => String(b.at).localeCompare(String(a.at))); $("#rn").textContent = L.length ? "（" + L.length + "）" : "";
+  $("#reg").innerHTML = L.map(c => { const R = P.cards[c.id], a = k => { const m = got(c.id, "mc", k), e = got(c.id, "eb", k); return m.length ? yen(med(m)) : e.length ? yen(med(e)) : "－"; };
+    return `<button type="button" class="hit" data-k="${esc(c.id)}"><span class="t"><b>${esc(c.n)}</b><small>${esc([noOf(c) || c.no, c.v ? V[c.v][0] : ""].filter(Boolean).join("・"))}</small><small>${R && R.at ? md(R.at) + "に調べた相場" : "まだ調べていません"}</small></span><span class="rt"><small>PSA10</small><b>${a("p10")}</b><small>傷なし ${a("c3")}</small></span></button>`; }).join("") || '<div class="empty">登録したカードはまだありません。<br>「さがす」でカードを選び、登録してください。</div>'; }
+/* カードの画面 */
+function open_(c, v = ""){ cur = {c, v}; $("#sh").hidden = false; if(!history.state || !history.state.card) history.pushState({card:1}, ""); draw(); $("#box").scrollTop = 0; }
+function shut(){ cur = null; $("#sh").hidden = true; }
+const foot = () => { const on = SH.get(keyOf(cur.c, cur.v)), e = $("#rg"); if(e){ e.textContent = on ? "登録をやめる" : "登録して相場を調べる"; e.classList.toggle("p", !on); $("#rgm").textContent = on ? "登録済みです。2週間に1回、相場を調べ直します。" : "登録すると、次の更新から2週間に1回、相場を調べます。"; } };
+function draw(){ const {c, v} = cur, k = keyOf(c, v), R = P.cards[k], K = kinds(c), pic = c.g === "op" && c.set !== "-" ? ["", ...(c.x || []).filter(s => s[0] === "p")] : [];
+  const row = (s, x) => `<a class="sl" href="${esc(itUrl(s, x[2]))}" target="_blank" rel="noopener"><span>${md(x[1])}</span>${x[3] ? `<span class="muted">$${(+x[3]).toLocaleString("en-US")}</span>` : ""}<b>${yen(x[0])}</b><span>開く ›</span></a>`;
+  $("#box").innerHTML = `<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b style="font-size:18px">${esc(c.n)}</b><div class="muted">${esc([noOf(c) || c.no, c.r, c.sn].filter(Boolean).join("・"))}</div></div><button type="button" class="btn" data-x>閉じる</button></div>
+   ${K.length > 1 ? `<div class="chips" style="margin-top:10px">${K.map(x => `<button type="button" data-v="${x}" class="${x === v ? "on" : ""}">${V[x][0]}</button>`).join("")}</div>` : ""}
+   ${pic.length ? `<p class="muted" style="margin:6px 0">公式の絵：${pic.map((s, i) => `<a href="https://www.onepiece-cardgame.com/images/cardlist/card/${esc(c.set + "-" + c.no + (s ? "_" + s : ""))}.png" target="_blank" rel="noopener" style="display:inline-block;padding:4px 6px;white-space:nowrap">${i ? "別の絵" + i : "通常"}</a>`).join("")}</p>` : ""}
+   <p class="muted" style="margin:8px 0">${R && R.at ? esc(md(R.at)) + "に調べた、売れた値段の真ん中です。" + (R.rate ? "1ドル＝" + R.rate + "円で計算。" : "") + "押すと1件ずつ見られます。" : "相場はまだ調べていません。状態を押すと、売れた商品の一覧をその場で開けます。"}</p>
+   ${C.map(([q, n]) => { const m = got(k, "mc", q), e = got(k, "eb", q); return `<details class="cond"><summary><h4>${n}<i>${m.length + e.length ? "取引 " + (m.length + e.length) + "件" : ""}</i></h4><div class="px"><span>メルカリ</span>${px(k, "mc", q)}</div><div class="px"><span>eBay</span>${px(k, "eb", q)}</div></summary>
+     ${m.length ? '<p class="site">メルカリ</p>' + m.map(x => row("mc", x)).join("") : ""}${e.length ? '<p class="site">eBay</p>' + e.map(x => row("eb", x)).join("") : ""}
+     <div class="go" style="margin-top:8px"><a href="${esc(mcUrl(c, v, q))}" target="_blank" rel="noopener">メルカリの売り切れ</a><a href="${esc(ebUrl(c, v, q))}" target="_blank" rel="noopener">eBayの売れた物</a></div></details>`; }).join("")}
+   <p class="muted">eBayは状態の分け方が違います。Near mint or better は「未使用に近い」、Excellent は「目立った傷や汚れなし」、Very good 以下は「やや傷や汚れあり」に入れています。</p>
+   <p class="muted" id="rgm"></p><button type="button" class="btn full" id="rg"></button>`; foot(); }
+document.addEventListener("click", e => { const q = s => e.target.closest(s); let b;
+  if(b = q("[data-g]")){ g = b.dataset.g; ls.set("soba-g", g); $("#set").value = ""; $("#no").value = $("#nm").value = ""; lim = 40; find(); }
+  else if(b = q("[data-i]")) open_(find.H[+b.dataset.i]);
+  else if(q("[data-own]")){ const raw = $("#no").value.normalize("NFKC").trim().toUpperCase(); const n = $("#nm").value.trim(), k = norm(n); let en = ""; for(const s of DB[g] || []){ const a = s.c.find(a => a[4] && norm(a[1]) === k); if(a){ en = a[4]; break; } } open_({g, set:"-", sn:"一覧にないカード", no:raw, n, en}); }
+  else if(b = q("[data-k]")){ const c = SH.get(b.dataset.k); if(c) open_(c, c.v || ""); }
+  else if(q("#more")){ lim += 60; find(); }
+  else if(b = q("[data-v]")){ cur.v = b.dataset.v; draw(); }
+  else if(q("[data-x]") || e.target.id === "sh") history.back();
+  else if(q("#pw")){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(v && v.trim()){ try{ localStorage.setItem("rekil-pass", v.trim()); localStorage.removeItem("rekil-shuppin-pass"); }catch(_){} location.reload(); } }
+  else if(q("#rg")){ const {c, v} = cur, k = keyOf(c, v); if(SH.get(k)){ if(!confirm("このカードの登録をやめますか？")) return; SH.del(k); toast("登録をやめました"); }
+    else { SH.put(k, {g:c.g, set:c.set, sn:c.sn, no:c.no, off:c.off || 0, n:c.n, r:c.r || "", x:c.x || 0, en:c.en || "", v, at:today()}); toast("登録しました"); } }
+});
+document.addEventListener("toggle", e => { if(e.target.matches && e.target.matches(".cond") && e.target.open) $$(".cond[open]").forEach(d => { if(d !== e.target) d.open = false; }); }, true);
+addEventListener("popstate", shut); if(history.state && history.state.card) history.replaceState(null, "");
+window.rekilCanReload = () => !cur;
+let ft; ["#no","#nm"].forEach(s => $(s).addEventListener("input", () => { clearTimeout(ft); ft = setTimeout(() => { lim = 40; find(); }, 120); })); $("#set").addEventListener("change", () => { lim = 40; find(); });
+async function prices(){ try{ const j = await getJSON("prices.json"); if(j && j.cards){ P = j; $("#sync").textContent = j.at ? md(j.at) + " 更新" : ""; reg(); if(cur && !$(".cond[open]")) draw(); } }catch(_){} }
+tabs("soba-tab", "find", t => { if(t === "reg") reg(); }); find(); prices();
+
+</script>
+<script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
+<script src="../lib/voice.js"></script>
+<script src="../lib/live.js?v=1" defer></script>
+</body>
+</html>

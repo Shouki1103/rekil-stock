@@ -53,6 +53,7 @@
       "rieki",
       "psa",
       "toreka",
+      "soba",
       "kaidoki"
      ],
      "url": "https://shouki1103.github.io/rekil-rieki/",
@@ -412,6 +413,12 @@
    "name": "利益計算",
    "url": "https://shouki1103.github.io/rekil-rieki/",
    "icon": "https://shouki1103.github.io/rekil-rieki/icon180.png"
+  },
+  {
+   "id": "soba",
+   "name": "トレカ相場",
+   "url": "../soba/",
+   "icon": "../soba/icon-180.png"
   },
   {
    "id": "toreka",

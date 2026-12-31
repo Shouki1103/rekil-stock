@@ -1,6 +1,6 @@
 {
- "at": "2026-12-31 10:43",
- "total": 68,
+ "at": "2026-12-31 18:14",
+ "total": 69,
  "ng": 0,
  "apps": [
   {
@@ -340,6 +340,12 @@
    "errors": []
   },
   {
+   "app": "soba",
+   "title": "トレカ相場",
+   "ok": true,
+   "errors": []
+  },
+  {
    "app": "tana",
    "title": "棚卸",
    "ok": true,
@@ -411,74 +417,5 @@
    "ok": true,
    "errors": []
   }
- ],
- "sheets": [
-  {
-   "name": "在庫/売上管理シート",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "電子書類 自動保存ルール",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "送り状控え",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "出品・返品・外注",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "下見",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "eBay出品依頼",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "売上入力",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "廃棄記録",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "メルカリ再出品",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "採寸",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "仕入ルート帳",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "アカウント一覧",
-   "ok": true,
-   "error": ""
-  },
-  {
-   "name": "ReKiL給与",
-   "ok": true,
-   "error": ""
-  }
- ],
- "pages_ok": true,
- "pages_note": "直接の読み込みは権限確認の時間切れで不可。GitHub Pagesの最新デプロイ（627cd6d）は成功"
+ ]
 }
