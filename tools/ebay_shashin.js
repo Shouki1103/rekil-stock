@@ -1,8 +1,8 @@
 /* eBayの下書きの写真を「取り込む・外す・並べ替える・確かめる・保存する」道具（2026-12-25 代表「今後このようなことがないように再発防止して」）。
    並び順のまちがい・別ブランド・メーカーの国もれのまま保存できないようにする。12/25 に26件をこの方法で直して確認済み。
    使い方（下書きの編集画面で。1商品ずつ、ページを開いて5秒ほど待ってから）：
-     1) tools/ebay_brand.js と、このファイルの中身を実行する（どちらも https://shouki1103.github.io/rekil-stock/tools/ から fetch して (0,eval)(文字) で動く）
-     2) RekilPhoto.run({id:"下書きのdraft_id", brand:"LOUIS VUITTON", mpn:"M40156",      … ブランド・型番は依頼シートの値。型番が無ければ ""
+     1) tools/ebay_irai.js・tools/ebay_brand.js と、このファイルの中身を実行する（どちらも https://shouki1103.github.io/rekil-stock/tools/ から fetch して (0,eval)(文字) で動く）
+     2) RekilPhoto.run({id:"下書きのdraft_id", irai:RekilIrai.row("管理番号"),      … 依頼の1行。写真を入れるとeBayが項目を変えることがあるので、入れた後に素材・色まで全部照らす（依頼シートに無い商品だけ irai:"依頼なし", brand:, mpn:）
           rep:{6:"ドライブのファイルID"},                                                … 今の6枚目を差し替える（無ければ {}）
           tsuika:["ファイルID",…],                                                      … 新しく足す写真（order では "A1","A2",… と書く。無ければ省く）
           hazusu:[1],                                                                  … 外す写真の番号（区別用の1枚目など。無ければ省く）
@@ -84,7 +84,8 @@ window.RekilPhoto = (() => {
     me.st = "作業中"; me.t = null;    // 前の商品・前回の確認結果で保存できないようにする
     try{
       const rep = o.rep || {}, tsuika = o.tsuika || [], hazusu = (o.hazusu || []).map(String), key = o.order.map(x => String(x[0])), kinds = o.order.map(x => x[1]);
-      if(!window.RekilBrand) throw Error("先に tools/ebay_brand.js を実行してください");
+      if(!window.RekilBrand || !window.RekilBrand.all) throw Error("先に最新の tools/ebay_brand.js を実行してください");
+      if(o.irai !== "依頼なし" && !(o.irai && o.irai.extMat !== undefined)) throw Error("irai に依頼の1行（RekilIrai.row(管理番号)）をそのまま渡してください");
       const yoko = o.item && o.item !== "バッグ" ? [] : o.order.filter(x => /サムネ|斜め前|正面|背面|側面|持ち手|もち手|取っ手|ハンドル|上部|ストラップ/.test(x[1] || "") && x[2] !== "本体が下" && !(x[1] === "ストラップ" && x[2] === "本体なし")).map(x => x[0]);
       if(yoko.length) throw Error("全体・側面・持ち手・ストラップの写真（" + yoko.join("・") + "）が、本体が下・持ち手の輪が上になっているか大きく見て確かめ、order の3つ目に \"本体が下\" と書いてください。違う向きなら直した写真に差し替えます");
       const ng = o.shitei ? [] : checkOrder(kinds, o.item); if(ng.length) throw Error("順番：" + ng.join("／"));
@@ -100,14 +101,17 @@ window.RekilPhoto = (() => {
       const t = key.map(k => k[0] === "A" ? nw[ks.length + (+k.slice(1)) - 1] : ks.includes(k) ? nw[ks.indexOf(k)] : now[k-1]);
       if(!await arrange(t)) throw Error("並べ替えできませんでした");
       const w = want(); w[o.id] = t; localStorage.__rekilWant = JSON.stringify(w); me.o = o; me.t = t; me.p0 = p0;
+      await W(3500);   /* 写真を入れた直後は、eBayが項目を読み込み直す */
+      const a = await window.RekilBrand.all(o.irai, o.brand, o.mpn || ""); if(!a.startsWith("OK")) throw Error(a);
       me.st = me.check();
     }catch(e){ me.st = "止める：" + e.message; }
     return me.st;
   };
   me.check = () => {
     if(!me.t) return "止める：run をしていません";
-    const c = window.RekilBrand.check(me.o.brand, me.o.mpn);
+    const q = me.o.irai === "依頼なし" ? me.o : me.o.irai, c = window.RekilBrand.check(q.brand, q.mpn || "");
     if(!c.startsWith("OK")) return "止める：" + c;
+    if(!window.RekilBrand.passed()) return "止める：確認の後に項目が変わりました。await RekilBrand.all(依頼の1行) をもう一度通す";
     if(price() !== me.p0) return `止める：価格が変わっています（${me.p0 || "空欄"} → ${price() || "空欄"}）元に戻す`;
     if(ids().join() !== me.t.join()) return "止める：写真の順番が変わっています";
     return `保存可 ${c} ${me.t.length}枚`;

@@ -7,6 +7,10 @@
    2026-12-26 代表「何回も言ってるけど同じミスする、どうにかして」（4回目）で追加：
      ・このファイルを実行した時点で、ブランドが違う間は保存・出品ボタンを押しても止まる（Claude が JS で click しても止まる）。外す方法は作らない。直してから押す。
      ・下書きの編集画面で RekilBrand.audit() … 全部の下書きの Brand を1件ずつ読む（保存後にくずれたものを見つける）。進み具合と結果は RekilBrand.au。 */
+/* 2026-12-31 代表「外側と内側の素材が全く違う」「複数選んだのに1つしか入っていない」で追加：
+     先に tools/ebay_irai.js も実行し、保存の直前に await RekilBrand.all(依頼の1行) を通す。ブランドだけでなく素材・色・留め具・付属品・製造国・サイズまで依頼と照らす。
+     all がOKになってから項目を1つでも変えると取り消しになり、もう一度 all を通すまで、保存・出品ボタンは押しても止まる。
+     依頼シートに無い商品だけ RekilBrand.all("依頼なし", ブランド, 型番)。 */
 window.RekilBrand = (() => {
   const norm = s => String(s || "").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toUpperCase();
   /* アプリの表記 → eBayの候補の表記（どちらでも正しい） */
@@ -95,6 +99,19 @@ window.RekilBrand = (() => {
     ng.push(...checkSafety(), ...others(fromPage));
     return ng.length ? "NG 保存しない：" + ng.join("／") : `OK Brand：${b[0]}／MPN：${m[0] || "なし"}／メーカー：国まで入力済み`;
   };
+  /* 全項目の確認。通った時の画面の中身を覚えておき、変わったら無効にする */
+  let pass = null;
+  const sig = () => location.pathname + "|" + title() + "|" + [...document.querySelectorAll('[name^="attributes."]')].map(e => e.name + "=" + (/^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName) ? e.value : e.innerText || "").replace(/\s+/g, " ").trim()).join("|");
+  const passed = () => !!pass && pass === sig();
+  const all = async (row, brand, mpn) => {
+    pass = null;
+    if(row !== "依頼なし" && (!row || !row.brand || row.extMat === undefined)) return "NG 保存しない：依頼の1行をそのまま渡してください（RekilIrai.row(管理番号)。ブランドと型番だけの物は受け付けません）";
+    if(row !== "依頼なし" && !window.RekilIrai) return "NG 保存しない：先に tools/ebay_irai.js を実行してください";
+    const d = row === "依頼なし" ? [] : await window.RekilIrai.page(row);
+    const c = check(row === "依頼なし" ? brand : row.brand, row === "依頼なし" ? mpn : row.mpn || "");
+    if(!c.startsWith("OK") || d.length) return "NG 保存しない：" + [c.startsWith("OK") ? "" : c.replace(/^NG 保存しない：/, ""), d.length ? window.RekilIrai.say(d).slice(3) : ""].filter(Boolean).join("／");
+    pass = sig(); return c + (row === "依頼なし" ? "" : "／依頼の全項目と一致");
+  };
   /* ここから：ブランド違いのまま保存・出品できないようにする */
   const KNOWN = ["LOUIS VUITTON","CHANEL","HERMES","GUCCI","PRADA","MIU MIU","DIOR HOMME","CHRISTIAN DIOR","DIOR","CELINE","FENDI","LOEWE","YVES SAINT LAURENT","SAINT LAURENT","BOTTEGA VENETA","BALENCIAGA","GOYARD","BURBERRY","SALVATORE FERRAGAMO","FERRAGAMO","COACH","SEE BY CHLOE","CHLOE","GIVENCHY","MARIO VALENTINO","VALENTINO","CARTIER","BVLGARI","TIFFANY & CO","ROLEX","OMEGA","MONCLER","MCM","VIVIENNE WESTWOOD","TORY BURCH","FURLA","KATE SPADE","MICHAEL KORS","CHRISTIAN LOUBOUTIN","JIMMY CHOO","ETRO","LONGCHAMP","MARC BY MARC JACOBS","MARC JACOBS","MAISON MARGIELA","MAX MARA","TOD'S","DOLCE & GABBANA","VERSACE","MULBERRY","MONTBLANC","DELVAUX","VALEXTRA"];
   const key = s => norm(s).replace(/[^A-Z0-9]/g, "");
@@ -124,16 +141,17 @@ window.RekilBrand = (() => {
     e.style.cssText = `position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147483647;max-width:min(92vw,760px);padding:12px 18px;border-radius:10px;background:${color};color:#fff;font:700 15px/1.5 sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.35);white-space:pre-line;pointer-events:none`;
     if(e.textContent !== msg) e.textContent = msg;
   };
-  const SAVE = /^(保存して後で使用|下書きを保存|出品|出品する|今すぐ出品|変更を保存|修正する|save for later|save draft|list it|list item|list|revise it|save changes|update)$/i;
+  const SAVE = /^(保存して後で使用|下書きを保存|出品|出品する|今すぐ出品|変更|変更を保存|修正する|save for later|save draft|list it|list item|list|revise it|save changes|update)$/i;
   let blocked = 0;
   const stop = ev => {
     if(!/^\/(sl|lstng)/.test(location.pathname)) return;
     const el = ev.target && ev.target.closest && ev.target.closest("button,[role=button],a,input[type=submit]");
     if(!el || el.closest("[role=dialog]") && !/^(出品|出品する|list it)$/i.test((el.innerText || "").trim())) return;
     if(!SAVE.test((el.innerText || el.value || "").replace(/\s+/g, " ").trim())) return;
-    const j = now(); if(!j || j.st !== "ng") return;
+    const j = now(); if(!j) return;
+    if(j.st !== "ng" && passed()) return;
     ev.preventDefault(); ev.stopImmediatePropagation(); blocked = Date.now();
-    show(`保存・出品を止めました\n${j.msg}\n${HOW}`, "#c62828");
+    show(j.st === "ng" ? `保存・出品を止めました\n${j.msg}\n${HOW}` : "保存・出品を止めました\n依頼の全項目との確認（RekilBrand.all）がまだか、確認の後に項目が変わりました", "#c62828");
   };
   /* 同じ画面で2回実行しても、止める仕組みは1つだけ */
   if(window.__rekilBrandStop) window.removeEventListener("click", window.__rekilBrandStop, true);
@@ -141,7 +159,7 @@ window.RekilBrand = (() => {
 
   /* 下書き一覧の全件確認。読むだけ。1件ずつ間隔をあける */
   const au = {st: "", n: 0, all: 0, ng: [], unknown: [], fail: []};
-  /* irai：今回の依頼 {"3763":{brand:"LOUIS VUITTON",mpn:"M40157"}, …}（キーは管理番号の下4桁。同じ下4桁が2件あれば {"3482":[{…},{…}]}）。
+  /* irai：今回の依頼 {"3763":RekilIrai.row("P261215-3763"), …}（依頼の1行をそのまま。素材・色・付属品なども全部照らす。2026-12-31）（キーは管理番号の下4桁。同じ下4桁が2件あれば {"3482":[{…},{…}]}）。
      渡すと、タイトルだけでなく依頼のブランド・型番とも照らす。一覧に無い番号は nai に入る */
   const audit = async irai => {
     if(au.st === "作業中") return au;
@@ -161,7 +179,8 @@ window.RekilBrand = (() => {
         x.t = (() => { const q = h.match(/"title","value":"((?:[^"\\]|\\.)*)"/); try{ return q ? JSON.parse(`"${q[1]}"`) : ""; }catch(e){ return ""; } })();
         if(b === null || !x.t) au.fail.push({...x, msg: "読めませんでした"});
         else { const j = judge(x.t, b, m); const o = others(k => at(h, k)), no = (x.t.match(/(\d{4})\s*$/) || [])[1], w = irai && no && irai[no] ? [].concat(irai[no]) : null;
-          if(w){ const hit = w.find(q => eq(b, q.brand) && (!q.mpn || norm(m) === norm(q.mpn))); if(hit) au.iraiOk.push({no, brand: b, mpn: m}); else o.unshift(`依頼と違います（依頼：${w.map(q => q.brand + " " + (q.mpn || "型番なし")).join("／")}　今：${b || "空欄"} ${m || "型番なし"}）`); } if(j.st !== "ok" || o.length) au[j.st === "unknown" ? "unknown" : "ng"].push({...x, brand: b, mpn: m, msg: [j.st === "ok" ? "" : j.msg, ...o].filter(Boolean).join("／")}); }
+          if(w){ const hit = w.find(q => eq(b, q.brand) && (!q.mpn || norm(m) === norm(q.mpn))); const d = !hit ? [] : !window.RekilIrai || hit.extMat === undefined ? [{f: "確認", want: ["依頼の1行をそのまま渡す"], now: ["ブランドと型番だけ"]}] : window.RekilIrai.diff(hit, window.RekilIrai.fromHtml(h));
+            if(hit && d.length) o.unshift("依頼と違います（" + (window.RekilIrai ? window.RekilIrai.say(d).slice(3) : "tools/ebay_irai.js を実行していません") + "）"); else if(hit) au.iraiOk.push({no, brand: b, mpn: m}); else o.unshift(`依頼と違います（依頼：${w.map(q => q.brand + " " + (q.mpn || "型番なし")).join("／")}　今：${b || "空欄"} ${m || "型番なし"}）`); } if(j.st !== "ok" || o.length) au[j.st === "unknown" ? "unknown" : "ng"].push({...x, brand: b, mpn: m, msg: [j.st === "ok" ? "" : j.msg, ...o].filter(Boolean).join("／")}); }
       }catch(e){ au.fail.push({...x, msg: "読めませんでした"}); }
       au.n++; if(au.n < rows.length) await new Promise(z => setTimeout(z, 1500 + Math.random() * 2000));
     }
@@ -169,5 +188,5 @@ window.RekilBrand = (() => {
     for(const no in irai || {}) if(all.filter(x => x === no).length < [].concat(irai[no]).length) au.nai.push(no);
     au.st = "完了"; return au;
   };
-  return {check, read, maker, judge, now, titleBrand, show, audit, au, HOW, blocked: () => blocked};
+  return {all, passed, check, read, maker, judge, now, titleBrand, show, audit, au, HOW, blocked: () => blocked};
 })();

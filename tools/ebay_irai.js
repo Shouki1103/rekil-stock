@@ -1,6 +1,11 @@
 /* 依頼シートの選択と、eBay（下書き・出品中）の項目を1つずつ照らす（2026-12-31 代表「外側と内側の素材が全く違う」「複数選択しているのにひとつしか選択されてない」「再発防止して」）。
    ブランドだけでなく、素材・色・留め具・付属品・製造国・サイズまで全部見る。複数選んだ物は、全部入っていて余分が無い時だけOK。
-   使い方：
+   使い方（手で書き写さない。書き写しと「コピー元の値の残り」が間違いのもと）：
+     1) https://shouki1103.github.io/rekil-stock/irai/ を開き、このファイルを実行して RekilIrai.send(["A261218-3230", …])  … 依頼の行をそのまま持って eBay の下書き一覧へ移る
+     2) eBay の画面でこのファイルを実行 → RekilIrai.row("A261218-3230") で依頼の1行が取れる（端末に残る。番号は管理番号の全部）
+     3) 編集画面で await RekilBrand.all(依頼の1行) … ブランド・メーカー・安全性と、下の全項目をまとめて確かめる。OKの時だけ保存ボタンが動く（tools/ebay_brand.js）
+        違いは RekilIrai.fix(await RekilIrai.page(依頼の1行)) で選び直せる
+     4) 出品された物は await RekilIrai.item(依頼の1行, "商品番号")。出品すると変わることがある（2026-12-31 に18件）
      RekilIrai.diff(依頼の1行, 項目名 => 値の配列（無い項目は null）)  … 違いの一覧（空ならOK）。1件＝{f:項目, want:[正しい値], now:[今の値]}
      RekilIrai.page(依頼の1行)      … 下書きの編集画面で。違いの一覧
      await RekilIrai.item(依頼の1行, "商品番号")  … 出品中のページ（読むだけ）。違いの一覧
@@ -56,8 +61,18 @@ window.RekilIrai = (() => {
   const fromHtml = h => f => { const m = h.match(new RegExp(`"attributes\\.${f.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&")}","value":(\\[(?:[^\\]"]|"(?:[^"\\\\]|\\\\.)*")*\\])`)); if(!m) return null; try{ return JSON.parse(m[1]); }catch(e){ return null; } };
   /* 出品中のページ（公開ページ）のHTMLから */
   const fromItem = h => { const d = new DOMParser().parseFromString(h, "text/html"), o = {}; d.querySelectorAll("dl, .ux-layout-section-evo__col").forEach(e => { const l = e.querySelector("dt"), v = e.querySelector("dd"); if(l && v) o[l.textContent.trim()] = v.textContent.trim(); }); return Object.assign(f => o[f] ? o[f].split(/,\s*/) : null, {n: Object.keys(o).length}); };
-  /* 編集画面：開いている画面の表示から。「Canvas (+ 1)」のようにまとめて表示される時は全部を読めないので、保存されている中身（自動保存）を読む */
-  const page = async row => { const id = (location.href.match(/draft_?id=(\d+)/i) || [])[1]; if(!id) return [{f: "画面", want: ["下書きの編集画面"], now: [location.pathname]}]; return draft(row, id); };
+  /* 編集画面：今の画面の表示を読む。2つ以上選ぶと「Canvas (+1)」と省略されるので、その時は一覧を開いて全部読む（省略のまま「1つしか無い」と見なさない） */
+  const FIELDS = ["Brand", "MPN", ...RULE.map(x => x[1]), "Bag Width", "Bag Height", "Bag Depth", "Handle Drop", "Strap Drop"];
+  const page = async row => {
+    if(!btn("attributes.Brand") && !document.querySelector('[name="attributes.Brand"]')) return [{f: "画面", want: ["下書きか修正の画面"], now: ["Brandの欄がありません"]}];
+    const o = {};
+    for(const f of FIELDS){
+      const e = document.querySelector(`[name="attributes.${f}"]`); if(!e){ o[f] = null; continue; }
+      const t = (/^(INPUT|TEXTAREA)$/.test(e.tagName) ? e.value : e.innerText).replace(/\s+/g, " ").trim();
+      o[f] = /\(\+\s*\d+\)/.test(t) ? await read(f) : t ? [t] : [];
+    }
+    return diff(row, f => o[f]);
+  };
   const draft = async (row, id) => { const res = await fetch("/sl/list?mode=SellLikeItem&draft_id=" + id, {credentials: "include"}), h = await res.text(), g = fromHtml(h); if(!res.ok || !g("Brand")) return [{f: "読み込み", want: ["下書き"], now: ["読めませんでした"]}]; return diff(row, g); };
   const item = async (row, no) => { const res = await fetch("/itm/" + no, {credentials: "include"}), g = fromItem(await res.text()); if(!res.ok || g.n < 10) return [{f: "読み込み", want: ["出品ページ"], now: ["読めませんでした"]}]; return diff(row, g); };
   const say = a => a.length ? "NG " + a.map(x => `${x.f}：今「${x.now.join("・") || "空欄"}」→ 正しくは「${x.want.join("・") || "なし（空欄）"}」${x.memo ? "（" + x.memo + "）" : ""}`).join("／") : "OK 依頼の選択と全部一致";
@@ -82,12 +97,25 @@ window.RekilIrai = (() => {
       if(cur.length){ const c = [...pan(n).querySelectorAll("button")].find(b => /^(消去|Clear)$/.test(b.textContent.trim())); if(c){ c.click(); await W(1000); } }
       for(const v of want){
         if(!await open(n)) break; await search(n, v); const it = items(n).find(e => N(tx(e)) === N(v));
-        if(!it){ await close(n); return `NG ${f}：候補に「${v}」がありません`; }
+        if(!it){   /* 候補に無い言葉は「独自の値を追加」。それも無ければ、やめて知らせる */
+          const h = [...pan(n).querySelectorAll("button")].find(b => /^(独自の値を追加|Add custom)/.test(b.textContent.trim()));
+          if(!h){ await close(n); return `NG ${f}：候補に「${v}」がありません`; }
+          h.click(); await W(1300); continue;
+        }
         if(it.getAttribute("aria-checked") !== "true"){ it.click(); await W(1100); }
       }
     }
     return `NG ${f}：今「${(await read(f) || []).join("・")}」`;
   };
   const fix = async list => { const o = []; for(const x of list) if(!x.memo){ o.push(await set(x.f, x.want)); if(x.f === "Country of Origin" && btn("itemOrigin.Country of Origin")) o.push(await set("itemOrigin.Country of Origin", x.want)); } return o; };
-  return {diff, draft, page, item, say, full, fromHtml, fromItem, M, read, set, fix};
+  /* 依頼の行を、書き写さずに irai の画面から eBay の画面へ渡す（住所の # の後ろ。サーバーには送られない） */
+  const send = codes => {
+    const a = requests.map(x => x.data).filter(d => codes.includes(d.code)).map(d => { const o = {}; for(const k in d) if(d[k] && !/^(photo|photoId|createdAt|updatedAt|result|status)$/.test(k)) o[k] = d[k]; return o; });
+    const nai = codes.filter(c => !a.some(d => d.code === c)); if(nai.length) return "見つからない番号：" + nai.join("、");
+    location.href = "https://www.ebay.com/sh/lst/drafts?limit=200#irai=" + encodeURIComponent(JSON.stringify(a)); return a.length + "件を渡します";
+  };
+  const got = () => { try{ return JSON.parse(localStorage.__rekilIrai || "[]"); }catch(e){ return []; } };
+  if(/ebay\.com$/.test(location.hostname) && location.hash.startsWith("#irai=")){ localStorage.__rekilIrai = decodeURIComponent(location.hash.slice(6)); history.replaceState(null, "", location.pathname + location.search); }
+  const row = code => got().find(d => d.code === code) || null;
+  return {send, rows: got, row, diff, draft, page, item, say, full, fromHtml, fromItem, M, read, set, fix};
 })();
