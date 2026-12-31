@@ -20,7 +20,7 @@
       const sd = new Date(g('scheduledStartDate').replace(/,\s*\d+:\d+.*$/, ''));
       const img = (r.querySelector('img')?.getAttribute('src') || '').match(/images\/g\/([^/]+)\//);
       items.push([(t.match(/\d{12}/) || [''])[0], ti, parseFloat(price.replace(/,/g, '')),
-        parseInt(g('visitCount')) || 0, parseInt(g('watchCount')) || 0,
+        parseInt(g('visitCount').replace(/,/g, '')) || 0, parseInt(g('watchCount').replace(/,/g, '')) || 0,
         isNaN(sd) ? '' : sd.getFullYear() + '-' + String(sd.getMonth() + 1).padStart(2, '0') + '-' + String(sd.getDate()).padStart(2, '0'),
         img ? img[1] : '']);
     });
