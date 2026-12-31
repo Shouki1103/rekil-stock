@@ -159,6 +159,32 @@ const JBA_SH = ["その他原本（1～）", "LV原本（700～）"];
 const jbaLv = b => +b >= 700;
 const isLv = it => /^(LOUISVUITTON|LV|VUITTON)$/.test(String((it || {}).brand || "").normalize("NFKC").toUpperCase().replace(/[^A-Z]/g, "")) || /ヴィトン|ビトン/.test(S((it || {}).brand));
 
+const JBA_FLOWS = [
+      {t: "👜 バッグ（ライブ）", p: ["開催：毎週木曜", "到着期限：開催日の12日前（前々週の土曜）。年末年始などは変わるので日程で確認", "申込：「バッグ・LV○点・LV以外○点・セット品○点」と伝える。1箱10点まで", "出品表：「表で入力・Excel」から作れる。ルイヴィトン（箱番号700〜）とほかのブランドは、自動で別のシートに分かれる → maillive@brandauction.jp", "送り先：金沢（発送先「JBA【ライブ バッグ・時計】」）", "指値：1万円から。指値なし（0）はついた金額で売れる", "手数料：3％＋出品料1品500円（税別）"]},
+      {t: "⌚ 時計（ライブ）", p: ["開催：月1回、第3月曜", "到着期限：開催日の5日前", "申込：「時計○点」と伝える", "出品表：時計・宝石用（バッグ用とは別）。オークションで「JBA【時計】」を選ぶと「表で入力・Excel」で作れる。1シート1箱（10点）→ maillive@brandauction.jp", "送り先：金沢（バッグと同じ。発送先「JBA【ライブ バッグ・時計】」）", "指値：1万円から。セットの点数に上限なし", "手数料：3％＋出品料1品500円（税別）"]},
+      {t: "💎 宝石（ライブ）", p: ["開催：月2回、第2・第3月曜", "到着期限：開催日の5日前", "出品表：オークションで「JBA【宝石】」を選ぶと「表で入力・Excel」で作れる。1シート1箱（10点）→ maillive@brandauction.jp", "送り先：東京（バッグ・時計と違う。発送先「JBA【ライブ 宝石】」）", "指値：1万円から。セットの点数に上限なし", "ダイヤのルースは4C入りのソーティングか鑑定書を付ける。ノーブランドのジュエリーは金性をそろえる", "合成ダイヤ（CVD・LGD）・象牙・枝サンゴなどは出せない", "手数料：3％＋出品料1品500円（税別）"]},
+      {t: "👕 衣類・靴（ライブ）", p: ["出せるブランド：ルイ・ヴィトン、シャネル、エルメス、バーバリー、グッチ、ディオール、フェンディ、モンクレール、プラダ、サンローラン、セリーヌ、バレンシアガ、ボッテガ・ヴェネタ、ドルチェ＆ガッバーナ、ミュウミュウ、クリスチャン・ルブタン、タトラス、ヘルノ（セットも同じ）", "ほかのブランドは、先に問い合わせて了承をもらう。対象外の物は返送される", "どの大会・送り先・出品表になるかは公式に書いていないので、箱番号をもらうときに確認する"]},
+      {t: "🧣 小物（ライブ）", p: ["サングラス・帽子・スカーフなどは、上のブランド以外でも出せる", "出せるか・どの大会になるかは、公式LINEか電話で先に確認する"]},
+      {t: "📦 セット品（ライブ）", p: ["1つの番号にまとめるのは原則3点まで（付属品だけなら10点まで、宝石・時計は上限なし）", "1点で2万円以上になりそうな商品は、セットにせず1点で出す"]},
+      {t: "🏢 東京会場（宝石・時計・バッグ）", u: ["https://www.brandauction.jp/upload_file?id=2478", "⬇ 出品表（東京会場）"], p: ["ライブとは会費が別。会員かどうか確認してから使う", "開催：毎月17日（バッグ）と月末（宝石・バッグは入札、時計は手競り）", "到着期限：開催日の6日前。受付は、17日の大会が前月27日〜11日、月末の大会が12日〜月末の6日前", "申込：公式LINEか電話 03-6206-4820", "出品表：東京用 → tokyo@brandauction.jp。印刷して荷物にも入れる", "送り先：発送先「JBA【東京会場】」。午前指定で送る", "指値：1万円から。衣類・靴は12ブランドだけ（ライブより少ない）", "同じ箱番号の商品は1つの段ボールにまとめ、付属品も一緒に入れる"]},
+      {t: "🏢 金沢会場（宝石・時計・バッグ）", u: ["https://www.brandauction.jp/upload_file?id=2477", "⬇ 出品表（金沢会場）"], p: ["ライブとは会費が別。会員かどうか確認してから使う", "開催：毎月7日（宝石）・8日（時計）・9日（バッグ）", "受付：毎月11日〜月末の3日前", "申込：公式LINEか電話 076-292-0057", "出品表：金沢用 → kanazawa@brandauction.jp。印刷して荷物にも入れる", "送り先：発送先「JBA【金沢会場】」（4F。ライブの5Fとは別）。午前指定で送る", "タグは表と裏の両方に書く", "指値：5万円から", "服・靴・帽子・手袋などの衣料品、割れ物、香水は出せない（エルメス・シャネル・ルイヴィトンのスカーフ・ツイリー・マフラーは出せる）"]}];
+const JBA_LINKS = [{url: "https://www.brandauction.jp/calender.php", label: "📅 開催日・到着期限"},
+      {url: "https://www.brandauction.jp/process_html/live.html", label: "📄 出品までの流れ（公式）"}];
+/* JBAの時計・宝石（代表が送った出品表 format_net_watch.xls、2026-12-31）：1シート＝1箱（10点）。箱が2つ以上なら同じシートを複製して箱ごとに分ける。
+   箱番号は B8、会員No. は C1、会社名は C5、大会日は K3 */
+const jt = v => S(v).replace(/[\r\n]+/g, " "), jn = v => { const t = S(v).normalize("NFKC").replace(/(g|ct)$/i, "").trim(); return /^\d+(\.\d+)?$/.test(t) ? +t : jt(v); }, jacc = v => S(v).split(/[\/／、,，・\s]+/).filter(Boolean).join("・");
+const jbaTH = o => Object.assign({ hp: "JBA", file: "tpl/jba_tokei_houseki.xlsx", ext: "xlsx", first: 11, clear: [], jbaTH: true, formLabel: true, boxes: "箱番号（JBAから取得した番号。例：30,31）",
+  mail: "maillive@brandauction.jp", subject: L => `${md(L.date)} JBAライブ ${o.taikai}大会 出品表（会員No.10375 合同会社ReKiL）`,
+  send: {how: "Excelのまま maillive@brandauction.jp へメールに添付して送ってください。"}, flows: JBA_FLOWS, links: JBA_LINKS, splitAlways: true,
+  split: async (book, sh0, L, items) => { const bx = boxList(L.boxes).map(boxVal), sl = assign(L, items), pages = bx.map(b => ({b, r: {}})), rest = [], d = L.date && new Date(L.date + "T00:00:00");
+    items.forEach((it, i) => { const s = sl[i], k = s.box === "" ? -1 : bx.indexOf(s.box); if(k >= 0 && s.eda >= 1 && s.eda <= PER) pages[k].r[s.eda - 1] = it; else rest.push(it); });
+    for(let i = 0; i < rest.length; i += PER) pages.push({b: "", r: Object.assign({}, rest.slice(i, i + PER))});
+    if(!pages.length) pages.push({b: "", r: {}});
+    const nm = k => k ? `${o.sheet}（${k + 1}）` : o.sheet; for(let k = 1; k < pages.length; k++) await book.copySheet(o.sheet, nm(k), nm(k - 1), true);
+    for(const [k, p] of pages.entries()){ const sh = await book.sheet(nm(k)); sh.set("C1", 10375); sh.set("C5", "合同会社ReKiL"); sh.set("B8", p.b); if(d) sh.set("K3", `${d.getFullYear()}年　${d.getMonth()+1}月　${d.getDate()}日大会`);
+      for(const [n, it] of Object.entries(p.r)) for(const [c, v] of Object.entries(o.row(it))) sh.set(c + (11 + +n), v); }
+    await book.activate(o.sheet); } }, o, {note: o.note + "\n①公式LINEか電話（076-220-6028、10〜19時）で点数を伝えて箱番号をもらう\n②「表で入力・Excel」で出品表を作り、メールで送る（箱ごとにシートが分かれる）\n③JBAタグに箱番号と枝番号（1〜10）を書いて付ける\n④発送する\nほかの商材・会場の流れは下から開けます。"});
+
 const AUC = [
   { id: "jds", name: "JDS【新宿】", hp: "JDS", file: "tpl/jds.xlsx", ext: "xlsx", sheet: "出品商品_テンプレート", first: 2,
     clear: [["出品商品_テンプレート", "A", "Z", 2, 2000]],
@@ -281,7 +307,9 @@ const DRIVE = {
   ecooku:    {folder: "19HirMw5RXx6HpgkDeeGImT8KyDDIGqHK", name: (c, k) => `${c}_エコオク_${k}出品依頼リスト`},
   ecotre:    {folder: "19HirMw5RXx6HpgkDeeGImT8KyDDIGqHK", name: (c, k) => `${c}_エコトレ_${k}出品依頼リスト`},
   penguin:   {folder: "1p93JWNshTYCkm1pXUM21UtAfvKL6xU_d", name: (c, k) => `${c}_ペンギンオークション_${k}出品リスト`},
-  jba:       {folder: "1xEIObFqbREP3sX_nG1h57wFUp1K8Qt3_", name: (c, k) => `${c}_${k}JBA出品表`},
+  jba:       {folder: "1xEIObFqbREP3sX_nG1h57wFUp1K8Qt3_", name: (c, k) => `${c}_${k}JBA出品表（バッグ）`},
+  jba_tokei:   {folder: "1xEIObFqbREP3sX_nG1h57wFUp1K8Qt3_", name: (c, k) => `${c}_${k}JBA出品表（時計）`},
+  jba_houseki: {folder: "1xEIObFqbREP3sX_nG1h57wFUp1K8Qt3_", name: (c, k) => `${c}_${k}JBA出品表（宝石）`},
 };
 DRIVE.monobank = {folder: "1hAdei-St9-BDcxTFcs4VZ9jazg3nYhxy", name: (c, k) => `${c}_${k}モノバンク出品依頼リスト`};
 /* JDS【大阪】は JDS【新宿】と同じ雛形 */
@@ -350,7 +378,7 @@ AUC.push(
   /* JBA。公式「ご出品までの流れ」（ライブ・東京・金沢）・運用規程・出品表フォーマット（バッグ）より（2026-12-30 代表「主にバッグ・時計、ほかの商材の流れも登録」「出品データから出力できるように」）。
      flows＝商材・会場ごとの流れ（閉じた状態で出る）。
      Excelはライブのバッグ大会用。箱番号700〜はルイヴィトン専用で、シートも別（出品表の注意書き）。1シートに箱を上から10行ずつ（B列に箱番号、C列の連番1〜10は雛形のまま） */
-  { id: "jba", name: "JBA", hp: "JBA", file: "tpl/jba.xlsx", ext: "xlsx", sheet: JBA_SH[0], first: 8, clear: [],
+  { id: "jba", name: "JBA【バッグ】", hp: "JBA", file: "tpl/jba.xlsx", ext: "xlsx", sheet: JBA_SH[0], first: 8, clear: [],
     boxes: "箱番号（JBAから取得した番号。例：30,701）",
     fields: ["shape", "model", "material", "serial", "acc", "damage", "kanri"], shapeLabel: "商品種別（必須）",
     shapes: ["バッグ","財布","小物","キーケース","サングラス","ベルト･くつ","衣料品","セット物"],
@@ -370,18 +398,24 @@ AUC.push(
         rest.forEach((it, n) => put(it, bx.length * PER + n)); } },
     row: it => { const t = v => S(v).replace(/[\r\n]+/g, " "); return { D: S(it.shape), E: t(it.brand), F: t(it.model), G: t(join(it.name, it.color)),
       H: t(isLv(it) ? it.line || it.material : it.material || it.line), I: S(it.acc).split(/[\/／、,，・\s]+/).filter(Boolean).join("　"), J: t(it.serial), K: t(it.damage), L: num(it.price) }; },
-    note: "主にJBAライブ（バッグ・時計）へ出します。\n①公式LINEか電話（076-220-6028、10〜19時）で商材と点数を伝えて箱番号をもらう\n②出品表をメールで送る（バッグは「表で入力・Excel」で作れる。時計・宝石は別の出品表）\n③JBAタグに箱番号と枝番号（1〜10）を書いて付ける\n④発送する\n箱番号700〜はルイヴィトン専用です。商材ごとの締切・送り先は下から開けます。",
-    flows: [
-      {t: "👜 バッグ（ライブ）", p: ["開催：毎週木曜", "到着期限：開催日の12日前（前々週の土曜）。年末年始などは変わるので日程で確認", "申込：「バッグ・LV○点・LV以外○点・セット品○点」と伝える。1箱10点まで", "出品表：「表で入力・Excel」から作れる。ルイヴィトン（箱番号700〜）とほかのブランドは、自動で別のシートに分かれる → maillive@brandauction.jp", "送り先：金沢（発送先「JBA【ライブ バッグ・時計】」）", "指値：1万円から。指値なし（0）はついた金額で売れる", "手数料：3％＋出品料1品500円（税別）"]},
-      {t: "⌚ 時計（ライブ）", u: ["https://www.brandauction.jp/upload_file?id=2480", "⬇ 出品表（時計・宝石用）"], p: ["開催：月1回、第3月曜", "到着期限：開催日の5日前", "申込：「時計○点」と伝える", "出品表：時計・宝石用（バッグ用とは別。アプリのExcelは使わず、下のボタンから取る）→ maillive@brandauction.jp", "送り先：金沢（バッグと同じ。発送先「JBA【ライブ バッグ・時計】」）", "指値：1万円から。セットの点数に上限なし", "手数料：3％＋出品料1品500円（税別）"]},
-      {t: "💎 宝石（ライブ）", u: ["https://www.brandauction.jp/upload_file?id=2480", "⬇ 出品表（時計・宝石用）"], p: ["開催：月2回、第2・第3月曜", "到着期限：開催日の5日前", "出品表：時計・宝石用 → maillive@brandauction.jp", "送り先：東京（バッグ・時計と違う。発送先「JBA【ライブ 宝石】」）", "指値：1万円から。セットの点数に上限なし", "ダイヤのルースは4C入りのソーティングか鑑定書を付ける。ノーブランドのジュエリーは金性をそろえる", "合成ダイヤ（CVD・LGD）・象牙・枝サンゴなどは出せない", "手数料：3％＋出品料1品500円（税別）"]},
-      {t: "👕 衣類・靴（ライブ）", p: ["出せるブランド：ルイ・ヴィトン、シャネル、エルメス、バーバリー、グッチ、ディオール、フェンディ、モンクレール、プラダ、サンローラン、セリーヌ、バレンシアガ、ボッテガ・ヴェネタ、ドルチェ＆ガッバーナ、ミュウミュウ、クリスチャン・ルブタン、タトラス、ヘルノ（セットも同じ）", "ほかのブランドは、先に問い合わせて了承をもらう。対象外の物は返送される", "どの大会・送り先・出品表になるかは公式に書いていないので、箱番号をもらうときに確認する"]},
-      {t: "🧣 小物（ライブ）", p: ["サングラス・帽子・スカーフなどは、上のブランド以外でも出せる", "出せるか・どの大会になるかは、公式LINEか電話で先に確認する"]},
-      {t: "📦 セット品（ライブ）", p: ["1つの番号にまとめるのは原則3点まで（付属品だけなら10点まで、宝石・時計は上限なし）", "1点で2万円以上になりそうな商品は、セットにせず1点で出す"]},
-      {t: "🏢 東京会場（宝石・時計・バッグ）", u: ["https://www.brandauction.jp/upload_file?id=2478", "⬇ 出品表（東京会場）"], p: ["ライブとは会費が別。会員かどうか確認してから使う", "開催：毎月17日（バッグ）と月末（宝石・バッグは入札、時計は手競り）", "到着期限：開催日の6日前。受付は、17日の大会が前月27日〜11日、月末の大会が12日〜月末の6日前", "申込：公式LINEか電話 03-6206-4820", "出品表：東京用 → tokyo@brandauction.jp。印刷して荷物にも入れる", "送り先：発送先「JBA【東京会場】」。午前指定で送る", "指値：1万円から。衣類・靴は12ブランドだけ（ライブより少ない）", "同じ箱番号の商品は1つの段ボールにまとめ、付属品も一緒に入れる"]},
-      {t: "🏢 金沢会場（宝石・時計・バッグ）", u: ["https://www.brandauction.jp/upload_file?id=2477", "⬇ 出品表（金沢会場）"], p: ["ライブとは会費が別。会員かどうか確認してから使う", "開催：毎月7日（宝石）・8日（時計）・9日（バッグ）", "受付：毎月11日〜月末の3日前", "申込：公式LINEか電話 076-292-0057", "出品表：金沢用 → kanazawa@brandauction.jp。印刷して荷物にも入れる", "送り先：発送先「JBA【金沢会場】」（4F。ライブの5Fとは別）。午前指定で送る", "タグは表と裏の両方に書く", "指値：5万円から", "服・靴・帽子・手袋などの衣料品、割れ物、香水は出せない（エルメス・シャネル・ルイヴィトンのスカーフ・ツイリー・マフラーは出せる）"]}],
-    links: [{url: "https://www.brandauction.jp/calender.php", label: "📅 開催日・到着期限"},
-      {url: "https://www.brandauction.jp/process_html/live.html", label: "📄 出品までの流れ（公式）"}]},
+    note: "JBAライブのバッグ大会（毎週木曜）です。\n①公式LINEか電話（076-220-6028、10〜19時）で商材と点数を伝えて箱番号をもらう\n②出品表をメールで送る（「表で入力・Excel」で作れる。時計・宝石は「JBA【時計】」「JBA【宝石】」で別に作る）\n③JBAタグに箱番号と枝番号（1〜10）を書いて付ける\n④発送する\n箱番号700〜はルイヴィトン専用です。商材ごとの締切・送り先は下から開けます。",
+    flows: JBA_FLOWS, links: JBA_LINKS },
+  jbaTH({ id: "jba_tokei", name: "JBA【時計】", taikai: "時計", sheet: "時計", dest: "Y_jba",
+    fields: ["shape", "model", "color", "material", "mech", "weight", "serial", "acc", "damage", "kanri"], shapes: ["時計","小物"], shapeLabel: "品名（空なら「時計」）", shapeAuto: "自動：時計",
+    tableOrder: ["shape", "brand", "model", "name", "color", "material", "mech", "weight", "serial", "acc", "damage", "price", "kanri"],
+    tableLabel: {shape: "品名", brand: "ブランド名", model: "品番", name: "商品名", color: "文字盤色", material: "ケース/ブレス素材", mech: "機構", weight: "重量", damage: "備考"},
+    opts: {material: ["SS","WG/SS","YG/SS","PG/SS","GP/SS","SS/革","GP/革","WG","YG","PG","PT","GP","CE","Ti","SS/ラバー","GP/ラバー","WG/革","PG/革","SV/革","Ti/ラバー","CE/ラバー","アルミ/ラバー"], mech: ["QZ","AT","手巻","ATQZ","ソーラーQZ"]}, accOpts: ["箱","内箱","保証書","日ロレ保","修理明細","OH証","替ベルト","替ベゼル","充電器"],
+    itemHint: "不動・電池切れ・部品の不良・現状での出品は備考に書きます。シリアルは記入例では「V番」「ランダム番」のように書きます。管理番号はExcelに出ません。",
+    note: "JBAライブの時計大会（月1回・第3月曜）。到着期限は開催日の5日前で、金沢へ送ります。",
+    row: it => ({B: S(it.shape) || "時計", C: jt(it.brand), D: jt(it.model), E: jt(join(it.name, it.color)), F: jt(it.material), G: jt(it.mech), H: jn(it.weight), I: jt(it.serial), J: jacc(it.acc), K: jt(it.damage), L: num(it.price)}) }),
+  jbaTH({ id: "jba_houseki", name: "JBA【宝石】", taikai: "宝石", sheet: "宝石", dest: "Y_jba_houseki", brandOpt: true,
+    fields: ["shape", "material", "ct", "waki", "wakict", "weight", "acc", "damage", "kanri"], shapes: ["リング","ネックレス","ペンダントトップ","ブローチ","ピアス","イヤリング","ブレスレット","バングル","帯留"], shapeLabel: "品名（必須）",
+    tableOrder: ["shape", "material", "brand", "name", "ct", "waki", "wakict", "weight", "acc", "damage", "price", "kanri"],
+    tableLabel: {shape: "品名", material: "金性", brand: "ブランド名", name: "中石か商品名", ct: "中石のct", waki: "脇石", wakict: "脇石のct", weight: "重量", damage: "備考"},
+    opts: {material: ["K18","K18WG","PT900","PT850","K24","K22","K21.6","K20","K14","K10","K9","PT1000","PT950","K18/PT900","K18/K14","PT900/850","K18/PT850","K18WG/PT850","750","585","Pm900","Pm850","Pｔ（金性見た目）","Pm（金性見た目）","18K（金性見た目）"], name: ["ダイヤモンド","ルビー","サファイア","パパラチアサファイア","カラーチェンジサファイア","エメラルド","パール","アクアマリン","アメジスト","アレキサンドライト","オパール","ボルダーオパール","ブラックオパール","オニキス","ガーネット","グロッシュラーガーネット","デマントイドガーネット","スペサルティンガーネット","クォーツ","クリソベリルキャッツアイ","珊瑚","シェル","シトリン","スピネル","スフェーン","タンザナイト","トパーズ","トルマリン","インディゴトルマリン","パライバトルマリン","ルべライトトルマリン","ペリドット","翡翠","ラベンダーヒスイ","ムーンストーン","ラピスラズリ","カメオ","色石"], waki: ["ダイヤモンド","ルビー","サファイア","パパラチアサファイア","カラーチェンジサファイア","エメラルド","パール","アクアマリン","アメジスト","アレキサンドライト","オパール","ボルダーオパール","ブラックオパール","オニキス","ガーネット","グロッシュラーガーネット","デマントイドガーネット","スペサルティンガーネット","クォーツ","クリソベリルキャッツアイ","珊瑚","シェル","シトリン","スピネル","スフェーン","タンザナイト","トパーズ","トルマリン","インディゴトルマリン","パライバトルマリン","ルべライトトルマリン","ペリドット","翡翠","ラベンダーヒスイ","ムーンストーン","ラピスラズリ","カメオ","色石"]}, accOpts: ["中ソ","ソ","GRJソ","GRJ別","中鑑","中別","GIA鑑","GIA別","GRS別","他鑑","他別","箱","内箱","保証書","修理明細","ドライバー"],
+    itemHint: "ブランドが空なら、Excelには出品表の選択肢どおり「JEWERLY」（ノーブランド）と入ります。18K・Pmなど純度の表記が無い物は「金性見た目」の扱いです。金性を検査済みなら、備考に「K18保証」のように書きます。",
+    note: "JBAライブの宝石大会（月2回・第2と第3月曜）。到着期限は開催日の5日前で、東京へ送ります（バッグ・時計と送り先が違います）。",
+    row: it => ({B: jt(it.shape), C: jt(it.material), D: jt(it.brand) || "JEWERLY", E: jt(it.name), F: jn(it.ct), G: jt(it.waki), H: jn(it.wakict), I: jn(it.weight), J: jacc(it.acc), K: jt(it.damage), L: num(it.price)}) }),
   /* リバオク（2026-12-30 代表「マニュアルから確認して」「これ3種類送っておく」）：雛形は公式の最新版3つ（バッグ・時計・ジュエリー）。行だけ60点まで広げた。
      仮番＝アプリの No.（商品に付けるタグの番号）。シートが分かれても重ならない。商品を外しても繰り上げない（pinNo）。
      スタート価格は商品ごとに入れる。入れなければ空のまま（ジュエリーの記入例に「入力がない場合は事務局側で決めます」）。Claudeやアプリで勝手に計算して入れない */
@@ -495,12 +529,18 @@ function check(L, items){
   if(a.id === "trefac"){ const o = items.filter(i => num(i.start) !== "" && num(i.price) !== "" && num(i.start) > num(i.price)).length; if(o) w.push(`スタート金額が指値より高い商品が${o}件あります`);
     const nr = items.filter(i => !S(i.rank)).length; if(nr) w.push(`程度ランクが空の商品が${nr}件あります`);
     const d = L.date && new Date(L.date + "T00:00:00"); if(d && (d.getDay() !== 1 || d.getDate() > 7)) w.push("開催日が第1月曜ではありません（トレファクのブランドは毎月第1月曜）"); }
+  if(a.jbaTH && items.length){ const cnt = (f, t) => { const n = items.filter(f).length; if(n) w.push(t.replace("○", n)); };
+    cnt(i => { const p = num(i.price); return p !== "" && p > 0 && p < 10000; }, "指値が10,000円未満の商品が○件あります（JBAは1万円から）");
+    if(items.some(i => { const p = num(i.price); return p === "" || p === 0; })) w.push("指値が空・0円の商品は、ついた金額で売れます");
+    if(a.id === "jba_houseki"){ cnt(i => !S(i.shape), "品名（リングなど）が空の商品が○件あります"); cnt(i => !S(i.material), "金性が空の商品が○件あります"); cnt(i => !S(i.weight), "重量が空の商品が○件あります"); }
+    if(!boxList(L.boxes).length) w.push("箱番号がまだ入っていません");
+    if(L.date && new Date(L.date + "T00:00:00").getDay() !== 1) w.push(`JBAライブの${a.taikai}大会は月曜です。開催日を確かめてください`); }
   if(a.id === "jba"){ const pr = items.map(i => num(i.price)), lo = pr.filter(p => p !== "" && p > 0 && p < 10000).length; if(lo) w.push(`指値が10,000円未満の商品が${lo}件あります（JBAは1万円から）`);
     if(pr.some(p => p === "" || p === 0)) w.push("指値が空・0円の商品は、ついた金額で売れます");
     const ns = items.filter(i => !S(i.shape)).length; if(ns) w.push(`商品種別が空の商品が${ns}件あります`);
     if(items.length && !boxList(L.boxes).length) w.push("箱番号がまだ入っていません");
     const bad = assign(L, items).filter((x, i) => x.box !== "" && jbaLv(x.box) !== isLv(items[i])).length; if(bad) w.push(`箱番号の合わない商品が${bad}件あります（700番台〜はルイヴィトン専用）`);
-    if(L.date && new Date(L.date + "T00:00:00").getDay() !== 4) w.push("このExcelは木曜のバッグ大会用です（時計・宝石・東京会場・金沢会場は別の出品表）"); }
+    if(L.date && new Date(L.date + "T00:00:00").getDay() !== 4) w.push("このExcelは木曜のバッグ大会用です（時計・宝石は「JBA【時計】」「JBA【宝石】」を選びます。東京会場・金沢会場は別の出品表）"); }
   if(a.max && items.length > a.max) w.push(`この雛形は${a.max}点までです`);
   return w;
 }

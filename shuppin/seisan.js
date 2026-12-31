@@ -41,7 +41,7 @@
       const t = /売り金額\(税抜\)([\d,]+)/.exec(flat); D.total = t ? tax(num(t[1])) : null;
       each((ls, s) => { if(!/【売り?明細】/.test(s)) return; ls.forEach((l, i) => { const a = l.c.filter(c => c.x < 125 && /^\d+$/.test(c.s)); if(a.length < 3) return; const v = l.c.find(c => c.x > 430 && c.x < 495 && isN(c.s)); if(!v) return;
         D.rows.push({key: a[1].s + "-" + a[2].s, name: near(ls, i, 125, 375, 7), sold: tax(num(v.s))}); }); }); D.buyOnly = !D.rows.length; }
-    else if(/JBAライブネット|K-ブランドオフ/.test(flat)){ D.name = "JBA"; D.auc = ["jba"]; D.date = date(flat, /開催日:?(\d{4})\/(\d+)\/(\d+)/) || date(flat, /(\d{4})\/(\d+)\/(\d+)/);
+    else if(/JBAライブネット|K-ブランドオフ/.test(flat)){ D.name = "JBA"; D.auc = ["jba", "jba_tokei", "jba_houseki"]; D.date = date(flat, /開催日:?(\d{4})\/(\d+)\/(\d+)/) || date(flat, /(\d{4})\/(\d+)\/(\d+)/);
       const t = /売り合計金額([\d,]+?)(\d+)件/.exec(flat.replace(/(\d)\n/g, "$1 ")); const tl = P.flat().find(l => /売り合計金額/.test(l.t.replace(/\s/g, "")) && l.c.some(c => isN(c.s))); D.total = tl ? num(tl.c.find(c => isN(c.s)).s) : null;
       each((ls, s) => { if(!/売り明細/.test(s)) return; ls.forEach(l => { const k = l.c[0]; if(!k || !/^\d+\/\d+$/.test(k.s)) return; const v = l.c.find(c => c.x > 355 && isN(c.s)); if(!v) return;
         D.rows.push({key: k.s.replace("/", "-"), name: l.c.filter(c => c.x > 60 && c.x < 355).map(c => c.s).join(" "), sold: tax(num(v.s))}); }); }); D.buyOnly = !D.rows.length; }

@@ -8,7 +8,7 @@
 (function(root){
 const S = v => String(v ?? "").trim();
 const mid = u => { const m = /(?:^|\/)(m\d{8,})(?:\D|$)/i.exec(S(u).normalize("NFKC")); return m ? m[1].toLowerCase() : ""; };
-const AC = {jds:"JDS【新宿】", jds_osaka:"JDS【大阪】", jwa:"JWA", apre:"アプレ", prime:"プライム", ecooku:"エコオク【ブランド】", ecotre:"エコトレ【道具】", auknet:"オークネット", monobank:"モノバンク", penguin:"ペンギン", komehyo:"コメ兵", starbuyers:"スターバイヤーズ", jba:"JBA", revauc:"リバオク【バッグ】", revauc_tokei:"リバオク【時計】", revauc_jewelry:"リバオク【ジュエリー】", trefac:"トレファク", yahoo:"ヤフオク"};
+const AC = {jds:"JDS【新宿】", jds_osaka:"JDS【大阪】", jwa:"JWA", apre:"アプレ", prime:"プライム", ecooku:"エコオク【ブランド】", ecotre:"エコトレ【道具】", auknet:"オークネット", monobank:"モノバンク", penguin:"ペンギン", komehyo:"コメ兵", starbuyers:"スターバイヤーズ", jba:"JBA【バッグ】", jba_tokei:"JBA【時計】", jba_houseki:"JBA【宝石】", revauc:"リバオク【バッグ】", revauc_tokei:"リバオク【時計】", revauc_jewelry:"リバオク【ジュエリー】", trefac:"トレファク", yahoo:"ヤフオク"};
 function lotOf(L, i){ const it = L.items[i]; if(L.auction === "auknet") return S(it.uke) ? "受付番号 " + S(it.uke) : "No." + (i + 1);
   const A = root.AUCS, a = A && A.AUC.find(x => x.id === L.auction);
   if(a && A.canFix(a)){ const s = A.assign(L, L.items)[i]; if(s && s.box !== "") return "箱番 " + (a.seqBox ? "B" + String(s.box).replace(/^[A-Za-z]+/, "") : s.box) + "-" + s.eda; }

@@ -22,7 +22,7 @@ const [, , mode, inp, arg3, arg4] = process.argv;
 const sh = JSON.parse(fs.readFileSync(inp, "utf8"));
 const today = (mode === "apply" ? arg4 : arg3) || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
 const num = v => { const n = +String(v ?? "").normalize("NFKC").replace(/[,円\s]/g, ""); return isFinite(n) ? n : 0; };
-const NAME = {jds: "JDS【新宿】", jds_osaka: "JDS【大阪】", jwa: "JWA", apre: "アプレ", prime: "プライム", ecooku: "エコオク【ブランド】", ecotre: "エコトレ【道具】", auknet: "オークネット", monobank: "モノバンク", penguin: "ペンギン", komehyo: "コメ兵", starbuyers: "スターバイヤーズ", jba: "JBA", revauc:"リバオク【バッグ】", revauc_tokei:"リバオク【時計】", revauc_jewelry:"リバオク【ジュエリー】", trefac: "トレファク"};
+const NAME = {jds: "JDS【新宿】", jds_osaka: "JDS【大阪】", jwa: "JWA", apre: "アプレ", prime: "プライム", ecooku: "エコオク【ブランド】", ecotre: "エコトレ【道具】", auknet: "オークネット", monobank: "モノバンク", penguin: "ペンギン", komehyo: "コメ兵", starbuyers: "スターバイヤーズ", jba:"JBA【バッグ】", jba_tokei:"JBA【時計】", jba_houseki:"JBA【宝石】", revauc:"リバオク【バッグ】", revauc_tokei:"リバオク【時計】", revauc_jewelry:"リバオク【ジュエリー】", trefac: "トレファク"};
 
 /* 商品：リストidごとに、順（B列）の順で、シートの行番号も控える */
 const rowsOf = {};

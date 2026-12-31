@@ -25,7 +25,7 @@ class Book{
     }
   }
   /* シートを丸ごと複製して一番後ろに足す（アプレの飛び番の箱番用）。複製したシートを返す */
-  async copySheet(src, name, after){
+  async copySheet(src, name, after, area){
     const sp = this.sheets[src]; if(!sp) throw new Error("シートがありません：" + src);
     const ser = new this.env.XMLSerializer(), P = new this.env.DOMParser();
     const nums = Object.keys(this.zip.files).concat(Object.keys(this.docs)).map(f => (/^xl\/worksheets\/sheet(\d+)\.xml$/.exec(f) || [])[1]).filter(Boolean).map(Number);
@@ -57,10 +57,17 @@ class Book{
     if(at >= 0 && at < list.length - 1){ sheets.insertBefore(sh, list[at + 1]);
       for(const d of Array.from(wb.getElementsByTagName("definedName"))){ const k = d.getAttribute("localSheetId"); if(k !== null && +k > at) d.setAttribute("localSheetId", String(+k + 1)); } }
     else sheets.appendChild(sh);
+    /* area：印刷範囲も写す（JBAの時計・宝石） */
+    if(area){ const names = () => Array.from(sheets.getElementsByTagName("sheet")).map(x => x.getAttribute("name")), si = names().indexOf(src), ni = names().indexOf(name), dn = Array.from(wb.getElementsByTagName("definedName")).find(d => d.getAttribute("name") === "_xlnm.Print_Area" && +d.getAttribute("localSheetId") === si);
+      if(dn){ const c = dn.cloneNode(true); c.setAttribute("localSheetId", String(ni)); c.textContent = `'${name}'!` + dn.textContent.split("!").pop(); dn.parentNode.insertBefore(c, dn.nextSibling); } }
     const ct = await this._xml("[Content_Types].xml"), CT = ct.documentElement;
     const ov = ct.createElementNS(CT.namespaceURI, "Override"); ov.setAttribute("PartName", "/" + np); ov.setAttribute("ContentType", "application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"); CT.appendChild(ov);
     this.sheets[name] = np; return new Sheet(doc);
   }
+  /* 開いたときに見えるシートを決める */
+  async activate(name){ const wb = await this._xml("xl/workbook.xml"), at = Array.from(wb.getElementsByTagName("sheet")).findIndex(x => x.getAttribute("name") === name); if(at < 0) return;
+    for(const v of Array.from(wb.getElementsByTagName("workbookView"))){ v.setAttribute("activeTab", String(at)); v.setAttribute("firstSheet", "0"); }
+    for(const [n, p] of Object.entries(this.sheets)) for(const v of Array.from((await this._xml(p)).getElementsByTagName("sheetView"))){ if(n === name) v.setAttribute("tabSelected", "1"); else v.removeAttribute("tabSelected"); } }
   async sheet(name){ const p = this.sheets[name]; if(!p) throw new Error("シートがありません：" + name); return new Sheet(await this._xml(p)); }
   async sharedStrings(){ return this.zip.file("xl/sharedStrings.xml") ? await this._xml("xl/sharedStrings.xml") : null; }
   async save(type){
