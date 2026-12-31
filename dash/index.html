@@ -20,7 +20,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 [hidden]{display:none!important}
 header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--steel);padding:10px 14px 12px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px}
+.brand{white-space:nowrap;flex:none;display:flex;align-items:center;gap:10px;font-weight:900;font-size:17px}
 .brand i{display:inline-block;width:12px;height:22px;background:repeating-linear-gradient(-45deg,var(--accent) 0 5px,#1d2228 5px 10px);border-radius:2px}
 .sync{min-height:36px;font-size:12px;color:var(--muted);background:none;border:0;cursor:pointer}
 .month{display:flex;align-items:center;justify-content:space-between;margin-top:10px;gap:8px}
@@ -59,6 +59,9 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 .toast.show{opacity:1}
 .modes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px}.modes button{min-height:36px;border-radius:9px;border:1px solid var(--line);background:var(--surface);color:var(--muted);font:inherit;font-weight:700}.modes button.on{background:var(--accent);color:#111;border-color:transparent}
 .cmp{font-size:12px;color:var(--muted);display:block}
+a.kpi{color:inherit;text-decoration:none}.kpi small.go{display:block;color:var(--blue)}
+.kbtn{grid-column:1/-1;min-height:44px;border-radius:12px;border:1px dashed var(--line);background:var(--surface);color:var(--fg);font:inherit;font-size:14px;font-weight:700}
+.kform{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}.kform input{flex:1 1 140px;min-width:0;font:inherit;font-size:16px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg)}.kform button{font:inherit;font-weight:800;padding:10px 18px;border-radius:10px;border:0;background:var(--accent);color:#111}.kform small{flex:1 1 100%;color:var(--muted);font-size:12px}
 .mtw{overflow-x:auto;padding:4px 8px}#mt td,#mt th{padding:7px 6px}#mt tr[data-m]{cursor:pointer}#mt tr.on td{background:#ffffff10}#mt tr.sum td{font-weight:800;border-top:2px solid var(--line)}#mt .py{color:var(--muted)}
 </style>
 </head>
@@ -74,12 +77,15 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 </header>
 <main>
   <div class="kpis" id="kpis"></div>
+  <div class="kpis" id="keiri"></div>
+  <p class="note" id="keiriNote" hidden></p>
   <h2 id="chTitle">販路別（売却日ベース）</h2>
   <div class="card"><table id="ch"></table></div>
   <h2 id="trendTitle">直近12か月の推移（タップでその月へ）</h2>
   <div class="card"><div class="trend" id="trend"></div><div class="legend"><span><i style="background:var(--blue)"></i>売上</span><span><i style="background:var(--accent)"></i>粗利</span><span><i style="background:#4a525c"></i>前年売上</span></div></div>
   <h2 id="mtTitle">各月の明細</h2>
   <div class="card mtw"><table id="mt"></table></div>
+  <p class="note" id="mtNote" hidden></p>
   <h2>いまの在庫（出品中）</h2>
   <div class="kpis" id="stock"></div>
   <p class="note">在庫/売上管理シート（商品リスト）の数字です。売上・粗利は売却日、仕入は仕入日で月に振り分けています。粗利はシートの粗利（手数料・送料などを引いた額）です。</p>
@@ -89,7 +95,7 @@ th{color:var(--muted);font-weight:600;font-size:12px}
 <script>
 /* データは「ReKiL 在庫」と同じ（在庫/売上管理シート） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ/exec";
-const APP_VERSION = "2026-12-29-minaoshi";
+const APP_VERSION = "2026-12-31-keihi";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen = v => "¥" + Math.round(v||0).toLocaleString("ja-JP");
@@ -131,6 +137,7 @@ function render(){
   document.querySelectorAll(".modes button").forEach(b=>b.classList.toggle("on", b.dataset.mode===mode));
   $("#mLabel").innerHTML = periodLabel().replace(/（(.+)）/, "<small>$1</small>");
   $("#sync").innerHTML = loadedAt ? (window.RekilDate ? RekilDate.html(loadedAt)+" 更新 ↻" : `${loadedAt.getMonth()+1}/${loadedAt.getDate()} ${String(loadedAt.getHours()).padStart(2,"0")}:${String(loadedAt.getMinutes()).padStart(2,"0")} 更新 ↻`) : "読み込み中…";
+  renderKeiri();
   if(!rows.length){ $("#kpis").innerHTML = '<div class="kpi" style="grid-column:1/-1"><span>データを読み込んでいます…</span></div>'; return; }
   const s = stats(periodMonths()), p = stats(prevMonths()), pm = mode==="m" ? stats(addM(ym,-1)) : null;
   const yo = (a,b) => { if(!b) return '<small class="cmp">前年 —</small>'; const d=(a-b)/Math.abs(b)*100; return `<small class="cmp">前年比 <span class="${d>=0?"up":"dn"}">${d>=0?"+":""}${d.toFixed(0)}%</span></small><small class="cmp">前年 ${en(b)}</small>`; };
@@ -160,15 +167,64 @@ function render(){
   const tot = st.reduce((a,x)=>({sale:a.sale+x.sale, profit:a.profit+x.profit, n:a.n+x.n, buy:a.buy+x.buy, buyN:a.buyN+x.buyN, py:a.py+x.py}), {sale:0,profit:0,n:0,buy:0,buyN:0,py:0});
   const yoy = (a,b) => b ? `<span class="${a>=b?"up":"dn"}">${a>=b?"+":""}${((a-b)/Math.abs(b)*100).toFixed(0)}%</span>` : "—";
   const cur = now.toISOString().slice(0,7);
-  $("#mt").innerHTML = `<tr><th>月</th><th>売上（円）</th><th>粗利（円）</th><th>粗利率</th><th>販売</th><th>仕入額（円）</th><th>仕入</th><th>前年売上（円）</th><th>前年比</th></tr>`
-    + st.map(x=>`<tr data-m="${x.m}" class="${x.m===ym&&mode==="m"?"on":""}"><td>${+x.m.slice(5)}月${mode==="m"||x.m.slice(5)==="01"&&mode==="fy"?`<small class="py"> ${x.m.slice(2,4)}年</small>`:""}${x.m>cur?'<small class="py">（先）</small>':""}</td><td>${man(x.sale)}</td><td class="${x.profit<0?"dn":""}">${man(x.profit)}</td><td>${x.sale?x.rate.toFixed(1)+"%":"—"}</td><td>${x.n}点</td><td>${man(x.buy)}</td><td>${x.buyN}点</td><td class="py">${man(x.py)}</td><td>${yoy(x.sale,x.py)}</td></tr>`).join("")
-    + `<tr class="sum"><td>合計</td><td>${man(tot.sale)}</td><td class="${tot.profit<0?"dn":""}">${man(tot.profit)}</td><td>${tot.sale?(tot.profit/tot.sale*100).toFixed(1)+"%":"—"}</td><td>${tot.n}点</td><td>${man(tot.buy)}</td><td>${tot.buyN}点</td><td class="py">${man(tot.py)}</td><td>${yoy(tot.sale,tot.py)}</td></tr>`;
+  const kOn = !!K && !!ownPass() && !kBad, kTot = kOn ? kei(ms) : null;
+  const kTd = k => !kOn ? "" : !k ? "<td>—</td><td>—</td>" : (v=>`<td>${man(k.exp)}</td><td class="${v<0?"dn":""}">${man(v)}${k.adj===null?"※":""}</td>`)(k.adj===null ? k.book : k.adj);
+  $("#mt").innerHTML = `<tr><th>月</th><th>売上（円）</th><th>粗利（円）</th><th>粗利率</th>${kOn?"<th>経費（円）</th><th>経常利益（円）</th>":""}<th>販売</th><th>仕入額（円）</th><th>仕入</th><th>前年売上（円）</th><th>前年比</th></tr>`
+    + st.map(x=>`<tr data-m="${x.m}" class="${x.m===ym&&mode==="m"?"on":""}"><td>${+x.m.slice(5)}月${mode==="m"||x.m.slice(5)==="01"&&mode==="fy"?`<small class="py"> ${x.m.slice(2,4)}年</small>`:""}${x.m>cur?'<small class="py">（先）</small>':""}</td><td>${man(x.sale)}</td><td class="${x.profit<0?"dn":""}">${man(x.profit)}</td><td>${x.sale?x.rate.toFixed(1)+"%":"—"}</td>${kTd(kOn?kei([x.m]):null)}<td>${x.n}点</td><td>${man(x.buy)}</td><td>${x.buyN}点</td><td class="py">${man(x.py)}</td><td>${yoy(x.sale,x.py)}</td></tr>`).join("")
+    + `<tr class="sum"><td>合計</td><td>${man(tot.sale)}</td><td class="${tot.profit<0?"dn":""}">${man(tot.profit)}</td><td>${tot.sale?(tot.profit/tot.sale*100).toFixed(1)+"%":"—"}</td>${kTd(kTot)}<td>${tot.n}点</td><td>${man(tot.buy)}</td><td>${tot.buyN}点</td><td class="py">${man(tot.py)}</td><td>${yoy(tot.sale,tot.py)}</td></tr>`;
+  $("#mtNote").hidden = !kOn; $("#mtNote").textContent = "経常利益は在庫の増減を反映した額です。※は月末在庫の記録がないため帳簿の金額です。「—」はまだ確定していない月です。";
   // 在庫
   const inv = rows.filter(r=>r.st==="出品中"), t0 = Date.now();
   const old = inv.filter(r=>{ const d = Date.parse(r.buy); return d && (t0-d)/864e5 >= 180; });
   $("#stock").innerHTML = [["在庫点数", inv.length.toLocaleString()+"点"],["在庫額（仕入値）", enB(inv.reduce((t,r)=>t+r.cost,0))],["180日以上の在庫", old.length.toLocaleString()+"点"],["その在庫額", enB(old.reduce((t,r)=>t+r.cost,0))]]
     .map(([l,v])=>`<div class="kpi"><span>${l}</span><b>${v}</b></div>`).join("");
 }
+/* 経費・経常利益（2026-12-31 代表）：TKCの確定した月だけ。経営分析（代表専用）と同じ keieiData を読み、代表の暗証番号がある端末だけに出す。
+   金額はここに書かない。計算は keiei/index.html の invEx・invChg・forecast と同じ（在庫は税込÷1.1、今期の累計の期首は帳簿在庫 invOpenBook）。片方を変えたら両方直す。 */
+const SK_API = "https://script.google.com/macros/s/AKfycbwPEnxv2qxf7SGJ54_wfUQzZMecvQfv0EMmmatYxsqfmzIg1Utms_VCCayMEOSlZkWECA/exec";
+const ownPass = () => { try{ return localStorage.getItem("rekil-bank-pass") || localStorage.getItem("rekil-kyuyo-pass") || ""; }catch(_){ return ""; } };
+let K = null, kErr = "", kAsk = false, kBad = false;
+try{ if(ownPass()) K = JSON.parse(localStorage.getItem("rekil-keiei-cache")||"null"); }catch(_){}
+const kv = (acc, m) => { const i = K ? K.months.indexOf(m) : -1, v = i>=0 && K.pl[acc] ? K.pl[acc][i] : null; return v==null ? null : +v; };
+const kInv = m => { const i = K ? K.months.indexOf(m) : -1, v = i>=0 && K.inv.amt ? K.inv.amt[i] : null; return v==null ? null : v/1.1; };
+/* 期間の経費・経常利益。adj＝在庫を反映した経常利益（月末在庫が無い月が混ざる期間は null＝帳簿だけ） */
+function kei(ms){
+  const L = ms.filter(m=>kv("経常利益",m)!==null); if(!L.length) return null;
+  const sum = a => L.reduce((t,m)=>t+(kv(a,m)||0),0), a = L[0], z = L[L.length-1];
+  const op = a===K.fyStart && L.length>1 && K.invOpenBook!=null ? K.invOpenBook : kInv(addM(a,-1)), ed = kInv(z), book = sum("経常利益");
+  return {L, a, z, exp:sum("販売費及び一般管理費計"), book, adj: op===null||ed===null ? null : book+ed-op};
+}
+function renderKeiri(){
+  const box = $("#keiri"), note = $("#keiriNote"); note.hidden = true;
+  if(document.activeElement && document.activeElement.id==="kPass") return;   // 入力中は描き直さない
+  if(!ownPass() || kBad){
+    box.innerHTML = kAsk || kBad ? `<form class="kform" id="kForm"><input id="kPass" type="password" inputmode="numeric" autocomplete="off" placeholder="代表の暗証番号"><button type="submit">開く</button><small>${kBad ? "暗証番号が違います。" : ""}資金繰り・経営分析と同じ暗証番号です。</small></form>`
+      : '<button class="kbtn" id="kOpen" type="button">🔒 経費・経常利益を見る（代表専用）</button>'; return; }
+  if(!K){ box.innerHTML = `<div class="kpi" style="grid-column:1/-1"><span>${kErr || "経費・経常利益を読み込んでいます…"}</span></div>`; return; }
+  const x = kei(periodMonths()), mm = m => +m.slice(5)+"月", asof = mLabel(K.asof);
+  if(!x){ box.innerHTML = [["経費"],["経常利益"]].map(([l])=>`<div class="kpi"><span>${l}</span><b>—</b><small class="cmp">まだ確定していません</small></div>`).join("");
+    note.hidden = false; note.textContent = `経費・経常利益は会計（TKC）で確定した月だけ出ます。いまは${asof}分までです。`; return; }
+  const p = kei(x.L.map(m=>addM(m,-12))), per = mode==="m" ? "" : `（${x.a===x.z ? mm(x.a) : mm(x.a)+"〜"+mm(x.z)}）`, main = x.adj===null ? x.book : x.adj;
+  const same = p && p.L.length===x.L.length, d = same && p.exp ? (x.exp-p.exp)/Math.abs(p.exp)*100 : null, py = mode==="m" ? "前年" : "前年同期";
+  box.innerHTML = `<a class="kpi" href="../keiei/?tab=acc"><span>経費${per}</span><b>${enB(x.exp)}</b>${d===null ? `<small class="cmp">${py} —</small>` : `<small class="cmp">${py}比 <span class="${d>0?"dn":"up"}">${d>=0?"+":""}${d.toFixed(0)}%</span></small><small class="cmp">${py} ${en(p.exp)}</small>`}<small class="go">内訳を見る ›</small></a>`
+    + `<div class="kpi"><span>経常利益${per}</span><b class="${main<0?"dn":""}">${enB(main)}</b><small class="cmp">${x.adj===null ? "帳簿の額（在庫は未反映）" : "在庫の増減を反映"}</small>${x.adj===null ? "" : `<small class="cmp">帳簿 ${en(x.book)}</small>`}<small class="cmp">${py}${same ? `の帳簿 ${en(p.book)}` : " —"}</small></div>`;
+  note.hidden = false;
+  note.textContent = `経費・経常利益は会計（TKC）の税抜の数字で、${asof}分までです。上の粗利は手数料・送料を引いた後の額で、同じ手数料・送料が経費にも入っているため、「粗利−経費」は経常利益と一致しません。`;
+}
+async function loadKeiri(){
+  const pw = ownPass(); if(!pw){ renderKeiri(); return; }
+  const c = new AbortController(), t = setTimeout(()=>c.abort(), 25000);
+  try{
+    const res = await fetch(SK_API, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body:JSON.stringify({action:"list", pass:pw}), signal:c.signal}), j = await res.json();
+    if(!j.ok){ if(/passcode/.test(j.error||"")){ kBad = true; K = null; } throw new Error("x"); }
+    const raw = j.data && j.data.settings && j.data.settings.keieiData; if(!raw) throw new Error("x");
+    K = typeof raw==="string" ? JSON.parse(raw) : raw; kBad = kAsk = false; kErr = "";
+    try{ localStorage.setItem("rekil-keiei-cache", JSON.stringify(K)); }catch(_){}
+  }catch(_){ kErr = "経費・経常利益を読み込めませんでした。右上の ↻ でもう一度"; }
+  clearTimeout(t); render();
+}
+$("#keiri").onclick = e => { if(e.target.id==="kOpen"){ kAsk = true; renderKeiri(); $("#kPass").focus(); } };
+$("#keiri").onsubmit = e => { e.preventDefault(); const v = $("#kPass").value.trim(); if(!v) return; try{ localStorage.setItem("rekil-bank-pass", v); }catch(_){} $("#kPass").blur(); kBad = false; kErr = ""; renderKeiri(); loadKeiri(); };
 const step = d => { if(mode==="m") ym = addM(ym,d); else if(mode==="y") yy += d; else fy = Math.max(1, fy+d); render(); };
 $("#prev").onclick = () => step(-1);
 $("#next").onclick = () => step(1);
@@ -187,10 +243,10 @@ async function load(){
   $("#lock").hidden = true; setData(j.result, j.at);
 }
 $("#lockForm").onsubmit = e => { e.preventDefault(); pass = $("#passIn").value.trim(); if(pass) load(); };
-$("#sync").onclick = load;
+$("#sync").onclick = () => { load(); loadKeiri(); };
 try{ const c = JSON.parse(localStorage.getItem("rekil-zaiko-cache")||"null"); if(c && c.result) setData(c.result, c.at); }catch(_){}
-render(); load();
-document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ checkUpdate(); if(!loadedAt || Date.now()-loadedAt>5*60000) load(); } });
+render(); load(); loadKeiri();
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible"){ checkUpdate(); if(!loadedAt || Date.now()-loadedAt>5*60000){ load(); loadKeiri(); } } });
 async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
 if(location.protocol.startsWith("http")){ checkUpdate(); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 try{history.scrollRestoration="manual"}catch(_){} addEventListener("pageshow",()=>scrollTo(0,0));
