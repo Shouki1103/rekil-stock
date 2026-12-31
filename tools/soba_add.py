@@ -15,11 +15,13 @@ KIND = {"pb":r"モンスターボール|モンボ|POK[EÉ] ?BALL", "mb":r"マス
 def numok(c, t):
     no = N(c["no"])
     if c["g"] == "op": x = no if c["set"] == "-" else N(c["set"]) + "-" + no; return re.sub(r"[-\s]", "", x) in re.sub(r"[-\s]", "", t)
+    if not no: return N(c["n"]) in t
+    if not re.fullmatch(r"\w+(/.+)?", no): return no in t
     m = re.match(r"^(\w+)/(.+)$", no)
     if m: a, b = m.groups()
     elif re.search(r"-P$", N(c["set"])): a, b = no, N(c["set"])
     elif c.get("off") and not re.match(r"PMCG|NEO|WEB", N(c["set"])): a, b = no, str(c["off"])
-    else: return N(c["n"]) in t   # 番号の無い昔のカードは名前だけ（弾の名前も下で見る）
+    else: return N(c["n"]) in t and bool(re.search(r"旧裏|初版|旧ポケ|OLD BACK|VINTAGE|19\d\d|200[01]|" + re.escape(N(c.get("sn"))), t))   # 旧裏は番号が無い
     return bool(re.search(r"(?<!\d)0*" + re.escape(a.lstrip("0") or "0") + r"\s*/\s*0*" + re.escape(b.lstrip("0")) + r"(?!\d)", t))
 def kindok(v, t):
     has = {k for k, r in KIND.items() if re.search(r, t)}

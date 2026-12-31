@@ -10,3 +10,12 @@
 6. ドル円はその日の三菱UFJの仲値。`python3 -I tools/soba_add.py recs.json 集めた.json 今日 ドル円` → 結果の件数を見て、値段が大きく外れた物は商品ページで確かめる → ver.json を `date +%s` で更新 → commit・push → __live の行を書く（CLAUDE.md「送った瞬間に反映」）。
 7. 調べた枚数・読めなかったカードを短く報告する。
 ・新しい弾が出たら tools/soba_cards.py でカード一覧を作り直し、index.html の CARDS_VER と APP_VERSION を上げる。
+
+# カードの一覧の更新（新しい弾の追加。毎週の予定タスク）
+
+1. 作業用フォルダ（リポジトリの外）に3つを浅く clone：https://github.com/tcgdex/cards-database 、https://github.com/buhbbl/punk-records （japanese・english）、https://github.com/type-null/PTCG-database （大きいので数分かかる）。
+2. `python3 tools/soba_cards.py tcgdexの場所 punkの場所 ptcgの場所`。「止めました」と出たら（枚数が減った・弾が消えた）、書き込まれていないので、そのまま報告して終わる。guard を外して通さない。
+3. 発売済みの新しい弾があるかを WebSearch で確かめる（ポケモンカード・ワンピースカードとも、発売日が今日以前の弾）。一覧にまだ無い弾は、カードリストのページから番号・名前・レアリティを読み、tools/soba_extra.py の SETS に足す（形は M7 と同じ）。
+   ・公表の枚数と合うこと、別のページと番号・名前を10枚以上見比べて合うことを確かめる。そろわない・合わない時は足さず「まだ足せない弾」として報告し、次の週にもう一度やる。推測で埋めない。ワンピースは punk-records に入るのを待つ。
+4. git の差が無ければ「新しい弾なし」で終わる。あれば index.html の CARDS_VER（今日の日付）と APP_VERSION を上げ、koushin/changelog.json に「○○（弾の名前）を追加しました」と足し、`python3 -m http.server 8111` で soba を開いて新しい弾の番号で探せることを確かめる。
+5. ver.json を `date +%s` で更新 → commit → `git pull --rebase` → main に push → __live の行を書く（CLAUDE.md「送った瞬間に反映」）。
