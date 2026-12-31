@@ -1,5 +1,5 @@
 {
- "at": "2026-12-30 10:42",
+ "at": "2026-12-31 10:43",
  "total": 68,
  "ng": 0,
  "apps": [
@@ -480,5 +480,5 @@
   }
  ],
  "pages_ok": true,
- "pages_note": "ページの直接取得は権限の応答待ちで未確認。GitHub Pagesの公開（pages build and deployment）は最新コミット 8e1f057 まで成功"
+ "pages_note": "直接の読み込みは権限確認の時間切れで不可。GitHub Pagesの最新デプロイ（627cd6d）は成功"
 }
