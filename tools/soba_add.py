@@ -1,7 +1,7 @@
 """トレカ相場（soba/）：集めた「売れた商品」を状態ごとに分けて soba/prices.json に入れる。手順は soba/TEJUN.md。
 使い方：python3 -I tools/soba_add.py 登録カード.json 集めた.json 今日(YYYY-MM-DD) ドル円
  登録カード.json＝共有の行 __soba の recs（そのまま）
- 集めた.json＝{"鍵":{"mc":[{"id","name","price","cond"(1〜6),"ts"(秒)}], "eb":[{"id","title","usd","date"(YYYY-MM-DD),"cond"(画面の文字)}]}}
+ 集めた.json＝{"鍵":{"mc":[{"id","name","price","cond"(1〜6),"ts"(秒)}], "eb":[{"id","title","usd","date"(YYYY-MM-DD),"cond"(絞り込んだ状態の英語。Near Mint or Better など),"bo"(値段に取り消し線＝値下げ交渉で売れた物は1)}]}}
    調べて0件だったサイトは [] を入れる。読めなかったサイトは入れない（前回の相場が残る）
          python3 -I tools/soba_add.py --due 登録カード.json 今日   … 今日調べる鍵を出す（未調査、または前回から14日以上）
 決まり：番号が商品名に無い物・まとめ売り・偽物・別の鑑定会社・種類が違う物は入れない。真ん中の値段の0.3倍未満・3.5倍超も外す。推測で状態を決めない"""
@@ -62,6 +62,7 @@ def main():
                 if q is None and re.search(r"PSA", t): ok = ok and s == "mc"
                 q = q or (("c%d" % i["cond"] if i.get("cond") in (1, 2, 3, 4) else None) if s == "mc" else ebcond(i.get("cond")))
                 if s == "eb" and re.search(r"\bENGLISH\b", t): ok = False
+                if s == "eb" and i.get("bo"): ok = False   # 値下げ交渉で売れた物は、画面の値段が実際の値段ではない
                 if not ok or not q: drop += 1; continue
                 y, d = (int(i["price"]), datetime.datetime.fromtimestamp(int(i["ts"]), datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()) if s == "mc" else (round(float(i["usd"]) * rate), i["date"])
                 day(d); B.setdefault(q, []).append([y, d, str(i["id"])] + ([float(i["usd"])] if s == "eb" else []))

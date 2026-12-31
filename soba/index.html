@@ -82,7 +82,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <div class="sheet" id="sh" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 <script src="../lib/share.js?v=soba1"></script>
 <script>
-const APP_VERSION = "2026-12-31-2";
+const APP_VERSION = "2026-12-31-3";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -123,8 +123,11 @@ const mk = (s, a) => g === "op" ? {g, set:s.id, sn:s.n, no:a[0], n:a[1], r:a[2],
 /* 検索のページ */
 function mcUrl(c, v, k){ const q = [c.n, noOf(c) || c.sn, V[v][1], k === "p9" ? "PSA9" : k === "p10" ? "PSA10" : ""].filter(Boolean).join(" "), o = new URLSearchParams({keyword:q, status:"sold_out", sort:"created_time", order:"desc"});
   if(k[0] === "c"){ o.set("item_condition_id", k[1]); o.set("exclude_keyword", "PSA"); } return "https://jp.mercari.com/search?" + o; }
-function ebUrl(c, v, k){ const q = [c.en, noOf(c), V[v][2], "Japanese", k === "p9" ? "PSA 9" : k === "p10" ? "PSA 10" : "-PSA -BGS -CGC"].filter(Boolean).join(" ");
-  return "https://www.ebay.com/sch/i.html?" + new URLSearchParams({_nkw:q, LH_Sold:"1", LH_Complete:"1", _sop:"13", LH_ItemCondition:k[0] === "p" ? "2750" : "4000"}); }
+/* eBayの絞り込み（2026-12-31 実際のページで確認）：183454＝カード1枚売り。名前と値は %20 のまま、もう一度エンコードして渡す（1回だけだと効かない） */
+const EC = {c1:"Near Mint or Better", c2:"Near Mint or Better", c3:"Lightly Played (Excellent)", c4:"Moderately Played (Very Good)"}, e2 = s => encodeURIComponent(s).replace(/\(/g, "%28").replace(/\)/g, "%29");
+function ebUrl(c, v, k){ const q = [c.en, noOf(c), V[v][2], "Japanese"].filter(Boolean).join(" "), o = new URLSearchParams({_nkw:q, LH_Sold:"1", LH_Complete:"1", _sop:"13", _dcat:"183454"});
+  if(k[0] === "p"){ o.set(e2("Professional Grader"), e2("Professional Sports Authenticator (PSA)")); o.set("Grade", k.slice(1)); } else { o.set("Graded", "No"); o.set(e2("Card Condition"), e2(EC[k])); }
+  return "https://www.ebay.com/sch/183454/i.html?" + o; }
 const itUrl = (s, id) => s === "mc" ? (/^m\d+$/.test(id) ? "https://jp.mercari.com/item/" + id : "https://jp.mercari.com/shops/product/" + encodeURIComponent(id)) : "https://www.ebay.com/itm/" + encodeURIComponent(id);
 /* 相場の計算：1件＝[円, 日付, 商品番号, ドル（eBayだけ）]。新しい順 */
 const med = L => { const a = L.map(x => x[0]).sort((p, q) => p - q), m = a.length >> 1; return !a.length ? 0 : a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
@@ -191,7 +194,7 @@ function draw(){ const {c, v} = cur, k = keyOf(c, v), R = P.cards[k], K = kinds(
    ${C.map(([q, n]) => { const m = got(k, "mc", q), e = got(k, "eb", q); return `<details class="cond"><summary><h4>${n}<i>${m.length + e.length ? "取引 " + (m.length + e.length) + "件" : ""}</i></h4><div class="px"><span>メルカリ</span>${px(k, "mc", q)}</div><div class="px"><span>eBay</span>${px(k, "eb", q)}</div></summary>
      ${m.length ? '<p class="site">メルカリ</p>' + m.map(x => row("mc", x)).join("") : ""}${e.length ? '<p class="site">eBay</p>' + e.map(x => row("eb", x)).join("") : ""}
      <div class="go" style="margin-top:8px"><a href="${esc(mcUrl(c, v, q))}" target="_blank" rel="noopener">メルカリの売り切れ</a><a href="${esc(ebUrl(c, v, q))}" target="_blank" rel="noopener">eBayの売れた物</a></div></details>`; }).join("")}
-   <p class="muted">eBayは状態の分け方が違います。Near mint or better は「未使用に近い」、Excellent は「目立った傷や汚れなし」、Very good 以下は「やや傷や汚れあり」に入れています。</p>
+   <p class="muted">eBayは状態の分け方が違います。「新品同様以上」は「未使用に近い」、「ライトプレイド」は「目立った傷や汚れなし」、「モデレイトリープレイド」は「やや傷や汚れあり」に入れています。値下げ交渉で売れた物は、実際の値段が出ないので入れていません。</p>
    <p class="muted" id="rgm"></p><button type="button" class="btn full" id="rg"></button>`; foot(); ans(); }
 document.addEventListener("click", e => { const q = s => e.target.closest(s); let b;
   if(b = q("[data-g]")){ g = b.dataset.g; ls.set("soba-g", g); $("#set").value = ""; $("#no").value = $("#nm").value = ""; lim = 40; find(); }
