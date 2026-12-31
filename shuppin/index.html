@@ -360,7 +360,7 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
   </div>
   <div id="oSendW"><p class="hint" id="oHow"></p><a class="btn" id="oLink" target="_blank" rel="noopener" style="width:100%;padding:12px"></a></div>
   <div id="oMailW"><label>送り先</label><div class="row"><span id="oMail" style="flex:1"></span><a class="btn sm" id="oMailBtn">メールを開く</a></div>
-    <p class="hint">「メールを開く」は宛先と件名だけ入ったメールを開きます。ダウンロードしたファイルを添付して送ってください（スマホは「共有」からメールを選ぶとそのまま添付できます）。</p></div>
+    <p class="hint" id="oMailHint"></p></div>
   <div class="foot" style="position:static"><button class="btn" data-close>閉じる</button></div>
 </div></div>
 
@@ -410,18 +410,18 @@ details.fee{border:1px solid var(--line);border-radius:10px;padding:8px 10px;mar
 
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script src="../lib/jszip.min.js"></script>
-<script src="xl.js?v=2026-12-31-penguin-link"></script>
-<script src="auc.js?v=2026-12-31-penguin-link"></script>
+<script src="xl.js?v=2026-12-31-share-fix"></script>
+<script src="auc.js?v=2026-12-31-share-fix"></script>
 <script src="brand.js?v=2026-12-26-brand"></script>
 <script src="merge.js?v=2026-12-26-iid"></script>
-<script src="seisan.js?v=2026-12-31-penguin-link"></script>
-<script src="fees.js?v=2026-12-31-penguin-link"></script>
+<script src="seisan.js?v=2026-12-31-share-fix"></script>
+<script src="fees.js?v=2026-12-31-share-fix"></script>
 <script src="../lib/qrscan.js?v=1"></script>
 <script src="../lib/qrtype.js?v=1"></script><script src="../lib/scanui.js?v=2"></script><script src="../lib/share.js?v=1"></script><script src="../lib/listing.js?v=1"></script><script src="teishi.js?v=2026-12-29-teishi-kazu"></script>
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（空のあいだはこの端末だけに保存） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec";
-const APP_VERSION = "2026-12-31-penguin-link";
+const APP_VERSION = "2026-12-31-share-fix";
 const {AUC, build, check, assign, order, canFix, boxVal, slotKey, PER, apreBox, apreBoxes} = AUCS;
 /* 箱番を追加できるオークション（アプレも含む） */
 const canAddBox = a => !!(a && canFix(a));
@@ -1689,10 +1689,11 @@ function openOut(){ if(Date.now() - freshAt > 3000) pull();
   $("oWarn").innerHTML = w.length ? `<div class="warnbox">${w.map(esc).join("<br>")}<br>このままでも作れます。</div>` : `<div class="okbox">入力に問題はありません。</div>`;
   $("oMailW").hidden = !a.mail; $("oMail").textContent = a.mail || "";
   $("oMailBtn").href = a.mail ? `mailto:${a.mail}?subject=${encodeURIComponent(a.subject(cur))}` : "#";
-  $("oShare").hidden = !(navigator.canShare && navigator.share);
+  shReady = null; const fs = canFileShare(a); $("oShare").hidden = !fs && !a.mail;
   const sd = a.send || {}; $("oSendW").hidden = !(sd.how || sd.url); $("oHow").textContent = sd.how || "";
   $("oLink").hidden = !sd.url; $("oLink").href = sd.url || "#"; $("oLink").textContent = (sd.label || "") + " ↗";
-  $("oShare").textContent = sd.line ? "共有（LINEで送る）" : "共有（メールに添付など）";
+  $("oShare").textContent = shLabel(a);
+  $("oMailHint").textContent = fs ? "「共有」からメールを選ぶと、ファイルが添付されたメールになります。" : "「保存してメールを開く」を押すと、ファイルを保存して、宛先と件名の入ったメールを開きます。保存したファイルを添付して送ってください。";
   outFile = null; open("osh");
 }
 /* 作るExcelを全部（コメ兵はバッグと小物で別々。ほかは1つ） */
@@ -1724,9 +1725,23 @@ async function saveDrive1(L, f, k){ const a = aOf(L.auction), dv = AUCS.DRIVE[a.
 $("oDrive").onclick = async () => { try{ if(!await latest()) return; const f = await makeFiles(); toast("ドライブに保存しています…", 2000); await saveDrive(cur, f); doneOut(); }catch(e){ toast("ファイルを作れませんでした（" + (e.message || e) + "）"); } };
 function doneOut(){ const d = new Date(Date.now()+9*3600e3).toISOString(); cur.outAt = d.slice(5,10).replace("-", "/") + " " + d.slice(11,16); markDirty(cur); render(); }
 $("oDl").onclick = async () => { try{ if(!await latest()) return; const f = await makeFiles(); await dlFiles(f); doneOut(); toast(`${fNames(f)} を保存しました`); }catch(e){ console.error(e); toast("ファイルを作れませんでした（" + (e.message || e) + "）"); } };
-$("oShare").onclick = async () => { try{ if(!await latest()) return; const f = await makeFiles(); const a = aOf(cur.auction); const d = {files: f, title: a.subject(cur)};
-  if(!navigator.canShare(d)){ toast("この端末では共有できません。ダウンロードを使ってください"); return; }
-  await navigator.share(d); doneOut(); }catch(e){ if(e && e.name === "AbortError") return; console.error(e); toast("共有できませんでした（" + (e.message || e) + "）"); } };
+/* 共有（2026-12-31 代表「共有できませんでした（Permission denied）」）：PC・Android の Chrome は Excel の共有を必ず断る（canShare は true と答えるので当てにしない）。
+   Excel の共有は iPhone・iPad だけ。ほかの端末は「保存してメールを開く」にする。CSV は Chrome でも共有できる。
+   iPhone も、押してから作り終わるまでに時間がたつと断られるので、作ったファイルを持っておき、もう一度押したらすぐ共有する */
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+let shReady = null;
+function canFileShare(a){ return !!(navigator.canShare && navigator.share) && (IS_IOS || !!a.csv); }
+function shLabel(a){ return !canFileShare(a) ? "保存してメールを開く" : (a.send || {}).line ? "共有（LINEで送る）" : "共有（メールに添付など）"; }
+$("oShare").onclick = async () => { const a = aOf(cur.auction);
+  try{
+    if(!canFileShare(a)){ if(!await latest()) return; const f = await makeFiles(); await dlFiles(f); doneOut(); toast(`${fNames(f)} を保存しました。メールに添付して送ってください`, 5000); setTimeout(() => { location.href = $("oMailBtn").href; }, 600); return; }
+    const key = JSON.stringify([cur.id, cur.date, cur.auction, cur.items]); let r = shReady; shReady = null;
+    if(!r || r.key !== key || Date.now() - r.at > 60000){ if(!await latest()) return; const fs = await makeFiles(); r = {key: JSON.stringify([cur.id, cur.date, cur.auction, cur.items]), at: Date.now(), d: {files: fs, title: a.subject(cur)}}; }
+    if(!navigator.canShare(r.d)){ toast("この端末では共有できません。ダウンロードを使ってください"); return; }
+    try{ await navigator.share(r.d); }
+    catch(e){ if(e && e.name === "NotAllowedError" && !r.again){ r.again = true; shReady = r; $("oShare").textContent = "準備できました。押して共有"; toast("ファイルができました。もう一度押すと共有できます", 4000); return; } throw e; }
+    $("oShare").textContent = shLabel(a); doneOut();
+  }catch(e){ $("oShare").textContent = shLabel(a); if(e && e.name === "AbortError") return; console.error(e); toast(e && e.name === "NotAllowedError" ? "この端末では共有できませんでした。ダウンロードを使ってください" : "ファイルを作れませんでした（" + (e.message || e) + "）", 4000); } };
 
 /* ---- 一覧表（PDF）：見る・印刷・PDFに保存。売上入力アプリからも開く（?pdf=開催日&site=オークション名） ---- */
 let pvWant = null;
