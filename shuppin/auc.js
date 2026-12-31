@@ -343,7 +343,7 @@ AUC.push(
     mail: "penguinauc@penguintrade.co.jp", subject: L => `${md(L.date)} ペンギンオークション 出品リスト（A1632 合同会社ReKiL）`,
     send: {how: "Excelファイルをメールでペンギンオークションへ送ってください（出品リストは必須）。"},
     note: "出品の流れ：①予約サイトで箱番号を予約（満箱になると受付終了）→②リストを作ってメールで送る→③商品にタグを付けて発送。集荷締切は開催前週の月曜日必着。指値はバッグ・財布／時計／宝石・ジュエリーが1点50,000円以上、アパレル・シューズが10,000円以上。商品名にはブランド・ライン・モデル・色・形を正確に。社外の加工・修理、セット品・カスタム品は必ず書く。リング・ネックレスなどは重さも必ず書く。時計は動作確認済みの物だけ（ロレックスの型番は保証扱い）。カテゴリは「自動」なら商品名から決まります。開催日と大会番号は「未記入で提出」のまま出ます。売れなかった商品は再出品か返送を選べます（返送は1点1,000円＋着払い）。",
-    links: [{url: "https://box-reservation.penguintrade.app/mypage", label: "📦 ペンギンの箱番号を予約する"}, {url: "https://penguin-auction.jp/attention.html", label: "📄 ペンギンの参加者注意事項（公式）"}, {url: "https://page.line.me/234boyqb", label: "💬 ペンギンの公式LINE"}],
+    links: [{url: "https://box-reservation.penguintrade.app/", label: "📦 ペンギンの箱番号を予約する"}, {url: "https://penguin-auction.jp/attention.html", label: "📄 ペンギンの参加者注意事項（公式）"}, {url: "https://page.line.me/234boyqb", label: "💬 ペンギンの公式LINE"}],
     head: sh => { sh.set("G2", "〒564-0063 大阪府吹田市江坂町2-6-5 中司ビル1F 株式会社RECORE ペンギンオークション出荷担当 TEL 050-1807-3217"); },
     row: (it, i, L, b) => ({ B: b.box, C: b.eda, D: penCat(it), E: S(it.brand), F: join(it.name, it.model, it.damage), G: S(it.acc).replace(/[、,，・\s]+/g, "/"), H: num(it.price) }) },
   /* コメ兵（2026-12-30 公式のユーザーガイドと出品登録サイトの入力欄に合わせた）。shapes＝サイトの「品名」の選択肢。
