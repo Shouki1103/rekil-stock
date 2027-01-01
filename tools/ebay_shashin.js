@@ -67,9 +67,14 @@ window.RekilPhoto = (() => {
     await W(300); f("up", ...q, 0); await W(700);
   };
   const arrange = async t => {
-    boxes()[0].scrollIntoView({block: "start"}); scrollBy(0, -90); await W(500);
-    for(let r = 0; r < 3; r++) for(let i = 0; i < t.length; i++){ const c = ids().indexOf(t[i]); if(c >= 0 && c !== i) await drag(c, i); }
-    return ids().join() === t.join();
+    /* 画面が低いと、画面の外の写真を動かせず並べ替えが止まる（2027-01-02）。並べる間だけ画面を縮小し、全部が見える状態にしてから動かす */
+    const de = document.documentElement, z0 = de.style.zoom;
+    const fit = async z => { de.style.zoom = z; await W(700); boxes()[0].scrollIntoView({block: "start"}); scrollBy(0, -60); await W(400); const r = boxes().at(-1).getBoundingClientRect(); return r.bottom < innerHeight; };
+    try{
+      for(const z of [z0 || "1", "0.7", "0.5", "0.35"]) if(await fit(z)) break;
+      for(let r = 0; r < 3; r++) for(let i = 0; i < t.length; i++){ const c = ids().indexOf(t[i]); if(c >= 0 && c !== i) await drag(c, i); }
+      return ids().join() === t.join();
+    }finally{ de.style.zoom = z0; }
   };
   /* 保存されている下書きを読む（読むだけ） */
   const read = async id => {
@@ -95,6 +100,8 @@ window.RekilPhoto = (() => {
       if((await read(o.id)).p.join() !== now.join()) throw Error("開いている下書きと、保存されている下書きの写真が違います（別の商品か、保存していない変更がある）");
       if([...key].sort().join() !== [...all].sort().join()) throw Error("order に全部の写真が1回ずつ入っていません（写真を勝手に外さない）");
       if(key.length > 24) throw Error("写真は24枚までです");
+      const fue = now.length + Object.keys(rep).length + tsuika.length;
+      if(fue > 24) throw Error(`いったん${fue}枚になり24枚を超えます。差し替えを分けてください（今回は${24 - now.length}枚まで。残りは保存してから、もう一度）`);
       const ks = Object.keys(rep), nw = ks.length + tsuika.length ? await add(ks.map(k => rep[k]).concat(tsuika)) : [];
       if(nw.length !== ks.length + tsuika.length) throw Error("写真を取り込めていません " + nw.length + "枚");
       for(const k of ks.concat(hazusu)) if(!await del(now[k-1])) throw Error(k + "枚目を外せません");
