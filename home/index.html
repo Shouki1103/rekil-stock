@@ -171,7 +171,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2026-12-31-pc-haichi";
+const APP_VERSION = "2027-01-01-horyu";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -556,7 +556,10 @@ const SRC = {
     /* 精算書の精査待ち：業者オークションで済みにしたのに、まだ精算書で精査（一致／差異あり）していないもの（2026-12-15） */
     const e = ts.filter(x=>x.kind!=="月次" && x.status==="済み" && x.checkResult!=="一致" && x.seisanResult!=="一致" && x.seisanResult!=="差異あり").length;
     const out = []; if(a) out.push({t:"売上入力（俊輔の入力待ち）", v:`${a}件`, u:"../uriage/"}); if(b) out.push({t:"売上入力（祥貴の確認待ち）", v:`${b}件`, u:"../uriage/"}); if(c) out.push({t:"売上入力（精算書と差異あり）", v:`${c}件`, u:"../uriage/"}); if(e) out.push({t:"売上入力（精算書で精査してください）", v:`${e}件`, u:"../uriage/"});
-    return {n: a+b+c+e, items: out};
+    /* 祥貴が保留中の商品（仕入の記帳待ち。2027/1/1）：確認待ちの分は上の件数に入っているので数えない */
+    const hd = ts.filter(x=>x.status!=="祥貴の確認待ち").reduce((m,x)=>m+(String(x.reply||"").match(/｜保留中 /g)||[]).length, 0);
+    if(hd) out.push({t:"売上入力（保留中・仕入の記帳待ち）", v:`${hd}点`, u:"../uriage/"});
+    return {n: a+b+c+e+(hd?1:0), items: out};
   },
   haiki: async () => {
     /* 廃棄記録アプリで「保存」を押してまだ送り終わっていない分（端末に残っている送信待ち）があれば、先にホームから送り切る */
