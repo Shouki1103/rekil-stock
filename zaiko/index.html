@@ -110,6 +110,7 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
       <option value="buyAsc">仕入日 古い順</option>
       <option value="costDesc">仕入値 高い順</option>
       <option value="costAsc">仕入値 安い順</option>
+      <option value="soldAsc">売却日 古い順</option>
       <option value="soldDesc">売却日 新しい順</option>
       <option value="noDesc">No. 大きい順</option>
     </select>
@@ -145,7 +146,7 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（未設定なら空） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ/exec";
-const APP_VERSION = "2027-01-01-quick";
+const APP_VERSION = "2027-01-01-soldasc";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen = v => v==null || v==="" ? "—" : "¥" + Math.round(v).toLocaleString("ja-JP");
@@ -187,7 +188,9 @@ function tokenize(q){
 }
 let pass = ""; try{ pass = localStorage.getItem("rekil-zaiko-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
 let rows = [], idx = [], st = "出品中", shown = 60, openKey = null, loadedAt = null;
-try{ st = localStorage.getItem("rekil-zaiko-st") ?? "出品中"; const so = localStorage.getItem("rekil-zaiko-sort"); if(so) $("#sort").value = so; }catch(_){}
+try{ st = localStorage.getItem("rekil-zaiko-st") ?? "出品中"; const so = localStorage.getItem("rekil-zaiko-sort"); if(so) $("#sort").value = so;
+  /* 売却済みは売却日の古い順を基本に（2027/1/1 代表）。前の「新しい順」が残っている端末は1回だけ切り替える */
+  if(!localStorage.getItem("rekil-zaiko-asc")){ localStorage.setItem("rekil-zaiko-asc","1"); if(so==="soldDesc"){ $("#sort").value="soldAsc"; localStorage.setItem("rekil-zaiko-sort","soldAsc"); } } }catch(_){}
 
 function toast(t){ const el=$("#toast"); el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
 const today = new Date(); today.setHours(0,0,0,0);
@@ -223,6 +226,7 @@ function cmp(a,b){
   if(s==="buyAsc") return (a.buy||"9").localeCompare(b.buy||"9") || (+a.no||0)-(+b.no||0);
   if(s==="costDesc") return n(b.cost)-n(a.cost);
   if(s==="costAsc") return (a.cost??Infinity)-(b.cost??Infinity);
+  if(s==="soldAsc") return (a.sold||"9").localeCompare(b.sold||"9") || (+a.no||0)-(+b.no||0);   /* 売却日が空の物は最後 */
   if(s==="soldDesc") return (b.sold||"").localeCompare(a.sold||"");
   return (+b.no||0)-(+a.no||0);
 }
@@ -269,7 +273,7 @@ $("#list").addEventListener("click", e => {
 let qt; $("#q").addEventListener("input", ()=>{ $("#clr").hidden = !$("#q").value; clearTimeout(qt); qt=setTimeout(()=>{ shown=60; render(); }, 120); });
 $("#q").addEventListener("keydown", e=>{ if(e.key==="Enter") $("#q").blur(); });
 $("#clr").onclick = ()=>{ $("#q").value=""; $("#clr").hidden=true; shown=60; render(); $("#q").focus(); };
-document.querySelectorAll(".chip[data-st]").forEach(b=>{ b.classList.toggle("on", b.dataset.st===st); b.onclick=()=>{ st=b.dataset.st; document.querySelectorAll(".chip[data-st]").forEach(x=>x.classList.toggle("on",x===b)); if(st==="売却済み" && $("#sort").value==="buyDesc") $("#sort").value="soldDesc"; if(st!=="売却済み" && $("#sort").value==="soldDesc") $("#sort").value="buyDesc"; try{localStorage.setItem("rekil-zaiko-st",st);localStorage.setItem("rekil-zaiko-sort",$("#sort").value);}catch(_){} shown=60; render(); }; });
+document.querySelectorAll(".chip[data-st]").forEach(b=>{ b.classList.toggle("on", b.dataset.st===st); b.onclick=()=>{ st=b.dataset.st; document.querySelectorAll(".chip[data-st]").forEach(x=>x.classList.toggle("on",x===b)); if(st==="売却済み" && $("#sort").value==="buyDesc") $("#sort").value="soldAsc"; if(st!=="売却済み" && /^sold/.test($("#sort").value)) $("#sort").value="buyDesc"; try{localStorage.setItem("rekil-zaiko-st",st);localStorage.setItem("rekil-zaiko-sort",$("#sort").value);}catch(_){} shown=60; render(); }; });
 $("#sort").onchange = ()=>{ try{localStorage.setItem("rekil-zaiko-sort",$("#sort").value);}catch(_){} shown=60; render(); };
 
 // データ
