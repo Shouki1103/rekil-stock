@@ -108,6 +108,8 @@ window.RekilBrand = (() => {
     if(row !== "依頼なし" && (!row || !row.brand || row.extMat === undefined)) return "NG 保存しない：依頼の1行をそのまま渡してください（RekilIrai.row(管理番号)。ブランドと型番だけの物は受け付けません）";
     if(row !== "依頼なし" && !window.RekilIrai) return "NG 保存しない：先に tools/ebay_irai.js を実行してください";
     const d = row === "依頼なし" ? [] : await window.RekilIrai.page(row);
+    /* 依頼シートに無い商品（再出品など）も、ストアのカテゴリが Other のままなら止める（2027-01-01 代表「類似出品したら自動で各ページにも反映」） */
+    const sb = document.querySelector('button[name="primaryStoreCategoryId"]'); if(row === "依頼なし" && sb && /^(other|その他|その他の商品)$/i.test(sb.innerText.trim())) return "NG 保存しない：ストアカテゴリが Other のままです → ブランドのカテゴリ（lib/storecat.js の決まり）を選ぶ";
     const c = check(row === "依頼なし" ? brand : row.brand, row === "依頼なし" ? mpn : row.mpn || "");
     if(!c.startsWith("OK") || d.length) return "NG 保存しない：" + [c.startsWith("OK") ? "" : c.replace(/^NG 保存しない：/, ""), d.length ? window.RekilIrai.say(d).slice(3) : ""].filter(Boolean).join("／");
     pass = sig(); return c + (row === "依頼なし" ? "" : "／依頼の全項目と一致");

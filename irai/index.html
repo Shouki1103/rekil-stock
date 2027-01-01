@@ -162,6 +162,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <body>
 <script src="../lib/offline.js?v=2026-12-27-gashitsu"></script>
 <script src="../lib/jpdate.js?v=2"></script>
+<script src="../lib/storecat.js?v=1"></script>
 <script src="../lib/ngsozai.js?v=1"></script>
 <script src="../lib/photocheck.js?v=1"></script>
 <script>/* rekil-common */try{const K="rekil-irai-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
@@ -203,6 +204,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
           <label>モデル名<input id="model"></label>
           <label>型番<input id="mpn"></label>
           <label>シリアル番号<input id="serial"></label>
+          <label>eBayストアのカテゴリ<select id="storeCat"><option value="">自動</option></select></label>
           <label>製造国<select id="countrySel"><option value="">（選ばない）</option><option>イタリア</option><option>フランス</option><option>中国</option><option>スペイン</option><option>日本</option><option>アメリカ</option><option>ポルトガル</option><option>ルーマニア</option><option>ベトナム</option><option>ドイツ</option><option>イギリス</option><option>ハンガリー</option><option>不明（タグなし）</option><option value="__other">その他（手入力）</option></select><input id="country" placeholder="国名を入力" hidden></label>
         </div>
       </section>
@@ -336,11 +338,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2026-12-31-sentaku";
+const APP_VERSION = "2027-01-01-storecat";
 
-const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","rank","features","note"];
+const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","storeCat","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
-const OPTIONAL=new Set(["model","mpn","serial","features","note","strapDrop","handleDrop","w","wTop","wBottom"]);  /* ストラップ長さはストラップの無いバッグもあるので空でも保存できる（2026/12/07）。持ち手高さも持ち手の無いバッグがあるので空でOK（2026/12/17 代表） */
+const OPTIONAL=new Set(["model","mpn","serial","features","note","strapDrop","handleDrop","w","wTop","wBottom","storeCat"]);  /* ストラップ長さはストラップの無いバッグもあるので空でも保存できる（2026/12/07）。持ち手高さも持ち手の無いバッグがあるので空でOK（2026/12/17 代表） */
 /* 横幅：上部と下部で違うバッグは「横（上部）」「横（下部）」に入れ、横は空にする。同じなら横だけ（2026-12-20 代表）。
    横（上部・下部）はデータ側の列が無いので〔追加項目〕で送る */
 const sizeMiss=d=>{if(d.wTop||d.wBottom)return [!d.wTop&&"wTop",!d.wBottom&&"wBottom"].filter(Boolean);if(d.w)return [];return (d===curForm&&$("wDiff").checked)?["wTop","wBottom"]:["w"];};
@@ -354,7 +356,7 @@ function fieldName(k){if(k==="wTop")return "横（上部）";if(k==="wBottom")re
 function clearMiss(){document.querySelectorAll(".miss").forEach(x=>x.classList.remove("miss"));}
 const COLOR_FREE=/GOYARD|BALENCIAGA|FENDI/i;
 const COLOR_KEYS=["color","handleColor","liningColor","hwColor"];
-const MODEL_SKIP=new Set(["code","serial","rank","note","acc"]);
+const MODEL_SKIP=new Set(["code","serial","rank","note","acc","storeCat"]);
 const $=id=>document.getElementById(id);
 window.addEventListener("DOMContentLoaded",()=>{});
 let pass="";try{pass=localStorage.getItem("rekil-irai-pass")||localStorage.getItem("rekil-pass")||"";}catch(e){}
@@ -403,7 +405,7 @@ async function apiRaw(action,params={}){
    データ側（Apps Script）がこの3項目の列を書かないため、保存しても空で戻り、いつまでも未入力に出ていた。
    保存のときは追記（note）の末尾に「〔追加項目〕{…}」として一緒に送り、読み込んだときに元の項目へ戻す（画面の追記には出さない）。
    列に値が入っていればそちらを優先する（Apps Script を直した後もそのまま動く）。 */
-const PACK_KEYS=["bagType","size","handleStyle","wTop","wBottom"],PACK_TAG="〔追加項目〕";
+const PACK_KEYS=["bagType","size","handleStyle","wTop","wBottom","storeCat"],PACK_TAG="〔追加項目〕";
 const stripPack=n=>{const s=String(n||""),i=s.indexOf(PACK_TAG);return (i<0?s:s.slice(0,i)).replace(/\s+$/,"");};
 function packRec(o){const r=Object.assign({},o),x={};PACK_KEYS.forEach(k=>{if(o[k])x[k]=o[k];});
   r.note=stripPack(o.note)+(Object.keys(x).length?(stripPack(o.note)?"\n":"")+PACK_TAG+JSON.stringify(x):"");return r;}
@@ -471,9 +473,19 @@ function normBrand(s){const t=String(s||"").trim();if(!t)return "";const n=bnorm
   return t;}
 function readForm(){const o={};FIELDS.forEach(k=>o[k]=($(k).value||"").trim());o.brand=normBrand(o.brand);
   if($("wDiff").checked){o.w="";if(o.wTop&&o.wBottom&&parseFloat(o.wTop)===parseFloat(o.wBottom)){o.w=o.wTop;o.wTop="";o.wBottom="";}}else{o.wTop="";o.wBottom="";}
+  if(!o.storeCat)o.storeCat=storeCatOf(o);
   curForm=o;return o;}
+/* eBayストアのカテゴリ（ブランド別ページ）：ブランドとモデル名から自動で決める。違う時だけ選ぶ（2027-01-01 代表）。決まりは lib/storecat.js */
+const storeCatOf=d=>window.RekilStoreCat?RekilStoreCat.of(normBrand(d.brand),d.model):"";
+const storeShort=v=>String(v||"").replace("Other Louis Vuitton","その他").replace("Other Brands","その他のブランド");
+function storeSync(){const s=$("storeCat"),a=storeCatOf({brand:$("brand").value,model:$("model").value}),t="自動"+(a?"（"+storeShort(a)+"）":"");if(s.options[0].textContent!==t)s.options[0].textContent=t;}
+if(window.RekilStoreCat)RekilStoreCat.LIST.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=storeShort(v);$("storeCat").append(o);});
+setInterval(()=>{if(!document.hidden)storeSync();},600);["input","change"].forEach(t=>$("f").addEventListener(t,()=>setTimeout(storeSync,0)));
 $("brand").addEventListener("change",e=>{const v=normBrand(e.target.value);if(v)e.target.value=v;});
-function fill(o,skipCode){FIELDS.forEach(k=>{if(skipCode&&MODEL_SKIP.has(k))return;if(o[k]!==undefined){const el=$(k);if(el.tagName==="SELECT"&&o[k]&&![...el.options].some(x=>x.value===o[k])){const op=document.createElement("option");op.textContent=o[k];el.appendChild(op);}el.value=o[k];}});setWDiff(!!(o.wTop||o.wBottom));document.querySelectorAll(".inch").forEach(s=>s.textContent=inch($(s.dataset.for).value));}
+function fill(o,skipCode){FIELDS.forEach(k=>{if(skipCode&&MODEL_SKIP.has(k))return;if(o[k]!==undefined){const el=$(k);if(el.tagName==="SELECT"&&o[k]&&![...el.options].some(x=>x.value===o[k])){const op=document.createElement("option");op.textContent=o[k];el.appendChild(op);}el.value=o[k];}});
+  /* 自動と同じカテゴリなら「自動」に戻す（後でブランドやモデル名を直したら一緒に変わるように） */
+  if(!skipCode&&o.storeCat&&o.storeCat===storeCatOf(o))$("storeCat").value="";storeSync();
+  setWDiff(!!(o.wTop||o.wBottom));document.querySelectorAll(".inch").forEach(s=>s.textContent=inch($(s.dataset.for).value));}
 function msg(t,cls){const m=$("formMsg");m.textContent=t;m.className="msg "+(cls||"");}
 const safeId=s=>s.replace(/[^A-Za-z0-9_\-.~:@+]/g,"_").replace(/_+/g,"_").slice(0,120)||"x";
 const hash=s=>{let h=0;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return h.toString(36);};
@@ -709,6 +721,7 @@ function render(){
     if(d.free){cl.hidden=true;txt.append(top,el("div","meta","依頼一覧にない番号（写真だけの依頼）"));it.append(txt,PJ.block(d,st(r)));return it;}
     txt.append(top,el("div","name",[d.brand,d.model,d.shape].filter(Boolean).join(" ")||"（ブランド未入力）"));
     txt.append(el("div","meta",[d.mpn&&("型番 "+d.mpn),d.color,(d.w||d.wTop)&&(`W${d.w||("上"+d.wTop+"/下"+(d.wBottom||"-"))}×H${d.h||"-"}×D${d.d||"-"}cm`),"ランク "+(d.rank||"B")].filter(Boolean).join("・")));
+    {const c=d.storeCat||storeCatOf(d);if(c)txt.append(el("div","meta","ストア："+storeShort(c)));}
     if(d.photo){const im=new Image();im.className="rphoto";im.alt="";im.loading="lazy";im.referrerPolicy="no-referrer";im.decoding="async";im.src=small(d.photo);im.onerror=()=>im.remove();head.append(im);}
     head.append(txt);it.append(head);
     if(isWip(d)){const miss=missFields(d).map(fieldName);it.append(el("div","meta wipm","途中保存（Claudeはまだ下書きを作りません）"+(miss.length?"・未入力："+miss.join("、"):"")));}

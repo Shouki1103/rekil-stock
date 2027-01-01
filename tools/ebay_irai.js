@@ -56,10 +56,13 @@ window.RekilIrai = (() => {
       const c = ks.map(k => inch(r[k])).filter(x => x !== null); if(!c.length) continue;
       const n = parseFloat(val(f)[0]); if(!c.some(x => Math.abs(x - n) <= 0.11)) add(f, [c[0].toFixed(1) + " in"], val(f));
     }
+    /* ストアのカテゴリ（ブランド別ページ。2027-01-01 代表）。読めない画面（出品中の公開ページ）は null なので見ない */
+    const sc = get("__store"); if(sc){ const last = x => N(String(x || "").split(">").pop()); if(!r.storeCat) add("ストアカテゴリ", ["RekilIrai.send からやり直す（依頼の行に storeCat がありません）"], sc, "行が古い"); else if(last(sc[0]) !== last(r.storeCat)) add("ストアカテゴリ", [r.storeCat], sc); }
     return out;
   };
   /* 下書きのHTML（読み込んだ文字）から、項目の値を全部（複数とも）読む */
-  const fromHtml = h => f => { const m = h.match(new RegExp(`"attributes\\.${f.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&")}","value":(\\[(?:[^\\]"]|"(?:[^"\\\\]|\\\\.)*")*\\])`)); if(!m) return null; try{ return JSON.parse(m[1]); }catch(e){ return null; } };
+  const htmlStore = h => { const a = h.match(/"name":"primaryStoreCategoryId","value":(\d+)/); if(!a) return null; const b = h.match(new RegExp(`"value":${a[1]},"label":\\{"_type":"TextualDisplay","textSpans":\\[\\{"_type":"TextSpan","text":("(?:[^"\\\\]|\\\\.)*")`)); return [b ? JSON.parse(b[1]) : "Other"]; };
+  const fromHtml = h => f => { if(f === "__store") return htmlStore(h); const m = h.match(new RegExp(`"attributes\\.${f.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&")}","value":(\\[(?:[^\\]"]|"(?:[^"\\\\]|\\\\.)*")*\\])`)); if(!m) return null; try{ return JSON.parse(m[1]); }catch(e){ return null; } };
   /* 出品中のページ（公開ページ）のHTMLから */
   const fromItem = h => { const d = new DOMParser().parseFromString(h, "text/html"), o = {}; d.querySelectorAll("dl, .ux-layout-section-evo__col").forEach(e => { const l = e.querySelector("dt"), v = e.querySelector("dd"); if(l && v) o[l.textContent.trim()] = v.textContent.trim(); }); return Object.assign(f => o[f] ? o[f].split(/,\s*/) : null, {n: Object.keys(o).length}); };
   /* 編集画面：今の画面の表示を読む。2つ以上選ぶと「Canvas (+1)」と省略されるので、その時は一覧を開いて全部読む（省略のまま「1つしか無い」と見なさない） */
@@ -72,6 +75,7 @@ window.RekilIrai = (() => {
       const t = (/^(INPUT|TEXTAREA)$/.test(e.tagName) ? e.value : e.innerText).replace(/\s+/g, " ").trim();
       o[f] = /\(\+\s*\d+\)/.test(t) ? await read(f) : t ? [t] : [];
     }
+    const sb = btn("primaryStoreCategoryId"); o.__store = sb ? [sb.innerText.trim()] : null;
     return diff(row, f => o[f]);
   };
   const draft = async (row, id) => { const res = await fetch("/sl/list?mode=SellLikeItem&draft_id=" + id, {credentials: "include"}), h = await res.text(), g = fromHtml(h); if(!res.ok || !g("Brand")) return [{f: "読み込み", want: ["下書き"], now: ["読めませんでした"]}]; return diff(row, g); };
@@ -108,15 +112,25 @@ window.RekilIrai = (() => {
     }
     return `NG ${f}：今「${(await read(f) || []).join("・")}」`;
   };
-  const fix = async list => { const o = []; for(const x of list) if(!x.memo){ o.push(await set(x.f, x.want)); if(x.f === "Country of Origin" && btn("itemOrigin.Country of Origin")) o.push(await set("itemOrigin.Country of Origin", x.want)); } return o; };
+  /* ストアのカテゴリを選ぶ（選ぶと小さい画面は自動で閉じる。閉じるボタンは押さない） */
+  const store = async v => {
+    const b = btn("primaryStoreCategoryId"), last = x => N(String(x || "").split(">").pop()); if(!b) return "NG ストアカテゴリ：欄がありません";
+    if(last(b.innerText) === last(v)) return "ok ストアカテゴリ＝" + v;
+    b.scrollIntoView({block: "center"}); b.click(); await W(1800);
+    const l = [...document.querySelectorAll("label")].find(e => e.getClientRects().length && N(e.innerText) === N(v)), i = l && (l.control || l.querySelector("input"));
+    if(!i) return `NG ストアカテゴリ：候補に「${v}」がありません`;
+    i.click(); await W(2200);
+    const now = btn("primaryStoreCategoryId"), t = now ? now.innerText.trim() : ""; return last(t) === last(v) ? "ok ストアカテゴリ＝" + v : `NG ストアカテゴリ：今「${t}」`;
+  };
+  const fix = async list => { const o = []; for(const x of list) if(!x.memo){ if(x.f === "ストアカテゴリ"){ o.push(await store(x.want[0])); continue; } o.push(await set(x.f, x.want)); if(x.f === "Country of Origin" && btn("itemOrigin.Country of Origin")) o.push(await set("itemOrigin.Country of Origin", x.want)); } return o; };
   /* 依頼の行を、書き写さずに irai の画面から eBay の画面へ渡す（住所の # の後ろ。サーバーには送られない） */
   const send = codes => {
-    const a = requests.map(x => x.data).filter(d => codes.includes(d.code)).map(d => { const o = {}; for(const k in d) if(d[k] && !/^(photo|photoId|createdAt|updatedAt|result|status)$/.test(k)) o[k] = d[k]; return o; });
+    const a = requests.map(x => x.data).filter(d => codes.includes(d.code)).map(d => { const o = {}; for(const k in d) if(d[k] && !/^(photo|photoId|createdAt|updatedAt|result|status)$/.test(k)) o[k] = d[k]; if(!o.storeCat && window.RekilStoreCat) o.storeCat = window.RekilStoreCat.of(d.brand, d.model); return o; });
     const nai = codes.filter(c => !a.some(d => d.code === c)); if(nai.length) return "見つからない番号：" + nai.join("、");
     location.href = "https://www.ebay.com/sh/lst/drafts?limit=200#irai=" + encodeURIComponent(JSON.stringify(a)); return a.length + "件を渡します";
   };
   const got = () => { try{ return JSON.parse(localStorage.__rekilIrai || "[]"); }catch(e){ return []; } };
   if(/ebay\.com$/.test(location.hostname) && location.hash.startsWith("#irai=")){ localStorage.__rekilIrai = decodeURIComponent(location.hash.slice(6)); history.replaceState(null, "", location.pathname + location.search); }
   const row = code => got().find(d => d.code === code) || null;
-  return {send, rows: got, row, diff, draft, page, item, say, full, fromHtml, fromItem, M, read, set, fix};
+  return {send, rows: got, row, diff, draft, page, item, say, full, fromHtml, fromItem, M, read, set, fix, store};
 })();
