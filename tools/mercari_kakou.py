@@ -14,7 +14,7 @@
                                      nani に「真上」「上から」とあれば nuki でも自動でこれになる。白抜き済みは "how":"shiro"。読み違えるときは "hontai4":[左,上,右,下]（白抜き済みの写真だけ）
   {"kind":"narabe","srcs":[2枚]}     左右の側面を白抜きして横に並べる。バッグ本体（口のふち〜底）の高さと大きさは自動でそろう（2026-12-25 代表）。
                                      本体を読み違えるときは写真ごとに "hontai":[口のふち,底]（0〜1、写真の高さの割合。box・rot の後）を書く
-  {"kind":"sode","src":"a.jpg"}      白抜き済みの袖口・裾のアップは必ずこれ。傾きを直し、左右の幅いっぱいの正方形にする（先が下になるよう rot で回しておく。2027-01-01 代表）
+  {"kind":"sode","src":"a.jpg"}      白抜き済みの袖口・裾のアップは必ずこれ。傾きを直し、袖・裾が横幅の約8割になる少し引きの正方形にする（寄せすぎない）（先が下になるよう rot で回しておく。2027-01-01 代表）
   {"kind":"sonomama","src":"a.jpg"}  背景を残して正方形に切り取る（ロゴ・金具・傷などのアップだけ。はみ出す分は切れるので、着画・全体の写真には使わない）
   {"kind":"kado","srcs":[2〜4枚]}    コラージュ（白いすき間・角丸。4枚＝2×2、3枚＝上1枚＋下2枚、2枚＝左右）
   {"kind":"samune","nani":"サムネ","moto":{"src":"a.jpg","kind":"zentai","motite":"下"},"up":{"src":"b.jpg"},"ichi":[71,17],"ookisa":24}
@@ -237,7 +237,7 @@ def main():
     if not 1 <= len(plan) <= 20: raise SystemExit("メルカリの写真は1〜20枚にしてください")
     from shashin_kakou import moji_ire, samune, shiro_wari, sode, samune_kakunin, ue, ue_jidou, zentai_jidou
     samune_kakunin(plan); ue_jidou(plan); zentai_jidou(plan); motite(plan, "rot"); os.makedirs(od, exist_ok=True); outs = []
-    F = {"zentai": zentai, "sode": lambda i: sode(load(i, False)), "nuki": nuki, "ue": lambda i: ue(load(i, False) if i.get("how") == "shiro" else nuki(i), i.get("hontai4")), "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
+    F = {"zentai": zentai, "sode": lambda i: sode(load(i, False), i.get("haba", 0.78)), "nuki": nuki, "ue": lambda i: ue(load(i, False) if i.get("how") == "shiro" else nuki(i), i.get("hontai4")), "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
     F["samune"] = lambda i: samune(F[i["moto"]["kind"]](i["moto"]), load(i["up"]), i["ichi"], i["ookisa"])
     if plan[0]["kind"] == "samune" and any("靴" in p["nani"] for p in plan) and not plan[0].get("moji_ire"): raise SystemExit("靴のサムネには moji_ire（ブランド名とサイズ）が必要です。サイズが読み取れないときは [\"ブランド名\",\"\"] と書いてください")
     G = F["samune"]; F["samune"] = lambda i: moji_ire(G(i), *i["moji_ire"]) if i.get("moji_ire") else G(i)

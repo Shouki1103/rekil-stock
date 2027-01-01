@@ -15,7 +15,7 @@
      **影を除いた商品を真ん中に置き**、余白は約1%まで詰めた正方形にする（影は枠で切れてよい。2027-01-01 代表）。ずれるときは "hontai4":[左,上,右,下]（0〜1、商品の枠）。白抜き済み・影つきの写真は切り取るだけ、背景つきは白抜き＋影（how・waku・ten・kage も使える）。元の写真で端が切れている側は、その端にそろえる。
      1枚目（サムネの moto も）・着画は、ほかの kind を書いても自動でこれになる。全体・正面・背面・斜めを shiro・sonomama と書いたときも同じ。コラージュの中の着画も切らない。
      box は使わない（商品が切れるため）。写り込んだ物を外すためにどうしても要るときだけ "box_ok":true。白抜きがうまくできない着画は "haikei":true（背景ごと全部残す）
-  {"src":"a.jpg","kind":"sode"}     白抜き済みの袖口・裾のアップは必ずこれ。傾きを直し、左右の幅いっぱいの正方形にする（先が下になるよう kaiten で回しておく。2027-01-01 代表）
+  {"src":"a.jpg","kind":"sode"}     白抜き済みの袖口・裾のアップは必ずこれ。傾きを直し、袖・裾が横幅の約8割になる少し引きの正方形にする（寄せすぎない）（先が下になるよう kaiten で回しておく。2027-01-01 代表）
   {"src":"a.jpg","kind":"shiro"}    白抜き済みの写真を正方形に切り取るだけ
   {"src":"a.jpg","kind":"ue"}       真上から撮ったバッグの写真は必ずこれ（2026-12-30 代表）。バッグ本体（横の金具・引き手まで）が横幅いっぱいになる正方形に寄せる。持ち手は途中で切れてよい。
      背景つきなら白抜き＋影、白抜き済み・影つきならそのまま切り取るだけ。nani に「真上」「上から」とあれば nuki・shiro と書いても自動でこれになる（全体を残したいときだけ "zentai":true）。
@@ -269,8 +269,8 @@ def zentai_oku(im, haikei=False, seihou=True, yohaku=0.01, kage_komi=False, hont
     x0, y0 = q[2]-X, q[0]-Y; cv = Image.fromarray(g[y0:y0+s, x0:x0+s])      # まわりの影は、枠に入る分だけそのまま残る
     print(f"   全体を残す：商品 {w}x{h} → {s}x{s}（中心のずれ 横{(x+w/2-s/2)/s*100:+.1f}%・縦{(y+h/2-s/2)/s*100:+.1f}%）"); return cv
 
-def sode(im):
-    """白抜き済みの袖口・裾のアップ（先が下）を、まっすぐに直して幅いっぱいの正方形にする（2027-01-01 代表）。縮めない"""
+def sode(im, haba=0.78):
+    """白抜き済みの袖口・裾のアップ（先が下）を、まっすぐに直し、少し引きの正方形にする（2027-01-01 代表「手首や裾の写真はもう少し引きで」。幅いっぱいまで寄せない）。縮めない"""
     from kutsu_kakou import comp, matte
     g = np.array(im)[:, :, ::-1].copy(); a = matte(g); P = im.width//4; tot = 0
     g = cv2.copyMakeBorder(g, P, P, P, P, cv2.BORDER_REPLICATE); a = cv2.copyMakeBorder(a, P, P, P, P, cv2.BORDER_CONSTANT, value=0); H, W = a.shape
@@ -281,11 +281,17 @@ def sode(im):
             x = np.where(A[y] > 128)[0]
             if len(x): q.append((y, (x[0]+x[-1])/2))
         q = np.array(q); tot += math.degrees(math.atan(np.polyfit(q[:, 0], q[:, 1], 1)[0]))
-    A, G = mawasu(a, tot), mawasu(g, tot, cv2.INTER_LANCZOS4, cv2.BORDER_REPLICATE); yb = np.where(A > 128)[0].max(); s = 1500
-    for _ in range(6): x = np.where((A[max(0, int(yb-s)):yb] > 128).sum(0) > s*0.03)[0]; s = x[-1]-x[0]+10
-    l = np.where((A[int(yb-s*0.35):int(yb-s*0.1)] > 128).any(0))[0]; w = l[-1]-l[0]; s2 = (w*1.04+s)/2 if s < w*1.3 else w*1.15
-    X, Y = int(((l[0]+l[-1])/2+(x[0]+x[-1])/2)/2-s2/2), int(yb+s2*0.015-s2); n = int(s2); o = comp(G, A, max(im.size)/4284)
-    print(f"   袖口・裾：傾き {tot:+.1f}度を直して幅いっぱいに"); return Image.fromarray(o[max(0, Y):Y+n, max(0, X):X+n, ::-1])
+    A, G = mawasu(a, tot), mawasu(g, tot, cv2.INTER_LANCZOS4, cv2.BORDER_REPLICATE); yb = np.where(A > 128)[0].max(); n = 1500
+    V = mawasu(cv2.copyMakeBorder(np.full((im.height, im.width), 255, np.uint8), P, P, P, P, cv2.BORDER_CONSTANT, value=0), tot)      # 元の写真が写っている所
+    while True:
+        for _ in range(8):                                            # 枠の中に写る所の左右の端を測り、袖・裾が横幅の haba になる大きさにする
+            x = np.where((A[max(0, int(yb-n*0.93)):yb+1] > 128).sum(0) > n*0.02)[0]; n = int((x[-1]-x[0])/haba)
+        X, Y = int((x[0]+x[-1])/2-n/2), int(yb+n*0.07-n)              # 先の下に7%の余白
+        if haba >= 0.95 or (Y >= 0 and (V[Y:yb, x[0]:x[-1]] > 128).mean() > 0.9995): break
+        haba += 0.02                                                  # 元の写真の端（斜めの切れ目）が入るときだけ、少し寄せる
+    o = comp(G, A, max(im.size)/4284)
+    t, d, l, r = max(0, -Y), max(0, Y+n-H), max(0, -X), max(0, X+n-W); o = cv2.copyMakeBorder(o, t, d, l, r, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+    print(f"   袖口・裾：傾き {tot:+.1f}度を直し、横幅の {haba*100:.0f}% に"); return Image.fromarray(o[Y+t:Y+t+n, X+l:X+l+n, ::-1])
 
 def shiro_wari(im):
     """アップの写真に残っている白い余白と影の割合（%）"""
@@ -420,7 +426,7 @@ def main():
             return samune(kakou1(it["moto"]), im, it["ichi"], it["ookisa"])
         if k == "kado": im = kado(it["srcs"], it.get("sukima"))
         elif k == "sokumen": im = sokumen(it["srcs"])
-        elif k == "sode": im = sode(load(it["src"], None, it.get("kaiten"), None, False))
+        elif k == "sode": im = sode(load(it["src"], None, it.get("kaiten"), None, False), it.get("haba", 0.78))
         elif k == "zentai": im = zentai(it)
         else:
             im = load(it["src"], it.get("box"), it.get("kaiten"), it.get("hanten"), k not in ("nuki", "shiro", "ue"))
