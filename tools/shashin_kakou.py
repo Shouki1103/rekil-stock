@@ -11,10 +11,11 @@
      吊り下げ・着画など下が浮いている写真は "kage":false で影なしにする
      元の写真で上が切れているバッグは、仕上がりも上の端にそろえる
      どの方式でも欠ける・背景が残るときは入れずに「確認が必要」にする（欠けた写真を下書きに入れない）
-  {"src":"a.jpg","kind":"zentai"}   **1枚目と、トルソー・マネキンの着画は必ずこれ（2026-12-31 代表「切れないように」「eBayも同様で」）**。持ち手・ストラップ・影・トルソーまで全体を残し、
-     余白は約2%まで詰めた正方形にする。白抜き済み・影つきの写真は切り取るだけ、背景つきは白抜き＋影（how・waku・ten・kage も使える）。元の写真で端が切れている側は、その端にそろえる。
+  {"src":"a.jpg","kind":"zentai"}   **1枚目と、トルソー・マネキンの着画は必ずこれ（2026-12-31 代表「切れないように」「eBayも同様で」）**。持ち手・ストラップ・トルソーまで全体を残し、
+     **影を除いた商品を真ん中に置き**、余白は約1%まで詰めた正方形にする（影は枠で切れてよい。2027-01-01 代表）。ずれるときは "hontai4":[左,上,右,下]（0〜1、商品の枠）。白抜き済み・影つきの写真は切り取るだけ、背景つきは白抜き＋影（how・waku・ten・kage も使える）。元の写真で端が切れている側は、その端にそろえる。
      1枚目（サムネの moto も）・着画は、ほかの kind を書いても自動でこれになる。全体・正面・背面・斜めを shiro・sonomama と書いたときも同じ。コラージュの中の着画も切らない。
      box は使わない（商品が切れるため）。写り込んだ物を外すためにどうしても要るときだけ "box_ok":true。白抜きがうまくできない着画は "haikei":true（背景ごと全部残す）
+  {"src":"a.jpg","kind":"sode"}     白抜き済みの袖口・裾のアップは必ずこれ。傾きを直し、左右の幅いっぱいの正方形にする（先が下になるよう kaiten で回しておく。2027-01-01 代表）
   {"src":"a.jpg","kind":"shiro"}    白抜き済みの写真を正方形に切り取るだけ
   {"src":"a.jpg","kind":"ue"}       真上から撮ったバッグの写真は必ずこれ（2026-12-30 代表）。バッグ本体（横の金具・引き手まで）が横幅いっぱいになる正方形に寄せる。持ち手は途中で切れてよい。
      背景つきなら白抜き＋影、白抜き済み・影つきならそのまま切り取るだけ。nani に「真上」「上から」とあれば nuki・shiro と書いても自動でこれになる（全体を残したいときだけ "zentai":true）。
@@ -43,7 +44,7 @@
 色・傷・汚れは直さない。小さい写真を引き伸ばさない。
 画質は絶対に落とさない（2026-12-23 代表「元のままで」）：縮めない（切り取った大きさのまま）・JPEGは最高に近い画質で保存。コラージュだけは1枚が大きくなりすぎるので最大4096px。
 eBayの1枚12MBまでに収まらないときだけ、大きさは変えずに画質を少しずつ下げる（98→96→94→92）。iPhoneの色（Display P3）は見た目が変わらないように sRGB に直す。"""
-import io, json, os, sys
+import io, json, math, os, sys
 import cv2, numpy as np
 from PIL import Image, ImageCms, ImageOps, ImageDraw, ImageFont
 MAX, KMAX, LIMIT, FILL = 100000, 4096, 12*1000*1000, 0.90
@@ -238,20 +239,63 @@ def tsumeru(im):
     b = [int(xs[0]), int(ys[0]), int(xs[-1])+1, int(ys[-1])+1]
     return b, [b[0] <= 4, b[1] <= 4, b[2] >= im.width-4, b[3] >= im.height-4]
 
-def zentai_oku(im, haikei=False, seihou=True, yohaku=0.02):
-    """全体を切らずに、余白を約2%まで詰めた正方形に置く（2026-12-31 代表。eBay・メルカリ共通）。縮めない。haikei＝背景ごと全部残す"""
+def kage_nuki(im, b):
+    """tsumeru の四角 b（影込み）から、付けた影の分を除いた商品だけの四角を返す（2027-01-01 代表「切り取りも甘いし中心もズレてる」。影まで商品の大きさに数えていて、左上に寄り右と下が空いていた）。
+    影より大きく減ったとき（無地の灰色・銀色の商品を影と間違えた恐れ）は、商品を切らないよう b のまま返す"""
+    from kutsu_kakou import matte
+    a = matte(np.array(im)[:, :, ::-1].copy()); ys, xs = np.where(a > 128)
+    if not len(xs): return b
+    c = [max(b[0], int(xs.min())-2), max(b[1], int(ys.min())-2), min(b[2], int(xs.max())+3), min(b[3], int(ys.max())+3)]
+    d = [(c[0]-b[0])/(b[2]-b[0]), (c[1]-b[1])/(b[3]-b[1]), (b[2]-c[2])/(b[2]-b[0]), (b[3]-c[3])/(b[3]-b[1])]
+    if max(d) > 0.13: print("   注意：影と商品の見分けが付かないので、影も入れた大きさで切り取りました。中心がずれていないか必ず見てください（直すときは \"hontai4\"）", [f"{v*100:.0f}%" for v in d]); return b
+    return c
+
+def zentai_oku(im, haikei=False, seihou=True, yohaku=0.01, kage_komi=False, hontai4=None):
+    """商品を切らずに、商品を真ん中に置いて余白を約1%まで詰めた正方形にする（2026-12-31・2027-01-01 代表。eBay・メルカリ共通）。縮めない。
+    影は大きさに数えない（はみ出す影は枠で切れてよい）。haikei＝背景ごと全部残す／kage_komi＝影も全部残す（トルソーなど白い物の着画）／hontai4＝商品の枠を 0〜1 で指定"""
     if haikei: b, k = [0, 0, im.width, im.height], [True]*4
-    else: b, k = tsumeru(im)
+    else:
+        b, k = tsumeru(im)
+        if hontai4: b = [int(v*n) for v, n in zip(hontai4, im.size*2)]
+        elif not kage_komi: b = kage_nuki(im, b)
+        k = [b[0] <= 4, b[1] <= 4, b[2] >= im.width-4, b[3] >= im.height-4]
     if not seihou: return im.crop(b)
     w, h = b[2]-b[0], b[3]-b[1]; m = 0 if haikei else max(w, h)*yohaku; s = int(np.ceil(max(w+m*(2-k[0]-k[2]), h+m*(2-k[1]-k[3]))))
     x = 0 if k[0] and not k[2] else s-w if k[2] and not k[0] else (s-w)//2      # 元の写真で端が切れている側は、その端にそろえる
     y = 0 if k[1] and not k[3] else s-h if k[3] and not k[1] else (s-h)//2
-    cv = Image.new("RGB", (s, s), "white"); cv.paste(im.crop(b), (x, y)); print(f"   全体を残す：商品と影 {w}x{h} → {s}x{s}"); return cv
+    g = np.array(im); X, Y = x-b[0], y-b[1]; H, W = g.shape[:2]; q = [max(0, v) for v in (Y, s-Y-H, X, s-X-W)]      # 元の写真の外側の分（上・下・左・右）
+    for v, e, (t, d, l, r) in zip(q, (k[1], k[3], k[0], k[2]), ((1, 0, 0, 0), (0, 1, 0, 0), (0, 0, 1, 0), (0, 0, 0, 1))):
+        if v: g = cv2.copyMakeBorder(g, t*v, d*v, l*v, r*v, cv2.BORDER_CONSTANT if e else cv2.BORDER_REPLICATE, value=(255, 255, 255))      # 影が写真の端で切れていても、線が出ないように続ける
+    x0, y0 = q[2]-X, q[0]-Y; cv = Image.fromarray(g[y0:y0+s, x0:x0+s])      # まわりの影は、枠に入る分だけそのまま残る
+    print(f"   全体を残す：商品 {w}x{h} → {s}x{s}（中心のずれ 横{(x+w/2-s/2)/s*100:+.1f}%・縦{(y+h/2-s/2)/s*100:+.1f}%）"); return cv
+
+def sode(im):
+    """白抜き済みの袖口・裾のアップ（先が下）を、まっすぐに直して幅いっぱいの正方形にする（2027-01-01 代表）。縮めない"""
+    from kutsu_kakou import comp, matte
+    g = np.array(im)[:, :, ::-1].copy(); a = matte(g); P = im.width//4; tot = 0
+    g = cv2.copyMakeBorder(g, P, P, P, P, cv2.BORDER_REPLICATE); a = cv2.copyMakeBorder(a, P, P, P, P, cv2.BORDER_CONSTANT, value=0); H, W = a.shape
+    def mawasu(x, d, f=cv2.INTER_LINEAR, b=cv2.BORDER_CONSTANT): return cv2.warpAffine(x, cv2.getRotationMatrix2D((W/2, H/2), -d, 1), (W, H), flags=f, borderMode=b)
+    for _ in range(3):                                                # 真ん中の線の傾きを測って直す
+        A = mawasu(a, tot); ys, xs = np.where(A > 128); h = np.ptp(xs); q = []
+        for y in range(max(0, int(ys.max()-h*0.62)), int(ys.max()-h*0.1), 20):
+            x = np.where(A[y] > 128)[0]
+            if len(x): q.append((y, (x[0]+x[-1])/2))
+        q = np.array(q); tot += math.degrees(math.atan(np.polyfit(q[:, 0], q[:, 1], 1)[0]))
+    A, G = mawasu(a, tot), mawasu(g, tot, cv2.INTER_LANCZOS4, cv2.BORDER_REPLICATE); yb = np.where(A > 128)[0].max(); s = 1500
+    for _ in range(6): x = np.where((A[max(0, int(yb-s)):yb] > 128).sum(0) > s*0.03)[0]; s = x[-1]-x[0]+10
+    l = np.where((A[int(yb-s*0.35):int(yb-s*0.1)] > 128).any(0))[0]; w = l[-1]-l[0]; s2 = (w*1.04+s)/2 if s < w*1.3 else w*1.15
+    X, Y = int(((l[0]+l[-1])/2+(x[0]+x[-1])/2)/2-s2/2), int(yb+s2*0.015-s2); n = int(s2); o = comp(G, A, max(im.size)/4284)
+    print(f"   袖口・裾：傾き {tot:+.1f}度を直して幅いっぱいに"); return Image.fromarray(o[max(0, Y):Y+n, max(0, X):X+n, ::-1])
+
+def shiro_wari(im):
+    """アップの写真に残っている白い余白と影の割合（%）"""
+    from kutsu_kakou import matte
+    im = im.copy(); im.thumbnail((1600, 1600)); a = matte(np.array(im)[:, :, ::-1].copy()); return float((a < 128).mean()*100)
 
 def zentai(it, seihou=True):
     im = load(it["src"], it.get("box"), it.get("kaiten"), it.get("hanten"), False)
     if not it.get("haikei") and not shironuki_zumi(im): im = place(im, mask_of(im, it.get("how", "isnet"), it.get("waku"), it.get("ten"), it.get("haba", 8)), it.get("kage", True), True)
-    return zentai_oku(im, it.get("haikei"), seihou)
+    return zentai_oku(im, it.get("haikei"), seihou, kage_komi=it.get("kage_komi"), hontai4=it.get("hontai4"))
 
 CHAKUGA = ("着画", "着用", "トルソー", "マネキン", "ボディ", "ハンガー")
 def zentai_jidou(plan):
@@ -271,6 +315,7 @@ def zentai_jidou(plan):
             continue
         if it.get("kind") not in ("yori", "sonomama", "nuki", "shiro", "zentai"): continue
         zen = any(w in na for w in ("全体", "正面", "背面", "斜め")) and not any(w in na for w in UP)
+        if ch: it.setdefault("kage_komi", True)                          # トルソーは白くて影と見分けにくいので、影ごと残す
         if n == 1 or ch or it["kind"] in ("yori", "zentai") or (zen and it["kind"] in ("sonomama", "shiro")): naosu(it, n, na)
 
 def ue(im, hontai4=None, yohaku=0.01):
@@ -375,6 +420,7 @@ def main():
             return samune(kakou1(it["moto"]), im, it["ichi"], it["ookisa"])
         if k == "kado": im = kado(it["srcs"], it.get("sukima"))
         elif k == "sokumen": im = sokumen(it["srcs"])
+        elif k == "sode": im = sode(load(it["src"], None, it.get("kaiten"), None, False))
         elif k == "zentai": im = zentai(it)
         else:
             im = load(it["src"], it.get("box"), it.get("kaiten"), it.get("hanten"), k not in ("nuki", "shiro", "ue"))

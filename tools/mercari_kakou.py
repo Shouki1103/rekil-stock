@@ -4,8 +4,8 @@
 一覧：python3 tools/mercari_kakou.py ichiran 出力.jpg 写真1 写真2 …   （番号つき。何の写真か見分ける・加工後の確認）
 加工：python3 tools/mercari_kakou.py kakou 計画.json 出力フォルダ 管理番号   （最後に _kakunin.jpg ができるので必ず見る）
 計画.json は、メルカリに入れる順番に並べた配列（1〜20枚）：
-  {"kind":"zentai","src":"a.jpg"}    **1枚目と、トルソー・マネキンの着画は必ずこれ（2026-12-31 代表「アップしすぎて切れてるから切れないように」）**。持ち手・ストラップ・影・トルソーまで全体を残し、
-                                     余白は約2%まで詰めた正方形にする。白抜き済み・影つきの写真は切り取るだけ、背景つきは白抜き＋影。元の写真で端が切れている側は、その端にそろえる。
+  {"kind":"zentai","src":"a.jpg"}    **1枚目と、トルソー・マネキンの着画は必ずこれ（2026-12-31 代表「アップしすぎて切れてるから切れないように」）**。持ち手・ストラップ・トルソーまで全体を残し、
+                                     **影を除いた商品を真ん中に置き**、余白は約1%まで詰めた正方形にする（影は枠で切れてよい。2027-01-01 代表）。ずれるときは "hontai4":[左,上,右,下]（0〜1、商品の枠）。白抜き済み・影つきの写真は切り取るだけ、背景つきは白抜き＋影。元の写真で端が切れている側は、その端にそろえる。
                                      1枚目（サムネの moto も）・着画・全体・正面・背面・斜めは、yori や sonomama と書いても自動でこれになる。コラージュの中の着画も同じ（枠に合わせて切らない）。
                                      box は使わない（商品が切れるため）。写り込んだ物を外すためにどうしても要るときだけ "box_ok":true。白抜きがうまくできない着画は "haikei":true（背景ごと全部残し、正方形になるよう白を足す）
   {"kind":"yori","src":"a.jpg"}      前の1枚目用（上が切れる）。もう使わない（書いても zentai になる）
@@ -14,6 +14,7 @@
                                      nani に「真上」「上から」とあれば nuki でも自動でこれになる。白抜き済みは "how":"shiro"。読み違えるときは "hontai4":[左,上,右,下]（白抜き済みの写真だけ）
   {"kind":"narabe","srcs":[2枚]}     左右の側面を白抜きして横に並べる。バッグ本体（口のふち〜底）の高さと大きさは自動でそろう（2026-12-25 代表）。
                                      本体を読み違えるときは写真ごとに "hontai":[口のふち,底]（0〜1、写真の高さの割合。box・rot の後）を書く
+  {"kind":"sode","src":"a.jpg"}      白抜き済みの袖口・裾のアップは必ずこれ。傾きを直し、左右の幅いっぱいの正方形にする（先が下になるよう rot で回しておく。2027-01-01 代表）
   {"kind":"sonomama","src":"a.jpg"}  背景を残して正方形に切り取る（ロゴ・金具・傷などのアップだけ。はみ出す分は切れるので、着画・全体の写真には使わない）
   {"kind":"kado","srcs":[2〜4枚]}    コラージュ（白いすき間・角丸。4枚＝2×2、3枚＝上1枚＋下2枚、2枚＝左右）
   {"kind":"samune","nani":"サムネ","moto":{"src":"a.jpg","kind":"zentai","motite":"下"},"up":{"src":"b.jpg"},"ichi":[71,17],"ookisa":24}
@@ -136,7 +137,7 @@ def zentai(it, seihou=True):
     from shashin_kakou import shironuki_zumi, zentai_oku
     im = load(it, False)
     if not it.get("haikei") and it.get("how") != "shiro" and not shironuki_zumi(im): im = nuki(it)
-    return zentai_oku(im, it.get("haikei"), seihou)
+    return zentai_oku(im, it.get("haikei"), seihou, kage_komi=it.get("kage_komi"), hontai4=it.get("hontai4"))
 
 def narabe(srcs):
     if len(srcs) != 2: raise SystemExit("側面の写真が2枚ではありません")
@@ -234,15 +235,16 @@ def main():
     if sys.argv[1] == "ichiran": return ichiran(sys.argv[2], sys.argv[3:])
     plan, od, code = json.load(open(sys.argv[2])), os.path.abspath(sys.argv[3]), sys.argv[4]
     if not 1 <= len(plan) <= 20: raise SystemExit("メルカリの写真は1〜20枚にしてください")
-    from shashin_kakou import moji_ire, samune, samune_kakunin, ue, ue_jidou, zentai_jidou
+    from shashin_kakou import moji_ire, samune, shiro_wari, sode, samune_kakunin, ue, ue_jidou, zentai_jidou
     samune_kakunin(plan); ue_jidou(plan); zentai_jidou(plan); motite(plan, "rot"); os.makedirs(od, exist_ok=True); outs = []
-    F = {"zentai": zentai, "nuki": nuki, "ue": lambda i: ue(load(i, False) if i.get("how") == "shiro" else nuki(i), i.get("hontai4")), "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
+    F = {"zentai": zentai, "sode": lambda i: sode(load(i, False)), "nuki": nuki, "ue": lambda i: ue(load(i, False) if i.get("how") == "shiro" else nuki(i), i.get("hontai4")), "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
     F["samune"] = lambda i: samune(F[i["moto"]["kind"]](i["moto"]), load(i["up"]), i["ichi"], i["ookisa"])
     if plan[0]["kind"] == "samune" and any("靴" in p["nani"] for p in plan) and not plan[0].get("moji_ire"): raise SystemExit("靴のサムネには moji_ire（ブランド名とサイズ）が必要です。サイズが読み取れないときは [\"ブランド名\",\"\"] と書いてください")
     G = F["samune"]; F["samune"] = lambda i: moji_ire(G(i), *i["moji_ire"]) if i.get("moji_ire") else G(i)
     for i, it in enumerate(plan, 1):
         if it["kind"] not in F: raise SystemExit("kind が違います: "+it["kind"])
         im = F[it["kind"]](it); p = os.path.join(od, f"{code}_{i:02d}.jpg"); im.save(p, quality=98, subsampling=0); outs.append(p); print(p, im.size, f"{os.path.getsize(p)/1e6:.1f}MB", it["kind"])
+        if it["kind"] == "sonomama" and shiro_wari(im) > 15: print(f"   【直す】{i}枚目 {it['nani']}：白い余白と影が {shiro_wari(im):.0f}% 残っています。見せたい所が真ん中・枠いっぱいになるよう box を詰めてください")
         w = wakeru(im, p)
         if w: print("   大きいので、これをドライブへ：", " ".join(map(os.path.basename, w)))
     ichiran(os.path.join(od, "_kakunin.jpg"), outs); mochite_ichiran(plan, outs, od)
