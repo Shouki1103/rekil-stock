@@ -303,6 +303,15 @@ def zentai(it, seihou=True):
     if not it.get("haikei") and not shironuki_zumi(im): im = place(im, mask_of(im, it.get("how", "isnet"), it.get("waku"), it.get("ten"), it.get("haba", 8)), it.get("kage", True), True)
     return zentai_oku(im, it.get("haikei"), seihou, kage_komi=it.get("kage_komi"), hontai4=it.get("hontai4"))
 
+def yori_sugi(plan):
+    """寄せすぎ・ひもで小さくなった写真を、加工の前に止める（2027-01-01 代表「もう少し引きで」「再発防止して」。eBay・メルカリ共通）"""
+    for n, it in enumerate(plan, 1):
+        na = it.get("nani", "")
+        if any(w in na for w in ("袖口", "手首", "裾")) and "ロゴ" not in na and it.get("kind") not in ("sode", "kado") and not it.get("sode_nashi"):
+            raise SystemExit(f'{n}枚目（{na}）は kind「sode」にしてください（少し引きで、傾きも自動で直る。先が下になるように回しておく）。背景つきで使えないときだけ "sode_nashi":true と書き、袖・裾が横幅の約8割になる box にする')
+        if any(w in na for w in ("下げ札", "紙タグ")) and it.get("kind") != "kado" and not it.get("hontai4"):
+            raise SystemExit(f'{n}枚目（{na}）に "hontai4":[左,上,右,下]（0〜1。ひもを入れない、札だけの枠）を書いてください。ひもは切れてよい')
+
 CHAKUGA = ("着画", "着用", "トルソー", "マネキン", "ボディ", "ハンガー")
 def zentai_jidou(plan):
     """1枚目・着画・全体の写真を、切れない zentai にそろえる。書き間違えても切れないようにするため（eBay・メルカリ共通。mercari_kakou.py もこれを使う）"""
@@ -416,6 +425,7 @@ def main():
     plan, od, code = json.load(open(sys.argv[2])), sys.argv[3], sys.argv[4]
     if not 1 <= len(plan) <= 24: raise SystemExit("eBayに入る写真は24枚までです。加工後が1〜24枚になるようにまとめてください")
     if any(it.get("moji_ire") for it in plan): raise SystemExit("eBayの写真に文字は入れません（eBayの写真の決まりで禁止）。moji_ire はメルカリだけです")
+    yori_sugi(plan)
     samune_kakunin(plan); ue_jidou(plan); zentai_jidou(plan); motite(plan, "kaiten"); os.makedirs(od, exist_ok=True); outs = []
     def kakou1(it):
         k = it["kind"]

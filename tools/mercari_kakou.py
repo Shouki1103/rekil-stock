@@ -235,7 +235,8 @@ def main():
     if sys.argv[1] == "ichiran": return ichiran(sys.argv[2], sys.argv[3:])
     plan, od, code = json.load(open(sys.argv[2])), os.path.abspath(sys.argv[3]), sys.argv[4]
     if not 1 <= len(plan) <= 20: raise SystemExit("メルカリの写真は1〜20枚にしてください")
-    from shashin_kakou import moji_ire, samune, shiro_wari, sode, samune_kakunin, ue, ue_jidou, zentai_jidou
+    from shashin_kakou import moji_ire, samune, shiro_wari, sode, yori_sugi, samune_kakunin, ue, ue_jidou, zentai_jidou
+    yori_sugi(plan)
     samune_kakunin(plan); ue_jidou(plan); zentai_jidou(plan); motite(plan, "rot"); os.makedirs(od, exist_ok=True); outs = []
     F = {"zentai": zentai, "sode": lambda i: sode(load(i, False), i.get("haba", 0.78)), "nuki": nuki, "ue": lambda i: ue(load(i, False) if i.get("how") == "shiro" else nuki(i), i.get("hontai4")), "sonomama": lambda i: square(load(i)), "narabe": lambda i: narabe(i["srcs"]), "kado": lambda i: kado(i["srcs"])}
     F["samune"] = lambda i: samune(F[i["moto"]["kind"]](i["moto"]), load(i["up"]), i["ichi"], i["ookisa"])
