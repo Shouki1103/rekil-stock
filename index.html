@@ -9,7 +9,7 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&family=IBM+Plex+Mono:wght@500;700&display=swap">
 <script src="lib/jsQR.js"></script>
 <script defer src="lib/qrscan.js?v=1"></script><script defer src="lib/qrtype.js?v=1"></script><script defer src="lib/scanui.js?v=2"></script><script src="lib/share.js?v=1"></script><script src="lib/sold.js?v=2"></script>
-<script defer src="lib/label.js?v=2026-12-28-1"></script>
+<script defer src="lib/label.js?v=2027-01-01-a4"></script>
 <script src="lib/qrcode.js"></script>
 <style>
 /* Layout: one-column phone app, sticky header + bottom tab bar; rack codes set like stencil-printed warehouse signage */
@@ -157,6 +157,7 @@ input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--li
 .labsize span{font-size:11px;color:var(--muted);white-space:nowrap}
 .labsize label:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
 .labsize label:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:2px}
+#labAdd .row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}#labAdd .row input{width:100%;min-width:0;box-sizing:border-box}#labAddGo{width:100%}#labAdd>p{margin-top:10px!important}#saveNote:empty{display:none}
 .labprev{margin:0;display:flex;flex-direction:column;gap:8px;align-items:center}.labprev canvas{width:min(70%,240px);height:auto;border-radius:4px;box-shadow:0 2px 14px #0007;background:#fff}.labprev figcaption{font-size:13px;color:var(--muted);text-align:center}
 .backbtn{align-self:flex-start;min-height:40px;padding:6px 12px 6px 8px;background:transparent;border-color:var(--line);color:var(--fg);font-size:14px}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
@@ -376,19 +377,31 @@ input,select{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--li
     <div style="display:flex;flex-direction:column;gap:16px">
       <div>
         <h2>QRラベル発行</h2>
-        <p class="lead">番号入りのQRラベルを画像で保存して、A4で印刷します。スマホの標準カメラで読み取ると、このアプリがそのラックを選んだ状態で開きます。</p>
+        <p class="lead">棚に貼るQRラベルをA4で印刷します。スマホのカメラで読むと、その棚が開きます。</p>
       </div>
       <div><b style="display:block;margin-bottom:8px">A4を何分割にしますか</b>
       <div class="labsize" id="labSize" role="radiogroup" aria-label="A4の分割数"></div></div>
       <figure class="labprev"><canvas id="labPrev" width="620" height="877"></canvas><figcaption id="labCap"></figcaption></figure>
+      <details class="panel" id="labAdd">
+        <summary style="font-weight:700;cursor:pointer" id="labAddT">棚番を追加する</summary>
+        <p class="note" style="margin:0">棚に付ける番号を決めて、登録してください。</p>
+        <div class="row">
+          <div><span class="label">記号</span><input id="lpfx" value="A" maxlength="4"></div>
+          <div><span class="label">開始番号</span><input id="lfrom" type="number" inputmode="numeric" min="1" value="1"></div>
+          <div><span class="label">終了番号</span><input id="lto" type="number" inputmode="numeric" min="1" value="6"></div>
+        </div>
+        <button class="primary" id="labAddGo" type="button">棚番を登録する</button>
+      </details>
+      <button class="primary" id="printA4" type="button" disabled>A4で印刷する</button>
+      <p class="note" id="saveNote" style="margin:0"></p>
+      <button class="dark" id="saveSheet" type="button">A4の画像で保存する</button>
+      <button id="rackSeal" type="button" disabled>シールで印刷（62×29mm）</button>
+      <div id="labPick"><b style="display:block;margin-bottom:8px">一部だけ印刷するときは、棚を選ぶ</b>
       <div class="row">
         <button type="button" id="selAll">すべて選択</button>
         <button type="button" id="selNone">選択を外す</button>
-      </div>
+      </div></div>
       <div class="labels" id="labelGrid"></div>
-      <button class="primary" id="rackSeal" type="button" disabled>シールで印刷（62×29mm・QL-820NWBc）</button>
-      <button class="dark" id="saveSheet" type="button">選択したラベルを画像で保存</button>
-      <p class="note" id="saveNote" style="margin:0"></p>
     </div>
   </section>
 </main>
@@ -889,18 +902,31 @@ function renderDetail(){
     <div id="delArea">${list.length? `<p class="note" style="margin:0">商品が入っているラックは削除できません。</p>` : `<button type="button" class="small danger" data-act="askDel">ラック ${esc(r.code)} を削除</button>`}</div>
   </div>`;
 }
+/* 印刷する棚：選んでいなければ全部（2027-01-01 代表「これ印刷できないけど？」。登録→印刷までこの画面だけで） */
+function labCodes(){ return (selectedLabels.size ? [...selectedLabels] : [...racks.keys()]).sort(natural); }
+function labRange(){ return rackRange("l").filter(c=>!racks.has(c) && rackCodeOk(c)); }
+let labFirst = true;
+function labButtons(){
+  const n = labCodes().length, P = labPages(n, labOf()), no = !n, w = selectedLabels.size ? "選んだ" : "全部の", f = labRange().length;
+  $("#printA4").disabled = $("#saveSheet").disabled = $("#rackSeal").disabled = no;
+  $("#printA4").textContent = no ? "棚番を登録すると印刷できます" : `${w}${n}枚を印刷（A4 ${P}枚）`;
+  for(const q of ["#saveSheet","#rackSeal","#labPick"]) $(q).hidden = no;
+  $("#labAddT").textContent = no ? "まず、棚番を登録してください" : "棚番を追加する";
+  $("#labAddGo").textContent = f ? `${f}台の棚番を登録する` : "登録する番号がありません"; $("#labAddGo").disabled = !f;
+  if(no) $("#labAdd").open = true; else if(labFirst) $("#labAdd").open = false;
+  labFirst = no;
+}
 function renderLabels(){
   labPreview();
   const g = $("#labelGrid");
   for(const c of [...selectedLabels]) if(!racks.has(c)) selectedLabels.delete(c);
-  if(!racks.size){ g.innerHTML = `<div class="empty" style="grid-column:1/-1">先に「ラック」タブでラックを追加してください。</div>`; return; }
+  labButtons();
+  if(!racks.size){ g.innerHTML = ""; return; }
   g.innerHTML = sortedRacks().map(r=>`<label class="qrlabel">
       <img alt="${esc(r.code)} のQR" src="${qrDataUrl(qrText(r.code))}">
       <span class="c">${esc(r.code)}</span><span class="s">ReKiL 棚番</span>
       <span class="check"><input type="checkbox" data-lab="${esc(r.code)}" ${selectedLabels.has(r.code)?"checked":""}> 印刷する</span>
     </label>`).join("");
-  $("#saveSheet").disabled = !selectedLabels.size; $("#rackSeal").disabled = !selectedLabels.size; $("#rackSeal").textContent = selectedLabels.size ? `選択した${selectedLabels.size}枚をシールで印刷（62×29mm）` : "シールで印刷（62×29mm・QL-820NWBc）";
-  $("#saveSheet").textContent = selectedLabels.size ? `A4画像で保存（${selectedLabels.size}枚 → A4 ${labPages(selectedLabels.size, labOf())}枚）` : "ラベルを選択してください";
 }
 
 /* ---------- QR ---------- */
@@ -1251,9 +1277,9 @@ async function deleteRacksPicked(){
   renderRackGrid(); renderDelBar(); renderRackSelect(); renderLabels();
 }
 
-function rackRange(){
-  const p = $("#pfx").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
-  let a = parseInt($("#from").value,10), b = parseInt($("#to").value,10);
+function rackRange(k=""){
+  const p = $("#"+k+"pfx").value.trim().toUpperCase().replace(/[^A-Z0-9]/g,"");
+  let a = parseInt($("#"+k+"from").value,10), b = parseInt($("#"+k+"to").value,10);
   if(!p || !a || !b) return [];
   if(a>b) [a,b]=[b,a]; if(b-a>99) b=a+99;
   const out=[]; for(let i=a;i<=b;i++) out.push(`${p}-${String(i).padStart(2,"0")}`); return out;
@@ -1273,6 +1299,16 @@ $("#addRacks").onclick = async ()=>{
     toast(`${fresh.length}件のラックを追加しました`); $("#rackNameIn").value="";
   }catch(err){ handleWriteErr(err); }
   updatePreview();
+};
+
+for(const q of ["#lpfx","#lfrom","#lto"]) $(q).addEventListener("input", ()=>{ labButtons(); labPreview(); });
+$("#labAddGo").onclick = async ()=>{
+  if(!online){ toast("データに接続できていません"); return; }
+  const fresh = labRange(), b = $("#labAddGo"); if(!fresh.length) return;
+  b.disabled = true; b.textContent = "登録しています…";
+  try{ await write("addRacks", {codes: fresh, name:""}); if(selectedLabels.size) fresh.forEach(c=>selectedLabels.add(c)); $("#labAdd").open = false; toast(`${fresh.length}台を登録しました`); }
+  catch(err){ handleWriteErr(err); }
+  renderLabels(); updatePreview();
 };
 
 /* labels */
@@ -1321,20 +1357,30 @@ function drawLabSheet(x, codes, L){
 /* できあがりのイメージ（1枚目）。選んでいない時は見本。同じ内容なら描き直さない */
 let labKey="", labT=0;
 function labPreview(){ if($("#v-labels").hidden) return; clearTimeout(labT); labT=setTimeout(async()=>{
-  const L=labOf(), S=[...selectedLabels].sort(natural), demo=!S.length, codes=demo?Array.from({length:L.n},(_,i)=>"A-"+String(i+1).padStart(2,"0")):S.slice(0,L.n), key=[L.n,demo,...codes.map(c=>c+((racks.get(c)||{}).name||""))].join("|");
+  const L=labOf(), S=labCodes(), demo=!S.length, R=demo?labRange():[], codes=demo?(R.length?R.slice(0,L.n):Array.from({length:L.n},(_,i)=>"A-"+String(i+1).padStart(2,"0"))):S.slice(0,L.n), key=[L.n,demo,...codes.map(c=>c+((racks.get(c)||{}).name||""))].join("|");
   if(key===labKey) return; labKey=key; try{ await document.fonts.ready; }catch(_){}
   const x=$("#labPrev").getContext("2d"); x.setTransform(.25,0,0,.25,0,0); drawLabSheet(x,codes,L);
   $("#labCap").innerHTML=`できあがりのイメージ${demo?"（見本）":""}<br>ラベル1枚 約${L.mm}${demo?"":`・A4 ${labPages(S.length,L)}枚${labPages(S.length,L)>1?"のうち1枚目":""}`}`;
 },60); }
-$("#rackSeal").onclick = ()=>{ const L=sortedRacks().filter(r=>selectedLabels.has(r.code)).slice(0,100); if(L.length) RekilLabel.print(L.map(r=>RekilLabel.rack(r.code, r.name, "https://shouki1103.github.io/rekil-stock/#rack-"+r.code))); };
-$("#saveSheet").onclick = async ()=>{
-  const codes = [...selectedLabels].sort(natural); if(!codes.length) return;
-  await document.fonts.ready;
-  const L = labOf(), P = labPages(codes.length, L), files = [], c = document.createElement("canvas"); c.width=2480; c.height=3508;
+$("#rackSeal").onclick = ()=>{ const S=new Set(labCodes()), L=sortedRacks().filter(r=>S.has(r.code)).slice(0,100); if(L.length) RekilLabel.print(L.map(r=>RekilLabel.rack(r.code, r.name, "https://shouki1103.github.io/rekil-stock/#rack-"+r.code))); };
+/* A4の画像（300dpi）を必要な枚数だけ作る。印刷も保存も同じ物を使う */
+async function labSheets(){
+  const codes = labCodes(), L = labOf(), P = labPages(codes.length, L), files = [], c = document.createElement("canvas"); c.width=2480; c.height=3508;
+  try{ await document.fonts.ready; }catch(_){}
   for(let i=0;i<P;i++){
     drawLabSheet(c.getContext("2d"), codes.slice(i*L.n,(i+1)*L.n), L);
     files.push(new File([await new Promise(r=>c.toBlob(r,"image/png"))], `棚番QRラベル_A4_${L.n}分割_${i+1}.png`, {type:"image/png"}));
   }
+  return files;
+}
+$("#printA4").onclick = async ()=>{
+  const b = $("#printA4"); if(!labCodes().length) return; b.disabled = true; b.textContent = "印刷の準備をしています…";
+  try{ await RekilLabel.printA4(await labSheets()); $("#saveNote").textContent = `用紙はA4、倍率は100%にしてください。${labOf().n>1?"点線で切ります。":""}印刷画面が出ないときは「A4の画像で保存する」を使ってください。`; }
+  catch(err){ console.error(err); $("#saveNote").textContent = "印刷の準備ができませんでした。「A4の画像で保存する」を使ってください。"; }
+  labButtons();
+};
+$("#saveSheet").onclick = async ()=>{
+  if(!labCodes().length) return; const files = await labSheets(), L = labOf();
   try{
     await saveFiles(files);
     $("#saveNote").textContent=`A4 ${files.length}枚分を保存しました。A4・等倍（拡大縮小なし／フチなしはオフ）で印刷してください。${L.n>1?"点線で切ってください。":""}`;
@@ -1601,7 +1647,7 @@ document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState=
 /* ---------- 新しい版の自動反映 ----------
    GitHub Pagesやスマホが古い画面を覚えていても、開いたとき・画面に戻ったときに
    最新版があるか確認し、あれば自動で読み直す */
-const APP_VERSION = "2027-01-01-hanro";
+const APP_VERSION = "2027-01-01-a4print";
 async function checkUpdate(){
   try{
     const r = await fetch(location.pathname + "?v=" + Date.now(), {cache:"no-store"});
