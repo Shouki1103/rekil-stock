@@ -115,7 +115,7 @@ button.sect{appearance:none;border:0;background:none;width:100%;font-family:inhe
 .pchk{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.pchk .okchk{margin:0;white-space:nowrap;min-width:0;min-height:42px;padding:0 10px;border:1px solid var(--line);border-radius:8px;color:var(--ink)}.pchk .okchk input{width:18px;height:18px;flex:none}@media (max-width:400px){.pchk .okchk{font-size:12px;padding:0 7px;gap:5px}}
 .ug.ans2{grid-template-columns:110px 1fr;margin-top:0}.ztag{padding:10px 12px;border-radius:8px;background:#3a3214;color:var(--warn);font-weight:700;font-size:15px}
 .uc.okd{border-color:#2f6b45}.uans.one{display:block}.uans.one b{display:block;font-family:inherit;font-size:16px}.uans.dn b{color:var(--ok)}.uans.zero b{color:var(--warn)}
-.pchk .w2{grid-column:1/-1}.hdbox>summary{color:var(--warn)!important}.adtag{margin-top:8px;font-size:12.5px;font-weight:700;color:#a9cdff}
+.hcard .pchk .btn{grid-column:1/-1}.asv{position:sticky;bottom:0;z-index:3;margin:12px -2px 0;padding:8px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;color:var(--muted);text-align:center}.asv.ok{color:var(--ok)}.asv.ng{color:var(--warn);text-align:left}.asv .btn{display:block;width:100%;margin-top:8px}.hdbox>summary{color:var(--warn)!important}.adtag{margin-top:8px;font-size:12.5px;font-weight:700;color:#a9cdff}
 .hcard{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:0 12px}.hcard[open]{padding-bottom:12px}.hcard>summary{padding:12px 0;cursor:pointer;list-style:none}.hcard>summary::-webkit-details-marker{display:none}.hn{display:block;font-weight:700;font-size:15px}.hs{display:block;margin-top:2px;font-size:12.5px;color:var(--muted)}.hcard .pchk .btn{display:flex;align-items:center;justify-content:center;margin:0;text-decoration:none;white-space:nowrap}.hgo,.hdn{width:100%;margin-top:10px}
 .dnbox{margin:10px 0}.dnbox>summary,.bulk>summary{cursor:pointer;padding:12px;border:1px solid var(--line);border-radius:10px;font-weight:700;font-size:14px;list-style:none}.dnbox>summary::-webkit-details-marker,.bulk>summary::-webkit-details-marker{display:none}
 .dnbox>summary{color:var(--ok);margin-bottom:8px}.bulk{margin:0 0 12px}.bulk .btx{width:100%;margin:8px 0;font-size:16px;min-height:130px}.bulk .btn{width:100%}.bulk .bundo{margin-top:8px}.bmsg{margin:8px 0 0;font-size:13.5px;line-height:1.6;color:var(--ok)}
@@ -245,14 +245,14 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec";
-const APP_VERSION = "2027-01-01-horyu";
+const APP_VERSION = "2027-01-01-auto";
 const CACHE = "uriage-data";
 const ST = {todo:"俊輔の入力待ち", ask:"祥貴の確認待ち", done:"済み"};
 let tasks = [];
 let pass = ""; try{ pass = localStorage.getItem("rekil-uriage-pass") || localStorage.getItem("rekil-pass") || ""; }catch(_){}
 let who = "俊輔"; try{ who = localStorage.getItem("uriage-who") || "俊輔"; }catch(_){}
 try{ const c = JSON.parse(localStorage.getItem(CACHE)||"null"); if(c) tasks = c.tasks||[]; }catch(_){}
-setTimeout(()=>{ try{ tasks = addMonthly(tasks); draw(); }catch(_){} }, 0);
+setTimeout(()=>{ try{ tasks = addMonthly(tasks); applyPend(); draw(); }catch(_){} }, 0);
 let busy = 0, online = false;
 /* ---------- 出品リスト：出品・返品・外注アプリ（業者出品）に登録した写真・PDFを読む／追加する ---------- */
 const HP_URL = "https://script.google.com/macros/s/AKfycbzuakHA841y3KMQTn32E6L6UOebKO9LZGEqX1IHAAQ3Xkb5Y2tvp4ZlIOVnr1u9T5KD/exec";
@@ -312,8 +312,60 @@ class ApiError extends Error{ constructor(c){ super(c); this.code = c; } }
 function keep(){ try{ localStorage.setItem(CACHE, JSON.stringify({tasks})); }catch(_){} }
 function sync(){ const el=$("#sync"); if(el) el.textContent = (!API_URL?"未設定":busy?"保存中…":online?"接続済み":"未接続"); }
 /* 押した操作は送信が終わるまで画面に残す（裏の読み込みで元に戻って見えないように。2026-12-11 代表「押してすぐ反映」） */
+/* ===== 自動保存（2027/1/1 代表「入力したら都度自動保存されるように」） =====
+   ・打つたびに、変えた項目だけを端末（uriage-draft）に残し、手が止まったら送る。画面を閉じた・電波が切れたときも、あとで自動で送る
+   ・状態（入力待ち・確認待ち・済み）は変えないので、お知らせメールは出ない
+   ・送る前に最新を見て、ほかの端末で同じ項目や状態が変わっていたら送らずに知らせる（上書きで消さない）
+   ・共通の送信待ち（offline.js）にはためない（あとから古い内容で上書きするのを防ぐ） */
+let DR={}; try{ DR=JSON.parse(localStorage.getItem("uriage-draft")||"{}"); }catch(_){}
+let SL={}; try{ SL=JSON.parse(localStorage.getItem("uriage-slip")||"{}"); }catch(_){}   // 業者オークションの伝票の点数・金額は、照合するまで端末に残す
+const lsSet=(k,v)=>{ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(_){ return false; } };
+const drKeep=()=>lsSet("uriage-draft", DR);
+const rawOf = x => ({status:x.status, unknown:String(x.unknown||""), reply:String(x.reply||"")});
+const sameV = (a,b) => JSON.stringify(a)===JSON.stringify(b);
+let AU=null, auT=0, auChain=Promise.resolve(), auRun=0, auBad=0, auMsg="";
+const direct = f => { const o=window.__rekilDirect; window.__rekilDirect=true; try{ return f(); }finally{ window.__rekilDirect=o; } };
+const queued = () => { try{ return JSON.parse(localStorage.getItem("rekil-offline-queue")||"[]").length; }catch(_){ return 0; } };
+function auShow(cls, txt){ auMsg=txt; const e=$("#asv"); if(!e) return; e.className="asv "+cls; e.textContent=txt; }
+function auGet(){ const t=AU.t; let o; if(t.kind===MONTHLY){ const c=uCollect("memo"); o={unknown:c.unknown, reply:c.reply}; } else o={unknown:$("#unk").value.trim(), reply:t.status===ST.ask?aCollect("memo").reply:""};
+  const c=$("#sc")?num($("#sc").value):"", a=$("#sa")?num($("#sa").value):""; return Object.assign(o,{slipCount:c, slipAmount:a}); }
+function auOpen(t){ const d=DR[t.id]; AU={t, id:t.id, base:d?d.base:RAW[t.id]||rawOf(t), v:d?Object.assign({},d.v):{}}; AU.at=auGet();
+  if(d&&d.ng) auConflict(d); else if(d) auShow("","保存しています…"); else auShow("","入力すると自動で保存されます"); }
+/* 打つ・押すたびに呼ぶ */
+function auTouch(now){ if(!AU || !$("#scrim")) return; const c=auGet(), v=AU.v, id=AU.id; let ch=false;
+  for(const k of ["unknown","reply","slipCount","slipAmount"]) if(c[k]!==AU.at[k]){ ch=true; if(/^slip/.test(k) && AU.t.kind!==MONTHLY){ SL[id]=[c.slipCount,c.slipAmount]; lsSet("uriage-slip",SL); } else v[k]=c[k]; }
+  AU.at=c; if(ch && Object.keys(v).length){ const ng=DR[id]&&DR[id].ng; DR[id]={base:AU.base, v:Object.assign({},v), at:Date.now()}; if(ng) DR[id].ng=ng; const ok=drKeep(); if(!ng) auShow(ok?"":"ng", ok?"保存しています…":"この端末に控えを残せません。閉じずにお待ちください"); auBad=0; auPlan(1200); }
+  else if(ch) auShow("ok","✓ この端末に残しました");
+  if(now && DR[id]) auPlan(0); }
+function auPlan(ms){ clearTimeout(auT); auT=setTimeout(auGo, ms); }
+function auGo(){ if(auRun){ auPlan(600); return; } if(!pass||!API_URL||!Object.keys(DR).some(k=>!DR[k].ng)) return; auRun=1;
+  auChain=(async()=>{ try{ for(const id of Object.keys(DR)) if(DR[id] && !DR[id].ng) await auSend(id); auBad=0; }
+    catch(err){ auBad++; if(AU) auShow("ng", err.code==="network"||err.code==="queued" ? "電波が悪いため、この端末に残しました。戻ったら自動で送ります" : "まだ送れていません。この端末に残し、自動でもう一度送ります"); if(err.code!=="passcode") auPlan(Math.min(60000, 4000*2**auBad)); }
+    finally{ auRun=0; } })(); }
+async function auSend(id){ if(queued()) throw new ApiError("queued");   // 先にためた保存が送られてから
+  await direct(()=>api("list"));
+  const d=DR[id]; if(!d) return; const s=RAW[id], t=tasks.find(x=>x.id===id); if(!s||!t) throw new ApiError("no_task");
+  if(s.status!==d.base.status || ["unknown","reply"].some(k=>k in d.v && s[k]!==d.base[k] && s[k]!==d.v[k])){ d.ng=s.status!==d.base.status?"status":"text"; drKeep(); if(AU&&AU.id===id) auConflict(d); else toast(`⚠ ${title(t)}：ほかの端末で変わっていたため、自動保存を止めました`); return; }
+  const v=Object.assign({},d.v), slip={}; if(v.slipCount!==undefined||v.slipAmount!==undefined){ const c=v.slipCount??t.slipCount, a=v.slipAmount??t.slipAmount; if(c!==""&&c!=null) Object.assign(slip,{slipCount:c, slipAmount:a??""}); }
+  await direct(()=>api("save",{task:Object.assign({id,kind:t.kind,date:t.date,site:t.site,status:s.status,unknown:v.unknown??s.unknown,reply:v.reply??s.reply}, slip)}));
+  const nb=RAW[id]||s, cur=DR[id]; if(AU&&AU.id===id) AU.base=nb; if(!cur) return;
+  cur.base=nb; for(const k in v) if(sameV(cur.v[k],v[k])) delete cur.v[k]; if(AU&&AU.id===id) AU.v=Object.assign({},cur.v);
+  if(!Object.keys(cur.v).length){ delete DR[id]; if(AU&&AU.id===id) auShow("ok","✓ 自動で保存しました "+new Date().toLocaleTimeString("ja-JP",{hour:"numeric",minute:"2-digit"})); } else auPlan(600);
+  drKeep(); }
+function auConflict(d){ const e=$("#asv"); if(!e) return; e.className="asv ng"; e.innerHTML=(d.ng==="status"?"⚠ ほかの端末で先に進んでいたため、自動保存を止めました。":"⚠ ほかの端末でも同じ所が変わっていたため、自動保存を止めました。")
+    +`<button class="btn sm" type="button" id="auNew">最新を開く（この画面で打った分は消えます）</button>`+(d.ng==="text"?`<button class="btn sm" type="button" id="auMine">この画面の内容で保存する</button>`:"");
+  $("#auNew").onclick=()=>{ const id=AU.id; delete DR[id]; drKeep(); auReopen(id); };
+  const m=$("#auMine"); if(m) m.onclick=()=>{ const id=AU.id; AU.base=DR[id].base=RAW[id]||AU.base; delete DR[id].ng; drKeep(); auShow("","保存しています…"); auPlan(0); }; }
+function auReopen(id){ const r=RAW[id], t=tasks.find(x=>x.id===id); if(!t) return; if(r) Object.assign(t,r); const y=$(".sheet")?$(".sheet").scrollTop:0; AU=null; U=null; A=null; openTask(t); $(".sheet").scrollTop=y; }
+/* まだ何も打っていない画面は、最新が届いたら描き直す */
+function auFresh(){ if(!AU || DR[AU.id] || !RAW[AU.id] || sameV(RAW[AU.id],AU.base)) return; const a=document.activeElement; if(a && $("#scrim") && $("#scrim").contains(a) && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.type!=="checkbox") return; const id=AU.id; setTimeout(()=>{ if(AU&&AU.id===id&&!DR[id]) auReopen(id); },0); }
+/* ボタン（渡す・戻す・済み）の保存と重ならないように、自動保存を止めて、送っている途中の分が終わるのを待つ */
+function auStop(id){ clearTimeout(auT); delete DR[id]; drKeep(); AU=null; const c=auChain; return c.catch(()=>{}).then(()=>{ if(Object.keys(DR).length) auPlan(1500); }); }
+addEventListener("online",()=>auPlan(300)); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="hidden") auTouch(true); else if(Object.keys(DR).length) auPlan(500); }); addEventListener("pagehide",()=>auTouch(true));
 const pend = {};
-function applyPend(){ for(const id in pend){ const i=tasks.findIndex(x=>x.id===id); if(i>=0) Object.assign(tasks[i], pend[id]); } }
+let RAW = {};   // データ側の今の内容（自動保存の突き合わせ用。画面に重ねる前の物）
+function applyPend(){ for(const id in DR){ const x=tasks.find(z=>z.id===id), d=DR[id]; if(x && d.ng!=="status" && x.status===d.base.status) Object.assign(x, d.v); }
+  for(const id in pend){ const i=tasks.findIndex(x=>x.id===id); if(i>=0) Object.assign(tasks[i], pend[id]); } }
 async function api(action, params={}){
   if(!API_URL) throw new ApiError("no_api");
   busy++; sync();
@@ -323,8 +375,8 @@ async function api(action, params={}){
     catch(_){ throw new ApiError("network"); }
     let j; try{ j = await res.json(); }catch(_){ throw new ApiError("bad_response"); }
     if(!j.ok){ if(j.error==="passcode") showLock(); throw new ApiError(j.error||"error"); }
-    if(j.data){ tasks = addMonthly(j.data.tasks||[]); applyPend(); keep(); draw(); }
-    online = true; return j.result;
+    if(j.data){ tasks = addMonthly(j.data.tasks||[]); if(!j.offline && !j.queued){ RAW={}; tasks.forEach(x=>{ RAW[x.id]=rawOf(x); }); } applyPend();   /* 電波なしのときの前回の控えは「今の内容」として使わない */ keep(); draw(); }
+    online = true; if(j.data) auFresh(); return j.result;
   }finally{ busy--; sync(); }
 }
 function toast(msg){ const r=$("#toast-root"); r.innerHTML=`<div class="toast">${esc(msg)}</div>`; clearTimeout(toast.t); toast.t=setTimeout(()=>r.innerHTML="",2200); }
@@ -522,7 +574,7 @@ document.querySelectorAll(".views .chip").forEach(b=>b.onclick=()=>{ view=b.data
 $("#agg").addEventListener("click", e=>{ const r=e.target.closest("tr[data-g]"); if(!r) return; const el=document.getElementById("g-"+r.dataset.g); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}); });
 
 function grow(ta){ const y=$(".sheet")?$(".sheet").scrollTop:0; ta.style.height="auto"; ta.style.height=(ta.scrollHeight+2)+"px"; if($(".sheet")) $(".sheet").scrollTop=y; }
-function closeSheet(){ $("#sheet-root").innerHTML=""; lstTask = null; U = null; A = null; }
+function closeSheet(){ auTouch(true); AU=null; applyPend(); draw(); $("#sheet-root").innerHTML=""; lstTask = null; U = null; A = null; }
 function chkBox(r){
   if(!r) return "";
   const rows = (r.rows||[]).map(x=>`<tr><td>${esc(md(x.date))}</td><td>${x.no?"No."+esc(x.no)+" ":""}${esc(x.name)}</td><td class="r">${esc(yen(x.price))}</td></tr>`).join("");
@@ -540,8 +592,8 @@ function chkBox(r){
 const isEbay = t => t.site==="eBay";
 function uParse(s){ s=String(s||"").trim(); if(!s) return []; if(!/^1件目｜/.test(s)) return null;
   const rows=[]; let cur=null;
-  for(const ln of s.split(/\n/)){ const m=ln.match(/^(\d+)件目｜(?:取引日|販売日) (\d{4})\/(\d{2})\/(\d{2})(?:｜販売利益 (?:([\d,]*)円|不明))?(?:｜注文番号 (.*))?\s*$/);
-    if(m){ cur={d:`${m[2]}-${m[3]}-${m[4]}`, v:m[5]?m[5].replace(/,/g,""):"", ord:(m[6]||"").trim(), names:[]}; rows.push(cur); continue; }
+  for(const ln of s.split(/\n/)){ const m=ln.match(/^(\d+)件目｜(?:取引日|販売日)\s*(?:(\d{4})\/(\d{2})\/(\d{2}))?(?:｜販売利益 (?:([\d,]*)円|不明))?(?:｜注文番号\s*(.*))?\s*$/);
+    if(m){ cur={d:m[2]?`${m[2]}-${m[3]}-${m[4]}`:"", v:m[5]?m[5].replace(/,/g,""):"", ord:(m[6]||"").trim(), names:[]}; rows.push(cur); continue; }
     if(cur && /^・/.test(ln)) cur.names.push(ln.slice(1).trim()); }
   rows.forEach(r=>{ if(!r.names.length) r.names=[""]; }); return rows; }
 function uText(rows, eb){ return rows.map((r,i)=>`${i+1}件目｜${eb?"販売日":"取引日"} ${String(r.d||"").replace(/-/g,"/")}｜${eb?"注文番号 "+String(r.ord||"").trim():"販売利益 "+(r.v!==""&&r.v!=null?Number(r.v).toLocaleString("ja-JP")+"円":"不明")}\n`+r.names.map(n=>"・"+String(n).trim()).join("\n")).join("\n"); }
@@ -555,32 +607,33 @@ function rText(ans){ return ans.map((p,i)=>`${i+1}件目\n`+p.map((x,j)=>`・商
    保存は reply の文字のまま。0評価は「No.0評価｜0評価」、入力済みは行の最後に「｜祥貴が入力済み」を付ける（No.・仕入先が空なら「—」）。 */
 const ZERO="0評価", DNMK="祥貴が入力済み";
 const nfz = x => String(x??"").normalize("NFKC").replace(/\s/g,"");
-const isZ = x => nfz(x.no)===ZERO || nfz(x.sh)===ZERO;
+const PRIV="私物", SPS=[ZERO,PRIV];   /* 私物（2027/1/1 代表「私物で入力も付けて」）：0評価と同じ形で「No.私物｜私物」 */
+const spOf = x => SPS.find(k=>nfz(x.no)===k||nfz(x.sh)===k) || "", isZ = x => !!spOf(x);
 /* 保留（仕入が未記帳。2027/1/1 代表）：「｜保留中 2027/01/01〜」。仕入を記帳できたら祥貴が一覧の「⏸ 保留中」から俊輔へ依頼し、「｜追加依頼 2027/01/05」に変わる */
 const okA = x => !!(x.dn || x.hd || isZ(x) || (String(x.no||"").trim() && String(x.sh||"").trim()));
 const sl = d => String(d||"").replace(/-/g,"/");
 const ansIn = (no,sh) => { let dn=false, hd="", ad="", m; no=no.trim(); sh=sh.trim();
   while((m=sh.match(/^(.*?)｜?(?:(祥貴が入力済み)|保留中 (\d{4}\/\d{2}\/\d{2})〜|追加依頼 (\d{4}\/\d{2}\/\d{2}))$/))){ if(m[2]) dn=true; else if(m[3]) hd=m[3]; else ad=m[4]; sh=m[1].trim(); }
   if(no==="—") no=""; if(sh==="—") sh=""; return {no,sh,dn,hd,ad}; };
-const ansOut = x => { let no=String(x.no||"").trim(), sh=String(x.sh||"").trim(); if(isZ(x)) no=sh=ZERO; const f=(x.ad?`｜追加依頼 ${x.ad}`:"")+(x.hd?`｜保留中 ${x.hd}〜`:"")+(x.dn?`｜${DNMK}`:""); return f ? `No.${no||"—"}｜${sh||"—"}${f}` : `No.${no}｜${sh}`; };
-function setZero(x,on){ if(on){ if(!isZ(x)) x.was={no:x.no,sh:x.sh}; x.no=x.sh=ZERO; } else { x.no=(x.was||{}).no||""; x.sh=(x.was||{}).sh||""; } }
+const ansOut = x => { let no=String(x.no||"").trim(), sh=String(x.sh||"").trim(); if(isZ(x)) no=sh=spOf(x); const f=(x.ad?`｜追加依頼 ${x.ad}`:"")+(x.hd?`｜保留中 ${x.hd}〜`:"")+(x.dn?`｜${DNMK}`:""); return f ? `No.${no||"—"}｜${sh||"—"}${f}` : `No.${no}｜${sh}`; };
+function setZero(x,on,k){ if(on){ if(!isZ(x)) x.was={no:x.no,sh:x.sh}; x.no=x.sh=k||ZERO; } else { x.no=(x.was||{}).no||""; x.sh=(x.was||{}).sh||""; } }
 /* 祥貴の入力欄。k＝商品の場所（"0:1" や "3"） */
-function ansEdit(x,k){ const z=isZ(x); return `${z?`<div class="ztag">0評価で入力する商品</div>`:`<div class="ug ans2"><label class="uf"><span>No.（管理番号）</span><input inputmode="numeric" data-pk="${k}" data-pf="no" value="${esc(x.no)}" placeholder="${x.dn||x.hd?"空でもOK":"例 2923"}"></label>
+function ansEdit(x,k){ const z=isZ(x); return `${z?`<div class="ztag">${spOf(x)}で入力する商品</div>`:`<div class="ug ans2"><label class="uf"><span>No.（管理番号）</span><input inputmode="numeric" data-pk="${k}" data-pf="no" value="${esc(x.no)}" placeholder="${x.dn||x.hd?"空でもOK":"例 2923"}"></label>
     <label class="uf"><span>仕入先</span><input data-pk="${k}" data-pf="sh" value="${esc(x.sh)}" placeholder="${x.dn||x.hd?"空でもOK":"入力（例 プライム）"}"></label></div>`}
-    <div class="pchk"><label class="okchk"><input type="checkbox" data-pz="${k}" ${z?"checked":""}> 0評価で入力する</label><label class="okchk dn"><input type="checkbox" data-pd="${k}" ${x.dn?"checked":""}> 祥貴が入力済み</label><label class="okchk w2"><input type="checkbox" data-ph="${k}" ${x.hd?"checked":""}> ⏸ 保留する（仕入がまだ未記帳）</label></div>${x.hd?`<div class="hint" style="margin-top:6px">俊輔に戻しても、この商品は「⏸ 保留中」に残ります。</div>`:""}`; }
+    <div class="pchk">${SPS.map(q=>`<label class="okchk"><input type="checkbox" data-pz="${k}" data-sp="${q}" ${spOf(x)===q?"checked":""}> ${q}で入力</label>`).join("")}<label class="okchk dn"><input type="checkbox" data-pd="${k}" ${x.dn?"checked":""}> 祥貴が入力済み</label><label class="okchk w2"><input type="checkbox" data-ph="${k}" ${x.hd?"checked":""}> ⏸ 保留（未記帳）</label></div>${x.hd?`<div class="hint" style="margin-top:6px">俊輔に戻しても、この商品は「⏸ 保留中」に残ります。</div>`:""}`; }
 function ansBind(box, get, redraw){
   box.querySelectorAll("input[data-pf]").forEach(el=>el.addEventListener("input",()=>{ get(el.dataset.pk)[el.dataset.pf]=el.value; const c=box.querySelector(".leftn"); if(c) c.textContent=c.dataset.f ? leftTxt() : ""; }));
   const keepY=f=>{ const sh=$(".sheet"), y=sh?sh.scrollTop:0; f(); redraw(); if($(".sheet")) $(".sheet").scrollTop=y; };
-  box.querySelectorAll("input[data-pz]").forEach(el=>el.onchange=()=>keepY(()=>setZero(get(el.dataset.pz), el.checked)));
+  box.querySelectorAll("input[data-pz]").forEach(el=>el.onchange=()=>keepY(()=>setZero(get(el.dataset.pz), el.checked, el.dataset.sp)));
   box.querySelectorAll("input[data-pd]").forEach(el=>el.onchange=()=>keepY(()=>{ const x=get(el.dataset.pd); x.dn=el.checked; if(x.dn) x.hd=""; }));
   box.querySelectorAll("input[data-ph]").forEach(el=>el.onchange=()=>keepY(()=>{ const x=get(el.dataset.ph); x.hd=el.checked?sl(today()):""; if(x.hd){ x.dn=false; x.ad=""; } })); }
 function leftTxt(){ const all=U?U.ans.flat():A?A.rows:[]; const n=all.filter(x=>!okA(x)).length; return n?`残り ${n}件`:"全部入りました"; }
 /* 俊輔の見る側 */
 function ansShow(x,label){ const z=isZ(x), lb=label?`<span class="k">${esc(label)}</span>`:"";
-  if(x.dn) return `<div class="uans one dn">${lb}<b>✅ 祥貴が入力済み${z?"（0評価）":""}</b><span class="k">入力しなくてOK${!z&&(x.no||x.sh)?`　No.${esc(x.no||"—")}　${esc(x.sh||"—")}`:""}</span></div>`;
+  if(x.dn) return `<div class="uans one dn">${lb}<b>✅ 祥貴が入力済み${z?`（${spOf(x)}）`:""}</b><span class="k">入力しなくてOK${!z&&(x.no||x.sh)?`　No.${esc(x.no||"—")}　${esc(x.sh||"—")}`:""}</span></div>`;
   if(x.hd) return `<div class="uans one zero">${lb}<b>⏸ 祥貴が保留中</b><span class="k">まだ入力しなくてOK（仕入の記帳待ち）</span></div>`;
   const ad=x.ad?`<div class="adtag">🆕 追加の依頼（${esc(md(x.ad.replace(/\//g,"-")))}）</div>`:"";
-  if(z) return ad+`<div class="uans one zero">${lb}<b>0評価で入力</b></div>`;
+  if(z) return ad+`<div class="uans one zero">${lb}<b>${spOf(x)}で入力</b></div>`;
   return ad+`<div class="uans ${x.no&&x.sh?"":"need"}"><div><div class="k">${label?esc(label)+"　":""}No.</div><b>${esc(x.no||"—")}</b></div><div><div class="k">仕入先</div><b style="font-family:inherit;font-size:16px">${esc(x.sh||"未入力")}</b></div></div>`; }
 /* 祥貴が全部入れた物は、俊輔の一覧では下にまとめて閉じておく */
 const splitDone = (n, st, html) => { const ix=[...Array(n).keys()], g=k=>ix.filter(i=>st(i)===k), o=g("ad").concat(g("")), d=g("dn"), h=g("hd");
@@ -690,7 +743,7 @@ function uCollect(to){ const rows=U.rows.map(r=>({d:r.d, v:r.v, ord:String(r.ord
     if(bad>=0) return {err:`${bad+1}件目の${U.eb?"販売日・注文番号・商品名":"取引日・商品名"}を入れてください`}; }
   const ans = keepIdx.map(i=>(U.ans[i]||[]).map(x=>({no:String(x.no||"").trim(), sh:String(x.sh||"").trim(), dn:!!x.dn, hd:x.hd||"", ad:x.ad||""})).filter((x,j,a)=>x.no||x.sh||x.dn||x.hd||a.length>1));
   if(to==="back"){ if(!use.length) return {err:"分からない商品がありません"};
-    const bad=ans.findIndex(p=>!p.length||!p.every(okA)); if(bad>=0) return {err:`${bad+1}件目：No.と仕入先を入れるか、「0評価」「入力済み」「保留」にチェックしてください`}; }
+    const bad=ans.findIndex(p=>!p.length||!p.every(okA)); if(bad>=0) return {err:`${bad+1}件目：No.と仕入先を入れるか、「0評価」「私物」「入力済み」「保留」にチェックしてください`}; }
   const unknown = use.length ? uText(use, U.eb) + (U.legacyU?"\n"+U.legacyU:"") : (U.legacyU||"");
   const reply = ans.some(p=>p.some(x=>x.no||x.sh||x.dn||x.hd)) ? rText(ans.map(p=>p.length?p:[{no:"",sh:""}])) : (U.legacyR||"");
   return {unknown, reply}; }
@@ -736,17 +789,17 @@ function aRedraw(t){ const box=$("#aBox"); if(!box) return; box.innerHTML=aHtml(
   const add=box.querySelector("#aAdd"); if(add) add.onclick=()=>{ A.rows.push({item:"",no:"",sh:""}); aRedraw(t); const c=box.querySelectorAll(".uc"); c[c.length-1].querySelector("input").focus(); };
   box.querySelectorAll("input[data-afin]").forEach(el=>el.onchange=()=>{ const o=uDone(A.id); o[el.dataset.afin]=el.checked; uDoneSet(A.id,o); aRedraw(t); }); }
 function aCollect(to){ const rows=A.rows.map(x=>({item:String(x.item||"").trim(), no:String(x.no||"").trim(), sh:String(x.sh||"").trim(), dn:!!x.dn, hd:x.hd||"", ad:x.ad||""})).filter(x=>x.item||x.no||x.sh||x.dn||x.hd);
-  if(to==="back"){ if(!rows.length) return {err:"No.と仕入先を入れてください"}; const bad=rows.findIndex(x=>!okA(x)); if(bad>=0) return {err:`${bad+1}件目：No.と仕入先を入れるか、「0評価」「入力済み」「保留」にチェックしてください`}; }
+  if(to==="back"){ if(!rows.length) return {err:"No.と仕入先を入れてください"}; const bad=rows.findIndex(x=>!okA(x)); if(bad>=0) return {err:`${bad+1}件目：No.と仕入先を入れるか、「0評価」「私物」「入力済み」「保留」にチェックしてください`}; }
   return {reply: rows.length ? rows.map(x=>`・${x.item||"（商品）"} → ${ansOut(x)}`).join("\n") : (A.legacyR||"")}; }
 /* ===== ⏸ 保留中（仕入の記帳待ち）の一覧（2027/1/1 代表「保留のやつはずっと持ってて、仕入記帳できたら追加で入力依頼」） =====
    元は各売上入力の reply だけ（別の一覧を持たない）。祥貴の確認待ちの間はその画面で直すので、ここには出さない。 */
-const holdKey = h => [h.t.id,h.i,h.j].join("|");
+const holdKey = h => [h.t.id,h.i,h.j,h.name].join("|");
 function holdList(){ const out=[]; for(const t of tasks){ if(!visible(t) || t.status===ST.ask || !/｜保留中 /.test(t.reply||"")) continue;
     if(t.kind===MONTHLY){ const rows=uParse(t.unknown), ans=rows&&rParse(t.reply,rows); if(!ans) continue; ans.forEach((p,i)=>p.forEach((x,j)=>{ if(x.hd) out.push({t,i,j,x,name:rows[i].names[j]||rows[i].names[0]||"", sub:`${md(rows[i].d)||""} ${t.site}`, ord:rows[i].ord, v:rows[i].v}); })); }
     else (aParse(t.reply)||[]).forEach((x,i)=>{ if(x.hd) out.push({t,i,j:0,x,name:x.item,sub:`${md(t.date)} ${t.site}`}); }); }
   return out.sort((a,b)=>a.x.hd.localeCompare(b.x.hd)); }
-let HS={}; try{ HS=JSON.parse(sessionStorage.getItem("uriage-hold")||"{}"); }catch(_){}
-const hsKeep = () => { try{ sessionStorage.setItem("uriage-hold", JSON.stringify(HS)); }catch(_){} };
+let HS={}; try{ HS=JSON.parse(localStorage.getItem("uriage-hold")||"{}"); }catch(_){}
+const hsKeep = () => { try{ localStorage.setItem("uriage-hold", JSON.stringify(HS)); }catch(_){} };
 let holdOpen="";
 function drawHold(){ const sec=$("#sec-hold"); if(!sec) return; if(sec.contains(document.activeElement) && /^(INPUT)$/.test(document.activeElement.tagName) && document.activeElement.type!=="checkbox") return;
   const l=holdList(); sec.hidden=!l.length; $("#c-hold").textContent=l.length; const box=$("#hold");
@@ -758,8 +811,8 @@ function drawHold(){ const sec=$("#sec-hold"); if(!sec) return; if(sec.contains(
     d.addEventListener("toggle",()=>{ if(d.open){ holdOpen=k; box.querySelectorAll(".hcard").forEach(o=>{ if(o!==d) o.open=false; }); } else if(holdOpen===k) holdOpen=""; });
     if(who!=="祥貴") return;
     d.querySelectorAll("input[data-pf]").forEach(el=>el.addEventListener("input",()=>{ HS[k][el.dataset.pf]=el.value; hsKeep(); }));
-    d.querySelector("input[data-pz]").onchange=e=>{ setZero(HS[k], e.target.checked); hsKeep(); drawHold(); };
-    d.querySelector(".hgo").onclick=()=>{ const x=HS[k]; if(!isZ(x) && !(String(x.no||"").trim()&&String(x.sh||"").trim())){ toast("No.と仕入先を入れるか、「0評価」にチェックしてください"); return; } holdSend(h, x, true); };
+    d.querySelectorAll("input[data-pz]").forEach(el=>el.onchange=()=>{ setZero(HS[k], el.checked, el.dataset.sp); hsKeep(); drawHold(); });
+    d.querySelector(".hgo").onclick=()=>{ const x=HS[k]; if(!isZ(x) && !(String(x.no||"").trim()&&String(x.sh||"").trim())){ toast("No.と仕入先を入れるか、「0評価」「私物」にチェックしてください"); return; } holdSend(h, x, true); };
     d.querySelector(".hdn").onclick=()=>holdSend(h, HS[k], false); }); }
 /* 必ず最新を読んでから、この1件だけを書き換える（俊輔が同時に保存した内容を消さない） */
 const holdEdit = (t,h,x,ask) => { const set=y=>{ if(!y||!y.hd) return false; y.no=x.no; y.sh=x.sh; y.hd=""; if(ask) y.ad=sl(today()); else y.dn=true; return true; };
@@ -781,6 +834,7 @@ function holdSend(h, x0, ask){ const x={no:x0.no,sh:x0.sh}, id=h.t.id, k=holdKey
 const holdN = t => (String(t.reply||"").match(/｜保留中 /g)||[]).length, addN = t => t.status===ST.todo ? (String(t.reply||"").match(/｜追加依頼 /g)||[]).length : 0;
 
 function openTask(t, lastCheck){
+  if(t.kind!==MONTHLY && SL[t.id] && t.status!==ST.done) t=Object.assign({},t,{slipCount:SL[t.id][0],slipAmount:SL[t.id][1]});
   if(t.kind===MONTHLY){ if(!U || U.id!==t.id) uInit(t); A=null; } else { U=null; if(!A || A.id!==t.id) aInit(t); }
   const isTodo=t.status===ST.todo, isAsk=t.status===ST.ask, isDone=t.status===ST.done;
   let html = `<h2><span>${esc(title(t))}</span><button class="btn sm" id="close">閉じる</button></h2>
@@ -804,12 +858,12 @@ function openTask(t, lastCheck){
       <textarea id="unk" rows="5" placeholder="例：No.12 黒のバッグ 15,000円（管理番号の記載なし）">${esc(t.unknown||"")}</textarea></div>`}`;
   if(isAsk && t.kind!==MONTHLY) html += `<div id="aBox"></div>`;
   html += `<div class="btns">` + (isTodo
-      ? `<button class="btn primary" data-to="done">${noChk(t)?"済みにする（照合なしでOK）":"照合して済みにする"}</button><button class="btn sm" data-to="check">照合だけする</button><button class="btn ask" data-to="ask">分からない分を祥貴へ渡す</button><button class="btn sm" data-to="memo">メモだけ保存</button>`
-      : isAsk ? `<button class="btn primary" data-to="back">備考を書いて俊輔に戻す</button><button class="btn" data-to="done">${noChk(t)?"自分で入力した（済みにする）":"自分で入力した（照合して済みにする）"}</button><button class="btn sm" data-to="check">照合だけする</button><button class="btn sm" data-to="memo">メモだけ保存</button>`
-      : `<button class="btn sm" data-to="memo">メモだけ保存</button><button class="btn sm" data-to="todo">入力待ちに戻す</button>`) + `</div>`;
+      ? `<button class="btn primary" data-to="done">${noChk(t)?"済みにする（照合なしでOK）":"照合して済みにする"}</button><button class="btn sm" data-to="check">照合だけする</button><button class="btn ask" data-to="ask">分からない分を祥貴へ渡す</button><button class="btn sm" data-to="close">閉じる</button>`
+      : isAsk ? `<button class="btn primary" data-to="back">備考を書いて俊輔に戻す</button><button class="btn" data-to="done">${noChk(t)?"自分で入力した（済みにする）":"自分で入力した（照合して済みにする）"}</button><button class="btn sm" data-to="check">照合だけする</button><button class="btn sm" data-to="close">閉じる</button>`
+      : `<button class="btn sm" data-to="todo">入力待ちに戻す</button><button class="btn sm" data-to="close">閉じる</button>`) + `</div>`;
   if(isTodo) html += `<p class="hint">「祥貴へ渡す」と、rekil.usedclothing@gmail.com にメールでお知らせが届きます。</p>`;
   if(isAsk) html += `<p class="hint">「俊輔に戻す」と、rekil.usedclothing@gmail.com と俊輔（saku02233）にメールでお知らせが届き、俊輔の入力待ちに戻ります。</p>`;
-  $("#sheet-root").innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
+  $("#sheet-root").innerHTML = `<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}<div class="asv" id="asv" aria-live="polite"></div></div></div>`;
   $("#close").onclick=closeSheet;
   if(t.kind===MONTHLY) uRedraw(t); else { aRedraw(t); aNames(t); }
   { const upd=()=>{ const d=$("#slipDiff"); if(!d) return; d.innerHTML = seisanDiff(t, num($("#sc").value), num($("#sa").value), "入力した伝票"); };
@@ -822,12 +876,13 @@ function openTask(t, lastCheck){
   // 備考欄は貼り付け・入力に合わせて高さを自動で広げ、全文が見えるようにする
   document.querySelectorAll(".sheet textarea").forEach(ta=>{ grow(ta); ta.addEventListener("input", ()=>grow(ta)); ta.addEventListener("paste", ()=>setTimeout(()=>{ grow(ta); ta.scrollIntoView({block:"nearest"}); },0)); });
   if($("#repCopy")) $("#repCopy").onclick = async ()=>{ try{ await navigator.clipboard.writeText(t.reply||""); toast("祥貴の備考をコピーしました"); }catch(_){ const r=document.createRange(); r.selectNodeContents($(".memo[style]")); const sel=getSelection(); sel.removeAllRanges(); sel.addRange(r); toast("選択しました。コピーしてください"); } };
+  auOpen(t); ["input","change","click"].forEach(n=>$("#scrim").addEventListener(n, ()=>setTimeout(auTouch,0)));
   lstTask = t; drawLst(); loadLists();
   if($("#lstAdd")) $("#lstAdd").onclick = ()=>$("#lstIn").click();
   if($("#lstIn")) $("#lstIn").onchange = e=>{ const f=[...e.target.files]; e.target.value=""; addLst(f); };
   $("#scrim").addEventListener("click", e=>{ if(e.target.id==="scrim") closeSheet(); });
   $(".btns").addEventListener("click", async e=>{
-    const to=e.target.dataset.to; if(!to) return;
+    const to=e.target.dataset.to; if(!to) return; if(to==="close"){ closeSheet(); return; }
     if(!API_URL){ toast("データ側がまだ設定されていません"); return; }
     let unknown, reply;
     if(t.kind===MONTHLY){ const c=uCollect(to); if(c.err){ toast(c.err); return; } unknown=c.unknown; reply=c.reply; }
@@ -853,7 +908,9 @@ function openTask(t, lastCheck){
       : `保存できませんでした（${err.code||"error"}）。もう一度お願いします`;
     const payload = {task:Object.assign({}, base, {status}, t.kind===MONTHLY && slipCount!=="" ? {slipCount, slipAmount} : {})};
     const prevTask = JSON.parse(JSON.stringify(tasks.find(x=>x.id===t.id)||t));
-    const back = r=>{ delete pend[t.id]; const i=tasks.findIndex(x=>x.id===t.id);
+    /* 済みにできなかった・送れなかったとき：打った内容は消さず、自動保存の控えに戻す */
+    const reDraft = ()=>{ const b=RAW[t.id]||rawOf(prevTask), v={}; if(unknown!==b.unknown) v.unknown=unknown; if((t.kind===MONTHLY||isAsk)&&reply!==b.reply) v.reply=reply; if(Object.keys(v).length){ DR[t.id]={base:b, v, at:Date.now()}; drKeep(); applyPend(); auPlan(5000); } };
+    const back = r=>{ reDraft(); delete pend[t.id]; const i=tasks.findIndex(x=>x.id===t.id);
       if(i>=0) Object.assign(tasks[i], {status:prevTask.status, doneAt:prevTask.doneAt||0, unknown, reply, slipCount, slipAmount, checkResult:"不一致", sheetCount:r.sheetCount, sheetAmount:r.sheetAmount}); keep(); draw(); };
 
     /* 照合だけする：結果を見るための操作なので、その場で待つ */
@@ -865,20 +922,22 @@ function openTask(t, lastCheck){
     }
 
     /* それ以外（照合して済みにする も含む）：押した瞬間に画面へ反映して閉じ、照合・保存は裏で行う */
-    const withCheck = to==="done" && !skip;
+    const withCheck = to==="done" && !skip; const waitAuto = auStop(t.id);
     pend[t.id] = Object.assign({unknown, reply, status}, slipCount!==""?{slipCount, slipAmount}:{}, withCheck?{checkResult:"照合中"}:{}, to==="done"?{doneAt:Date.now()}:{});
     applyPend(); keep(); draw(); closeSheet();
     toast(to==="ask" ? "祥貴へ渡しました（メールでお知らせしました）" : to==="done" ? (skip ? "済みにしました" : noDeal ? "取引商品なしで済みにしました（裏で照合中）" : "済みにしました（裏で照合中）") : to==="todo" ? "入力待ちに戻しました" : to==="back" ? "俊輔に戻しました（メールでお知らせしました）" : "保存しました");
     (async ()=>{
       try{
+        await waitAuto;
         if(withCheck){
           const r = await doCheck();
           if(!r.ok){ back(r); toast(noDeal ? "⚠ 管理シートにこの開催の売上が入っていました。入力待ちに戻しました" : "⚠ 照合が合わなかったので入力待ちに戻しました（タップで確認）");
             if(!$("#sheet-root").innerHTML) openTask(tasks.find(x=>x.id===t.id)||keepT, r); return; }
           pend[t.id].checkResult = "一致"; applyPend(); keep(); draw();
         }
-        await doSave(payload); delete pend[t.id]; applyPend(); keep(); draw();
-      }catch(err){ delete pend[t.id]; const i=tasks.findIndex(x=>x.id===t.id); if(i>=0) tasks[i]=prevTask; keep(); draw(); toast(errText(err)); }
+        await doSave(payload); delete pend[t.id]; if(SL[t.id]&&to==="done"){ delete SL[t.id]; lsSet("uriage-slip",SL); } applyPend(); keep(); draw();
+      }catch(err){ delete pend[t.id]; const i=tasks.findIndex(x=>x.id===t.id); if(i>=0) tasks[i]=prevTask;
+        reDraft(); keep(); draw(); toast(errText(err)); }
     })();
   });
 }
@@ -900,7 +959,7 @@ $("#lockForm").addEventListener("submit", async e=>{
 
 /* ---------- 同期・更新 ---------- */
 async function refresh(){ if(!pass||busy||!API_URL||$("#sheet-root").innerHTML) return;
-  loadLists();
+  loadLists(); if(Object.keys(DR).length) auPlan(1500);
   try{ await api("list"); setStatus(""); }catch(err){ if(err.code==="network"){ online=false; sync(); setStatus("通信できません。表示は前回のデータです。"); } else if(err.code!=="passcode") setStatus(`読み込めませんでした（${err.code}）`); } }
 async function checkUpdate(){ try{
   const r = await fetch(location.pathname+"?v="+Date.now(), {cache:"no-store"}); const t = await r.text();
