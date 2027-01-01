@@ -64,13 +64,14 @@ const FEES = {
     src: [["エコリング公式 手数料規程（2025年7月版PDF）", "https://ecoring.co.jp/wp-content/uploads/2025/06/ecoring_the_auction_ver112_20250701.pdf"]], sure: "公式"
   },
   auknet: {
-    head: "成約料 3％（プレミアム会員）",
-    sell: ["成約料（売り歩銭率）：レギュラー会員 5％／プレミアム会員 3％",
+    head: "成約料 3％・最低700円（プレミアム会員）",
+    sell: ["成約料（売り歩銭率）：レギュラー会員 5％／プレミアム会員 3％。1点の最低は700円（2026年11月の計算書で確認）",
+      "流札手数料（売れなかったとき）：1点 400円か900円（2026年11月の計算書で確認。分かれる条件は未確認）",
       "撮影サービス（任意）：1商品 300円",
       "月額利用料：レギュラー 3,800円／プレミアム 9,800円（売り買い合わせ月30万円以上ならプレミアムが得）",
       "情報提供料（e-AUCBANK）：半年ごとに 4,800円"],
     other: ["すべて税別（別途消費税）", "ReKiLはプレミアム会員（成約料3％・月額9,800円）"],
-    calc: F1("aucnet"), calcNote: "プレミアム会員3％で計算",
+    calc: F1("aucnet"), calcNote: "プレミアム会員3％・最低700円で計算",
     src: [["オークネット公式（売り手の方へ）", "https://www.brand-auc.com/seller/"], ["オークネット公式FAQ", "https://www.brand-auc.com/faq/"]], sure: "公式"
   },
   monobank: {
@@ -91,7 +92,7 @@ const FEES = {
       "参加費：1開催 5,000円（税抜）。売りか買いが1点でも成立した開催だけ",
       "売れたら：落札金額の2％＋消費税（税込2.2％）がキャッシュバック（手数料がマイナス＝受け取りが増える）"],
     other: ["指値は50,000円から（アパレル・シューズは10,000円から）", "落札された後の取り消しは、落札価格の20％の違約金", "買う側：5％＋消費税"],
-    calc: F2("penguin_kosiki"), calcNote: "出品手数料500円からキャッシュバック2％を引いた額（マイナスは受け取りが増える）",
+    calc: F2("penguin"), calcNote: "出品手数料500円からキャッシュバック2％を引いた額（マイナスは受け取りが増える）",
     src: [["ペンギンオークション公式", "https://penguin-auction.jp/"], ["参加者注意事項（2026/11/6〜）", "https://penguin-auction.jp/attention.html"], ["ペンギントレード公式", "https://penguintrade.co.jp/business/auction/penguin/"]], sure: "公式"
   },
   komehyo: {
@@ -115,7 +116,7 @@ const FEES = {
       "出品取消（入札開始前日〜入札中）：1,100円＋550円",
       "送料：売主負担"],
     other: ["月会費：11,000円（税込・2025年4月から）"],
-    calc: F2("sb_kosiki"), calcNote: "出品手数料1,100円（税込）＝税別1,000円で計算",
+    calc: F2("sb_brand"), calcNote: "出品手数料1,100円（税込）＝税別1,000円で計算",
     src: [["STAR BUYERS AUCTION公式FAQ", "https://biz.starbuyers-global-auction.com/faq"], ["参加者注意事項", "https://biz.starbuyers-global-auction.com/information/agreement"]], sure: "公式"
   },
   jba: {

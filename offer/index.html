@@ -62,9 +62,9 @@ details.g{background:var(--surface);border:1px solid var(--line);border-radius:1
 <div class="card"><label class="f" for="of">届いたオファー（$）</label><input id="of" inputmode="decimal" placeholder="例：420"><label class="f" for="q">商品（管理番号の数字・商品名で探す）</label><input id="q" type="search" autocomplete="off" placeholder="例：2388 または LOEWE アマソナ"><div id="fs"></div><label class="f" for="co">仕入値（円・税込）</label><input id="co" inputmode="numeric" placeholder="商品を選ぶと入ります"></div>
 <div id="ans"></div>
 <details class="g"><summary><span>計算の条件<small id="cs"></small></span></summary><div class="two"><div><label class="f" for="fv">成約手数料 %</label><input id="fv" inputmode="decimal"></div><div><label class="f" for="ad">広告 %</label><input id="ad" inputmode="decimal"></div><div><label class="f" for="sh">送料（円）</label><input id="sh" inputmode="numeric"></div><div><label class="f" for="mi">残したい利益（円）</label><input id="mi" inputmode="numeric"></div><div><label class="f" for="rt">1ドル（円）</label><input id="rt" inputmode="decimal"></div><div><label class="f" for="tx">消費税の還付</label><select id="tx"><option value="0">入れない（安全）</option><option value="1">入れる</option></select></div></div><p class="muted">海外決済1.5%・両替2%も引いています（利益計算アプリと同じ）。為替は毎日の基準レートを自動で入れます。手で直すとその値を使います。</p></details>
-<p class="muted" id="st"></p><div id="msg0"></div></main><script src="../lib/tesuryo.js?v=2027-01-01-tesuryo"></script><script src="../lib/share.js?v=1"></script><script src="../lib/tenken.js?v=1"></script>
+<p class="muted" id="st"></p><div id="msg0"></div></main><script src="../lib/tesuryo.js?v=2027-01-01-tesuryo2"></script><script src="../lib/share.js?v=1"></script><script src="../lib/tenken.js?v=1"></script>
 <script>
-const APP_VERSION = "2027-01-01-tesuryo";
+const APP_VERSION = "2027-01-01-tesuryo2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));

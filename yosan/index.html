@@ -62,9 +62,9 @@ details.g{background:var(--surface);border:1px solid var(--line);border-radius:1
 <div id="body" hidden><div id="sum"></div>
 <div class="card"><h2>指値を入れたら、ここにも合計を入れる</h2><label class="f" for="au">オークション</label><select id="au"></select><div class="two"><div><label class="f" for="da">開催日</label><input type="date" id="da"></div><div><label class="f" for="ha">取れそうな割合</label><select id="ha"><option value="100">全部</option><option value="50">半分</option><option value="30" selected>3割</option><option value="20">2割</option><option value="10">1割</option></select></div></div><label class="f" for="am">指値（合計だけでも、1点ずつ改行で貼っても可。33 と打つと 33,000円）</label><textarea id="am" inputmode="numeric" placeholder="33&#10;45&#10;120"></textarea><p class="muted" id="pv"></p><button class="btn p big w100" id="ad" type="button">追加する</button></div>
 <h3>これからの開催</h3><div id="ls"></div><p class="muted">買い手の手数料は目安です（分類や金額で変わる業者があります）。違うときは、各行の％を押して直せます。「使えるお金」は資金繰りアプリと同じ計算です。落札代は引き落とし予定に入っていないので、ここで引いて確かめます。</p></div>
-<div class="note r" id="msg" hidden></div><p class="muted" id="st"></p><div id="msg0"></div></main><script src="../lib/tesuryo.js?v=2027-01-01-tesuryo"></script><script src="../lib/share.js?v=1"></script>
+<div class="note r" id="msg" hidden></div><p class="muted" id="st"></p><div id="msg0"></div></main><script src="../lib/tesuryo.js?v=2027-01-01-tesuryo2"></script><script src="../lib/share.js?v=1"></script>
 <script>
-const APP_VERSION = "2027-01-01-tesuryo";
+const APP_VERSION = "2027-01-01-tesuryo2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
