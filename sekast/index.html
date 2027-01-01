@@ -62,7 +62,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 .it a{color:inherit;text-decoration:none;display:block}.it img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:#0d1014}
 .it .n{font-size:13px;line-height:1.4;padding:7px 9px 0;height:4.6em;overflow:hidden;overflow-wrap:anywhere}.it .p{font-size:17px;font-weight:800;padding:2px 9px 9px}.it .s{font-size:12px;color:var(--muted);padding:4px 9px 0}
 .it .h{position:absolute;right:6px;top:6px;width:46px;height:46px;border-radius:50%;border:0;background:#0d1014cc;color:#fff;font-size:24px;line-height:1;padding:0}.it .h.on{color:#ff6b81}
-.it.end img{opacity:.35}.it .e{color:var(--danger);font-weight:700}
+.seg.tb button{flex:1 1 auto;font-size:14px;padding:0 6px;white-space:nowrap}.by{display:block;width:calc(100% - 16px);margin:0 8px 8px;min-height:44px;border-radius:8px;border:1px solid var(--accent);background:none;color:var(--accent);font-size:14px;font-weight:700;white-space:nowrap;padding:0}.by.on{background:var(--accent);color:#1a1206}.by.out{border-color:var(--line);color:var(--fg);font-weight:500}.it.end img{opacity:.35}.it .e{color:var(--danger);font-weight:700}
 .more{width:100%;min-height:50px;margin-top:12px}.msg{padding:18px 6px;text-align:center;color:var(--muted)}
 .lk{display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.lk a{min-height:44px;display:flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-radius:8px;color:var(--accent);text-decoration:none;font-weight:700;font-size:14px}
 [hidden]{display:none!important}
@@ -72,7 +72,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script>/* rekil-common */</script>
 <header><div class="brand"><i></i>セカスト店舗別</div><div id="sync" style="font-size:12px;color:var(--muted);text-align:right"></div></header>
 <main>
-<div class="seg" style="margin-bottom:12px"><button type="button" data-tab="find">さがす</button><button type="button" data-tab="fav">お気に入り<span id="fn"></span></button><button type="button" data-tab="url">URL一覧</button></div>
+<div class="seg tb" style="margin-bottom:12px"><button type="button" data-tab="find">さがす</button><button type="button" data-tab="fav">お気に入り<span id="fn"></span></button><button type="button" data-tab="buy">購入<span id="bn"></span></button><button type="button" data-tab="url">URL一覧</button></div>
 <div data-view="find">
  <div class="stk">
   <div class="seg" id="pref"></div>
@@ -90,6 +90,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
  <button type="button" class="btn more" id="more" hidden>もっと見る</button>
 </div>
 <div data-view="fav"><div class="bar" style="margin-bottom:10px"><span id="fc"></span><span style="display:flex;gap:6px"><button type="button" class="btn" id="chk" style="min-height:44px;white-space:nowrap">売り切れを確認</button><button type="button" class="btn" id="sel" style="min-height:44px;white-space:nowrap">選ぶ</button></span></div><div class="seg" style="margin-bottom:8px"><button type="button" data-fb="s">店舗ごと</button><button type="button" data-fb="l">県ごと</button><button type="button" data-fb="b">ブランドごと</button></div><div class="stk" id="favs"></div><details class="card" id="gone" hidden style="margin-top:12px"><summary></summary><div></div></details><div class="msg" id="fm" hidden>まだありません。商品の ♡ を押すと、ここに残ります。</div></div>
+<div data-view="buy"><div class="bar" style="margin-bottom:10px"><span id="bc"></span><button type="button" class="btn" id="bclr" style="min-height:44px;white-space:nowrap" hidden></button></div><div class="stk" id="buys"></div><div class="msg" id="bm" hidden>まだありません。お気に入りの商品の「購入に入れる」を押すと、店舗ごとにここに並びます。</div></div>
 <div data-view="url"><div class="seg" id="pref2"></div><div id="urls" style="margin-top:8px"></div></div>
 </main>
 <div id="sbar" hidden><button type="button" class="btn" id="sall">全部選ぶ</button><button type="button" class="btn p" id="sdel"></button><button type="button" class="btn" id="soff">やめる</button></div>
@@ -97,7 +98,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script src="../lib/fastsave.js"></script>
 <script src="../shuppin/brand.js?v=sekast1"></script>
 <script>
-const APP_VERSION = "2027-01-01-chiku2";
+const APP_VERSION = "2027-01-01-kounyu";
 window.__rekilDirect = true; /* あとから古いお気に入りを送り直さないよう、共通の送信待ちにはためない（この中で最新と合わせて送る） */
 /* 売り切れ確認中・「もっと見る」で読み進めている間は、新しい版への読み直しを待つ */
 window.rekilCanReload = () => { try{ return !chkBusy && page<2; }catch(_){ return true; } };
@@ -181,7 +182,9 @@ function head(){
   $("#sort").value = S.o; $("#open").innerHTML = S.s ? links(S.l, S.s, S.g, S.c, S.o, S.b).map((u,i,a)=>`<a class="open" href="${esc(u)}" target="_blank" rel="noopener">この一覧をヤフオクで開く${a.length>1?`（${i+1}/${a.length}）`:""}</a>`).join("") : "";
 }
 const IMG = i => /^https:/.test(i) ? i : "https://auctions.c.yimg.jp/images.auctions.yahoo.co.jp/image/" + i;
-const card = (x, fav) => `<div class="it${x.x?" end":""}${fav&&P&&P.has(x.id)?" pkd":""}" data-id="${esc(x.id)}"><a href="https://auctions.yahoo.co.jp/jp/auction/${esc(x.id)}" target="_blank" rel="noopener"><img src="${esc(IMG(x.i))}" loading="lazy" decoding="async" alt="">${fav?`<div class="s">${x.x?`<span class="e">${esc(x.x)}</span>　`:""}${favBy!=="s"?esc(x.s||"店舗を確認中")+"・":""}${x.g==="w"?"レディース":"メンズ"}</div>`:""}<div class="n">${esc(x.t)}</div><div class="p">${yen(x.p)}</div></a>${fav&&P?`<span class="pk">${P.has(x.id)?"✓":""}</span></div>`:`<button type="button" class="h${isFav(x.id)?" on":""}" data-h="${esc(x.id)}" aria-pressed="${isFav(x.id)}" aria-label="お気に入り">${isFav(x.id)?"♥":"♡"}</button></div>`}`;
+const card = (x, fav) => `<div class="it${x.x?" end":""}${fav&&P&&P.has(x.id)?" pkd":""}" data-id="${esc(x.id)}"><a href="https://auctions.yahoo.co.jp/jp/auction/${esc(x.id)}" target="_blank" rel="noopener"><img src="${esc(IMG(x.i))}" loading="lazy" decoding="async" alt="">${fav?`<div class="s">${x.x?`<span class="e">${esc(x.x)}</span>　`:""}${favBy!=="s"?esc(x.s||"店舗を確認中")+"・":""}${x.g==="w"?"レディース":"メンズ"}</div>`:""}<div class="n">${esc(x.t)}</div><div class="p">${yen(x.p)}</div></a>${fav&&P?`<span class="pk">${P.has(x.id)?"✓":""}</span></div>`:`<button type="button" class="h${isFav(x.id)?" on":""}" data-h="${esc(x.id)}" aria-pressed="${isFav(x.id)}" aria-label="お気に入り">${isFav(x.id)?"♥":"♡"}</button>${fav?`<button type="button" class="by${x.b?" on":""}" data-by="${esc(x.id)}" aria-pressed="${!!x.b}">${x.b?"✓ 購入に入れた":"購入に入れる"}</button>`:""}</div>`}`;
+/* 購入タブのカード（2027-01-01 代表「お気に入りから購入ボタン、購入に入れたのを店舗ごとに見れるように」） */
+const bcard = x => `<div class="it${x.x?" end":""}" data-id="${esc(x.id)}"><a href="https://auctions.yahoo.co.jp/jp/auction/${esc(x.id)}" target="_blank" rel="noopener"><img src="${esc(IMG(x.i))}" loading="lazy" decoding="async" alt=""><div class="s">${x.x?`<span class="e">売り切れ</span>　`:""}${x.g==="w"?"レディース":"メンズ"}</div><div class="n">${esc(x.t)}</div><div class="p">${yen(x.p)}</div></a><button type="button" class="by out" data-by="${esc(x.id)}">購入から外す</button></div>`;
 function msg(t){ $("#msg").hidden = !t; $("#msg").textContent = t||""; }
 /* ヤフオク側の一時的な不調が時々あるので、少し待って最大3回まで読む */
 async function feed(q){ for(let i=0;;i++){ try{ return await feed1(q); }catch(e){ if(i>=2 || /^bad_/.test(e.message)) throw e; await new Promise(r=>setTimeout(r, 1200*(i+1))); } } }
@@ -226,7 +229,9 @@ async function load(add){
 /* ---------- お気に入り：「ReKiL 出品データ」シートの id「__sekafav」の行で全端末共有（nittou と同じ形。id ごとに upd の新しい方を残す） ---------- */
 const API = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", ROW_ID = "__sekafav", FULL = 44000;
 let F = ls.get("sekast-fav", []), chkBusy = false;
-const favs = () => F.filter(x=>!x.del).sort((a,b)=>(b.at||0)-(a.at||0)), isFav = id => F.some(x=>x.id===id && !x.del);
+/* 購入：お気に入りの1件に b（入れた時刻）を付けるだけ（全端末共有もお気に入りと同じ）。購入に入れた物が売り切れたら、黙って消さず、購入タブに「売り切れ」で残す（お気に入りからは消える） */
+const buys = () => F.filter(x=>!x.del && x.b).sort((a,b)=>(a.b||0)-(b.b||0));
+const favs = () => F.filter(x=>!x.del && !(x.b && x.x)).sort((a,b)=>(b.at||0)-(a.at||0)), isFav = id => F.some(x=>x.id===id && !x.del);
 const pass = () => getPass("rekil-shuppin-pass");
 async function api(body){ const p = pass(); if(!p){ const e = new Error("nopass"); e.code = "nopass"; throw e; }
   const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 25000);
@@ -257,7 +262,18 @@ function favGroups(l){ const by = new Map(); l.forEach(x=>{ const s = favBy==="b
   const known = favBy==="b" ? [...by.keys()].sort((a,b)=>a.localeCompare(b,"en",{sensitivity:"base"})).map(n=>[n,""]) : favBy==="l" ? Object.values(PREF).map(n=>[n,""]) : Object.keys(PREF).flatMap(k=>shopsOf(k).map(s=>[s,PREF[k]])), pf = new Map(known), order = [...known.map(k=>k[0]), ...[...by.keys()].filter(s=>!pf.has(s))].filter(s=>by.has(s));
   $("#favs").innerHTML = order.map(s=>{ const v = by.get(s), on = s===favOpen, e = v.filter(x=>x.x).length;
     return `<button type="button" class="pick" data-fs="${esc(s)}" aria-expanded="${on}"><span>${esc(s)}<small style="margin-left:8px">${esc(pf.get(s)||"")}</small></span><small>${e?`売り切れ${e}・`:""}${v.length}件 ${on?"▲":"▼"}</small></button>` + (on ? `<div class="g">${v.map(x=>card(x,true)).join("")}</div>` : ""); }).join(""); }
-function favDraw(){ drawn = JSON.stringify(F); const l = favs(); $("#fn").textContent = l.length ? ` ${l.length}` : ""; $("#fc").textContent = `${l.length}件`; favGroups(l); $("#fm").hidden = !!l.length; $("#chk").hidden = !l.length || !FEED; $("#sel").hidden = !l.length; if(P){ P.forEach(id=>{ if(!isFav(id)) P.delete(id); }); if(!l.length) P = null; } bar();
+let buyOpen = "";
+const areaName = (l, s) => { const a = (AREA[l]||[]).find(a=>a[1].includes(s)); return (PREF[l]||"") + (a ? " "+a[0] : ""); };
+function buyDraw(){ const l = buys(), ok = l.filter(x=>!x.x), e = l.length-ok.length, sum = v => v.filter(x=>!x.x).reduce((a,x)=>a+(+x.p||0),0), by = new Map();
+  l.forEach(x=>{ const s = x.s||"店舗を確認中"; by.has(s) ? by.get(s).push(x) : by.set(s,[x]); });
+  const order = [...Object.keys(PREF).flatMap(shopsOf).filter(s=>by.has(s))]; by.forEach((_,s)=>{ if(!order.includes(s)) order.push(s); });
+  $("#bn").textContent = ok.length ? ` ${ok.length}` : ""; $("#bc").textContent = l.length ? `${order.length}店舗・${ok.length}点　合計 ${yen(sum(ok))}` : ""; $("#bm").hidden = !!l.length; $("#bclr").hidden = !e; $("#bclr").textContent = `売り切れ${e}点を外す`;
+  $("#buys").innerHTML = order.map(s=>{ const v = by.get(s), on = s===buyOpen, n = v.filter(x=>!x.x).length;
+    return `<button type="button" class="pick" data-bs="${esc(s)}" aria-expanded="${on}"><span>${esc(s)}<small style="display:block;white-space:normal">${esc(areaName(prefOf(v[0]), s))}${v.length-n?`・<span style="color:var(--danger)">売り切れ${v.length-n}点</span>`:""}</small></span><small style="text-align:right">${n}点 ${on?"▲":"▼"}<br><b style="color:var(--fg);font-size:15px">${yen(sum(v))}</b></small></button>` + (on ? `<div class="g">${v.map(bcard).join("")}</div>` : ""); }).join(""); }
+function buy(id){ const x = F.find(i=>i.id===id && !i.del); if(!x) return;
+  if(x.b){ if(x.x) drop([id]); else{ delete x.b; stamp(x); favSave(); } toast("購入から外しました"); return; }
+  x.b = Date.now(); if(JSON.stringify(F).length>FULL){ delete x.b; toast("いっぱいです。古いお気に入りを外してください"); return; } stamp(x); favSave(); toast(x.s ? `購入に入れました（${x.s}）` : "購入に入れました"); }
+function favDraw(){ drawn = JSON.stringify(F); const l = favs(); $("#fn").textContent = l.length ? ` ${l.length}` : ""; $("#fc").textContent = `${l.length}件`; favGroups(l); buyDraw(); $("#fm").hidden = !!l.length; $("#chk").hidden = !l.length || !FEED; $("#sel").hidden = !l.length; if(P){ P.forEach(id=>{ if(!isFav(id)) P.delete(id); }); if(!l.length) P = null; } bar();
   document.querySelectorAll("#list [data-h]").forEach(b=>{ const on = isFav(b.dataset.h); b.classList.toggle("on",on); b.textContent = on?"♥":"♡"; b.setAttribute("aria-pressed",on); }); }
 function heart(id){ const o = F.find(x=>x.id===id), now = Date.now();
   if(o && !o.del){ F = F.map(x=>x.id===id ? stamp({id, s:o.s, l:o.l, g:o.g, del:true, upd:o.upd}) : x); toast("お気に入りから外しました"); }
@@ -271,7 +287,7 @@ function bar(){ $("#sbar").hidden = !P; document.body.classList.toggle("picking"
 const drop = ids => { const s = new Set(ids); F = F.map(o=>s.has(o.id) && !o.del ? stamp({id:o.id, s:o.s, l:o.l, g:o.g, del:true, upd:o.upd}) : o); favSave(); };
 /* 売り切れの自動見張り（2026-12-29 代表「自動で監視して、売り切れたら勝手に削除」）：開いた時・戻った時・開いている間は10分ごとに、1時間以上見ていない♡を1件ずつ間をあけて確かめ、売り切れは自動で外す。外した物は「自動で外した商品」に30件まで残す */
 let autoOn = false; const CKK = "sekast-ck", GK = "sekast-gone";
-function sold(x, why){ const g = ls.get(GK, []); g.unshift({id:x.id, t:x.t, p:x.p, s:x.s, why, at:Date.now()}); ls.set(GK, g.slice(0,30)); drop([x.id]); goneDraw(); }
+function sold(x, why){ if(x.b){ x.x = why; stamp(x); favSave(); return; } const g = ls.get(GK, []); g.unshift({id:x.id, t:x.t, p:x.p, s:x.s, why, at:Date.now()}); ls.set(GK, g.slice(0,30)); drop([x.id]); goneDraw(); }
 function goneDraw(){ const g = ls.get(GK, []); $("#gone").hidden = !g.length; $("#gone summary").textContent = `売り切れで自動で外した商品（${g.length}件）`; $("#gone div").innerHTML = g.map(x=>`<div class="gr"><span>${esc(x.t)}<br><small class="muted">${esc(x.s||"")}・${new Date(x.at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></span><span>${yen(x.p)}</span></div>`).join(""); }
 async function auto(){ if(autoOn || chkBusy || !FEED || document.visibilityState!=="visible" || !navigator.onLine) return; autoOn = true; let n = 0;
   try{ favs().filter(x=>x.x).forEach(x=>{ sold(x, x.x); n++; }); const ck = ls.get(CKK, {}), now = Date.now(), L = favs().filter(x=>now-(ck[x.id]||0)>36e5).sort((a,b)=>(ck[a.id]||0)-(ck[b.id]||0)).slice(0,60);
@@ -305,6 +321,9 @@ document.addEventListener("click", async e=>{ const q = s => e.target.closest(s)
   else if(q("#sdel")){ if(P && P.size && confirm(`${P.size}件をお気に入りから外します。よろしいですか？`)){ const l = [...P]; P = null; drop(l); toast(`${l.length}件を外しました`); } }
   else if(P && (b = q("#favs .it"))){ e.preventDefault(); const id = b.dataset.id; P.has(id) ? P.delete(id) : P.add(id); b.classList.toggle("pkd", P.has(id)); b.querySelector(".pk").textContent = P.has(id) ? "✓" : ""; bar(); }
   else if(b = q("[data-h]")) heart(b.dataset.h);
+  else if(b = q("[data-by]")) buy(b.dataset.by);
+  else if(b = q("[data-bs]")){ buyOpen = buyOpen===b.dataset.bs ? "" : b.dataset.bs; buyDraw(); }
+  else if(q("#bclr")){ const l = buys().filter(x=>x.x).map(x=>x.id); drop(l); toast(`売り切れ${l.length}点を外しました`); }
   else if(q("#more")){ if($("#more").hidden) return; if($("#more").textContent==="もっと見る") page++; load(page>1); }
   else if(b = q("[data-fb]")){ favBy = b.dataset.fb; favOpen = ""; ls.set("sekast-favby", favBy); favDraw(); }
   else if(b = q("[data-fs]")){ favOpen = favOpen===b.dataset.fs ? "" : b.dataset.fs; favDraw(); }
@@ -319,7 +338,7 @@ tabs("sekast-tab","find"); urls(); favDraw(); load(); pull();
 /* ほかの端末の♡：開いた・戻った・お気に入りを押したときはすぐ、開いている間は20秒ごとに取り込む。一覧は、戻ったとき10分より古ければ最新に（読み進めている途中はそのまま） */
 function back(){ if(document.visibilityState!=="visible") return; pull(); if(S.s && page<2 && listAt && Date.now()-listAt>6e5 && document.querySelector("main").scrollTop<300) load(); }
 document.addEventListener("visibilitychange", back); addEventListener("pageshow", e=>{ if(e.persisted) back(); }); addEventListener("online", back);
-document.addEventListener("click", e=>{ const t = e.target.closest("[data-tab]"); if(t && P){ P = null; favDraw(); } if(t && t.dataset.tab==="fav") pull(); });
+document.addEventListener("click", e=>{ const t = e.target.closest("[data-tab]"); if(t && P){ P = null; favDraw(); } if(t && /^(fav|buy)$/.test(t.dataset.tab)) pull(); });
 setInterval(()=>{ if(document.visibilityState==="visible") pull(); }, 20000);
 goneDraw(); setTimeout(auto, 5000); setInterval(auto, 6e5); document.addEventListener("visibilitychange", ()=>setTimeout(auto, 3000));
 
