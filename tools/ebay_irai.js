@@ -61,7 +61,7 @@ window.RekilIrai = (() => {
     return out;
   };
   /* 下書きのHTML（読み込んだ文字）から、項目の値を全部（複数とも）読む */
-  const htmlStore = h => { const a = h.match(/"name":"primaryStoreCategoryId","value":(\d+)/); if(!a) return null; const b = h.match(new RegExp(`"value":${a[1]},"label":\\{"_type":"TextualDisplay","textSpans":\\[\\{"_type":"TextSpan","text":("(?:[^"\\\\]|\\\\.)*")`)); return [b ? JSON.parse(b[1]) : "Other"]; };
+  const htmlStore = h => { const a = h.match(/"name":"primaryStoreCategoryId","value":(\d+)/); if(!a) return null; /* 値のすぐ後ろは欄の名前（メインカテゴリ）なので、選択肢（options）の中から探す */ const b = h.slice(h.indexOf('"options":[', a.index)).match(new RegExp(`"value":${a[1]},"label":\\{"_type":"TextualDisplay","textSpans":\\[\\{"_type":"TextSpan","text":("(?:[^"\\\\]|\\\\.)*")`)); return [b ? JSON.parse(b[1]) : "Other"]; };
   const fromHtml = h => f => { if(f === "__store") return htmlStore(h); const m = h.match(new RegExp(`"attributes\\.${f.replace(/[.*+?^${}()|[\]\\\/]/g, "\\$&")}","value":(\\[(?:[^\\]"]|"(?:[^"\\\\]|\\\\.)*")*\\])`)); if(!m) return null; try{ return JSON.parse(m[1]); }catch(e){ return null; } };
   /* 出品中のページ（公開ページ）のHTMLから */
   const fromItem = h => { const d = new DOMParser().parseFromString(h, "text/html"), o = {}; d.querySelectorAll("dl, .ux-layout-section-evo__col").forEach(e => { const l = e.querySelector("dt"), v = e.querySelector("dd"); if(l && v) o[l.textContent.trim()] = v.textContent.trim(); }); return Object.assign(f => o[f] ? o[f].split(/,\s*/) : null, {n: Object.keys(o).length}); };
