@@ -171,7 +171,7 @@ a.app:hover{background:#ffffff10}
 <div id="fsheet" hidden><div class="box"><div class="fh"><h4 id="fname"></h4><button type="button" id="fclose" aria-label="閉じる">✕</button></div><div class="grid" id="fgrid"></div></div></div>
 <script src="../lib/photo.js?v=2026-12-27-gashitsu"></script>
 <script>
-const APP_VERSION = "2027-01-01-horyu";
+const APP_VERSION = "2027-01-01-hanro";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
@@ -441,7 +441,7 @@ const SRC = {
   stock: async () => {   /* 売れた商品のピックアップ待ち（メルカリ・eBayの支払い済みメール＋「売れた」を押した物） */
     const ac = new AbortController(), tm = setTimeout(()=>ac.abort(), 25000); let j;
     try{ j = await (await fetch(`https://script.google.com/macros/s/AKfycbzwTUZUpd0aYiLI5TuDZIOhoCMeDIqYnCm-82wXHCvs23T10T_d3noiPD1T9Bl_63X64w/exec?action=list&pass=${encodeURIComponent(needPass("rekil-pass"))}&t=${Date.now()}`, {signal:ac.signal})).json(); }finally{ clearTimeout(tm); } if(!j.ok) throw new Error(j.error||"error");
-    const [L] = await Promise.all([shLists(), lib1("../lib/sold.js?v=1")]), P = RekilSold.pending(L, j.items||[]), c = {}; P.forEach(e=>{ const k = e.site||"その他"; c[k] = (c[k]||0)+1; }); const s = Object.keys(c).map(k=>`${k}${c[k]}`).join("・");
+    const [L] = await Promise.all([shLists(), lib1("../lib/sold.js?v=2")]), P = RekilSold.pending(L, j.items||[]), c = {}; P.forEach(e=>{ const k = e.site||"その他"; c[k] = (c[k]||0)+1; }); const s = Object.keys(c).map(k=>`${k}${c[k]}`).join("・");
     try{ localStorage.setItem("rekil-home-pick", JSON.stringify({n:P.length, s})); }catch(_){} pickBar({n:P.length, s});
     return {n:P.length, items:P.length ? [{t:"売れた商品をピックアップしてください", v:`${P.length}点`, u:"../#pickup"}] : []};
   },

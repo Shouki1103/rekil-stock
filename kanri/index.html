@@ -22,7 +22,7 @@ header{flex:0 0 auto;background:var(--steel);padding:12px 16px;display:flex;alig
 .hb{font:inherit;font-size:12px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
 .tabs{flex:0 0 auto;display:flex;gap:6px;padding:8px max(14px,calc((100% - 640px)/2)) 0;overflow-x:auto}
 .tabs button{flex:1 0 auto;font:inherit;font-size:14px;font-weight:700;min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);padding:0 12px}
-.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
+@media(max-width:400px){.tabs{gap:5px;padding-left:10px;padding-right:10px}.tabs button{padding:0 8px;font-size:13px}}.tabs button.on{background:var(--accent);color:#14181d;border-color:var(--accent)}
 main{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:10px max(14px,calc((100% - 640px)/2)) calc(90px + env(safe-area-inset-bottom,0px))}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
 .card h2{font-size:13px;color:var(--muted);margin:0 0 6px;font-weight:700}
@@ -79,7 +79,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <body>
 <script>/* rekil-common */</script>
 <header><div class="brand"><i></i>管理番号</div><div class="hr"><button class="hb" id="cam" type="button">📷 QRを読む</button><button class="hb" id="sync" type="button">↻ 最新</button></div></header>
-<div class="tabs"><button data-tab="out" type="button">発行</button><button data-tab="on" type="button">オンライン<b id="nArr"></b></button><button data-tab="find" type="button">さがす・再発行</button></div>
+<div class="tabs"><button data-tab="out" type="button">発行</button><button data-tab="on" type="button">EC仕入/未発行<b id="nArr"></b></button><button data-tab="find" type="button">さがす・再発行</button></div>
 <main>
 <div class="note" id="note" hidden></div>
 <section data-view="out">
@@ -106,7 +106,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
  <details id="dOld"><summary>今ある在庫に番号を付ける</summary><div><input id="oq" type="search" placeholder="商品名・仕入先・箱番で探す" autocomplete="off"><div id="oL"></div></div></details>
 </section>
 <section data-view="on">
- <p class="muted" style="margin:2px 2px 8px">記帳したオンライン仕入のうち、まだ番号の無い商品です。サイトごとに、番号の発行と印刷をまとめて行います。</p>
+ <p class="muted" style="margin:2px 2px 8px">記帳したEC仕入（セカスト・トレファクなど）のうち、まだ番号を発行していない商品です。サイトごとに、番号の発行と印刷をまとめて行います。</p>
  <div id="nL"></div>
 </section>
 <section data-view="find">
@@ -128,7 +128,7 @@ details{border:1px solid var(--line);background:var(--surface);border-radius:12p
 <script src="../lib/share.js?v=1"></script>
 <script src="../mercari/link.js?v=2026-12-28-ac"></script><script src="../lib/listing.js?v=3"></script>
 <script>
-const APP_VERSION = "2026-12-29-henpin";
+const APP_VERSION = "2027-01-01-hanro";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
