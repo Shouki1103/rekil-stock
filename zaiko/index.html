@@ -145,7 +145,7 @@ body{padding-top:env(safe-area-inset-top,0px)!important}
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」（未設定なら空） */
 const API_URL = "https://script.google.com/macros/s/AKfycbzOhUEYHb8aw2YofUdx1o9v19HzFqHBSP0cN4nfcHpvaBJX51z36H4HavxHMD37NZVcLQ/exec";
-const APP_VERSION = "2026-12-29-gyohan";
+const APP_VERSION = "2027-01-01-quick";
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const yen = v => v==null || v==="" ? "—" : "¥" + Math.round(v).toLocaleString("ja-JP");
@@ -198,7 +198,7 @@ function setData(list, at){
   rows = list.map(r => ({no:r[0], name:r[1], cost:r[2], src:r[3], buy:r[4], memo:r[5], st:r[6], sold:r[7], sale:r[8], ch:r[9], total:r[10], profit:r[11]}));
   idx = rows.map(r => norm(`${r.no} ${r.name} ${r.src} ${r.memo} ${r.ch}`));
   loadedAt = at ? new Date(at) : new Date();
-  updSync(); render();
+  updSync(); quickAll(); render();
 }
 function updSync(text){ if(text){ $("#sync").textContent = text; return; } $("#sync").innerHTML = loadedAt ? (window.RekilDate ? RekilDate.html(loadedAt)+" 更新 ↻" : `${loadedAt.getMonth()+1}/${loadedAt.getDate()} ${String(loadedAt.getHours()).padStart(2,"0")}:${String(loadedAt.getMinutes()).padStart(2,"0")} 更新 ↻`) : "未接続"; }
 
@@ -293,12 +293,30 @@ function showLock(err){
 }
 $("#lockForm").onsubmit = e => { e.preventDefault(); pass = $("#passIn").value.trim(); if(pass) load(); };
 $("#sync").onclick = load;
+/* 外から言葉つきで開く（2027/1/1 代表「アプリを開かなくても打ち込めば出てくる」）：zaiko/#q=言葉。iPhoneのショートカットから使う。
+   今の絞り込みで0件なら「すべて」で出す（この時だけ。絞り込みの設定は書き換えない） */
+let quick = false;
+function quickAll(){
+  if(!quick || !st || !rows.length || filtered().length) return;
+  st = ""; if(!filtered().length){ st = document.querySelector(".chip[data-st].on")?.dataset.st ?? ""; return; }
+  document.querySelectorAll(".chip[data-st]").forEach(x=>x.classList.toggle("on", x.dataset.st===""));
+  toast("絞り込みに無いので「すべて」で表示");
+}
+function readHash(){
+  const m = location.hash.match(/^#q=(.*)$/s); if(!m) return;
+  let v = m[1]; try{ v = decodeURIComponent(v.replace(/\+/g," ")); }catch(_){}
+  v = v.trim(); $("#q").value = v; $("#clr").hidden = !v; quick = !!v; shown = 60; quickAll(); render();
+}
+addEventListener("hashchange", readHash);
+$("#q").addEventListener("input", ()=>{ quick = false; if(location.hash) history.replaceState(null,"",location.pathname+location.search); });
+$("#clr").addEventListener("click", ()=>{ quick = false; if(location.hash) history.replaceState(null,"",location.pathname+location.search); });
+readHash();
 try{ const c = JSON.parse(localStorage.getItem("rekil-zaiko-cache")||"null"); if(c && c.result) setData(c.result, c.at); }catch(_){}
 render(); load();
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && loadedAt && Date.now()-loadedAt>5*60000) load(); });
 
 // 新しい版の自動反映
-async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION && (!window.rekilCanReload || rekilCanReload())) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])); }catch(_){} }
+async function checkUpdate(){ try{ const r=await fetch(location.pathname+"?v="+Date.now(),{cache:"no-store"}); const t=await r.text(); const m=t.match(/const APP_VERSION = "([^"]+)"/); if(m && m[1]!==APP_VERSION && (!window.rekilCanReload || rekilCanReload())) location.replace(location.pathname+"?v="+encodeURIComponent(m[1])+location.hash); }catch(_){} }
 if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") checkUpdate(); }); setInterval(()=>{ if(document.visibilityState==="visible") checkUpdate(); }, 30000); }
 </script>
 <script src="seal.js?v=2026-12-29-fast"></script>
