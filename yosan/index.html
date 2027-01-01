@@ -62,9 +62,9 @@ details.g{background:var(--surface);border:1px solid var(--line);border-radius:1
 <div id="body" hidden><div id="sum"></div>
 <div class="card"><h2>指値を入れたら、ここにも合計を入れる</h2><label class="f" for="au">オークション</label><select id="au"></select><div class="two"><div><label class="f" for="da">開催日</label><input type="date" id="da"></div><div><label class="f" for="ha">取れそうな割合</label><select id="ha"><option value="100">全部</option><option value="50">半分</option><option value="30" selected>3割</option><option value="20">2割</option><option value="10">1割</option></select></div></div><label class="f" for="am">指値（合計だけでも、1点ずつ改行で貼っても可。33 と打つと 33,000円）</label><textarea id="am" inputmode="numeric" placeholder="33&#10;45&#10;120"></textarea><p class="muted" id="pv"></p><button class="btn p big w100" id="ad" type="button">追加する</button></div>
 <h3>これからの開催</h3><div id="ls"></div><p class="muted">買い手の手数料は目安です（分類や金額で変わる業者があります）。違うときは、各行の％を押して直せます。「使えるお金」は資金繰りアプリと同じ計算です。落札代は引き落とし予定に入っていないので、ここで引いて確かめます。</p></div>
-<div class="note r" id="msg" hidden></div><p class="muted" id="st"></p><div id="msg0"></div></main><script src="../lib/share.js?v=1"></script>
+<div class="note r" id="msg" hidden></div><p class="muted" id="st"></p><div id="msg0"></div></main><script src="../lib/tesuryo.js?v=2027-01-01-tesuryo"></script><script src="../lib/share.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-28-2";
+const APP_VERSION = "2027-01-01-tesuryo";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -93,19 +93,19 @@ async function copy(t){ try{ await navigator.clipboard.writeText(t); toast("コ�
 
 /* 代表専用。金額はこの端末と、代表だけの資金繰りのデータから読むだけ。指値の合計は公開の場所にも共有の行にも置かない（この端末だけに保存） */
 const PK = "rekil-bank-pass";
-const FEE = {"オークネット":4,"エコリング":0,"JDS":10,"コメ兵":3,"アプレ":5,"JWA":3,"JBA":5,"モノバンク":3,"プライム":8,"大吉":10,"スターバイヤーズ":5,"リバオク":3,"ペンギン":3,"トレファク":5,"ダイバーシティ":5};
+/* 買い手の手数料は lib/tesuryo.js の1か所（2027-01-01） */
 let L = ls.get("yosan", []), free = null, fee = ls.get("yosan-fee", {});
-const rate = a => fee[a] ?? FEE[a] ?? 5, cost = x => x.a === "エコリング" && fee[x.a] == null ? Math.round((x.y + ecoFee(x)) * 1.1) : x.a === "JDS" ? Math.round(x.y * 1.1 * (1 + rate(x.a)/100)) : Math.round(x.y * (1 + rate(x.a)/100) * 1.1);
+const rate = (a, d) => fee[a] ?? TESURYO.rate(a, d) ?? 5, cost = x => Math.round((x.y + (x.a === "エコリング" && fee[x.a] == null ? ecoFee(x) : x.y * rate(x.a, x.d)/100)) * 1.1);
 /* エコリングの落札手数料は1点ごとの定額（1万円まで500・5万円未満1,000・それ以上2,000円） */
-const ecoFee = x => (x.v && x.v.length ? x.v : [x.y]).reduce((n,v)=>n+(v<=10000?500:v<50000?1000:2000),0);
-$("#au").innerHTML = Object.keys(FEE).map(a=>`<option>${a}</option>`).join(""); $("#da").value = today();
+const ecoFee = x => (x.v && x.v.length ? x.v : [x.y]).reduce((n,v)=>n+TESURYO.buy.ecoring_brand.fee(v),0);
+$("#au").innerHTML = Object.keys(TESURYO.names).map(a=>`<option>${a}</option>`).join(""); $("#da").value = today();
 const parse = () => $("#am").value.normalize("NFKC").split(/[\n\s、]+/).map(s=>+s.replace(/[^\d.]/g,"")).filter(n=>n>0).map(n=>n<1000?n*1000:n);
 $("#am").addEventListener("input", ()=>{ const v = parse(); $("#pv").textContent = v.length ? `${v.length}点・指値の合計 ${yen(v.reduce((a,b)=>a+b,0))}` : ""; });
 function draw(){ const t = today(), F = L.filter(x=>x.d>=t || !x.done).sort((a,b)=>a.d.localeCompare(b.d)), max = F.reduce((n,x)=>n+cost(x),0), exp = F.reduce((n,x)=>n+cost(x)*x.h/100,0), f = free ? free.v : null, over = f!=null && max>f, ov2 = f!=null && exp>f;
   $("#sum").innerHTML = `<div class="note ${ov2?"r":over||f==null?"":"g"}"><b style="font-size:17px">${f==null ? "使えるお金をまだ読めていません" : ov2 ? "予算を超えそうです" : over ? "全部落札すると、使えるお金を超えます" : "予算の中に収まっています"}</b><br>${f==null?"":`使えるお金 ${yen(f)}（${hm(free.at)}時点）`}</div><div class="kpi"><div><b class="${over?"r2":""}">${Math.round(max/1e4).toLocaleString()}万</b><span>全部落札</span></div><div><b class="${ov2?"r2":""}">${Math.round(exp/1e4).toLocaleString()}万</b><span>取れそうな分</span></div><div><b class="${f!=null&&f-exp<0?"r2":""}">${f==null?"—":Math.round((f-exp)/1e4).toLocaleString()+"万"}</b><span>残り</span></div></div>`;
-  $("#ls").innerHTML = F.map(x=>`<div class="card"><b>${md(x.d)} ${esc(x.a)}</b>${x.d<t?' <span class="tag r">開催が終わりました</span>':""}<div class="it" style="border:0;padding:4px 0"><small>指値 ${x.n>1?x.n+"点・":""}${yen(x.y)} → 手数料・税込で最大</small><b>${yen(cost(x))}</b><small>${x.h}%取れる見込み ${yen(cost(x)*x.h/100)}</small></div><div class="ac"><button class="btn" data-f="${x.id}" type="button">手数料 ${x.a==="エコリング"&&fee[x.a]==null?"1点ごと":rate(x.a)+"%"}</button><button class="btn" data-d="${x.id}" type="button">${x.d<t?"落札が確定・消す":"消す"}</button></div></div>`).join("") || '<div class="empty">まだ入っていません</div>'; }
+  $("#ls").innerHTML = F.map(x=>`<div class="card"><b>${md(x.d)} ${esc(x.a)}</b>${x.d<t?' <span class="tag r">開催が終わりました</span>':""}<div class="it" style="border:0;padding:4px 0"><small>指値 ${x.n>1?x.n+"点・":""}${yen(x.y)} → 手数料・税込で最大</small><b>${yen(cost(x))}</b><small>${x.h}%取れる見込み ${yen(cost(x)*x.h/100)}</small></div><div class="ac"><button class="btn" data-f="${x.id}" type="button">手数料 ${x.a==="エコリング"&&fee[x.a]==null?"1点ごと":rate(x.a, x.d)+"%"}</button><button class="btn" data-d="${x.id}" type="button">${x.d<t?"落札が確定・消す":"消す"}</button></div></div>`).join("") || '<div class="empty">まだ入っていません</div>'; }
 $("#ad").addEventListener("click", ()=>{ const v = parse(); if(!v.length || !$("#da").value) return toast("開催日と指値を入れてください"); L.push({id:Date.now().toString(36), a:$("#au").value, d:$("#da").value, y:v.reduce((a,b)=>a+b,0), n:v.length, v, h:+$("#ha").value}); ls.set("yosan", L); $("#am").value = ""; $("#pv").textContent = ""; draw(); toast("追加しました"); });
-document.addEventListener("click", e=>{ const d = e.target.closest("[data-d]"); if(d){ L = L.filter(x=>x.id!==d.dataset.d); ls.set("yosan", L); draw(); } const f = e.target.closest("[data-f]"); if(f){ const x = L.find(x=>x.id===f.dataset.f), v = prompt(`${x.a}の買い手の手数料（％）`, rate(x.a)); if(v!=null && v.trim()!=="" && +v>=0 && +v<=30){ fee[x.a] = +v; ls.set("yosan-fee", fee); draw(); } } });
+document.addEventListener("click", e=>{ const d = e.target.closest("[data-d]"); if(d){ L = L.filter(x=>x.id!==d.dataset.d); ls.set("yosan", L); draw(); } const f = e.target.closest("[data-f]"); if(f){ const x = L.find(x=>x.id===f.dataset.f), v = prompt(`${x.a}の買い手の手数料（％）`, rate(x.a, x.d)); if(v!=null && v.trim()!=="" && +v>=0 && +v<=30){ fee[x.a] = +v; ls.set("yosan-fee", fee); draw(); } } });
 /* 「使えるお金」は資金繰りアプリ（shikin）が計算したものを使う（計算を2か所に作らない）。見えない枠で資金繰りを開くと、最新の金額がこの端末の rekil-shikin-free に入る */
 const FK = "rekil-shikin-free"; let ifr = null;
 function took(){ const v = ls.get(FK, null); if(!v) return; free = v.v==null ? null : v; $("#st").textContent = v.v==null ? "残高が未入力の口座があるため、使えるお金を計算できません。資金繰りアプリで残高を入れてください。" : ""; draw(); }

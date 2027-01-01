@@ -59,6 +59,7 @@ input:focus,textarea:focus,button:focus-visible{outline:2px solid var(--acc);out
 .item .name{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .meta{font-family:var(--f-num);font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .reason{font-size:13px;color:var(--ink);opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.reason.ls{display:block;white-space:normal;opacity:1}.ml{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;padding:5px 0;border-top:1px solid var(--line)}.ml:first-child{border-top:0}.ml .k{color:var(--muted);font-size:12px;white-space:nowrap;line-height:1.7}.ml .v{overflow-wrap:anywhere}.ml .a{display:block;color:var(--ok)}.ml.one{display:block}
 .need{display:flex;gap:4px;flex-wrap:wrap;margin-top:2px}
 .tag{display:inline-block;font-size:11px;background:var(--chip);border-radius:4px;padding:0 6px}
 .tag.miss{background:#16283d;color:var(--acc)}
@@ -245,7 +246,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycby_jyb7iNU30-66PBZz1tePhqZDMFmtik2SY48w2lqBxRPTJ38Xiwyxn1i9DQPTvILs/exec";
-const APP_VERSION = "2027-01-01-auto";
+const APP_VERSION = "2027-01-01-tesuryo";
 const CACHE = "uriage-data";
 const ST = {todo:"俊輔の入力待ち", ask:"祥貴の確認待ち", done:"済み"};
 let tasks = [];
@@ -498,11 +499,18 @@ function card(t){
     <span class="body">
       <span class="name" style="display:block">${esc(title(t))}</span>
       <span class="need">${tags.join("")}</span>
-      ${t.unknown?`<span class="reason" style="display:block">分からない：${esc(t.unknown.replace(/\n/g," / "))}</span>`:""}
-      ${t.reply?`<span class="reason" style="display:block;color:var(--ok)">祥貴の備考：${esc(t.reply.replace(/\n/g," / "))}</span>`:""}
+      ${t.unknown?`<span class="reason ls">${memoLines(t)}</span>`:""}
+      ${t.reply && !t.unknown?`<span class="reason ls">${memoLines(t)}</span>`:""}
       ${t.note?`<span class="meta" style="display:block">${esc(t.note)}</span>`:""}
     </span><span class="arrow" aria-hidden="true">›</span></button>`;
 }
+/* 一覧のカードに出すメモ（2027-01-01 代表「1件ずつ改行」）。表示だけで、保存の文字は変えない。1件＝1行、その下に祥貴の答え */
+function memoLines(t){ const MAX = 6, L = []; const ans = x => x && (x.dn || x.hd || x.ad || x.no || x.sh) ? [isZ(x) ? spOf(x)+"で入力" : x.no||x.sh ? `No.${x.no||"—"} ${x.sh||"—"}` : "", x.ad ? "追加の依頼" : "", x.hd ? "保留中" : "", x.dn ? DNMK : ""].filter(Boolean).join("・") : "";
+  const rows = t.kind===MONTHLY ? uParse(t.unknown) : null, A1 = rows && rParse(t.reply, rows), A2 = t.kind===MONTHLY ? null : aParse(t.reply);
+  if(rows && rows.length && A1) rows.forEach((r,i) => Array.from({length:Math.max(r.names.length, A1[i].length)}, (_,j) => L.push([j ? "同じ取引" : `${i+1}件目 ${md(r.d)||""}`.trim(), r.names[j] || r.names[0] || "（商品名なし）", ans(A1[i][j])])));
+  else if(A2 && A2.length) A2.forEach((x,i) => L.push([`${i+1}件目`, x.item || "（商品名なし）", ans(x)]));
+  else { String(t.unknown||"").split("\n").filter(x=>x.trim()).forEach(x => L.push(["", x, ""])); String(t.reply||"").split("\n").filter(x=>x.trim()).forEach(x => L.push(["", "", x])); }
+  return L.slice(0,MAX).map(([k,v,a]) => `<span class="ml${k?"":" one"}">${k?`<span class="k">${esc(k)}</span>`:""}<span class="v">${esc(v)}${a?`<span class="a">${v?"→ ":""}${esc(a)}</span>`:""}</span></span>`).join("") + (L.length>MAX ? `<span class="ml one"><span class="k">ほか ${L.length-MAX}件（押すと全部見られます）</span></span>` : ""); }
 function draw(){
   drawHold();
   const asc = (a,b)=>a.date.localeCompare(b.date)||a.site.localeCompare(b.site), desc=(a,b)=>(b.doneAt||0)-(a.doneAt||0)||b.date.localeCompare(a.date);

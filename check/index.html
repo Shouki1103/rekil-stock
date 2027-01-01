@@ -58,7 +58,7 @@ a{color:var(--accent)}
 
 </main>
 <script>
-const APP_VERSION = "2026-12-28-okiba";
+const APP_VERSION = "2027-01-01-keisan";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -106,10 +106,12 @@ const API = [
  ["アカウント一覧（代表）","AKfycbxq9RSHVDsyDiHoez1KoahKkNq0VXZrAIZeRdjxSE0qxBLs86nlVV3X8Z5RpBxSd4nCpA","rekil-account-pass"],
 ];
 function cloud(j){ if(!j){ $("#cloud").innerHTML = '<span class="muted">まだ結果がありません</span>'; return; }
-  const ng = j.apps.filter(a=>!a.ok), sh = (j.sheets||[]).filter(s=>!s.ok);
-  $("#cloud").innerHTML = `<div class="row"><span class="t"><b>${ng.length||sh.length?"⚠ 問題あり":"✓ すべて正常"}</b><small>${esc(j.at)} 時点・アプリ ${j.total}個${j.sheets?`・スプレッドシート ${j.sheets.length}個`:""}</small></span><span class="tag ${ng.length||sh.length?"r":"g"}">${ng.length+sh.length?ng.length+sh.length+"件":"OK"}</span></div>`
+  const ng = j.apps.filter(a=>!a.ok), sh = (j.sheets||[]).filter(s=>!s.ok), K = j.keisan||[], kn = K.filter(k=>!k.ok), bad = ng.length + sh.length + kn.length;
+  $("#cloud").innerHTML = `<div class="row"><span class="t"><b>${bad?"⚠ 問題あり":"✓ すべて正常"}</b><small>${esc(j.at)} 時点・アプリ ${j.total}個${j.sheets?`・スプレッドシート ${j.sheets.length}個`:""}${K.length?`・金額の計算 ${K.length}種類`:""}</small></span><span class="tag ${bad?"r":"g"}">${bad?bad+"件":"OK"}</span></div>`
+   + kn.map(k=>`<div class="row"><span class="t"><b>✕ 計算：${esc(k.name)}</b><small>${k.errors.map(esc).join("<br>")}</small></span></div>`).join("")
    + ng.map(a=>`<div class="row"><span class="t"><b>✕ ${esc(a.title||a.app)}</b><small>${a.errors.map(esc).join("<br>")}</small></span></div>`).join("")
-   + sh.map(s=>`<div class="row"><span class="t"><b>✕ ${esc(s.name)}</b><small>${esc(s.error||"読めません")}</small></span></div>`).join(""); }
+   + sh.map(s=>`<div class="row"><span class="t"><b>✕ ${esc(s.name)}</b><small>${esc(s.error||"読めません")}</small></span></div>`).join("")
+   + (K.length ? `<details style="margin-top:8px"><summary class="muted">確かめた計算を見る</summary>${K.map(k=>`<div class="row"><span class="t">${esc(k.name)}</span><span class="tag ${k.ok?"g":"r"}">${k.ok?"OK":"まちがい"}</span></div>`).join("")}</details>` : ""); }
 $("#run").onclick = async () => { $("#run").disabled = true; $("#run").textContent = "チェック中…";
   $("#dev").innerHTML = API.map((a,i)=>`<div class="row" id="r${i}"><span class="t"><b>${esc(a[0])}</b></span><span class="tag">…</span></div>`).join("");
   await Promise.all(API.map(async (a,i)=>{ const [n,id,k,act] = a, p = getPass(k); let st, cls;

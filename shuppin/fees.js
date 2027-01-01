@@ -1,17 +1,18 @@
 /* 各オークションの「売る側（出品者）」にかかる手数料（2026-12-09 代表の依頼「販売手数料や撮影手数料など販売にかかる手数料をどこかに表示」）。
    各社の公式サイト・公式の規約（PDF）を優先して調べた。公式に載っていないものは第三者サイトの値で「要確認」を付けている。
    calc(価格) は 1点が その価格で売れたときの 手数料の目安（円・税別）。分類で率が変わるところは「バッグ・ブランド品」で計算。
+   金額の計算は lib/tesuryo.js の1か所。ここは説明の文だけ（2027-01-01）。
    ここを直したら index.html の fees.js?v= と APP_VERSION を一緒に上げること。 */
 (function(root){
 "use strict";
-const R = (p, r) => Math.round(p * r);
+const S = root.TESURYO.sell, F1 = k => p => Math.round(S[k].fee(p)), F2 = k => p => Math.round(S[k].fee(p)) + S[k].photo;
 const FEES = {
   jds: {
-    head: "売り手数料 0円",
-    sell: ["成約時の出品手数料：0円（売る側の手数料なし）"],
-    other: ["買う側：落札手数料 会場8％・オンライン10％（税込）"],
-    calc: p => 0,
-    src: [["JDS（LUCE）公式「落札・出品について」", "https://luce-inter.jp/bid"]], sure: "公式"
+    head: "落札額（税別）の 2％",
+    sell: ["成約時の出品手数料：落札額（税別）の2％（2027年1月の開催分から。2026年12月までは0円）"],
+    other: ["手数料は別途消費税", "買う側：落札額（税別）の3％（会場・オンライン一律。2026年12月までは会場8％・オンライン10％の税込）"],
+    calc: (p, d) => Math.round(S.jds.feeEx(p, d)),
+    src: [["JDS（LUCE）公式「落札・出品について」", "https://luce-inter.jp/bid"]], sure: "2027年1月からの新料率"
   },
   jwa: {
     head: "バッグ 5％（30万円以上は3％）",
@@ -20,7 +21,7 @@ const FEES = {
       "東京エムジー（時計・宝石大会）時計：5万円未満 2,000円／5万円以上 4,000円、引き 1点500円・撮影 1点500円、宝石 0％",
       "東京エムジー カメラ大会：0％"],
     other: ["手数料はすべて別途消費税（外税10％）"],
-    calc: p => p < 300000 ? R(p, .05) : R(p, .03), calcNote: "ブランド大会のバッグで計算",
+    calc: F1("jwa"), calcNote: "ブランド大会のバッグで計算",
     src: [["JWA公式（手数料）", "https://jwa.auction/"]], sure: "公式"
   },
   apre: {
@@ -29,7 +30,7 @@ const FEES = {
       "時計 3％（50,000円以下は5％）　ジュエリー 3％　ダイヤルース 3％（ソーティング無しは5％）",
       "大会参加費：3,000円（税込）※取引が成立した大会だけ"],
     other: ["手数料は別途消費税"],
-    calc: p => p <= 10000 ? 500 : R(p, .03), perList: 3000, calcNote: "ブランド品で計算。大会参加費3,000円（税込）を別に足しています",
+    calc: F1("apre"), perList: 3000, calcNote: "ブランド品で計算。大会参加費3,000円（税込）を別に足しています",
     src: [["アプレオークション公式（参加費・手数料）", "https://auction.apre-g.com/"]], sure: "公式"
   },
   prime: {
@@ -37,7 +38,7 @@ const FEES = {
     sell: ["出品手数料：無料　売主様手数料：無料",
       "参加費：2,200円（税込）※大会ごと、売買が成立したときだけ（売主・買主どちらの負担かは公式に明記なし）"],
     other: ["買う側：ブランド・小物 8％、ジュエリー・ダイヤ・時計 5％（別途消費税）"],
-    calc: p => 0, perList: 2200, calcNote: "参加費2,200円（税込）を別に足しています（売主負担かは要確認）",
+    calc: F1("prime"), perList: 2200, calcNote: "参加費2,200円（税込）を別に足しています（売主負担かは要確認）",
     src: [["プライムオークション公式", "https://www.japan-prime-auction.co.jp/"]], sure: "公式"
   },
   ecooku: {
@@ -48,7 +49,7 @@ const FEES = {
       "委託者都合の返送：1点 5,000円",
       "出品者都合のキャンセル：落札価格の20％＋手数料"],
     other: ["すべて税別（別途消費税）"],
-    calc: p => (p <= 10000 ? 500 : p < 50000 ? 1000 : 2000) + 400, calcNote: "撮影手数料400円込みで計算",
+    calc: F2("ecoring_brand"), calcNote: "撮影手数料400円込みで計算",
     src: [["エコリング公式 手数料規程（2025年7月版PDF）", "https://ecoring.co.jp/wp-content/uploads/2025/06/ecoring_the_auction_ver112_20250701.pdf"], ["エコリング利用規約", "https://ecoring.co.jp/policy/ecoauc/"]], sure: "公式"
   },
   ecotre: {
@@ -59,7 +60,7 @@ const FEES = {
       "委託者都合の返送：1点 5,000円",
       "キャンセル（出品者・落札者どちらの都合でも）：落札価格の100％＋手数料＋税（第三者の解説より）"],
     other: ["すべて税別（別途消費税）"],
-    calc: p => R(p, .10) + 400, calcNote: "撮影手数料400円込みで計算",
+    calc: F2("ecoring_tool"), calcNote: "撮影手数料400円込みで計算",
     src: [["エコリング公式 手数料規程（2025年7月版PDF）", "https://ecoring.co.jp/wp-content/uploads/2025/06/ecoring_the_auction_ver112_20250701.pdf"]], sure: "公式"
   },
   auknet: {
@@ -69,7 +70,7 @@ const FEES = {
       "月額利用料：レギュラー 3,800円／プレミアム 9,800円（売り買い合わせ月30万円以上ならプレミアムが得）",
       "情報提供料（e-AUCBANK）：半年ごとに 4,800円"],
     other: ["すべて税別（別途消費税）", "ReKiLはプレミアム会員（成約料3％・月額9,800円）"],
-    calc: p => R(p, .03), calcNote: "プレミアム会員3％で計算",
+    calc: F1("aucnet"), calcNote: "プレミアム会員3％で計算",
     src: [["オークネット公式（売り手の方へ）", "https://www.brand-auc.com/seller/"], ["オークネット公式FAQ", "https://www.brand-auc.com/faq/"]], sure: "公式"
   },
   monobank: {
@@ -80,7 +81,7 @@ const FEES = {
       "撮影代行手数料：1点 500円（自分で撮影すればかからない）",
       "引き手数料：1点 500円（一定の条件のときだけ）"],
     other: ["成約手数料は成約金額（税別）に対して"],
-    calc: p => R(p, .05) + 500, calcNote: "ブランドバッグ5％＋撮影代行500円で計算",
+    calc: F2("monobank"), calcNote: "ブランドバッグ5％＋撮影代行500円で計算",
     src: [["MONOBANKオークション公式（費用・手数料）", "https://mwa.monobank.jp/"]], sure: "公式"
   },
   penguin: {
@@ -90,7 +91,7 @@ const FEES = {
       "参加費：1開催 5,000円（税抜）。売りか買いが1点でも成立した開催だけ",
       "売れたら：落札金額の2％＋消費税（税込2.2％）がキャッシュバック（手数料がマイナス＝受け取りが増える）"],
     other: ["指値は50,000円から（アパレル・シューズは10,000円から）", "落札された後の取り消しは、落札価格の20％の違約金", "買う側：5％＋消費税"],
-    calc: p => 500 - R(p, .02), calcNote: "出品手数料500円からキャッシュバック2％を引いた額（マイナスは受け取りが増える）",
+    calc: F2("penguin_kosiki"), calcNote: "出品手数料500円からキャッシュバック2％を引いた額（マイナスは受け取りが増える）",
     src: [["ペンギンオークション公式", "https://penguin-auction.jp/"], ["参加者注意事項（2026/11/6〜）", "https://penguin-auction.jp/attention.html"], ["ペンギントレード公式", "https://penguintrade.co.jp/business/auction/penguin/"]], sure: "公式"
   },
   komehyo: {
@@ -103,7 +104,7 @@ const FEES = {
       "出品作業手数料：1点 500円（2026年10月に見た公式の資料では、キャンペーンで無料）",
       "送料：無料（出品も、売れなかったときの返却も。コメ兵が指定する佐川の集荷を使ったとき。沖縄・一部離島を除く）"],
     other: ["すべて税別（別途消費税）"],
-    calc: p => p <= 20000 ? 1000 : R(p, .05), perList: 1000, calcNote: "バッグ・小物の5％で計算（時計・アパレルは率が違います）。事務諸費用1,000円を別に足しています",
+    calc: F1("komehyo_bag"), perList: 1000, calcNote: "バッグ・小物の5％で計算（時計・アパレルは率が違います）。事務諸費用1,000円を別に足しています",
     src: [["KOMEHYOオークション公式（規約・各種手数料等一覧表）", "https://biz.komehyo-auction.com/rules/"]], sure: "公式"
   },
   starbuyers: {
@@ -114,7 +115,7 @@ const FEES = {
       "出品取消（入札開始前日〜入札中）：1,100円＋550円",
       "送料：売主負担"],
     other: ["月会費：11,000円（税込・2025年4月から）"],
-    calc: p => 1000, calcNote: "出品手数料1,100円（税込）＝税別1,000円で計算",
+    calc: F2("sb_kosiki"), calcNote: "出品手数料1,100円（税込）＝税別1,000円で計算",
     src: [["STAR BUYERS AUCTION公式FAQ", "https://biz.starbuyers-global-auction.com/faq"], ["参加者注意事項", "https://biz.starbuyers-global-auction.com/information/agreement"]], sure: "公式"
   },
   jba: {
@@ -125,7 +126,7 @@ const FEES = {
       "東京会場：宝石2％／時計 5万円未満5％・5万円以上3％・10万円以上2％／バッグ 1万円未満10％・5万円未満5％・5万円以上3％（キャンペーン中の料率）",
       "金沢会場：宝石 5万円未満5％・以上3％／時計 5万円以下10％・超3％／バッグ 1万円以下は一律1,000円・2万円以下10％・5万円未満5％・5万円以上3％"],
     other: ["すべて外税（別途消費税10％）", "会費は月3,000円か年33,000円（税込）。会場ごとに別"],
-    calc: p => R(p, .03) + 500, calcNote: "ライブネット（3％＋出品料500円）で計算",
+    calc: F2("jba"), calcNote: "ライブネット（3％＋出品料500円）で計算",
     src: [["JBA公式 ライブネットオークション手数料", "https://www.brandauction.jp/net_auction/"], ["JBAライブ運用規程（2026年10月改訂）", "https://www.brandauction.jp/net_auction/wp/wp-content/uploads/2026/09/%E3%80%90%E3%82%BB%E3%83%83%E3%83%88%E5%9F%BA%E6%BA%96%E5%A4%96%E5%AF%BE%E5%BF%9C%E5%A4%89%E6%9B%B4%E3%80%91JBA%E3%83%A9%E3%82%A4%E3%83%96%E9%81%8B%E7%94%A8%E8%A6%8F%E7%A8%8B%EF%BC%9A2026%E5%B9%B410%E6%9C%881%E6%97%A5%E6%94%B9%E8%A8%82.pdf"]], sure: "公式"
   },
   revauc: {
@@ -134,7 +135,7 @@ const FEES = {
       "不落札手数料：1点 1,100円（税込）",
       "売れなかった商品の返送料：出品者負担"],
     other: ["率は別途消費税"],
-    calc: p => R(p, .03), calcNote: "バッグ3％で計算",
+    calc: F1("revauc"), calcNote: "バッグ3％で計算",
     src: [["リバオク公式（料金案内）", "https://reva-auc.com/"]], sure: "公式"
   },
   trefac: {
@@ -143,21 +144,21 @@ const FEES = {
       "不落札手数料：1品 550円",
       "会場への送料：自己負担　売れなかった商品の返送：着払い"],
     other: ["税別", "初回参加料 30,000円（最初の参加の精算書に入る）・年間更新料 10,000円（入会1年後から）"],
-    calc: p => p < 3000 ? R(p, .10) : p < 10000 ? R(p, .05) : p < 200000 ? R(p, .03) : R(p, .01), calcNote: "ブランドオークションの率で計算",
+    calc: F1("trefac"), calcNote: "ブランドオークションの率で計算",
     src: [["トレファク ブランドオークション ガイドライン（2026年4月1日改定）", "https://www.tf-auction.com/guideline/brand"]], sure: "公式"
   }
 };
 FEES.jds_osaka = FEES.jds;
 FEES.jba_tokei = Object.assign({}, FEES.jba);
 FEES.jba_houseki = Object.assign({}, FEES.jba);
-FEES.revauc_tokei = Object.assign({}, FEES.revauc, {head: "時計 1％（売れなかったら1,100円）", calc: p => R(p, .01), calcNote: "時計1％で計算"});
+FEES.revauc_tokei = Object.assign({}, FEES.revauc, {head: "時計 1％（売れなかったら1,100円）", calc: F1("revauc_tokei"), calcNote: "時計1％で計算"});
 FEES.revauc_jewelry = Object.assign({}, FEES.revauc, {head: "ジュエリー 3％（売れなかったら1,100円）", calcNote: "ジュエリー3％で計算"});
 const CHECKED = "2026-12-09";
 /* 1リスト分の目安（指値で全部売れたとき）。null＝計算できない */
-function estimate(id, prices){
+function estimate(id, prices, date){
   const f = FEES[id]; if(!f || !f.calc) return null;
   const ps = prices.filter(p => p > 0); if(!ps.length) return null;
-  const sum = ps.reduce((s, p) => s + f.calc(p), 0) + (f.perList || 0);
+  const sum = ps.reduce((s, p) => s + f.calc(p, date), 0) + (f.perList || 0);
   return {fee: sum, n: ps.length, note: f.calcNote || ""};
 }
 root.FEES = {FEES, CHECKED, estimate};

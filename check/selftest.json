@@ -1,5 +1,5 @@
 {
- "at": "2027-01-01 10:43",
+ "at": "2027-01-01 19:22",
  "total": 69,
  "ng": 0,
  "apps": [
@@ -414,6 +414,48 @@
   {
    "app": "zaiko",
    "title": "ReKiL 在庫",
+   "ok": true,
+   "errors": []
+  }
+ ],
+ "keisan": [
+  {
+   "name": "手数料表・出品データの手数料",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "name": "指値と予算",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "name": "業販記帳の料率",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "name": "オファー下限",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "name": "消費税の月数",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "name": "会社の税金（経営分析）",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "name": "会社の税金（役員報酬。万円）",
+   "ok": true,
+   "errors": []
+  },
+  {
+   "name": "利益計算",
    "ok": true,
    "errors": []
   }

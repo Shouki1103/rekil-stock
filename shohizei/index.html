@@ -66,7 +66,7 @@ a{color:var(--accent)}
 
 </main>
 <script>
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2027-01-01-tesuryo";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -75,6 +75,8 @@ const today = () => new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const W = "日月火水木金土";
 const md = d => { const x = new Date(d+"T00:00:00Z"); return `${x.getUTCMonth()+1}/${x.getUTCDate()}(${W[x.getUTCDay()]})`; };
 const yen = n => (Math.round(+n||0)).toLocaleString("ja-JP") + "円";
+/* 期の初めから今日までの月数。今月は日割り（2027-01-01：月初に今月を丸1か月と数え、通年の見込みが少なく出ていた）。終わった期は12 */
+function passedOf(now, fy){ if(fyOf(now)!==fy) return 12; const y = +now.slice(0,4), m = +now.slice(5,7); return Math.max(1, (m+8)%12 + +now.slice(8,10)/new Date(Date.UTC(y,m,0)).getUTCDate()); }
 function toast(t){ let el = $("#toast"); if(!el){ el = document.createElement("div"); el.id="toast"; el.className="toast"; document.body.appendChild(el); } el.textContent=t; el.classList.add("show"); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove("show"),1800); }
 const getPass = (...keys) => { try{ for(const k of [...keys,"rekil-pass"]){ const v = localStorage.getItem(k); if(v) return v; } }catch(_){} return ""; };
 async function gas(url, body){ const r = await fetch(url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify(body)}); const j = await r.json(); if(!j.ok) throw new Error(j.error||"error"); return j; }
@@ -99,14 +101,14 @@ function calc(){
   const dom = sold.filter(r=>!isEx(r)).reduce((s,r)=>s+(+r[8]||0),0), exs = sold.filter(isEx).reduce((s,r)=>s+(+r[8]||0),0);
   const buy = bought.reduce((s,r)=>s+(+r[2]||0),0), exp = +set.exp||0;
   /* 経過月で通年に引き延ばした見込みも出す */
-  const now = today(), passed = Math.max(1, Math.min(12, (fyOf(now)===fy) ? ((+now.slice(5,7)+8)%12)+1 : 12));
+  const passed = passedOf(today(), fy);
   const tax = x => Math.floor(x*10/110);
   const outT = tax(dom);
   const inT = set.way==="gen" ? tax(buy) + tax(exp) : Math.floor(outT * (set.way==="kan2" ? .8 : .9));
   const pay = outT - inT, payY = Math.round(pay*12/passed);
   const kokuP = +set.prev||0, n = kokuP>48e6 ? 11 : kokuP>4e6 ? 3 : kokuP>48e4 ? 1 : 0;
   const per = n ? Math.floor(kokuP/({1:2,3:4,11:12}[n]) * (1+22/78)) : 0;
-  $("#out").innerHTML = `<div class="card"><h2>この期の数字（${passed}か月分）</h2>
+  $("#out").innerHTML = `<div class="card"><h2>この期の数字（${passed===12?12:passed.toFixed(1)}か月分）</h2>
    <div class="row"><span class="t"><b>国内の売上（課税）</b></span><span class="num">${yen(dom)}</span></div>
    <div class="row"><span class="t"><b>輸出の売上（免税）</b><small>${esc(exw.join("・"))}</small></span><span class="num">${yen(exs)}</span></div>
    <div class="row"><span class="t"><b>仕入（税込）</b></span><span class="num">${yen(buy)}</span></div>

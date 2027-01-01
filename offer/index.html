@@ -62,9 +62,9 @@ details.g{background:var(--surface);border:1px solid var(--line);border-radius:1
 <div class="card"><label class="f" for="of">届いたオファー（$）</label><input id="of" inputmode="decimal" placeholder="例：420"><label class="f" for="q">商品（管理番号の数字・商品名で探す）</label><input id="q" type="search" autocomplete="off" placeholder="例：2388 または LOEWE アマソナ"><div id="fs"></div><label class="f" for="co">仕入値（円・税込）</label><input id="co" inputmode="numeric" placeholder="商品を選ぶと入ります"></div>
 <div id="ans"></div>
 <details class="g"><summary><span>計算の条件<small id="cs"></small></span></summary><div class="two"><div><label class="f" for="fv">成約手数料 %</label><input id="fv" inputmode="decimal"></div><div><label class="f" for="ad">広告 %</label><input id="ad" inputmode="decimal"></div><div><label class="f" for="sh">送料（円）</label><input id="sh" inputmode="numeric"></div><div><label class="f" for="mi">残したい利益（円）</label><input id="mi" inputmode="numeric"></div><div><label class="f" for="rt">1ドル（円）</label><input id="rt" inputmode="decimal"></div><div><label class="f" for="tx">消費税の還付</label><select id="tx"><option value="0">入れない（安全）</option><option value="1">入れる</option></select></div></div><p class="muted">海外決済1.5%・両替2%も引いています（利益計算アプリと同じ）。為替は毎日の基準レートを自動で入れます。手で直すとその値を使います。</p></details>
-<p class="muted" id="st"></p><div id="msg0"></div></main><script src="../lib/share.js?v=1"></script><script src="../lib/tenken.js?v=1"></script>
+<p class="muted" id="st"></p><div id="msg0"></div></main><script src="../lib/tesuryo.js?v=2027-01-01-tesuryo"></script><script src="../lib/share.js?v=1"></script><script src="../lib/tenken.js?v=1"></script>
 <script>
-const APP_VERSION = "2026-12-28-2";
+const APP_VERSION = "2027-01-01-tesuryo";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -94,7 +94,7 @@ async function copy(t){ try{ await navigator.clipboard.writeText(t); toast("コ�
 let R = null, E = [], X = {}; const D = {fv:"18", ad:"3", sh:"3500", mi:"3000", rt:"150", tx:"0"}; let C = {...D, ...ls.get("offer-c", {})}; Object.keys(D).forEach(k=>$("#"+k).value = C[k]);
 const n = s => +String(s||"").normalize("NFKC").replace(/[^\d.\-]/g,"")||0;
 /* 利益計算アプリ（rekil-rieki）と同じ式。profit(d)＝$d で売れたときに残る円 */
-function profit(d, cost){ const r = n(C.rt), p = d*r, fv = p*n(C.fv)/100, ad = p*n(C.ad)/100, it = p*.015, net = p-fv-ad-it, fx = net*.02, back = C.tx==="1" ? cost*10/110+(fv+ad+it)*.1 : 0; return net-fx-cost-n(C.sh)+back; }
+function profit(d, cost){ const r = n(C.rt), p = d*r, fv = p*n(C.fv)/100, ad = p*n(C.ad)/100, it = p*TESURYO.ebay.intl, net = p-fv-ad-it, fx = net*TESURYO.ebay.fx, back = C.tx==="1" ? cost*10/110+(fv+ad+it)*.1 : 0; return net-fx-cost-n(C.sh)+back; }
 function floor(cost, want){ const k = profit(1000,cost)-profit(0,cost); return k>0 ? Math.ceil((want-profit(0,cost))/(k/1000)) : Infinity; }
 function ans(){ const c = n($("#co").value), o = n($("#of").value); if(!c) return $("#ans").innerHTML = '<div class="empty">商品を選ぶか、仕入値を入れてください</div>'; const lo = floor(c, n(C.mi)), zero = floor(c, 0), p = o ? profit(o,c) : 0, ok = o>=lo, mid = o>=zero;
   $("#ans").innerHTML = `<div class="note ${!o?"":ok?"g":"r"}" style="${o&&!ok&&mid?"background:#f2a54122;border-color:var(--accent)":""}"><b style="font-size:20px">${!o?`$${lo} まで受けてOK`:ok?"受けてOK":mid?`返す：$${lo} で提案`:`断る か $${lo} で返す`}</b>${o?`<br>$${o} だと ${p>=0?"利益":"赤字"} <b>${yen(Math.abs(p))}</b>`:""}</div><div class="kpi"><div><b>$${lo}</b><span>受けてよい下限</span></div><div><b>$${zero}</b><span>赤字の境目</span></div><div><b>${o?yen(p).replace("円",""):"—"}</b><span>残る円</span></div></div>${o?`<div class="ac" style="margin-bottom:8px"><button class="btn" data-cp="Thank you for your offer! The best price we can offer for this item is $${lo}. We hope this works for you." type="button">「$${lo}なら」の英文をコピー</button></div>`:""}`; }
