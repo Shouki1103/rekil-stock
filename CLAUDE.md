@@ -364,7 +364,7 @@
 - **いつ・何が変えたかは、まだ決まっていない**。下書きの保存後から出品までの間に、eBayがタイトルや似た商品から入れ直している、という見方が有力（推定）。12月初めの3788などは、最初の下書きから違っていた可能性もある。「原因が分かった」「もう起きない」と報告しない。
 - 道具：tools/ebay_irai.js（RekilIrai）。訳の表・照合・選び直しはここ1か所。使い捨ての入力コード（localStorage の __rekil_K など）を毎回書かない。新しい言葉は M に足す。
 - **下書きを作る・直す・写真を入れる時は毎回**：
-  1. irai の画面で ebay_irai.js を実行 → `RekilIrai.send([管理番号の全部, …])`。eBayの下書き一覧に移ったら `localStorage.__rekilIrai = decodeURIComponent(location.hash.slice(6))` を実行（一覧の画面は外のファイルを読めないため）。**依頼の中身を手で書き写さない。**
+  1. irai の画面で ebay_irai.js を実行 → `RekilIrai.stores([管理番号の全部, …])` で写真を見てストアカテゴリを決め、`RekilIrai.send({"管理番号":"ストアカテゴリ", …})`（下の「eBayストアのカテゴリ」）。eBayの下書き一覧に移ったら `localStorage.__rekilIrai = decodeURIComponent(location.hash.slice(6))` を実行（一覧の画面は外のファイルを読めないため）。**依頼の中身を手で書き写さない。**
   2. 編集画面で ebay_irai.js → ebay_brand.js の順に実行。入れ終わったら（写真を入れた後は3秒以上待って）`await RekilBrand.all(RekilIrai.row("管理番号"))`。
      OKになるまで、保存・変更・出品のボタンは押しても止まる。OKの後に項目が変わっても止まる。外す方法を作らない。NGは `await RekilIrai.fix(await RekilIrai.page(row))` で直し、もう一度 all。
   3. 写真は `RekilPhoto.run({id, irai:RekilIrai.row("管理番号"), …})`。写真を入れた後に全項目を確かめ、違えば保存を止める。
@@ -378,8 +378,13 @@
 ## eBayストアのカテゴリ（ブランド別ページ）（2027-01-01 代表「新規出品や類似出品したら、自動で各ページにも反映」「下書き依頼アプリに依頼する際に変更して」）
 
 - eBayストアをブランド別のページに分けた。**下書き・新規出品・類似出品（再出品・売変）・修正は毎回、ストアカテゴリをブランドのものにする。「Other」のまま保存・出品しない。**
-- 決まりは **lib/storecat.js の1か所**（RekilStoreCat.of(ブランド, モデル名)）。Louis Vuitton は Speedy／Neverfull／Papillon／Other Louis Vuitton、ほかは Bottega Veneta・Dior・Goyard・Chloé・Chanel・Fendi、それ以外は Other Brands。
-- 出品依頼アプリは自動で決める（手で変えられる）。データは note の〔追加項目〕の storeCat。古い依頼には無いが、`RekilIrai.send` が渡す時に足す。
+- 決まりは **lib/storecat.js の1か所**（RekilStoreCat.of(ブランド, モデル名, 型番)）。Louis Vuitton は Speedy／Neverfull／Papillon／Other Louis Vuitton、ほかは Bottega Veneta・Dior・Goyard・Chloé・Chanel・Fendi、それ以外は Other Brands。
+- 出品依頼アプリは**ブランドが入った時点で**仮に決める（モデル名は無くてよい。2027-01-01 代表「モデル名ないものもあるから」）。データは note の〔追加項目〕の storeCat。古い依頼には無い。
+- **最後に決めるのは Claude（2027-01-01 代表「最終的にチェックするのは君がして、最適なカテゴリに入れて」「下書き依頼したらカテゴリチェックも忘れずに」）**。下書きの依頼のたびに、全部の商品で、頼まれなくても：
+  1. `RekilIrai.stores([番号…])` の写真を1件ずつ見て、型番・形と合わせてカテゴリを決める。maybe:true（モデル名なしのルイヴィトン）は特に、スピーディ・ネヴァーフル・パピヨンでないかを写真で確かめる。代表・スタッフに聞かない。
+  2. `RekilIrai.send({番号: カテゴリ, …})`。番号だけでは渡せず、確かめていない行は保存前の確認でNGになる。
+  3. 仮（kari）と違うカテゴリにした時は、依頼シートの note の〔追加項目〕の storeCat も直す（ほかの項目は変えない）。
+  4. 報告とメールに、商品ごとの「ストアカテゴリ：○○」を書く。
 - 編集画面では `await RekilIrai.store(RekilIrai.row("管理番号").storeCat)` で選ぶ（`RekilIrai.fix` でも直る）。`RekilBrand.all`・`audit` が一緒に照らし、違う間は保存が止まる。依頼シートに無い商品（"依頼なし"）は Other のままだと止まる。
 - 出品中の物をまとめて直す時：出品一覧で選ぶ → 編集 → 一括編集 →「カテゴリ」→ ストアカテゴリの「変更」。商品カテゴリは触らない。対象は米国サイトの在庫ありだけ（他国サイト用の出品はそのまま）。続けて速く操作すると eBay が確認画面を返すので、間をあける。
 

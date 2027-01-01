@@ -162,7 +162,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <body>
 <script src="../lib/offline.js?v=2026-12-27-gashitsu"></script>
 <script src="../lib/jpdate.js?v=2"></script>
-<script src="../lib/storecat.js?v=1"></script>
+<script src="../lib/storecat.js?v=2"></script>
 <script src="../lib/ngsozai.js?v=1"></script>
 <script src="../lib/photocheck.js?v=1"></script>
 <script>/* rekil-common */try{const K="rekil-irai-pass",P=localStorage.getItem("rekil-pass");if(P&&!localStorage.getItem(K))localStorage.setItem(K,P)}catch(_){}</script>
@@ -338,7 +338,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 /* ▼ Apps Script をデプロイしたときの「ウェブアプリのURL」 */
 const API_URL = "https://script.google.com/macros/s/AKfycbyt_sbyLWtGgD8TODNx7kvs2gEOlisN6X8XWqFYGyVQVHkmqvrIRTo6RWZXgYSPjRCB/exec";
-const APP_VERSION = "2027-01-01-storecat";
+const APP_VERSION = "2027-01-01-storecat2";
 
 const FIELDS=["code","brand","shape","bagType","model","mpn","serial","country","color","extMat","fabric","finish","form","pattern","handleMat","handleColor","handleStyle","liningColor","liningMat","hwColor","hwMat","closure","acc","w","wTop","wBottom","h","d","handleDrop","strapDrop","size","storeCat","rank","features","note"];
 /* 入力しなくても保存できる項目（2026-12-07 ユーザー指定）。それ以外は空だと保存しない */
@@ -475,10 +475,10 @@ function readForm(){const o={};FIELDS.forEach(k=>o[k]=($(k).value||"").trim());o
   if($("wDiff").checked){o.w="";if(o.wTop&&o.wBottom&&parseFloat(o.wTop)===parseFloat(o.wBottom)){o.w=o.wTop;o.wTop="";o.wBottom="";}}else{o.wTop="";o.wBottom="";}
   if(!o.storeCat)o.storeCat=storeCatOf(o);
   curForm=o;return o;}
-/* eBayストアのカテゴリ（ブランド別ページ）：ブランドとモデル名から自動で決める。違う時だけ選ぶ（2027-01-01 代表）。決まりは lib/storecat.js */
-const storeCatOf=d=>window.RekilStoreCat?RekilStoreCat.of(normBrand(d.brand),d.model):"";
+/* eBayストアのカテゴリ（ブランド別ページ）：ブランドが入った時点で決める（モデル名が無くてもよい）。最後は Claude が写真を見て決める（2027-01-01 代表）。決まりは lib/storecat.js */
+const storeCatOf=d=>window.RekilStoreCat?RekilStoreCat.of(normBrand(d.brand),d.model,d.mpn):"";
 const storeShort=v=>String(v||"").replace("Other Louis Vuitton","その他").replace("Other Brands","その他のブランド");
-function storeSync(){const s=$("storeCat"),a=storeCatOf({brand:$("brand").value,model:$("model").value}),t="自動"+(a?"（"+storeShort(a)+"）":"");if(s.options[0].textContent!==t)s.options[0].textContent=t;}
+function storeSync(){const s=$("storeCat"),q={brand:$("brand").value,model:$("model").value,mpn:$("mpn").value},a=storeCatOf(q),t="自動"+(a?"（"+(RekilStoreCat.unsure(normBrand(q.brand),q.model,q.mpn)?"Louis Vuitton・種類はClaudeが判断":storeShort(a))+"）":"");if(s.options[0].textContent!==t)s.options[0].textContent=t;}
 if(window.RekilStoreCat)RekilStoreCat.LIST.forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=storeShort(v);$("storeCat").append(o);});
 setInterval(()=>{if(!document.hidden)storeSync();},600);["input","change"].forEach(t=>$("f").addEventListener(t,()=>setTimeout(storeSync,0)));
 $("brand").addEventListener("change",e=>{const v=normBrand(e.target.value);if(v)e.target.value=v;});

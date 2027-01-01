@@ -1,7 +1,7 @@
 /* 依頼シートの選択と、eBay（下書き・出品中）の項目を1つずつ照らす（2026-12-31 代表「外側と内側の素材が全く違う」「複数選択しているのにひとつしか選択されてない」「再発防止して」）。
    ブランドだけでなく、素材・色・留め具・付属品・製造国・サイズまで全部見る。複数選んだ物は、全部入っていて余分が無い時だけOK。
    使い方（手で書き写さない。書き写しと「コピー元の値の残り」が間違いのもと）：
-     1) https://shouki1103.github.io/rekil-stock/irai/ を開き、このファイルを実行して RekilIrai.send(["A261218-3230", …])  … 依頼の行をそのまま持って eBay の下書き一覧へ移る
+     1) https://shouki1103.github.io/rekil-stock/irai/ を開き、このファイルを実行して RekilIrai.stores(["A261218-3230", …]) で写真を見てストアカテゴリを決め、RekilIrai.send({"A261218-3230":"Louis Vuitton > Speedy", …})  … 依頼の行をそのまま持って eBay の下書き一覧へ移る
         一覧の画面は外のファイルを読めないので、移ったらそのまま localStorage.__rekilIrai = decodeURIComponent(location.hash.slice(6)) を実行
      2) 編集画面でこのファイルを実行 → RekilIrai.row("A261218-3230") で依頼の1行が取れる（端末に残る。番号は管理番号の全部）
      3) 編集画面で await RekilBrand.all(依頼の1行) … ブランド・メーカー・安全性と、下の全項目をまとめて確かめる。OKの時だけ保存ボタンが動く（tools/ebay_brand.js）
@@ -57,7 +57,7 @@ window.RekilIrai = (() => {
       const n = parseFloat(val(f)[0]); if(!c.some(x => Math.abs(x - n) <= 0.11)) add(f, [c[0].toFixed(1) + " in"], val(f));
     }
     /* ストアのカテゴリ（ブランド別ページ。2027-01-01 代表）。読めない画面（出品中の公開ページ）は null なので見ない */
-    const sc = get("__store"); if(sc){ const last = x => N(String(x || "").split(">").pop()); if(!r.storeCat) add("ストアカテゴリ", ["RekilIrai.send からやり直す（依頼の行に storeCat がありません）"], sc, "行が古い"); else if(last(sc[0]) !== last(r.storeCat)) add("ストアカテゴリ", [r.storeCat], sc); }
+    const sc = get("__store"); if(sc){ const last = x => N(String(x || "").split(">").pop()); if(!r.storeCat || !r.storeOk) add("ストアカテゴリ", ["RekilIrai.stores → send からやり直す（ストアカテゴリを確かめていません）"], sc, "確認がまだ"); else if(last(sc[0]) !== last(r.storeCat)) add("ストアカテゴリ", [r.storeCat], sc); }
     return out;
   };
   /* 下書きのHTML（読み込んだ文字）から、項目の値を全部（複数とも）読む */
@@ -124,13 +124,18 @@ window.RekilIrai = (() => {
   };
   const fix = async list => { const o = []; for(const x of list) if(!x.memo){ if(x.f === "ストアカテゴリ"){ o.push(await store(x.want[0])); continue; } o.push(await set(x.f, x.want)); if(x.f === "Country of Origin" && btn("itemOrigin.Country of Origin")) o.push(await set("itemOrigin.Country of Origin", x.want)); } return o; };
   /* 依頼の行を、書き写さずに irai の画面から eBay の画面へ渡す（住所の # の後ろ。サーバーには送られない） */
-  const send = codes => {
-    const a = requests.map(x => x.data).filter(d => codes.includes(d.code)).map(d => { const o = {}; for(const k in d) if(d[k] && !/^(photo|photoId|createdAt|updatedAt|result|status)$/.test(k)) o[k] = d[k]; if(!o.storeCat && window.RekilStoreCat) o.storeCat = window.RekilStoreCat.of(d.brand, d.model); return o; });
+  /* ストアカテゴリの確認（2027-01-01 代表「最終的にチェックするのは君がして、最適なカテゴリに入れて」）。アプリの自動は仮。
+     stores(番号の一覧) で出る photo を1件ずつ見て、どの種類のバッグかを確かめてから send に渡す。見ずに kari をそのまま渡さない */
+  const stores = codes => requests.map(x => x.data).filter(d => codes.includes(d.code)).map(d => ({code: d.code, brand: d.brand, model: d.model || "（なし）", mpn: d.mpn || "", shape: d.shape || "", photo: d.photo || "", kari: d.storeCat || "", auto: window.RekilStoreCat.of(d.brand, d.model, d.mpn), maybe: window.RekilStoreCat.unsure(d.brand, d.model, d.mpn)}));
+  const send = map => {
+    if(!map || Array.isArray(map) || typeof map !== "object") return "NG 渡しません：先に RekilIrai.stores(番号の一覧) で写真を見て、send({番号: ストアカテゴリ, …}) の形で渡してください";
+    const codes = Object.keys(map), bad = codes.filter(c => !window.RekilStoreCat.LIST.includes(map[c])); if(bad.length) return "NG 渡しません：ストアカテゴリの名前が違います：" + bad.join("、") + "／選べる物：" + window.RekilStoreCat.LIST.join("、");
+    const a = requests.map(x => x.data).filter(d => codes.includes(d.code)).map(d => { const o = {}; for(const k in d) if(d[k] && !/^(photo|photoId|createdAt|updatedAt|result|status)$/.test(k)) o[k] = d[k]; o.storeCat = map[d.code]; o.storeOk = 1; return o; });
     const nai = codes.filter(c => !a.some(d => d.code === c)); if(nai.length) return "見つからない番号：" + nai.join("、");
     location.href = "https://www.ebay.com/sh/lst/drafts?limit=200#irai=" + encodeURIComponent(JSON.stringify(a)); return a.length + "件を渡します";
   };
   const got = () => { try{ return JSON.parse(localStorage.__rekilIrai || "[]"); }catch(e){ return []; } };
   if(/ebay\.com$/.test(location.hostname) && location.hash.startsWith("#irai=")){ localStorage.__rekilIrai = decodeURIComponent(location.hash.slice(6)); history.replaceState(null, "", location.pathname + location.search); }
   const row = code => got().find(d => d.code === code) || null;
-  return {send, rows: got, row, diff, draft, page, item, say, full, fromHtml, fromItem, M, read, set, fix, store};
+  return {send, stores, rows: got, row, diff, draft, page, item, say, full, fromHtml, fromItem, M, read, set, fix, store};
 })();
