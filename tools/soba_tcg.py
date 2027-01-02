@@ -56,19 +56,38 @@ def label(p, sub, subs, g):
     if g["groupId"] == 23740: L.append("レアリティマークなし")
     if g["categoryId"] == 68 and re.search(r" (RE|PRE|ANN)$", g["abbreviation"] or ""): L.append("Release Event")
     return v, "・".join(L)
+def hist(day, P):   # 値動きの記録 soba/hist.json：{d:[日付], p:{"商品番号~版":[ドル,…]}}。35日より前は7日おきに間引き、1年で消す
+    f = SOBA + "/hist.json"; h = J(f) if os.path.exists(f) else {"d": [], "p": {}}; D = h["d"]
+    if day in D: i = D.index(day); [v.__setitem__(i, None) for v in h["p"].values()]
+    else:
+        assert not D or day > D[-1], "前の記録より古い日付"
+        D.append(day); i = len(D) - 1; [v.append(None) for v in h["p"].values()]
+    for k, m in P.items(): h["p"].setdefault(k, [None] * len(D))[i] = m
+    t = datetime.date.fromisoformat(D[-1]); keep = []; last = None
+    for j, d in enumerate(D):
+        x = datetime.date.fromisoformat(d); a = (t - x).days
+        if a > 370 or a > 35 and last and (x - last).days < 7: continue
+        keep.append(j); last = x
+    p = {k: [v[j] for j in keep] for k, v in h["p"].items()}
+    json.dump({"d": [D[j] for j in keep], "p": {k: v for k, v in sorted(p.items()) if any(v)}}, open(f, "w"), separators=(",", ":"))
+rows = lambda T: {f"{r[1]}~{r[2]}": r[0] for k, v in T["cards"].items() for r in v}
 def main(W, today, rate):
     datetime.date.fromisoformat(today); assert 80 < rate < 300, "ドル円がおかしい"
     pk = {s[0]: s for s in J(SOBA + "/pk.json")["sets"]}; op = {s[0]: {c[0]: c for c in s[4]} for s in J(SOBA + "/op.json")["sets"]}
-    out = collections.defaultdict(list); left = []; check = []; st = collections.Counter()
+    out = collections.defaultdict(list); left = []; check = []; boxes = []; st = collections.Counter()
     for c in (85, 68):
         for g in J(f"{W}/g{c}.json")["results"]:
             P = {p["productId"]: p for p in J(f"{W}/d/{c}_{g['groupId']}_products.json")["results"] if any(d["name"] in ("Number", "Rarity", "HP", "Card Type", "CardType") for d in p["extendedData"])}
             X = [x for x in J(f"{W}/d/{c}_{g['groupId']}_prices.json")["results"] if x["productId"] in P]; subs = collections.defaultdict(set)
             for x in X: subs[x["productId"]].add(x["subTypeName"])
             hi = [x for x in X if (x["marketPrice"] or 0) * rate >= MIN]
-            if not hi: continue
+            bx = []
+            if c == 85:   # 未開封のBOX（1箱だけの物。ケース・複数箱・カードは入れない）
+                B = {p["productId"]: p for p in J(f"{W}/d/{c}_{g['groupId']}_products.json")["results"] if p["productId"] not in P and re.search(r"booster box|high class.*box", asc(p["name"])) and not re.search(r"case|set of|bundle|\bx\s?\d|\d\s?x\b|half|display", asc(p["name"]))}
+                bx = [(B[x["productId"]], x) for x in J(f"{W}/d/{c}_{g['groupId']}_prices.json")["results"] if x["productId"] in B and x["marketPrice"] and not (x["lowPrice"] and x["lowPrice"] > x["marketPrice"] * 3)]
+            if not hi and not bx: continue
             sid = None
-            if c == 85:
+            if c == 85 and P:
                 sid = FIX.get(g["groupId"])
                 if sid is None:
                     N = [(no(ext(p, "Number")), spc(strip(p["name"]))) for p in P.values()]
@@ -76,6 +95,9 @@ def main(W, today, rate):
                     ab = [k for k in pk if k.upper() == (g["abbreviation"] or "").replace("+", "p").upper()]; b = max(sc, key=sc.get)
                     sid = ab[0] if ab and sc[ab[0]] >= .25 else b if sc[b] >= .4 and all(n for n, _ in N) else ""
                     st["弾が決まった" if sid else "一覧に無い弾"] += 1
+            for p, x in bx:
+                if sid: boxes.append([sid, pk[sid][1], pk[sid][2] or "", x["marketPrice"], p["productId"], "1ED（初版）" if "1st" in p["name"] else "アンリミテッド" if "nlimited" in p["name"] else "デラックス" if "Deluxe" in p["name"] else "", p["name"]])
+                else: left.append(["BOXの弾が一覧に無い", g["name"], p["name"], "", "", x["marketPrice"], 0, 0])
             for x in hi:
                 p = P[x["productId"]]; m, lo, mi = x["marketPrice"], x["lowPrice"], x["midPrice"]; why = lambda w: left.append([w, g["name"], p["name"], ext(p, "Number"), x["subTypeName"], m, lo, mi])
                 if lo and lo > m * 3 or mi and m > mi * 3: why("値段が離れすぎ"); continue
@@ -100,7 +122,12 @@ def main(W, today, rate):
     json.dump({"left": left, "check": check}, open(W + "/nokori.json", "w"), ensure_ascii=False, indent=0)
     print(dict(st), "カード", len(out), "前回", old, "入れなかった", dict(collections.Counter(x[0] for x in left)), "名前が違う（要確認）", len(check))
     if len(out) < old * .6: raise SystemExit("止めました：前より4割以上減りました。guard を外さず報告してください")
+    src = open(W + "/last.txt").read()
+    if not os.path.exists(SOBA + "/hist.json") and old: o = J(f); hist(o["src"][:10], rows(o))   # 最初だけ、前回の tcg.json を1日目にする
     json.dump({"at": today, "src": open(W + "/last.txt").read(), "rate": rate, "min": MIN, "cards": {k: sorted(v, key=lambda r: r[0]) for k, v in sorted(out.items())}}, open(f, "w"), ensure_ascii=False, separators=(",", ":"))
+    boxes.sort(key=lambda b: (b[2], b[3]), reverse=True); print("BOX", len(boxes))
+    json.dump({"at": today, "b": [b[:6] for b in boxes]}, open(SOBA + "/box.json", "w"), ensure_ascii=False, separators=(",", ":")); json.dump(boxes, open(W + "/box.json", "w"), ensure_ascii=False, indent=0)
+    hist(src[:10], {**rows(J(f)), **{f"b{b[4]}": b[3] for b in boxes}})
 if __name__ == "__main__":
     if sys.argv[1] == "get": get(sys.argv[2])
     else: main(sys.argv[2], sys.argv[3], float(sys.argv[4]))
