@@ -105,7 +105,7 @@ body.wide main{padding-left:max(14px,calc((100% - 1080px)/2));padding-right:max(
 <div class="sheet" id="sh" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 <script src="../lib/share.js?v=soba1"></script>
 <script>
-const APP_VERSION = "2027-01-03-1";
+const APP_VERSION = "2027-01-03-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -129,7 +129,7 @@ if(location.protocol.startsWith("http")){ checkUpdate(); document.addEventListen
    ・カード一覧：pk.json・op.json（tools/soba_cards.py が作る）　・相場：prices.json（tools/soba_add.py が作る。調べ方は TEJUN.md）
    ・登録したカード：共有の行 __soba。1件＝{id:鍵, g, set, sn, no, off, n, en, v（種類）, at（登録日）}。鍵＝g|弾|番号|種類（一覧に無い物は g|-|番号 名前|種類）
    ・真ん中の値段などは表示のたびに prices.json の取引から計算する（保存しない） */
-const CARDS_VER = "2026-12-31b";
+const CARDS_VER = "2027-01-03";
 const C = [["c1","新品、未使用"],["c2","未使用に近い"],["c3","目立った傷や汚れなし"],["c4","やや傷や汚れあり"],["p9","PSA9"],["p10","PSA10"]];
 const V = {"":["通常","",""], pb:["モンスターボール柄","モンスターボールミラー","Poke Ball"], mb:["マスターボール柄","マスターボールミラー","Master Ball"], rv:["ミラー","ミラー","Reverse Holo"], pa:["パラレル","パラレル","Alt Art"], cp:["コミックパラレル","コミパラ","Manga"], sp:["SP","SP","SP"]};
 let g = ls.get("soba-g", "pk"), DB = {}, P = {cards:{}}, lim = 40, cur = null;
