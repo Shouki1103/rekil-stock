@@ -105,7 +105,7 @@ body.wide main{padding-left:max(14px,calc((100% - 1080px)/2));padding-right:max(
 <div class="sheet" id="sh" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 <script src="../lib/share.js?v=soba1"></script>
 <script>
-const APP_VERSION = "2027-01-02-2";
+const APP_VERSION = "2027-01-03-1";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -155,7 +155,10 @@ const itUrl = (s, id) => s === "mc" ? (/^m\d+$/.test(id) ? "https://jp.mercari.c
 /* 相場の計算：1件＝[円, 日付, 商品番号, ドル（eBayだけ）]。新しい順 */
 const med = L => { const a = L.map(x => x[0]).sort((p, q) => p - q), m = a.length >> 1; return !a.length ? 0 : a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; };
 const got = (k, s, c) => ((P.cards[k] || {})[s] || {})[c] || [];
-const px = (k, s, c) => { const L = got(k, s, c), R = P.cards[k]; return L.length ? `<b>${yen(med(L))}</b>` : `<b class="z">${!R || !R.at || !R[s] ? "数字はまだありません" : s === "eb" && c === "c1" ? "下の状態に含む" : "取引なし"}</b>`; };
+/* 人が入れた相場（2027-01-03 代表「これ数字入れられないの？」）。登録した1件に hp:{mc_c3:[円, 入れた日], eb_c3:[ドル, 入れた日]} を足すだけ。eBayはドルのまま残し、表示の時に円にする。prices.json より優先 */
+const hpOf = (k, s, c) => { const r = SH.get(k); return (r && r.hp && r.hp[s + "_" + c]) || null; };
+const hv = (k, s, c) => { const h = hpOf(k, s, c); return !h ? 0 : s === "mc" ? h[0] : T.rate ? h[0] * T.rate : 0; };
+const px = (k, s, c) => { const H = hpOf(k, s, c); if(H) return `<b>${s === "eb" && !T.rate ? "$" + H[0].toLocaleString("en-US") : yen(hv(k, s, c))}</b><span>${s === "eb" ? "$" + H[0].toLocaleString("en-US") + "・" : ""}${esc(md(H[1]))}に入力</span>`; const L = got(k, s, c), R = P.cards[k]; return L.length ? `<b>${yen(med(L))}</b>` : `<b class="z">${!R || !R.at || !R[s] ? "押して入れる" : s === "eb" && c === "c1" ? "下の状態に含む" : "取引なし"}</b>`; };
 /* 鑑定なしの相場（tcg.json。tools/soba_tcg.py が TCGCSV から作る。5,000円以上のカードだけ）。1件＝[ドル, TCGplayerの商品番号, 版の名前]
    ワンピースは英語版の値段しか無いので、必ず「英語版」と出し、損益分岐点には使わない */
 let T = {cards:{}};
@@ -185,10 +188,10 @@ async function find(){ $$("#game button").forEach(b => b.classList.toggle("on", 
   $("#cnt").textContent = !(raw || nm || sid) ? "番号か名前を入れると、カードが出ます。" : H.length ? H.length.toLocaleString() + "枚あります" : own ? "一覧にありませんでした。" : "見つかりません。番号と名前の両方を入れると、一覧にないカードも調べられます。";
   $("#hits").innerHTML = H.slice(0, lim).map((c, i) => `<button type="button" class="hit" data-i="${i}"><span class="t"><b>${esc(c.n)}</b><small>${esc(c.sn)}</small>${tline(c)}${T.rate ? pline(c) : ""}</span><span class="n">${esc(noOf(c) || "番号なし")}</span>${c.r ? `<span class="tag">${esc(c.r)}</span>` : ""}</button>`).join("") + (H.length ? "" : own); $("#more").hidden = H.length <= lim; }
 /* 登録 */
-const SH = RekilShare("__soba", {onChange:() => { psIn(); find(); reg(); window.sobaFresh && sobaFresh(); if(cur){ foot(); window.sobaCard && sobaCard(); } }, onState:t => { const e = $("#msg"), p = /暗証番号/.test(t); e.hidden = !t; e.innerHTML = esc(t) + (p ? '<br><button class="btn p" type="button" id="pw" style="margin-top:8px">暗証番号を入れる</button>' : ""); }});
+const SH = RekilShare("__soba", {onChange:() => { psIn(); find(); reg(); window.sobaFresh && sobaFresh(); if(cur){ foot(); hpDraw(); window.sobaCard && sobaCard(); } }, onState:t => { const e = $("#msg"), p = /暗証番号/.test(t); e.hidden = !t; e.innerHTML = esc(t) + (p ? '<br><button class="btn p" type="button" id="pw" style="margin-top:8px">暗証番号を入れる</button>' : ""); }});
 function reg(){ const L = SH.all().sort((a, b) => String(b.at).localeCompare(String(a.at))); $("#rn").textContent = L.length ? "（" + L.length + "）" : "";
-  $("#reg").innerHTML = L.map(c => { const R = P.cards[c.id], a = k => { const m = got(c.id, "mc", k), e = got(c.id, "eb", k); return m.length ? yen(med(m)) : e.length ? yen(med(e)) : "－"; };
-    return `<button type="button" class="hit" data-k="${esc(c.id)}"><span class="t"><b>${esc(c.n)}</b><small>${esc([noOf(c) || c.no, c.v ? V[c.v][0] : ""].filter(Boolean).join("・"))}</small><small>${R && R.at ? md(R.at) + "に調べた相場" : tline(c) ? "" : "数字はまだありません"}</small>${tline(c)}</span><span class="rt"><small>PSA10</small><b>${a("p10")}</b><small>傷なし ${a("c3")}</small></span></button>`; }).join("") || '<div class="empty">登録したカードはまだありません。<br>「さがす」でカードを選び、登録してください。</div>'; }
+  $("#reg").innerHTML = L.map(c => { const R = P.cards[c.id], hd = Object.values(c.hp || {}).map(h => h[1]).sort().pop(), a = k => { const h = hv(c.id, "mc", k) || hv(c.id, "eb", k); if(h) return yen(h); const m = got(c.id, "mc", k), e = got(c.id, "eb", k); return m.length ? yen(med(m)) : e.length ? yen(med(e)) : "－"; };
+    return `<button type="button" class="hit" data-k="${esc(c.id)}"><span class="t"><b>${esc(c.n)}</b><small>${esc([noOf(c) || c.no, c.v ? V[c.v][0] : ""].filter(Boolean).join("・"))}</small><small>${hd ? md(hd) + "に入れた相場" : R && R.at ? md(R.at) + "に調べた相場" : tline(c) ? "" : "数字はまだありません"}</small>${tline(c)}</span><span class="rt"><small>PSA10</small><b>${a("p10")}</b><small>傷なし ${a("c3")}</small></span></button>`; }).join("") || '<div class="empty">登録したカードはまだありません。<br>「さがす」でカードを選び、登録してください。</div>'; }
 /* 損益分岐点（2026-12-31 代表「店の売値を入力したら、ここまでの金額なら利益が取れる。メルカリの手数料・送料、PSAに出す場合は鑑定料も含む」）
    店の売値の上限 ＝ メルカリで売れる値段 − 手数料 − 送料（− 鑑定の費用）。鑑定料は、申告価格（PSA10の相場）で決まる
    料金：PSAジャパン 2026-12-02 改定後（申告価格の上限, 料金）。変わったら PLAN と PLAN_AT を直す */
@@ -200,7 +203,7 @@ const net = (p, sh) => p - Math.floor(p * SET.fee / 100) - sh, plan = d => PLAN.
 /* これより高く売れれば利益、の値段。PSAは値段で鑑定料が変わるので、安い料金から順に当てはめる */
 const need = (cost, sh) => { let p = Math.ceil((cost + sh) / (1 - SET.fee / 100)); while(p > 0 && net(p - 1, sh) >= cost) p--; while(net(p, sh) < cost) p++; return p; };
 const needPsa = cost => { for(const x of PLAN){ const p = need(cost + gr(x), SET.s2); if(p <= x[1]) return [p, x]; } return null; };
-const auto = k => { const m = got(keyOf(cur.c, cur.v), "mc", k); return m.length ? Math.round(med(m)) : ""; };
+const auto = k => { const h = hpOf(keyOf(cur.c, cur.v), "mc", k); if(h) return h[0]; const m = got(keyOf(cur.c, cur.v), "mc", k); return m.length ? Math.round(med(m)) : ""; };
 function calcHtml(){ const q = cur.q, f = (id, l, v, ph) => `<div><label class="f" for="${id}">${l}</label><input id="${id}" data-q inputmode="numeric" autocomplete="off" value="${esc(v)}" placeholder="${ph}"></div>`;
   return `<div class="calc"><label class="f" for="q-shop" style="margin-top:0">店の売値（税込・円）</label><input id="q-shop" data-q inputmode="numeric" autocomplete="off" value="${esc(q.shop)}" placeholder="例 12000">
    <div class="seg" style="margin:8px 0 0"><button type="button" data-m="raw" class="${q.m === "raw" ? "on" : ""}">そのまま売る</button><button type="button" data-m="psa" class="${q.m === "psa" ? "on" : ""}">PSAに出す</button></div>
@@ -224,6 +227,17 @@ function open_(c, v = ""){ cur = {c, v}; newQ(); $("#sh").hidden = false; if(!hi
 const newQ = shop => { cur.q = {shop:shop || "", m:ls.get("soba-m", "raw"), st:"c3", p:auto("c3"), p10:auto("p10"), p9:auto("p9"), r:""}; };
 function shut(){ cur = null; $("#sh").hidden = true; }
 const foot = () => { const on = SH.get(keyOf(cur.c, cur.v)), e = $("#rg"); if(e){ e.textContent = on ? "登録をやめる" : "登録する"; e.classList.toggle("p", !on); $("#rgm").textContent = on ? "「登録」に入っています。" : "登録すると「登録」からすぐ開けます。"; } };
+/* 値段の欄を書き直す（入力中・まだ保存していない欄はそのまま） */
+function hpDraw(){ const k = keyOf(cur.c, cur.v); C.forEach(([q]) => ["mc","eb"].forEach(s => { const e = $(`#x-${s}-${q}`), i = $(`#h-${s}-${q}`); if(e) e.innerHTML = px(k, s, q); if(i && i !== document.activeElement && !i.dataset.w) i.value = (hpOf(k, s, q) || [""])[0]; })); }
+const recOf = (c, v) => ({g:c.g, set:c.set, sn:c.sn, no:c.no, off:c.off || 0, n:c.n, r:c.r || "", x:c.x || 0, en:c.en || "", v, at:today()});
+function hpSave(q){ const {c, v} = cur, k = keyOf(c, v), r = SH.get(k), hp = {...((r && r.hp) || {})}, was = auto(q); let ch = 0;
+  for(const s of ["mc","eb"]){ const i = $(`#h-${s}-${q}`), t = i.value.trim(), n = num(t.replace(/[$＄]/g, "")), key = s + "_" + q, o = hp[key]; if(!i.dataset.w) continue;
+    if(t && !(n > 0)){ toast("数字で入れてください"); return; }
+    const z = s === "mc" ? Math.round(n) : Math.round(n * 100) / 100; if(!t){ if(o){ delete hp[key]; ch = 1; } } else if(!o || o[0] !== z || o[1] !== today()){ hp[key] = [z, today()]; ch = 1; } }
+  ["mc","eb"].forEach(s => delete $(`#h-${s}-${q}`).dataset.w); if(ch) SH.put(k, {...(r || recOf(c, v)), hp}); hpDraw();
+  /* 計算の欄：手で直していなければ、入れた値段に合わせる */
+  const f = q === "p10" || q === "p9" ? q : q === cur.q.st ? "p" : ""; if(f && String(cur.q[f]) === String(was)){ cur.q[f] = auto(q); const e = $("#q-" + f); if(e) e.value = cur.q[f]; ans(); }
+  toast("保存しました"); }
 function draw(){ const {c, v} = cur, k = keyOf(c, v), R = P.cards[k], K = kinds(c), pic = c.g === "op" && c.set !== "-" ? ["", ...(c.x || []).filter(s => s[0] === "p")] : [];
   const row = (s, x) => `<a class="sl" href="${esc(itUrl(s, x[2]))}" target="_blank" rel="noopener"><span>${md(x[1])}</span>${x[3] ? `<span class="muted">$${(+x[3]).toLocaleString("en-US")}</span>` : ""}<b>${yen(x[0])}</b><span>開く ›</span></a>`;
   $("#box").innerHTML = `<div style="display:flex;gap:10px;align-items:flex-start"><div style="flex:1"><b style="font-size:18px">${esc(c.n)}</b><div class="muted">${esc([noOf(c) || c.no, c.r, c.sn].filter(Boolean).join("・"))}</div></div><button type="button" class="btn" data-x>閉じる</button></div>
@@ -232,10 +246,11 @@ function draw(){ const {c, v} = cur, k = keyOf(c, v), R = P.cards[k], K = kinds(
    ${pic.length ? `<p class="muted" style="margin:6px 0">公式の絵：${pic.map((s, i) => `<a href="https://www.onepiece-cardgame.com/images/cardlist/card/${esc(c.set + "-" + c.no + (s ? "_" + s : ""))}.png" target="_blank" rel="noopener" style="display:inline-block;padding:4px 6px;white-space:nowrap">${i ? "別の絵" + i : "通常"}</a>`).join("")}</p>` : ""}
    ${pbox(c, v)}
    ${tbox(c, v)}<div id="hc"></div>
-   <h3 style="margin:14px 0 4px">メルカリ・eBayで売れた値段</h3><p class="muted" style="margin:4px 0 8px">${R && R.at ? esc(md(R.at)) + "に調べた、売れた値段の真ん中です。" + (R.rate ? "1ドル＝" + R.rate + "円で計算。" : "") + "押すと1件ずつ見られます。" : "状態を押すと、売れた商品の一覧をその場で開けます。"}</p>
-   ${C.map(([q, n]) => { const m = got(k, "mc", q), e = got(k, "eb", q); return `<details class="cond"><summary><h4>${n}<i>${m.length + e.length ? "取引 " + (m.length + e.length) + "件" : ""}</i></h4><div class="px"><span>メルカリ</span>${px(k, "mc", q)}</div><div class="px"><span>eBay</span>${px(k, "eb", q)}</div></summary>
+   <h3 style="margin:14px 0 4px">メルカリ・eBayで売れた値段</h3><p class="muted" style="margin:4px 0 8px">${R && R.at ? esc(md(R.at)) + "に調べた、売れた値段の真ん中です。" + (R.rate ? "1ドル＝" + R.rate + "円で計算。" : "") + "押すと1件ずつ見られます。" : "状態を押すと、売れた商品の一覧を開いて、値段を入れられます。"}</p>
+   ${C.map(([q, n]) => { const m = got(k, "mc", q), e = got(k, "eb", q); return `<details class="cond"><summary><h4>${n}<i>${m.length + e.length ? "取引 " + (m.length + e.length) + "件" : ""}</i></h4><div class="px"><span>メルカリ</span><div id="x-mc-${q}">${px(k, "mc", q)}</div></div><div class="px"><span>eBay</span><div id="x-eb-${q}">${px(k, "eb", q)}</div></div></summary>
      ${m.length ? '<p class="site">メルカリ</p>' + m.map(x => row("mc", x)).join("") : ""}${e.length ? '<p class="site">eBay</p>' + e.map(x => row("eb", x)).join("") : ""}
-     <div class="go" style="margin-top:8px"><a href="${esc(mcUrl(c, v, q))}" target="_blank" rel="noopener">メルカリの売り切れ</a><a href="${esc(ebUrl(c, v, q))}" target="_blank" rel="noopener">eBayの売れた物</a></div></details>`; }).join("")}
+     <div class="go" style="margin-top:8px"><a href="${esc(mcUrl(c, v, q))}" target="_blank" rel="noopener">メルカリの売り切れ</a><a href="${esc(ebUrl(c, v, q))}" target="_blank" rel="noopener">eBayの売れた物</a></div>
+     <div class="two e2">${[["mc","メルカリ（円）","例 12000"],["eb","eBay（ドル）","例 80"]].map(([s, l, ph]) => `<div><label class="f" for="h-${s}-${q}">${l}</label><input id="h-${s}-${q}" data-hp="${q}" inputmode="decimal" autocomplete="off" value="${(hpOf(k, s, q) || [""])[0]}" placeholder="${ph}"></div>`).join("")}</div><button type="button" class="btn p full" data-hs="${q}" style="margin:8px 0 14px">保存する</button></details>`; }).join("")}
    <p class="muted">eBayは状態の分け方が違います。「新品同様以上」は「未使用に近い」、「ライトプレイド」は「目立った傷や汚れなし」、「モデレイトリープレイド」は「やや傷や汚れあり」に入れています。値下げ交渉で売れた物は、実際の値段が出ないので入れていません。</p>
    <p class="muted" id="rgm"></p><button type="button" class="btn full" id="rg"></button><div id="own"></div>`; foot(); ans(); window.sobaCard && sobaCard(); }
 document.addEventListener("click", e => { const q = s => e.target.closest(s); let b;
@@ -246,19 +261,20 @@ document.addEventListener("click", e => { const q = s => e.target.closest(s); le
   else if(q("#more")){ lim += 60; find(); }
   else if(b = q("[data-v]")){ cur.v = b.dataset.v; newQ(cur.q.shop); draw(); }
   else if(b = q("[data-m]")){ cur.q.m = b.dataset.m; ls.set("soba-m", cur.q.m); $(".calc").outerHTML = calcHtml(); ans(); }
+  else if(b = q("[data-hs]")) hpSave(b.dataset.hs);
   else if(q("[data-x]") || e.target.id === "sh") history.back();
   else if(q("#pw")){ const v = prompt("社内の暗証番号を入れてください（この端末では次から不要です）"); if(v && v.trim()){ try{ localStorage.setItem("rekil-pass", v.trim()); localStorage.removeItem("rekil-shuppin-pass"); }catch(_){} location.reload(); } }
-  else if(q("#rg")){ const {c, v} = cur, k = keyOf(c, v); if(SH.get(k)){ if(!confirm("このカードの登録をやめますか？")) return; SH.del(k); toast("登録をやめました"); }
-    else { SH.put(k, {g:c.g, set:c.set, sn:c.sn, no:c.no, off:c.off || 0, n:c.n, r:c.r || "", x:c.x || 0, en:c.en || "", v, at:today()}); toast("登録しました"); } }
+  else if(q("#rg")){ const {c, v} = cur, k = keyOf(c, v); if(SH.get(k)){ if(!confirm("このカードの登録をやめますか？" + (Object.keys(SH.get(k).hp || {}).length ? "\n入れた値段も消えます。" : ""))) return; SH.del(k); toast("登録をやめました"); }
+    else { SH.put(k, recOf(c, v)); toast("登録しました"); } }
 });
 document.addEventListener("toggle", e => { if(e.target.matches && e.target.matches(".cond") && e.target.open) $$(".cond[open]").forEach(d => { if(d !== e.target) d.open = false; }); }, true);
 const QK = {"q-shop":"shop","q-p":"p","q-p10":"p10","q-p9":"p9","q-r":"r"};
-document.addEventListener("input", e => { const t = e.target; if(!cur || !t.matches("[data-q]")) return; if(QK[t.id]) cur.q[QK[t.id]] = t.value; else { const k = t.id.slice(2), v = num(t.value); SET[k] = isNaN(v) || (k === "fee" && v >= 100) || (k === "n" && v < 1) ? DEF[k] : v; ls.set("soba-calc", SET); } ans(); });
+document.addEventListener("input", e => { const t = e.target; if(cur && t.dataset.hp) t.dataset.w = 1; if(!cur || !t.matches("[data-q]")) return; if(QK[t.id]) cur.q[QK[t.id]] = t.value; else { const k = t.id.slice(2), v = num(t.value); SET[k] = isNaN(v) || (k === "fee" && v >= 100) || (k === "n" && v < 1) ? DEF[k] : v; ls.set("soba-calc", SET); } ans(); });
 document.addEventListener("change", e => { if(cur && e.target.id === "q-st"){ cur.q.st = e.target.value; const a = auto(cur.q.st); if(a){ cur.q.p = a; $("#q-p").value = a; } ans(); } });
 addEventListener("popstate", shut); if(history.state && history.state.card) history.replaceState(null, "");
 let ft; ["#no","#nm"].forEach(s => $(s).addEventListener("input", () => { clearTimeout(ft); ft = setTimeout(() => { lim = 40; find(); }, 120); })); $("#set").addEventListener("change", () => { lim = 40; find(); });
 async function prices(){ try{ const j = await getJSON("prices.json"); if(j && j.cards){ P = j;  reg(); if(cur && !$(".cond[open]") && !cur.q.shop && !$("#box input:focus")){ newQ(); draw(); } } }catch(_){} }
-async function tcg(){ try{ const j = await getJSON("tcg.json"); if(j && j.cards){ T = j; window.sobaFresh && sobaFresh(); $("#sync").textContent = md(j.at) + " 更新"; find(); reg(); if(cur && !$(".cond[open]") && !cur.q.shop && !$("#box input:focus")) draw(); } }catch(_){} }
+async function tcg(){ try{ const j = await getJSON("tcg.json"); if(j && j.cards){ T = j; if(cur) hpDraw(); window.sobaFresh && sobaFresh(); $("#sync").textContent = md(j.at) + " 更新"; find(); reg(); if(cur && !$(".cond[open]") && !cur.q.shop && !$("#box input:focus")) draw(); } }catch(_){} }
 /* ほかの画面（ホーム・相場一覧など）は home.js。data-tab を持つボタンはどこにあっても画面が切り替わる */
 const sobaGo = t => { const b = document.createElement("button"); b.hidden = true; b.dataset.tab = t; document.body.append(b); b.click(); b.remove(); };
 const nowTab = tabs("soba-tab2", "home", t => { if(t === "reg") reg(); window.sobaView && sobaView(t); }); find(); prices(); tcg();
