@@ -105,7 +105,7 @@ body.wide main{padding-left:max(14px,calc((100% - 1080px)/2));padding-right:max(
 <div class="sheet" id="sh" hidden><div class="box" id="box" role="dialog" aria-modal="true"></div></div>
 <script src="../lib/share.js?v=soba1"></script>
 <script>
-const APP_VERSION = "2027-01-02-1";
+const APP_VERSION = "2027-01-02-2";
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -264,7 +264,7 @@ const sobaGo = t => { const b = document.createElement("button"); b.hidden = tru
 const nowTab = tabs("soba-tab2", "home", t => { if(t === "reg") reg(); window.sobaView && sobaView(t); }); find(); prices(); tcg();
 
 </script>
-<script src="home.js?v=2027-01-02-1"></script>
+<script src="home.js?v=2027-01-02-2"></script>
 <script>view = nowTab(); show();</script>
 <script>/* 共通：電波がなくても開ける・ホームへ戻るボタン */if("serviceWorker" in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("../sw.js",{scope:"../"}).catch(()=>{});try{if(sessionStorage.getItem("rekil-from-home")&&!/\/home\/?$/.test(location.pathname)){const b=document.createElement("a");b.href="../home/";b.textContent="⌂";b.setAttribute("aria-label","ReKiLホームへ");b.style.cssText="position:fixed;right:12px;bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:70;width:44px;height:44px;border-radius:22px;background:#2a313a;color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;text-decoration:none;box-shadow:0 4px 16px #0008;opacity:.9";document.body.appendChild(b)}}catch(_){}</script>
 <script src="../lib/live.js?v=1" defer></script>
