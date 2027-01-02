@@ -133,7 +133,7 @@ th{color:var(--muted);font-weight:500;white-space:nowrap}
 
 <script src="data.js?v=2026-11-11-2"></script>
 <script>
-const APP_VERSION = "2026-12-11-sw4";
+const APP_VERSION = "2027-01-02-1";
 const D = window.PP_DATA;
 const $ = s => document.querySelector(s);
 const ls = { get(k,d){ try{ const v=localStorage.getItem(k); return v==null?d:JSON.parse(v);}catch(_){return d;} }, set(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(_){} } };
@@ -149,10 +149,10 @@ const CARDS = [
   {id:'saison_g',  name:'セゾンゴールド・アメックス', sub:'毎回35米ドルの有料（2027年1月6日から38米ドル）'},
   {id:'jcb',       name:'JCBプラチナ／ザ・クラス', sub:'ラウンジは無料。国内のレストラン等は対象外（海外は可）'},
   {id:'diners',    name:'ダイナースクラブ', sub:'ラウンジは無料。国内のレストラン等は対象外（海外は年10回まで）'},
-  {id:'rakuten',   name:'楽天プレミアム', sub:'ラウンジのみ年5回まで。レストラン等は対象外'},
-  {id:'mufg',      name:'三菱UFJカード プラチナ・アメックス', sub:'ラウンジのみ年10回まで（2026年12月2日から）。レストラン等は対象外'},
-  {id:'smbc',      name:'三井住友カード プラチナ', sub:'ラウンジは無料。国内のレストラン等は対象外'},
-  {id:'apollo',    name:'apollostation THE PLATINUM（出光）', sub:'2026年8月3日から年5回。レストランも利用可'},
+  {id:'rakuten',   name:'楽天プレミアム', sub:'ラウンジのみ年5回まで（6回目以降・同伴者は2027年1月6日から38米ドル）。レストラン等は対象外'},
+  {id:'mufg',      name:'三菱UFJカード プラチナ・アメックス', sub:'ラウンジのみ年10回まで（2026年12月2日から。11回目以降・同伴者は2027年1月6日から38米ドル）。レストラン等は対象外'},
+  {id:'smbc',      name:'三井住友カード プラチナ', sub:'ラウンジは無料。国内のレストラン等は対象外／同伴者38米ドル（2027年1月6日から）'},
+  {id:'apollo',    name:'apollostation THE PLATINUM（出光）', sub:'2026年8月3日から年5回（6回目以降・同伴者は2027年1月6日から38米ドル）。レストランも利用可'},
 ];
 let card = ls.get('pp-card2','saison_pb');  // 既定はセゾンプラチナ・ビジネス・アメックス
 function guestJudge(f){
@@ -338,7 +338,7 @@ function RULES(){ return `
 <li>同伴者の人数に上限がある施設もあります（例：2名まで）。施設ごとの「使用条件」で確認できます</li>
 <li>右上のカードで「セゾン（家族カード・同伴者）」を選ぶと、同伴者で入れる施設・入れない施設が表示されます</li>
 <li>よく一緒に使う場合は、家族も自分名義でセゾンプラチナ・ビジネス・アメックス（年会費33,000円・初年度無料）を作ると、同伴者料金がかかりません</li></ul></div>
-<div class="box"><h3>カード別の条件（2026年12月時点）</h3><div class="tw"><table>
+<div class="box"><h3>カード別の条件（2027年1月時点）</h3><div class="tw"><table>
 <tr><th>カード</th><th>ラウンジ</th><th>国内レストラン等</th><th>海外レストラン等</th></tr>
 <tr><td>セゾンプラチナ・ビジネス・アメックス</td><td>無制限</td><td>○（2027年2月末まで）</td><td>○（2027年2月末まで）</td></tr>
 <tr><td>同上の家族カード（同伴者として）</td><td>1人35米ドル（2027/1/6から38米ドル）</td><td>同伴可の店のみ有料</td><td>同伴可の施設は有料</td></tr>
@@ -355,7 +355,7 @@ function RULES(){ return `
 <tr><td>スタンダード</td><td>99米ドル前後</td><td>毎回35米ドル（2027/1/6から38米ドル）</td></tr>
 <tr><td>スタンダード・プラス</td><td>329米ドル前後（2027/1/6以降の更新から349米ドル）</td><td>年10回無料</td></tr>
 <tr><td>プレステージ</td><td>469米ドル前後（2027/1/6以降の更新から499米ドル）</td><td>無制限（2027/1/6以降の更新から年20回）</td></tr></table></div></div>
-<p class="small">国内は2026年10〜12月の公開情報、海外はプライオリティ・パス公式サイト（2026年12月2日確認）をもとに整理しています。公式の案内ではありません。</p>`; }
+<p class="small">国内は2026年10月〜2027年1月の公開情報、海外はプライオリティ・パス公式サイト（2026年12月2日確認）と2027年1月の公開情報をもとに整理しています。公式の案内ではありません。</p>`; }
 
 /* ---------- イベント ---------- */
 document.addEventListener('click', e=>{
