@@ -98,7 +98,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script src="../lib/fastsave.js"></script>
 <script src="../shuppin/brand.js?v=sekast1"></script>
 <script>
-const APP_VERSION = "2027-01-02-urikire";
+const APP_VERSION = "2027-01-02-saishuppin";
 window.__rekilDirect = true; /* あとから古いお気に入りを送り直さないよう、共通の送信待ちにはためない（この中で最新と合わせて送る） */
 /* 売り切れ確認中・「もっと見る」で読み進めている間は、新しい版への読み直しを待つ */
 window.rekilCanReload = () => { try{ return !chkBusy && page<2; }catch(_){ return true; } };
@@ -292,21 +292,25 @@ const drop = ids => { const s = new Set(ids); F = F.map(o=>s.has(o.id) && !o.del
 /* 売り切れの自動見張り（2026-12-29 代表「自動で監視して、売り切れたら勝手に削除」）：開いた時・戻った時・開いている間は10分ごとに、1時間以上見ていない♡を1件ずつ間をあけて確かめ、売り切れは自動で外す。外した物は「自動で外した商品」に30件まで残す */
 let autoOn = false; const CKK = "sekast-ck", GK = "sekast-gone";
 function sold(x, why, at){ const g = ls.get(GK, []).filter(o=>o.id!==x.id); g.unshift({id:x.id, t:x.t, p:x.p, s:x.s, why, b:x.b?1:0, at:at||Date.now()}); ls.set(GK, g.slice(0,30)); drop([x.id]); goneDraw(); }
+/* 期限で終了しても、ヤフオクでまた出品される（2027-01-02 代表「入札が1か、出品未掲載になれば削除」）。中継では入札の数が分からないので、ここでは「終了」を見つけても消さず、1日たっても出ていない時だけ外す。入札1件以上の物は毎日の予定タスクが外す。ページが無くなった物はすぐ外す */
+const EK = "sekast-end";
+function ended(x, why){ const m = ls.get(EK, {}), t = m[x.id]; if(why==="ページなし" || t && Date.now()-t>=864e5){ delete m[x.id]; ls.set(EK, m); sold(x, why); return true; } if(!t){ m[x.id] = Date.now(); ls.set(EK, m); } return false; }
+function alive(id){ const m = ls.get(EK, {}); if(m[id]){ delete m[id]; ls.set(EK, m); } }
 function goneDraw(){ const g = ls.get(GK, []); $("#gone").hidden = !g.length; $("#gone summary").textContent = `売り切れで自動で外した商品（${g.length}件）`; $("#gone div").innerHTML = g.map(x=>`<div class="gr"><span>${esc(x.t)}<br><small class="muted">${esc(x.s||"")}・${x.b?"購入・":""}${new Date(x.at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></span><span>${yen(x.p)}</span></div>`).join(""); }
 async function auto(){ if(autoOn || chkBusy || !FEED || document.visibilityState!=="visible" || !navigator.onLine) return; autoOn = true; let n = 0;
   try{ F.filter(x=>!x.del && x.x).forEach(x=>{ sold(x, x.x); n++; }); const ck = ls.get(CKK, {}), now = Date.now(), L = favs().filter(x=>now-(ck[x.id]||0)>36e5).sort((a,b)=>(ck[a.id]||0)-(ck[b.id]||0)).slice(0,60);
     for(const {id} of L){ if(chkBusy || document.visibilityState!=="visible") break; let j; try{ j = await feed("id="+id); }catch(_){ break; } ck[id] = Date.now();
-      const x = F.find(i=>i.id===id); if(x && !x.del){ if(j.end){ sold(x, j.end); n++; } else if(j.p && j.p!==x.p || !x.s && j.s){ if(j.p) x.p = j.p; if(!x.s) x.s = j.s||""; stamp(x); favSave(); } }
+      const x = F.find(i=>i.id===id); if(x && !x.del){ if(!j.end) alive(id); if(j.end){ if(ended(x, j.end)) n++; } else if(j.p && j.p!==x.p || !x.s && j.s){ if(j.p) x.p = j.p; if(!x.s) x.s = j.s||""; stamp(x); favSave(); } }
       await new Promise(r=>setTimeout(r, 1200+Math.random()*1500)); }
     const o = {}; favs().forEach(x=>{ if(ck[x.id]) o[x.id] = ck[x.id]; }); ls.set(CKK, o); }
   finally{ autoOn = false; if(n) toast(`売り切れ${n}件を外しました`); } }
 /* 押したときは、1件ずつ間をあけて全部確かめる */
-async function check(){ if(chkBusy) return; chkBusy = true; const l = favs().map(x=>x.id); let n = 0, ng = 0, gone = 0;
+async function check(){ if(chkBusy) return; chkBusy = true; const l = favs().map(x=>x.id); let n = 0, ng = 0, gone = 0, wt = 0;
   try{ for(const id of l){ $("#chk").textContent = `確認中 ${++n}/${l.length}`; let j = null; try{ j = await feed("id="+id); }catch(_){ ng++; }
       const x = j && F.find(i=>i.id===id); /* 待つ間に同期で入れ替わるので、書く直前に探し直す */
-      if(x && !x.del){ const b = JSON.stringify([x.x,x.p,x.s]); if(j.end){ sold(x, j.end); gone++; await new Promise(r=>setTimeout(r,900)); continue; } if(j.p) x.p = j.p; if(!x.s && j.s) x.s = j.s; if(b!==JSON.stringify([x.x,x.p,x.s])){ stamp(x); favSave(); } }
+      if(x && !x.del){ const b = JSON.stringify([x.x,x.p,x.s]); if(!j.end) alive(id); if(j.end){ ended(x, j.end) ? gone++ : wt++; await new Promise(r=>setTimeout(r,900)); continue; } if(j.p) x.p = j.p; if(!x.s && j.s) x.s = j.s; if(b!==JSON.stringify([x.x,x.p,x.s])){ stamp(x); favSave(); } }
       await new Promise(r=>setTimeout(r,900)); } }
-  finally{ chkBusy = false; $("#chk").textContent = "売り切れを確認"; } toast(ng ? `${ng}件は確認できませんでした` : gone ? `売り切れ${gone}件を外しました` : "売り切れはありませんでした"); }
+  finally{ chkBusy = false; $("#chk").textContent = "売り切れを確認"; } toast(ng ? `${ng}件は確認できませんでした` : gone ? `売り切れ${gone}件を外しました` : wt ? `終了${wt}件は再出品を待っています` : "売り切れはありませんでした"); }
 /* ---------- URL一覧 ---------- */
 function urls(){ $("#pref2").innerHTML = Object.keys(PREF).map(l=>`<button type="button" data-l2="${l}" class="${+l===up?"on":""}">${PREF[l]}</button>`).join("");
   const lk = (s,n) => { const w = links(up,s,"w"); return links(up,s,"m").map((m,i,a)=>`<div class="lk"><span>${esc(n||s)}${a.length>1?`（${i+1}/${a.length}）`:""}</span><a href="${esc(m)}" target="_blank" rel="noopener">メンズ</a><a href="${esc(w[i])}" target="_blank" rel="noopener">レディース</a></div>`).join(""); };
