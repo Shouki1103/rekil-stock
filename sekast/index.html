@@ -98,7 +98,7 @@ input[type=date]{-webkit-appearance:none;appearance:none;display:block;width:100
 <script src="../lib/fastsave.js"></script>
 <script src="../shuppin/brand.js?v=sekast1"></script>
 <script>
-const APP_VERSION = "2027-01-01-kounyu";
+const APP_VERSION = "2027-01-02-urikire";
 window.__rekilDirect = true; /* あとから古いお気に入りを送り直さないよう、共通の送信待ちにはためない（この中で最新と合わせて送る） */
 /* 売り切れ確認中・「もっと見る」で読み進めている間は、新しい版への読み直しを待つ */
 window.rekilCanReload = () => { try{ return !chkBusy && page<2; }catch(_){ return true; } };
@@ -229,7 +229,7 @@ async function load(add){
 /* ---------- お気に入り：「ReKiL 出品データ」シートの id「__sekafav」の行で全端末共有（nittou と同じ形。id ごとに upd の新しい方を残す） ---------- */
 const API = "https://script.google.com/macros/s/AKfycbzzmGd5tUgSpmr-glVqyCmjSr-657mbbVy6HH7GS6jDQ5cHLWtHS0_qLxG9r3d6KjBXHg/exec", ROW_ID = "__sekafav", FULL = 44000;
 let F = ls.get("sekast-fav", []), chkBusy = false;
-/* 購入：お気に入りの1件に b（入れた時刻）を付けるだけ（全端末共有もお気に入りと同じ）。購入に入れた物が売り切れたら、黙って消さず、購入タブに「売り切れ」で残す（お気に入りからは消える） */
+/* 購入：お気に入りの1件に b（入れた時刻）を付けるだけ（全端末共有もお気に入りと同じ）。売り切れたら購入からも消す（2027-01-02 代表「売切れなら削除、お気に入りと購入の全て」） */
 const buys = () => F.filter(x=>!x.del && x.b).sort((a,b)=>(a.b||0)-(b.b||0));
 const favs = () => F.filter(x=>!x.del && !(x.b && x.x)).sort((a,b)=>(b.at||0)-(a.at||0)), isFav = id => F.some(x=>x.id===id && !x.del);
 const pass = () => getPass("rekil-shuppin-pass");
@@ -238,6 +238,10 @@ async function api(body){ const p = pass(); if(!p){ const e = new Error("nopass"
   try{ const r = await fetch(API, {method:"POST", signal:ac.signal, headers:{"Content-Type":"text/plain;charset=utf-8"}, body: JSON.stringify({...body, pass:p})}); const j = await r.json(); if(!j.ok){ const e = new Error(j.error||"error"); e.code = j.error; throw e; } return j; }
   catch(e){ if(e instanceof TypeError || e.name==="AbortError"){ const n = new Error("network"); n.code = "network"; throw n; } throw e; } finally{ clearTimeout(tm); } }
 const rowOf = j => ((j.data||{}).lists||[]).find(l=>l.id===ROW_ID);
+/* 毎日の予定タスク（PC・アプリを開かなくても動く）が、売り切れた商品の番号と見つけた時刻を「__sekasold」の行に書く（sold:[[番号, 時刻ms],…]）。アプリはこの行に書かない。♡を付けたのがその時刻より前の物だけ外す（同じ番号でまた出品された物は消さない） */
+const SOLD_ID = "__sekasold";
+function soldDrop(j){ const r = ((j.data||{}).lists||[]).find(l=>l.id===SOLD_ID), m = new Map((r && Array.isArray(r.sold) ? r.sold : []).map(a=>[a[0], +a[1]||0])); if(!m.size) return 0;
+  const hit = F.filter(x=>!x.del && m.has(x.id) && (+x.at||0) < m.get(x.id)); hit.forEach(x=>sold(x, "終了・売り切れ", m.get(x.id))); return hit.length; }
 function merge(a, b){ const m = new Map(); [...a, ...b].forEach(t=>{ const o = m.get(t.id); if(!o || (+t.upd||0)>(+o.upd||0)) m.set(t.id, t); }); return [...m.values()].filter(t=>!(t.del && Date.now()-t.upd>30*864e5)); }
 /* 変えた時刻。端末の時計がずれていても、必ず前より新しくする */
 const stamp = x => { x.upd = Math.max(Date.now(), (+x.upd||0)+1); return x; };
@@ -252,7 +256,7 @@ let pulling = false;
 async function pull(){ if(!pass()){ $("#sync").textContent = "この端末だけに保存中"; return; } if(pulling) return;
   if(saver.busy()){ if(lastErr && !/pass/.test(lastErr) && navigator.onLine) saver.retry(); return; }
   pulling = true;
-  try{ const row = rowOf(await api({action:"get"})), sv = row ? row.favs||[] : [], more = F.some(t=>{ const o = sv.find(x=>x.id===t.id); return !o || (+t.upd||0)>(+o.upd||0); }); setF(merge(sv, F)); if(more && !saver.busy()) saver.save({id:ROW_ID}); }catch(_){} finally{ pulling = false; } }
+  try{ const j = await api({action:"get"}), row = rowOf(j), sv = row ? row.favs||[] : [], more = F.some(t=>{ const o = sv.find(x=>x.id===t.id); return !o || (+t.upd||0)>(+o.upd||0); }); setF(merge(sv, F)); const n = soldDrop(j); if(n) toast(`売り切れ${n}件を外しました`); else if(more && !saver.busy()) saver.save({id:ROW_ID}); }catch(_){} finally{ pulling = false; } }
 /* 店舗ごと（または県ごと・ブランドごと）にまとめ、閉じておく。1店舗を開くと前の店舗は閉じる。並びは「さがす」の店舗と同じ順 */
 let favOpen = "", favBy = ls.get("sekast-favby","s");
 const brandOf = x => String(x.t||"").split(/[◆\/]/)[0].trim() || "その他";
@@ -287,15 +291,15 @@ function bar(){ $("#sbar").hidden = !P; document.body.classList.toggle("picking"
 const drop = ids => { const s = new Set(ids); F = F.map(o=>s.has(o.id) && !o.del ? stamp({id:o.id, s:o.s, l:o.l, g:o.g, del:true, upd:o.upd}) : o); favSave(); };
 /* 売り切れの自動見張り（2026-12-29 代表「自動で監視して、売り切れたら勝手に削除」）：開いた時・戻った時・開いている間は10分ごとに、1時間以上見ていない♡を1件ずつ間をあけて確かめ、売り切れは自動で外す。外した物は「自動で外した商品」に30件まで残す */
 let autoOn = false; const CKK = "sekast-ck", GK = "sekast-gone";
-function sold(x, why){ if(x.b){ x.x = why; stamp(x); favSave(); return; } const g = ls.get(GK, []); g.unshift({id:x.id, t:x.t, p:x.p, s:x.s, why, at:Date.now()}); ls.set(GK, g.slice(0,30)); drop([x.id]); goneDraw(); }
-function goneDraw(){ const g = ls.get(GK, []); $("#gone").hidden = !g.length; $("#gone summary").textContent = `売り切れで自動で外した商品（${g.length}件）`; $("#gone div").innerHTML = g.map(x=>`<div class="gr"><span>${esc(x.t)}<br><small class="muted">${esc(x.s||"")}・${new Date(x.at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></span><span>${yen(x.p)}</span></div>`).join(""); }
+function sold(x, why, at){ const g = ls.get(GK, []).filter(o=>o.id!==x.id); g.unshift({id:x.id, t:x.t, p:x.p, s:x.s, why, b:x.b?1:0, at:at||Date.now()}); ls.set(GK, g.slice(0,30)); drop([x.id]); goneDraw(); }
+function goneDraw(){ const g = ls.get(GK, []); $("#gone").hidden = !g.length; $("#gone summary").textContent = `売り切れで自動で外した商品（${g.length}件）`; $("#gone div").innerHTML = g.map(x=>`<div class="gr"><span>${esc(x.t)}<br><small class="muted">${esc(x.s||"")}・${x.b?"購入・":""}${new Date(x.at).toLocaleString("ja-JP",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})}</small></span><span>${yen(x.p)}</span></div>`).join(""); }
 async function auto(){ if(autoOn || chkBusy || !FEED || document.visibilityState!=="visible" || !navigator.onLine) return; autoOn = true; let n = 0;
-  try{ favs().filter(x=>x.x).forEach(x=>{ sold(x, x.x); n++; }); const ck = ls.get(CKK, {}), now = Date.now(), L = favs().filter(x=>now-(ck[x.id]||0)>36e5).sort((a,b)=>(ck[a.id]||0)-(ck[b.id]||0)).slice(0,60);
+  try{ F.filter(x=>!x.del && x.x).forEach(x=>{ sold(x, x.x); n++; }); const ck = ls.get(CKK, {}), now = Date.now(), L = favs().filter(x=>now-(ck[x.id]||0)>36e5).sort((a,b)=>(ck[a.id]||0)-(ck[b.id]||0)).slice(0,60);
     for(const {id} of L){ if(chkBusy || document.visibilityState!=="visible") break; let j; try{ j = await feed("id="+id); }catch(_){ break; } ck[id] = Date.now();
       const x = F.find(i=>i.id===id); if(x && !x.del){ if(j.end){ sold(x, j.end); n++; } else if(j.p && j.p!==x.p || !x.s && j.s){ if(j.p) x.p = j.p; if(!x.s) x.s = j.s||""; stamp(x); favSave(); } }
       await new Promise(r=>setTimeout(r, 1200+Math.random()*1500)); }
     const o = {}; favs().forEach(x=>{ if(ck[x.id]) o[x.id] = ck[x.id]; }); ls.set(CKK, o); }
-  finally{ autoOn = false; if(n) toast(`売り切れ${n}件をお気に入りから外しました`); } }
+  finally{ autoOn = false; if(n) toast(`売り切れ${n}件を外しました`); } }
 /* 押したときは、1件ずつ間をあけて全部確かめる */
 async function check(){ if(chkBusy) return; chkBusy = true; const l = favs().map(x=>x.id); let n = 0, ng = 0, gone = 0;
   try{ for(const id of l){ $("#chk").textContent = `確認中 ${++n}/${l.length}`; let j = null; try{ j = await feed("id="+id); }catch(_){ ng++; }
